@@ -47,6 +47,18 @@ isOneToOne: false
       foreignKeyName: "attachments_work_item_id_fkey"
       columns: ["work_item_id"]
 isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
       referencedRelation: "work_items"
       referencedColumns: ["id"]
     }
@@ -73,6 +85,18 @@ isOneToOne: false
       foreignKeyName: "comments_work_item_id_fkey"
       columns: ["work_item_id"]
 isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
       referencedRelation: "work_items"
       referencedColumns: ["id"]
     }
@@ -94,6 +118,18 @@ isOneToOne: false
       columns: ["field_id"]
 isOneToOne: false
       referencedRelation: "custom_fields"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "custom_field_values_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "custom_field_values_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "custom_field_values_work_item_id_fkey"
@@ -140,6 +176,18 @@ isOneToOne: false
       columns: ["doc_id"]
 isOneToOne: false
       referencedRelation: "docs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "doc_links_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "doc_links_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "doc_links_work_item_id_fkey"
@@ -237,9 +285,9 @@ isOneToOne: false
                   ]
                 },"milestones": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"name": string,"project_id": string,"state": Database["public"]['Enums']["milestone_state"],"target_date": string | null,"updated_at": string,"version": number
+                    "created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"name": string,"project_id": string,"state": Database["public"]['Enums']["milestone_state"],"target_date": string | null,"updated_at": string,"version": number,"planning_milestone_json": Json | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "planning_milestone_json"
                   Insert: {
                     "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"name": string,"project_id": string,"state"?: Database["public"]['Enums']["milestone_state"],"target_date"?: string | null,"updated_at"?: string,"version"?: number
                   }
@@ -509,9 +557,9 @@ isOneToOne: false
                   ]
                 },"sprints": {
                   Row: {
-                    "capacity_points": number | null,"completed_at": string | null,"created_at": string,"end_at": string | null,"goal": string | null,"id": string,"name": string,"project_id": string,"start_at": string | null,"started_at": string | null,"state": Database["public"]['Enums']["sprint_state"],"updated_at": string,"version": number
+                    "capacity_points": number | null,"completed_at": string | null,"created_at": string,"end_at": string | null,"goal": string | null,"id": string,"name": string,"project_id": string,"start_at": string | null,"started_at": string | null,"state": Database["public"]['Enums']["sprint_state"],"updated_at": string,"version": number,"planning_sprint_json": Json | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "planning_sprint_json"
                   Insert: {
                     "capacity_points"?: number | null,"completed_at"?: string | null,"created_at"?: string,"end_at"?: string | null,"goal"?: string | null,"id"?: string,"name": string,"project_id": string,"start_at"?: string | null,"started_at"?: string | null,"state"?: Database["public"]['Enums']["sprint_state"],"updated_at"?: string,"version"?: number
                   }
@@ -609,6 +657,18 @@ isOneToOne: false
       foreignKeyName: "watchers_work_item_id_fkey"
       columns: ["work_item_id"]
 isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "watchers_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "watchers_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
       referencedRelation: "work_items"
       referencedColumns: ["id"]
     }
@@ -635,6 +695,18 @@ isOneToOne: false
       foreignKeyName: "work_item_labels_work_item_id_fkey"
       columns: ["work_item_id"]
 isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_labels_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_labels_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
       referencedRelation: "work_items"
       referencedColumns: ["id"]
     }
@@ -655,7 +727,31 @@ isOneToOne: false
       foreignKeyName: "work_item_links_from_id_fkey"
       columns: ["from_id"]
 isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_links_from_id_fkey"
+      columns: ["from_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_links_from_id_fkey"
+      columns: ["from_id"]
+isOneToOne: false
       referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_links_to_id_fkey"
+      columns: ["to_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_links_to_id_fkey"
+      columns: ["to_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "work_item_links_to_id_fkey"
@@ -714,6 +810,18 @@ isOneToOne: false
       columns: ["milestone_id"]
 isOneToOne: false
       referencedRelation: "milestones"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "work_items_parent_id_fkey"
@@ -780,6 +888,18 @@ isOneToOne: false
       foreignKeyName: "work_items_parent_id_fkey"
       columns: ["item_id"]
 isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
       referencedRelation: "work_items"
       referencedColumns: ["id"]
     }
@@ -795,6 +915,174 @@ isOneToOne: false
       columns: ["project_id"]
 isOneToOne: false
       referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_notifications": {
+                  Row: {
+                    "actor_avatar_path": string | null,"actor_id": string | null,"actor_name": string | null,"created_at": string,"doc_space_id": string | null,"entity_id": string,"entity_type": string,"id": string,"item_number": number | null,"item_title": string | null,"kind": string,"project_key": string | null,"read_at": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "docs_space_id_fkey"
+      columns: ["doc_space_id"]
+isOneToOne: false
+      referencedRelation: "spaces"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"planning_cards": {
+                  Row: {
+                    "assignee_id": string | null,"category": Database["public"]['Enums']["status_category"],"children": number,"children_done": number,"completed_at": string | null,"due_date": string | null,"id": string,"is_blocked": boolean,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"priority": Database["public"]['Enums']["priority"],"project_id": string,"rank": string,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"type_level": Database["public"]['Enums']["type_level"],"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "work_items_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "work_items_milestone_id_fkey"
+      columns: ["milestone_id"]
+isOneToOne: false
+      referencedRelation: "milestone_progress"
+      referencedColumns: ["milestone_id"]
+    },{
+      foreignKeyName: "work_items_milestone_id_fkey"
+      columns: ["milestone_id"]
+isOneToOne: false
+      referencedRelation: "milestones"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_sprint_id_fkey"
+      columns: ["sprint_id"]
+isOneToOne: false
+      referencedRelation: "sprints"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_status_id_fkey"
+      columns: ["status_id"]
+isOneToOne: false
+      referencedRelation: "statuses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_type_id_fkey"
+      columns: ["type_id"]
+isOneToOne: false
+      referencedRelation: "work_item_types"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_item_list": {
+                  Row: {
+                    "assignee_id": string | null,"children": number | null,"children_done": number | null,"completed_at": string | null,"created_at": string,"deleted_at": string | null,"due_date": string | null,"id": string,"is_blocked": boolean,"key": string | null,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"project_active": boolean | null,"project_color": string | null,"project_icon": string | null,"project_id": string,"project_key": string,"project_name": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"sprint_state": Database["public"]['Enums']["sprint_state"] | null,"start_date": string | null,"status_category": Database["public"]['Enums']["status_category"],"status_id": string,"status_position": number,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "work_items_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "work_items_milestone_id_fkey"
+      columns: ["milestone_id"]
+isOneToOne: false
+      referencedRelation: "milestone_progress"
+      referencedColumns: ["milestone_id"]
+    },{
+      foreignKeyName: "work_items_milestone_id_fkey"
+      columns: ["milestone_id"]
+isOneToOne: false
+      referencedRelation: "milestones"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_reporter_id_fkey"
+      columns: ["reporter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "work_items_sprint_id_fkey"
+      columns: ["sprint_id"]
+isOneToOne: false
+      referencedRelation: "sprints"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_status_id_fkey"
+      columns: ["status_id"]
+isOneToOne: false
+      referencedRelation: "statuses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_type_id_fkey"
+      columns: ["type_id"]
+isOneToOne: false
+      referencedRelation: "work_item_types"
       referencedColumns: ["id"]
     }
                   ]
@@ -912,8 +1200,20 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"delete_item_type":
+{ Args: { "p_target"?: string,"p_type": string }; Returns: number
+                           },
+"delete_status":
+{ Args: { "p_status": string,"p_target"?: string }; Returns: number
+                           },
 "hit_rate_limit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"item_create_defaults":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"items_etag":
+{ Args: { "p_project": string }; Returns: string
                            },
 "my_project_role":
 { Args: { "p_project": string }; Returns: Database["public"]['Enums']["project_role"]
@@ -934,11 +1234,151 @@ isOneToOne: false
 "notify_mentions":
 { Args: { "p_entity_id": string,"p_entity_type": string,"p_user_ids": (string)[] }; Returns: number
                            },
+"planning_backlog":
+{ Args: { "p_key": string }; Returns: Json
+                           },
+"planning_board":
+{ Args: { "p_filters"?: Json,"p_key": string,"p_sprint"?: string }; Returns: Json
+                           },
+"planning_burndown":
+{ Args: { "p_sprint": string }; Returns: Json
+                           },
+"planning_card_json":
+{ Args: { "c": Omit<Database["public"]['Views']["planning_cards"]['Row'], Database["public"]['Views']["planning_cards"]['ComputedFields']>,"p_key": string }; Returns: Json
+                           },
+"planning_complete_sprint":
+{ Args: { "p_sprint": string,"p_target"?: string }; Returns: Json
+                           },
+"planning_create_sprint":
+{ Args: { "p"?: Json,"p_project": string }; Returns: {
+              "capacity_points": number | null,
+"completed_at": string | null,
+"created_at": string,
+"end_at": string | null,
+"goal": string | null,
+"id": string,
+"name": string,
+"project_id": string,
+"start_at": string | null,
+"started_at": string | null,
+"state": Database["public"]['Enums']["sprint_state"],
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "sprints"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"planning_epics":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"planning_meta":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"planning_milestone":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"planning_milestone_json":
+{ Args: { "m": Omit<Database["public"]['Tables']["milestones"]['Row'], Database["public"]['Tables']["milestones"]['ComputedFields']> }; Returns: Json
+                           },
+"planning_milestones":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"planning_project":
+{ Args: { "p_key": string }; Returns: {
+              "archived_at": string,"color": string,"estimate_type": Database["public"]['Enums']["estimate_type"],"icon": string,"id": string,"key": string,"method": Database["public"]['Enums']["project_method"],"my_role": Database["public"]['Enums']["project_role"],"name": string,"point_scale": (number)[],"sprint_days": number
+            }[]
+                           },
+"planning_rank_neighbours":
+{ Args: { "p_after": string,"p_before": string,"p_item": string }; Returns: Json
+                           },
+"planning_sprint_json":
+{ Args: { "s": Omit<Database["public"]['Tables']["sprints"]['Row'], Database["public"]['Tables']["sprints"]['ComputedFields']> }; Returns: Json
+                           },
+"planning_sprints":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"planning_start_sprint":
+{ Args: { "p_end"?: string,"p_sprint": string,"p_start"?: string }; Returns: {
+              "capacity_points": number | null,
+"completed_at": string | null,
+"created_at": string,
+"end_at": string | null,
+"goal": string | null,
+"id": string,
+"name": string,
+"project_id": string,
+"start_at": string | null,
+"started_at": string | null,
+"state": Database["public"]['Enums']["sprint_state"],
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "sprints"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"planning_velocity":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"project_activity":
+{ Args: { "p_before_at"?: string,"p_before_id"?: string,"p_limit"?: number,"p_project": string }; Returns: Json
+                           },
+"project_by_key":
+{ Args: { "p_key": string }; Returns: {
+              "archived_at": string | null,
+"color": string | null,
+"created_at": string,
+"created_by": string | null,
+"deleted_at": string | null,
+"description": string | null,
+"estimate_type": Database["public"]['Enums']["estimate_type"],
+"icon": string | null,
+"id": string,
+"key": string,
+"lead_id": string | null,
+"method": Database["public"]['Enums']["project_method"],
+"name": string,
+"point_scale": (number)[],
+"sprint_days": number,
+"updated_at": string,
+"version": number,
+"visibility": Database["public"]['Enums']["visibility"]
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "projects"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"project_detail":
+{ Args: { "p_key": string }; Returns: Json
+                           },
+"project_overview":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"project_ref":
+{ Args: { "p_key": string }; Returns: {
+              "archived_at": string,"deleted_at": string,"id": string,"key": string,"my_role": Database["public"]['Enums']["project_role"],"version": number,"via_alias": boolean
+            }[]
+                           },
 "project_summary":
 { Args: { "p_project": string }; Returns: Json
                            },
+"projects_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "archived_at": string,"color": string,"created_at": string,"deleted_at": string,"description": string,"done_count": number,"icon": string,"id": string,"key": string,"lead_avatar": string,"lead_id": string,"lead_name": string,"member_count": number,"method": Database["public"]['Enums']["project_method"],"my_role": Database["public"]['Enums']["project_role"],"name": string,"open_count": number,"total_count": number,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
+            }[]
+                           },
 "quick_search":
 { Args: { "lim"?: number,"q": string }; Returns: Json
+                           },
+"reorder_project_config":
+{ Args: { "p_ids": (string)[],"p_kind": string,"p_project": string }; Returns: number
                            },
 "snapshot_sprint":
 { Args: { "p_sprint": string }; Returns: undefined

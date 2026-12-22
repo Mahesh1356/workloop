@@ -1,0 +1,320 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { ChevronDown, FileText, Link2, Paperclip, Plus, X, File as FileIcon, Image as ImageIcon } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StatusIcon, DynamicIcon } from "@/components/common/item-meta";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { fileUrl, usePeople } from "@/lib/client/hooks";
+import { get } from "@/lib/client/api";
+import { useQuery } from "@tanstack/react-query";
+import { cn } from "@/lib/utils";
+import { useCreateItem, useLinkMutations, useUpdateItem } from "./hooks";
+import { StatusPicker, personName } from "./pickers";
+import type { Attachment, DocLink, ItemDetail, ItemLink, ItemRow, LinkKind, ProjectMeta } from "./types";
+
+export function Section({ title, count, actions, children, className }: { title: string; count?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className={cn("border-t pt-4", className)}>
+      <div className="mb-2 flex items-center gap-2">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="group flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+          <ChevronDown className={cn("size-3.5 text-muted-foreground transition-transform", !open && "-rotate-90")} />
+          {title}
+          {count !== undefined ? <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span> : null}
+        </button>
+        <div className="ml-auto flex items-center gap-1">{actions}</div>
+      </div>
+      {open ? children : null}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ sub-tasks */
+
+export function SubtasksSection({ detail, meta, canEdit, onOpen }: { detail: ItemDetail; meta: ProjectMeta | undefined; canEdit: boolean; onOpen: (key: string, n: number) => void }) {
+  const { item, subtasks } = detail;
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const create = useCreateItem();
+  const update = useUpdateItem();
+  const { data: people } = usePeople();
+  const done = subtasks.filter((s) => s.status_category === "done").length;
+  const pct = subtasks.length ? Math.round((done / subtasks.length) * 100) : 0;
+
+  const add = async () => {
+    const t = title.trim();
+    if (!t) return;
+    try {
+      await create.mutateAsync({ projectKey: item.project_key, title: t, parent_id: item.id, sprint_id: item.sprint_id, milestone_id: item.milestone_id });
+      setTitle("");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+
+  return (
+    <Section
+      title="Sub-tasks"
+      count={subtasks.length ? `${done}/${subtasks.length}` : undefined}
+      actions={
+        canEdit ? (
+          <Button variant="ghost" size="xs" onClick={() => setAdding(true)} className="text-muted-foreground">
+            <Plus /> Add
+          </Button>
+        ) : null
+      }
+    >
+      {subtasks.length ? (
+        <div className="mb-2 flex items-center gap-3">
+          <Progress value={pct} className="h-1.5 flex-1" />
+          <span className="w-9 text-right text-xs text-muted-foreground tabular-nums">{pct}%</span>
+        </div>
+      ) : null}
+      <div className="overflow-hidden rounded-lg border empty:hidden">
+        {subtasks.map((s) => (
+          <SubtaskRow key={s.id} s={s} meta={meta} canEdit={canEdit} onOpen={onOpen} assignee={personName(people, s.assignee_id)} onStatus={(status_id) => update.mutate({ item: s, patch: { status_id } })} />
+        ))}
+        {adding ? (
+          <form
+            className="flex items-center gap-2 border-t px-2.5 py-1.5 first:border-t-0"
+            onSubmit={(e) => {
+              e.preventDefault();
+              add();
+            }}
+          >
+            <Plus className="size-4 text-muted-foreground" />
+            <input
+              autoFocus
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && (setAdding(false), setTitle(""))}
+              onBlur={() => !title.trim() && setAdding(false)}
+              placeholder="Sub-task title, then Enter"
+              className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              maxLength={500}
+            />
+            <Button type="submit" size="xs" disabled={!title.trim() || create.isPending}>
+              Add
+            </Button>
+          </form>
+        ) : null}
+      </div>
+      {!subtasks.length && !adding ? <p className="text-[13px] text-muted-foreground">Break this ticket into smaller steps.</p> : null}
+    </Section>
+  );
+}
+
+function SubtaskRow({ s, meta, canEdit, onOpen, assignee, onStatus }: { s: ItemRow; meta: ProjectMeta | undefined; canEdit: boolean; onOpen: (k: string, n: number) => void; assignee: ReturnType<typeof personName>; onStatus: (id: string) => void }) {
+  const type = meta?.types.find((t) => t.id === s.type_id);
+  return (
+    <div className="flex items-center gap-2 border-t px-1.5 py-1 first:border-t-0 hover:bg-accent/40">
+      <StatusPicker meta={meta} value={s.status_id} onChange={onStatus} variant="icon" disabled={!canEdit} />
+      <button type="button" onClick={() => onOpen(s.project_key, s.number)} className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-sm">
+        <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{s.key}</span>
+        <span className={cn("truncate", s.status_category === "done" && "text-muted-foreground line-through")}>{s.title}</span>
+      </button>
+      {assignee ? <UserAvatar user={assignee} size="xs" className="mr-1" /> : null}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ links */
+
+const LINK_LABEL: Record<LinkKind, string> = {
+  blocks: "Blocks",
+  blocked_by: "Blocked by",
+  relates: "Relates to",
+  duplicates: "Duplicates",
+  duplicated_by: "Duplicated by",
+};
+
+type SearchHit = { type: string; id: string; key: string | null; title: string };
+
+export function LinksSection({ detail, canEdit, onOpen }: { detail: ItemDetail; canEdit: boolean; onOpen: (key: string, n: number) => void }) {
+  const { item, links } = detail;
+  const m = useLinkMutations(item.project_key, item.number, item.id);
+  const groups = (Object.keys(LINK_LABEL) as LinkKind[]).map((k) => [k, links.filter((l) => l.kind === k)] as const).filter(([, l]) => l.length);
+  return (
+    <Section title="Links" count={links.length || undefined} actions={canEdit ? <AddLink onAdd={(b) => m.add.mutateAsync(b)} excludeId={item.id} /> : null}>
+      {groups.length ? (
+        <div className="space-y-3">
+          {groups.map(([kind, list]) => (
+            <div key={kind}>
+              <div className="mb-1 text-xs font-medium text-muted-foreground">{LINK_LABEL[kind]}</div>
+              <div className="overflow-hidden rounded-lg border">
+                {list.map((l) => (
+                  <LinkRow key={l.id} l={l} canEdit={canEdit} onOpen={onOpen} onRemove={() => m.remove.mutate(l.id)} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted-foreground">Link tickets that block, relate to or duplicate this one.</p>
+      )}
+    </Section>
+  );
+}
+
+function LinkRow({ l, canEdit, onOpen, onRemove }: { l: ItemLink; canEdit: boolean; onOpen: (k: string, n: number) => void; onRemove: () => void }) {
+  return (
+    <div className="group flex items-center gap-2 border-t px-2.5 py-1.5 first:border-t-0 hover:bg-accent/40">
+      {l.item.status ? <StatusIcon category={l.item.status.category} color={l.item.status.color} /> : null}
+      <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm" onClick={() => l.item.project_key && onOpen(l.item.project_key, l.item.number)}>
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{l.item.key}</span>
+        <span className={cn("truncate", l.item.deleted_at && "text-muted-foreground line-through")}>{l.item.title}</span>
+      </button>
+      {canEdit ? (
+        <Button variant="ghost" size="icon-xs" aria-label="Remove link" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-60" onClick={onRemove}>
+          <X />
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function AddLink({ onAdd, excludeId }: { onAdd: (b: { kind: string; target_id: string }) => Promise<unknown>; excludeId: string }) {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<LinkKind>("relates");
+  const [q, setQ] = useState("");
+  const { data, isFetching } = useQuery({
+    queryKey: ["link-search", q],
+    queryFn: ({ signal }) => get<{ results: SearchHit[] }>(`/search?q=${encodeURIComponent(q)}&limit=12`, signal),
+    enabled: open && q.trim().length > 0,
+    staleTime: 10_000,
+  });
+  const hits = (data?.results ?? []).filter((h) => h.type === "work_item" && h.id !== excludeId);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="xs" className="text-muted-foreground">
+          <Link2 /> Link
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 p-0">
+        <div className="border-b p-2">
+          <Select value={kind} onValueChange={(v) => setKind(v as LinkKind)}>
+            <SelectTrigger size="sm" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(LINK_LABEL) as LinkKind[]).map((k) => (
+                <SelectItem key={k} value={k}>
+                  {LINK_LABEL[k]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Command shouldFilter={false}>
+          <CommandInput placeholder="Search by key or title…" value={q} onValueChange={setQ} className="h-9" />
+          <CommandList className="max-h-64">
+            {q && !isFetching && !hits.length ? <div className="py-4 text-center text-sm text-muted-foreground">No tickets found</div> : null}
+            {!q ? <div className="py-4 text-center text-sm text-muted-foreground">Type a ticket key or words from its title</div> : null}
+            <CommandGroup>
+              {hits.map((h) => (
+                <CommandItem
+                  key={h.id}
+                  value={h.id}
+                  onSelect={async () => {
+                    await onAdd({ kind, target_id: h.id });
+                    setOpen(false);
+                    setQ("");
+                  }}
+                >
+                  <span className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums">{h.key}</span>
+                  <span className="truncate">{h.title}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/* ------------------------------------------------------------------ attachments and docs */
+
+function prettySize(n: number) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+export function AttachmentsSection({ attachments, canEdit, onAttach }: { attachments: Attachment[]; canEdit: boolean; onAttach?: () => void }) {
+  return (
+    <Section
+      title="Attachments"
+      count={attachments.length || undefined}
+      actions={
+        canEdit ? (
+          <Button
+            variant="ghost"
+            size="xs"
+            className="text-muted-foreground"
+            onClick={() => (onAttach ? onAttach() : toast.info("File uploads arrive with the media library."))}
+          >
+            <Paperclip /> Attach
+          </Button>
+        ) : null
+      }
+    >
+      {attachments.length ? (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {attachments.map((a) => {
+            const isImage = a.mime.startsWith("image/");
+            return (
+              <a
+                key={a.id}
+                href={fileUrl(a.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 rounded-lg border p-2 text-sm transition-colors hover:bg-accent/50"
+              >
+                {isImage && a.thumb_path ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={fileUrl(a.id, true)} alt="" className="size-10 shrink-0 rounded-md border object-cover" loading="lazy" />
+                ) : (
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                    {isImage ? <ImageIcon className="size-4" /> : <FileIcon className="size-4" />}
+                  </span>
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{a.file_name}</span>
+                  <span className="block text-xs text-muted-foreground">{prettySize(a.size)}</span>
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted-foreground">No files yet.</p>
+      )}
+    </Section>
+  );
+}
+
+export function DocsSection({ docs }: { docs: DocLink[] }) {
+  if (!docs.length) return null;
+  return (
+    <Section title="Linked docs" count={docs.length}>
+      <div className="overflow-hidden rounded-lg border">
+        {docs.map((d) => (
+          <Link key={d.id} href={`/docs/${d.space_id}/${d.id}`} className="flex items-center gap-2 border-t px-2.5 py-2 text-sm first:border-t-0 hover:bg-accent/40">
+            {d.icon ? <DynamicIcon name={d.icon} className="text-muted-foreground" /> : <FileText className="size-4 text-muted-foreground" />}
+            <span className="truncate">{d.title}</span>
+          </Link>
+        ))}
+      </div>
+    </Section>
+  );
+}

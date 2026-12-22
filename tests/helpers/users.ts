@@ -56,7 +56,7 @@ export function makeApi(cookie = ""): Api {
 }
 
 /** Create (or reuse) a confirmed user with a profile and workspace role, then sign in through our API. */
-export async function createUser(role: Role, label = role): Promise<TestUser> {
+export async function createUser(role: Role, label: string = role): Promise<TestUser> {
   const email = `${label}-${run}-${Math.random().toString(36).slice(2, 6)}@test.workloop.dev`;
   const password = "test-password-123";
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });

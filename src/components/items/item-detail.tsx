@@ -1,0 +1,671 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import type { JSONContent } from "@tiptap/react";
+import {
+  Bell,
+  BellOff,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  GitPullRequest,
+  Link as LinkIcon,
+  Maximize2,
+  MoreHorizontal,
+  OctagonAlert,
+  Pencil,
+  Trash2,
+  Undo2,
+  X,
+  CalendarClock,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { ProjectIcon } from "@/components/common/item-meta";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { RichTextEditor } from "@/components/editor/rich-text-editor";
+import { ApiClientError } from "@/lib/client/api";
+import { usePeople } from "@/lib/client/hooks";
+import { formatMoment, relativeTime } from "@/lib/shared/dates";
+import { cn } from "@/lib/utils";
+import { ActivityRow, activityLines, type ActivityLine } from "./activity";
+import { CommentCard, CommentComposer } from "./comments";
+import { useCommentMutations, useItem, useOlderActivity, useProjectMeta, useRestoreItem, useTrashItem, useUpdateItem, useWatch } from "./hooks";
+import {
+  AssigneePicker,
+  DatePicker,
+  LabelsPicker,
+  MilestonePicker,
+  ParentPicker,
+  PointsPicker,
+  PriorityPicker,
+  SprintPicker,
+  StatusPicker,
+  TypePicker,
+  personName,
+} from "./pickers";
+import { AttachmentsSection, DocsSection, LinksSection, Section, SubtasksSection } from "./relations";
+import type { Activity, Comment, ItemDetail, ItemPatch, ProjectMeta } from "./types";
+
+type Props = {
+  projectKey: string;
+  number: number;
+  mode: "sheet" | "page";
+  onClose?: () => void;
+  /** Open another ticket (sheet navigation). */
+  onOpen: (key: string, number: number) => void;
+  /** Called by the "Attach" button; wire to the upload helper when it exists. */
+  onAttach?: () => void;
+};
+
+/** Ticket detail used by both the side sheet and the full page. */
+export function ItemDetailView({ projectKey, number, mode, onClose, onOpen, onAttach }: Props) {
+  const q = useItem(projectKey, number);
+  const meta = useProjectMeta(projectKey);
+  const detail = q.data;
+
+  if (q.isLoading || (!detail && !q.error)) return <DetailSkeleton mode={mode} onClose={onClose} />;
+  if (!detail) {
+    const nf = q.error instanceof ApiClientError && (q.error.status === 404 || q.error.status === 403);
+    return (
+      <div className="flex h-full flex-col">
+        {onClose ? (
+          <div className="flex justify-end p-2">
+            <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
+              <X />
+            </Button>
+          </div>
+        ) : null}
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <OctagonAlert />
+            </EmptyMedia>
+            <EmptyTitle>{nf ? "Ticket not found" : "Couldn't load this ticket"}</EmptyTitle>
+            <EmptyDescription>{nf ? `${projectKey}-${number} doesn't exist, or you don't have access to it.` : (q.error as Error)?.message}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
+    );
+  }
+  return <Loaded detail={detail} meta={meta.data} mode={mode} onClose={onClose} onOpen={onOpen} onAttach={onAttach} />;
+}
+
+function Loaded({ detail, meta, mode, onClose, onOpen, onAttach }: { detail: ItemDetail; meta: ProjectMeta | undefined } & Omit<Props, "projectKey" | "number">) {
+  const { item } = detail;
+  const role = meta?.project.my_role ?? detail.project.my_role;
+  const canEdit = (role === "admin" || role === "member") && !item.deleted_at;
+  const update = useUpdateItem();
+  const set = (patch: ItemPatch) => update.mutate({ item, patch });
+
+  const props = <PropertiesPanel detail={detail} meta={meta} canEdit={canEdit} set={set} onOpen={onOpen} />;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col @container">
+      <DetailHeader detail={detail} meta={meta} mode={mode} onClose={onClose} onOpen={onOpen} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {item.deleted_at ? <TrashBanner detail={detail} canRestore={role === "admin"} /> : null}
+        <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="min-w-0 space-y-5 px-4 py-5 @lg:px-6 @3xl:px-8">
+            <TitleEditor value={item.title} disabled={!canEdit} onSave={(title) => set({ title })} />
+            <DescriptionEditor key={item.id} detail={detail} disabled={!canEdit} onSave={(description) => update.mutateAsync({ item, patch: { description } })} onOpen={onOpen} />
+            <div className="@3xl:hidden">
+              <div className="rounded-xl border bg-muted/20 p-2">{props}</div>
+            </div>
+            <SubtasksSection detail={detail} meta={meta} canEdit={canEdit} onOpen={onOpen} />
+            <LinksSection detail={detail} canEdit={canEdit} onOpen={onOpen} />
+            <AttachmentsSection attachments={detail.attachments} canEdit={canEdit} onAttach={onAttach} />
+            <DocsSection docs={detail.docs} />
+            <Timeline detail={detail} meta={meta} canModerate={role === "admin"} canComment={!!role && !item.deleted_at} onOpen={onOpen} />
+          </div>
+          <aside className="hidden border-l bg-muted/15 @3xl:block">
+            <div className="sticky top-0 p-3">{props}</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ header */
+
+function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; meta: ProjectMeta | undefined; mode: "sheet" | "page"; onClose?: () => void; onOpen: Props["onOpen"] }) {
+  const { item, parent, project } = detail;
+  const watch = useWatch(item.project_key, item.number, item.id);
+  const trash = useTrashItem();
+  const url = typeof window !== "undefined" ? `${window.location.origin}/p/${item.project_key}/items/${item.number}` : "";
+  const copy = (text: string, what: string) => {
+    navigator.clipboard?.writeText(text).then(
+      () => toast.success(`${what} copied`),
+      () => toast.error("Couldn't copy"),
+    );
+  };
+  const role = meta?.project.my_role ?? project.my_role;
+  return (
+    <div className="flex h-12 shrink-0 items-center gap-1 border-b px-3 @lg:px-4">
+      <nav className="flex min-w-0 flex-1 items-center gap-1 text-[13px] text-muted-foreground">
+        <Link href={`/p/${project.key}`} className="flex shrink-0 items-center gap-1.5 rounded px-1 py-0.5 hover:bg-accent hover:text-foreground">
+          <ProjectIcon project={project} className="size-4 text-[8px]" />
+          <span className="hidden @md:inline">{project.name}</span>
+        </Link>
+        <ChevronRight className="size-3.5 shrink-0 opacity-50" />
+        {parent ? (
+          <>
+            <button type="button" onClick={() => onOpen(item.project_key, parent.number)} className="hidden max-w-40 truncate rounded px-1 py-0.5 hover:bg-accent hover:text-foreground @md:inline">
+              {parent.key}
+            </button>
+            <ChevronRight className="hidden size-3.5 shrink-0 opacity-50 @md:block" />
+          </>
+        ) : null}
+        <button type="button" className="shrink-0 rounded px-1 py-0.5 font-medium text-foreground tabular-nums hover:bg-accent" onClick={() => copy(item.key, "Key")} title="Copy key">
+          {item.key}
+        </button>
+      </nav>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon-sm" onClick={() => copy(url, "Link")} aria-label="Copy link">
+            <LinkIcon />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Copy link</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon-sm" onClick={() => watch.mutate(!detail.watching)} aria-label={detail.watching ? "Stop watching" : "Watch"} aria-pressed={detail.watching}>
+            {detail.watching ? <Bell className="text-primary" /> : <BellOff />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{detail.watching ? "Watching: you get updates" : "Watch for updates"}</TooltipContent>
+      </Tooltip>
+      {mode === "sheet" ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon-sm" asChild>
+              <Link href={`/p/${item.project_key}/items/${item.number}`} aria-label="Open full page">
+                <Maximize2 />
+              </Link>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Open full page</TooltipContent>
+        </Tooltip>
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label="More actions">
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem onSelect={() => copy(item.key, "Key")}>
+            <Copy /> Copy key
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => copy(`${item.key} ${item.title}`, "Key and title")}>
+            <Copy /> Copy key and title
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => copy(url, "Link")}>
+            <LinkIcon /> Copy link
+          </DropdownMenuItem>
+          {(role === "admin" || role === "member") && !item.deleted_at ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() =>
+                  trash.mutate(
+                    { id: item.id, projectKey: item.project_key },
+                    {
+                      onSuccess: () => {
+                        toast.success(`${item.key} moved to Trash`);
+                        onClose?.();
+                      },
+                      onError: (e) => toast.error(e.message),
+                    },
+                  )
+                }
+              >
+                <Trash2 /> Move to Trash
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {onClose ? (
+        <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
+          <X />
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function TrashBanner({ detail, canRestore }: { detail: ItemDetail; canRestore: boolean }) {
+  const restore = useRestoreItem();
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-destructive/20 bg-destructive/5 px-4 py-2 text-sm text-destructive @lg:px-6">
+      <Trash2 className="size-4" />
+      <span className="flex-1">This ticket is in Trash. It will be deleted for good 30 days after it was trashed.</span>
+      {canRestore ? (
+        <Button
+          size="xs"
+          variant="outline"
+          onClick={() =>
+            restore.mutate(
+              { id: detail.item.id, projectKey: detail.item.project_key },
+              { onSuccess: () => toast.success("Restored"), onError: (e) => toast.error(e.message) },
+            )
+          }
+        >
+          <Undo2 /> Restore
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ title and description */
+
+function TitleEditor({ value, disabled, onSave }: { value: string; disabled: boolean; onSave: (t: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const [editing, setEditing] = useState(false);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const shown = editing ? draft : value;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "0px";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [shown]);
+  const commit = () => {
+    setEditing(false);
+    const t = draft.trim();
+    if (t && t !== value) onSave(t);
+    else setDraft(value);
+  };
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={shown}
+      readOnly={disabled}
+      maxLength={500}
+      aria-label="Title"
+      onFocus={() => {
+        setDraft(value);
+        setEditing(true);
+      }}
+      onChange={(e) => setDraft(e.target.value.replace(/\n/g, " "))}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          (e.target as HTMLTextAreaElement).blur();
+        }
+        if (e.key === "Escape") {
+          setDraft(value);
+          setEditing(false);
+          (e.target as HTMLTextAreaElement).blur();
+        }
+      }}
+      className="-mx-1.5 block w-[calc(100%+0.75rem)] resize-none overflow-hidden rounded-md border-0 bg-transparent px-1.5 py-1 text-xl font-semibold tracking-tight outline-none hover:bg-accent/40 focus:bg-accent/40 @lg:text-2xl"
+    />
+  );
+}
+
+function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemDetail; disabled: boolean; onSave: (d: JSONContent | null) => Promise<unknown>; onOpen: Props["onOpen"] }) {
+  const [state, setState] = useState<"idle" | "dirty" | "saving" | "saved">("idle");
+  const latest = useRef<JSONContent | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveNow = async () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (!latest.current) return;
+    const doc = latest.current;
+    latest.current = null;
+    setState("saving");
+    try {
+      await onSave(doc);
+      setState("saved");
+    } catch {
+      setState("idle");
+    }
+  };
+  const saveRef = useRef(saveNow);
+  useEffect(() => {
+    saveRef.current = saveNow;
+  });
+  // Save pending edits when the sheet closes or the ticket changes.
+  useEffect(() => () => void (latest.current && saveRef.current()), []);
+  const openByLabel = (label: string) => {
+    const m = /^([A-Z][A-Z0-9]{1,5})-(\d+)$/.exec(label);
+    if (m) onOpen(m[1]!, Number(m[2]));
+  };
+  return (
+    <div className="relative">
+      <RichTextEditor
+        value={detail.item.description}
+        readOnly={disabled}
+        placeholder={disabled ? "No description" : "Add a description… Markdown shortcuts, @ to mention, # to link a ticket"}
+        className="-mx-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-accent/25 focus-within:bg-transparent"
+        contentClassName="min-h-24"
+        onItemMentionClick={openByLabel}
+        onChange={(json) => {
+          latest.current = json;
+          setState("dirty");
+          if (timer.current) clearTimeout(timer.current);
+          timer.current = setTimeout(() => saveRef.current(), 1500);
+        }}
+        onBlur={() => latest.current && saveRef.current()}
+      />
+      <div className="pointer-events-none absolute -top-5 right-0 text-[11px] text-muted-foreground">
+        {state === "dirty" ? "Unsaved" : state === "saving" ? "Saving…" : state === "saved" ? "Saved" : ""}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ properties */
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-1">
+      <span className="truncate pl-2 text-[13px] text-muted-foreground">{label}</span>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemDetail; meta: ProjectMeta | undefined; canEdit: boolean; set: (p: ItemPatch) => void; onOpen: Props["onOpen"] }) {
+  const { item } = detail;
+  const { data: people } = usePeople();
+  const reporter = personName(people, item.reporter_id);
+  const d = !canEdit;
+  const points = (meta?.project.estimate_type ?? detail.project.estimate_type) === "points";
+  const scrum = (meta?.project.method ?? detail.project.method) === "scrum";
+  return (
+    <div className="space-y-0.5">
+      <div className="px-2 pt-1 pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Properties</div>
+      <Row label="Status">
+        <StatusPicker meta={meta} value={item.status_id} onChange={(status_id) => set({ status_id })} disabled={d} />
+      </Row>
+      <Row label="Assignee">
+        <AssigneePicker value={item.assignee_id} onChange={(assignee_id) => set({ assignee_id })} disabled={d} />
+      </Row>
+      <Row label="Priority">
+        <PriorityPicker value={item.priority} onChange={(priority) => set({ priority })} disabled={d} />
+      </Row>
+      <Row label="Type">
+        <TypePicker meta={meta} value={item.type_id} onChange={(type_id) => set({ type_id })} disabled={d} />
+      </Row>
+      <Row label="Labels">
+        <LabelsPicker meta={meta} projectKey={item.project_key} value={item.label_ids} onChange={(label_ids) => set({ label_ids })} disabled={d} />
+      </Row>
+      {points ? (
+        <Row label="Estimate">
+          <PointsPicker meta={meta} value={item.story_points} onChange={(story_points) => set({ story_points })} disabled={d} />
+        </Row>
+      ) : null}
+      {scrum ? (
+        <Row label="Sprint">
+          <SprintPicker meta={meta} value={item.sprint_id} onChange={(sprint_id) => set({ sprint_id })} disabled={d} />
+        </Row>
+      ) : null}
+      <Row label="Milestone">
+        <MilestonePicker meta={meta} value={item.milestone_id} onChange={(milestone_id) => set({ milestone_id })} disabled={d} />
+      </Row>
+      <Row label="Start date">
+        <DatePicker label="Start date" icon={<CalendarClock className="size-4 text-muted-foreground" />} value={item.start_date} onChange={(start_date) => set({ start_date })} disabled={d} />
+      </Row>
+      <Row label="Due date">
+        <DatePicker label="Due date" value={item.due_date} done={item.status_category === "done"} onChange={(due_date) => set({ due_date })} disabled={d} />
+      </Row>
+      <Row label="Parent">
+        <div className="flex items-center gap-0.5">
+          <ParentPicker
+            projectKey={item.project_key}
+            value={item.parent_id}
+            excludeId={item.id}
+            current={detail.parent ? { key: detail.parent.key, title: detail.parent.title } : null}
+            onChange={(parent_id) => set({ parent_id })}
+            disabled={d}
+          />
+          {detail.parent ? (
+            <Button variant="ghost" size="icon-xs" aria-label="Open parent" onClick={() => onOpen(item.project_key, detail.parent!.number)}>
+              <ExternalLink />
+            </Button>
+          ) : null}
+        </div>
+      </Row>
+      <Row label="Blocked">
+        <label className={cn("flex h-8 items-center gap-2 px-2 text-sm", !d && "cursor-pointer")}>
+          <Switch checked={item.is_blocked} onCheckedChange={(is_blocked) => set({ is_blocked })} disabled={d} />
+          <span className={item.is_blocked ? "font-medium text-destructive" : "text-muted-foreground"}>{item.is_blocked ? "Blocked" : "Not blocked"}</span>
+        </label>
+      </Row>
+      <Row label="Pull request">
+        <PrUrlField value={item.pr_url} disabled={d} onSave={(pr_url) => set({ pr_url })} />
+      </Row>
+      <div className="my-2 border-t" />
+      <Row label="Watchers">
+        <div className="flex h-8 items-center gap-1 px-2">
+          {detail.watchers.length ? (
+            <div className="flex -space-x-1.5">
+              {detail.watchers.slice(0, 6).map((w) => (
+                <Tooltip key={w.user_id}>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <UserAvatar user={w} size="xs" className="ring-2 ring-background" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{w.display_name}</TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
+          ) : (
+            <span className="text-sm text-muted-foreground">Nobody</span>
+          )}
+          {detail.watchers.length > 6 ? <span className="text-xs text-muted-foreground">+{detail.watchers.length - 6}</span> : null}
+        </div>
+      </Row>
+      <Row label="Reporter">
+        <div className="flex h-8 items-center gap-2 px-2 text-sm">
+          <UserAvatar user={reporter} size="xs" />
+          <span className="truncate">{reporter?.display_name ?? "Unknown"}</span>
+        </div>
+      </Row>
+      <Row label="Created">
+        <span className="block px-2 text-sm text-muted-foreground" title={formatMoment(item.created_at)}>
+          {relativeTime(item.created_at)}
+        </span>
+      </Row>
+      <Row label="Updated">
+        <span className="block px-2 text-sm text-muted-foreground" title={formatMoment(item.updated_at)}>
+          {relativeTime(item.updated_at)}
+        </span>
+      </Row>
+    </div>
+  );
+}
+
+function PrUrlField({ value, disabled, onSave }: { value: string | null; disabled: boolean; onSave: (v: string | null) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value ?? "");
+  if (editing) {
+    return (
+      <form
+        className="px-1"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = draft.trim();
+          if (v && !/^https?:\/\/\S+$/i.test(v)) {
+            toast.error("Paste a full link starting with https://");
+            return;
+          }
+          setEditing(false);
+          if ((v || null) !== value) onSave(v || null);
+        }}
+      >
+        <input
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={(e) => e.currentTarget.form?.requestSubmit()}
+          onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
+          placeholder="https://github.com/…/pull/42"
+          className="h-8 w-full rounded-md border bg-background px-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+        />
+      </form>
+    );
+  }
+  if (value) {
+    let label = value;
+    try {
+      const u = new URL(value);
+      const m = /\/pull\/(\d+)/.exec(u.pathname);
+      label = m ? `${u.pathname.split("/")[2] ?? u.host} #${m[1]}` : u.host + u.pathname;
+    } catch {
+      /* keep raw */
+    }
+    return (
+      <div className="group flex h-8 items-center gap-1 px-2">
+        <GitPullRequest className="size-4 shrink-0 text-emerald-600" />
+        <a href={value} target="_blank" rel="noopener noreferrer nofollow" className="truncate text-sm text-primary hover:underline">
+          {label}
+        </a>
+        {!disabled ? (
+          <Button variant="ghost" size="icon-xs" className="ml-auto opacity-0 group-hover:opacity-100 max-sm:opacity-60" aria-label="Edit pull request link" onClick={() => (setDraft(value), setEditing(true))}>
+            <Pencil />
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => (setDraft(""), setEditing(true))}
+      className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-muted-foreground hover:bg-accent disabled:hover:bg-transparent"
+    >
+      <GitPullRequest className="size-4" /> {disabled ? "None" : "Add link"}
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ comments + activity */
+
+type Entry = { kind: "comment"; at: string; comment: Comment } | { kind: "activity"; at: string; line: ActivityLine };
+
+function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: ItemDetail; meta: ProjectMeta | undefined; canModerate: boolean; canComment: boolean; onOpen: Props["onOpen"] }) {
+  const { item } = detail;
+  const { data: people } = usePeople();
+  const m = useCommentMutations(item.project_key, item.number, item.id);
+  const older = useOlderActivity(item.id);
+  const [extra, setExtra] = useState<Activity[]>([]);
+  const [hasMore, setHasMore] = useState(detail.activity_has_more);
+  const [filter, setFilter] = useState<"all" | "comments" | "activity">("all");
+
+  const entries = useMemo(() => {
+    const ctx = { meta, people };
+    const seen = new Set<string>();
+    const acts = [...detail.activity, ...extra].filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true)));
+    const list: Entry[] = [
+      ...(filter !== "activity" ? detail.comments.map((c) => ({ kind: "comment" as const, at: c.created_at, comment: c })) : []),
+      ...(filter !== "comments" ? acts.flatMap((a) => activityLines(a, ctx)).map((line) => ({ kind: "activity" as const, at: line.at, line })) : []),
+    ];
+    return list.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  }, [detail.activity, detail.comments, extra, meta, people, filter]);
+
+  const openByLabel = (label: string) => {
+    const mm = /^([A-Z][A-Z0-9]{1,5})-(\d+)$/.exec(label);
+    if (mm) onOpen(mm[1]!, Number(mm[2]));
+  };
+
+  const loadOlder = async () => {
+    const all = [...detail.activity, ...extra];
+    const last = all[all.length - 1];
+    if (!last) return;
+    const r = await older.mutateAsync(last.created_at);
+    setExtra((e) => [...e, ...r.activity]);
+    setHasMore(r.has_more);
+  };
+
+  return (
+    <Section
+      title="Activity"
+      actions={
+        <div className="flex rounded-md border p-0.5 text-xs">
+          {(["all", "comments", "activity"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={cn("rounded px-2 py-0.5 capitalize transition-colors", filter === f ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:text-foreground")}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {hasMore && filter !== "comments" ? (
+        <Button variant="ghost" size="xs" className="mb-1 text-muted-foreground" onClick={loadOlder} disabled={older.isPending}>
+          {older.isPending ? "Loading…" : "Show older activity"}
+        </Button>
+      ) : null}
+      <div className="relative">
+        <div className="absolute top-2 bottom-2 left-[11px] w-px bg-border" aria-hidden />
+        {entries.length === 0 ? <p className="relative bg-background py-2 pl-8 text-[13px] text-muted-foreground">No {filter === "all" ? "activity" : filter} yet.</p> : null}
+        {entries.map((e) =>
+          e.kind === "comment" ? (
+            <CommentCard key={`c-${e.comment.id}`} comment={e.comment} m={m} canModerate={canModerate} onItemMention={openByLabel} />
+          ) : (
+            <ActivityRow key={`a-${e.line.id}`} line={e.line} people={people} />
+          ),
+        )}
+      </div>
+      {canComment ? <CommentComposer m={m} className="mt-3" /> : null}
+    </Section>
+  );
+}
+
+/* ------------------------------------------------------------------ skeleton */
+
+function DetailSkeleton({ mode, onClose }: { mode: "sheet" | "page"; onClose?: () => void }) {
+  return (
+    <div className="flex h-full flex-col @container">
+      <div className="flex h-12 items-center gap-2 border-b px-4">
+        <Skeleton className="h-4 w-40" />
+        <div className="flex-1" />
+        {onClose ? (
+          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
+            <X />
+          </Button>
+        ) : null}
+      </div>
+      <div className={cn("grid flex-1 grid-cols-1 @3xl:grid-cols-[minmax(0,1fr)_300px]", mode === "page" && "min-h-[60vh]")}>
+        <div className="space-y-4 px-4 py-6 @lg:px-8">
+          <Skeleton className="h-8 w-3/4" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="mt-8 h-24 w-full" />
+        </div>
+        <div className="hidden space-y-3 border-l p-4 @3xl:block">
+          {Array.from({ length: 9 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-6 flex-1" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+

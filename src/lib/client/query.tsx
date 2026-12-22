@@ -1,6 +1,6 @@
 "use client";
 
-import { QueryClient, onlineManager } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { get, set, del, createStore } from "idb-keyval";
@@ -45,7 +45,8 @@ export function QueryProvider({ children }: { children: ReactNode }) {
       throttleTime: 1500,
     });
   });
-  if (!persister) return <>{children}</>;
+  // Server render (no IndexedDB): still provide the client so hooks work during prerender.
+  if (!persister) return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return (
     <PersistQueryClientProvider
       client={client}
