@@ -1,0 +1,51 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { get } from "./api";
+import type { Me, PersonLite, ProjectSummary, SpaceSummary } from "./types";
+
+export const qk = {
+  me: ["me"] as const,
+  projects: ["projects"] as const,
+  project: (key: string) => ["project", key] as const,
+  spaces: ["spaces"] as const,
+  people: ["people"] as const,
+};
+
+export function useMe() {
+  return useQuery({ queryKey: qk.me, queryFn: ({ signal }) => get<Me>("/me", signal), staleTime: 60_000 });
+}
+
+export function useProjects() {
+  return useQuery({
+    queryKey: qk.projects,
+    queryFn: ({ signal }) => get<{ projects: ProjectSummary[] }>("/projects", signal).then((r) => r.projects),
+  });
+}
+
+export function useSpaces() {
+  return useQuery({
+    queryKey: qk.spaces,
+    queryFn: ({ signal }) => get<{ spaces: SpaceSummary[] }>("/spaces", signal).then((r) => r.spaces),
+  });
+}
+
+export function usePeople() {
+  return useQuery({
+    queryKey: qk.people,
+    queryFn: ({ signal }) => get<{ people: PersonLite[] }>("/people", signal).then((r) => r.people),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function isAdmin(me: Me | undefined) {
+  return me?.user.workspace_role === "owner" || me?.user.workspace_role === "admin";
+}
+
+/** Stable address for a stored file or avatar (the API checks access, then redirects). */
+export function fileUrl(id: string, thumb = false) {
+  return `/api/v1/files/${id}${thumb ? "?thumb=1" : ""}`;
+}
+export function avatarUrl(path: string | null | undefined) {
+  return path ? `/api/v1/files/avatar?path=${encodeURIComponent(path)}` : undefined;
+}

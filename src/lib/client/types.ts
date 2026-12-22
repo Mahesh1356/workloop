@@ -1,0 +1,33 @@
+import type { Database } from "@/lib/db/types";
+
+type T = Database["public"]["Tables"];
+export type Row<K extends keyof T> = T[K]["Row"];
+export type Enum<K extends keyof Database["public"]["Enums"]> = Database["public"]["Enums"][K];
+
+export type Me = {
+  user: {
+    user_id: string;
+    email: string;
+    display_name: string;
+    avatar_path: string | null;
+    time_zone: string;
+    date_format: string | null;
+    workspace_role: Enum<"workspace_role">;
+    aal: "aal1" | "aal2";
+    hasMfa: boolean;
+  };
+  workspace: Pick<Row<"workspace_settings">, "name" | "logo_path" | "week_start" | "date_format" | "require_mfa" | "onboarded" | "installed_version" | "skipped_version" | "default_sprint_days" | "default_point_scale">;
+  unreadNotifications: number;
+};
+
+/** Project as returned by GET /api/v1/projects (with the caller's effective role). */
+export type ProjectSummary = Pick<
+  Row<"projects">,
+  "id" | "key" | "name" | "icon" | "color" | "visibility" | "method" | "estimate_type" | "point_scale" | "sprint_days" | "lead_id" | "description" | "archived_at" | "version" | "updated_at"
+> & { my_role: Enum<"project_role"> | null };
+
+export type SpaceSummary = Pick<Row<"spaces">, "id" | "name" | "icon" | "visibility" | "description" | "version" | "updated_at"> & {
+  my_role: Enum<"project_role"> | null;
+};
+
+export type PersonLite = { user_id: string; display_name: string; email: string; avatar_path: string | null; workspace_role?: Enum<"workspace_role"> };

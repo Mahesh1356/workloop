@@ -1,0 +1,72 @@
+"use client";
+
+import { QueryClient, onlineManager } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import { get, set, del, createStore } from "idb-keyval";
+import { useState, type ReactNode } from "react";
+import { ApiClientError } from "./api";
+
+const BUSTER = "workloop-v1";
+
+function makeClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 15_000,
+        gcTime: 1000 * 60 * 60 * 24 * 7,
+        refetchOnWindowFocus: true,
+        networkMode: "offlineFirst",
+        retry: (count, err) => {
+          if (err instanceof ApiClientError && err.status >= 400 && err.status < 500) return false;
+          return count < 2;
+        },
+      },
+      mutations: { networkMode: "online" },
+    },
+  });
+}
+
+/**
+ * Fetched data is kept in IndexedDB, so pages show cached data at once (and
+ * offline), then refresh in the background.
+ */
+export function QueryProvider({ children }: { children: ReactNode }) {
+  const [client] = useState(makeClient);
+  const [persister] = useState(() => {
+    if (typeof window === "undefined" || typeof indexedDB === "undefined") return undefined;
+    const store = createStore("workloop-cache", "queries");
+    return createAsyncStoragePersister({
+      storage: {
+        getItem: (k) => get(k, store),
+        setItem: (k, v) => set(k, v, store),
+        removeItem: (k) => del(k, store),
+      },
+      throttleTime: 1500,
+    });
+  });
+  if (!persister) return <>{children}</>;
+  return (
+    <PersistQueryClientProvider
+      client={client}
+      persistOptions={{
+        persister,
+        buster: BUSTER,
+        maxAge: 1000 * 60 * 60 * 24 * 7,
+        dehydrateOptions: {
+          shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false,
+        },
+      }}
+    >
+      {children}
+    </PersistQueryClientProvider>
+  );
+}
+
+export async function clearCache() {
+  const store = createStore("workloop-cache", "queries");
+  const { clear } = await import("idb-keyval");
+  await clear(store);
+}
+
+export { onlineManager };

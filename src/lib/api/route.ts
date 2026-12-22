@@ -1,0 +1,243 @@
+import "server-only";
+import { NextResponse, type NextRequest } from "next/server";
+import { z, type ZodType } from "zod";
+import { createUserClient, createServiceClient, type CookieToSet, type Db } from "@/lib/server/supabase";
+import { env, missingEnv } from "@/lib/server/env";
+import { ApiError, fromDbError, forbidden, unauthorized } from "./errors";
+import { checkRateLimit, clientIp, type LimitName } from "./rate-limit";
+import type { Database } from "@/lib/db/types";
+
+export type WorkspaceRole = Database["public"]["Enums"]["workspace_role"];
+
+export type SessionUser = {
+  id: string;
+  email: string;
+  role: WorkspaceRole;
+  displayName: string;
+  aal: "aal1" | "aal2";
+  hasMfa: boolean;
+};
+
+export type Ctx<P, Q, B> = {
+  req: NextRequest;
+  db: Db;
+  user: SessionUser;
+  params: P;
+  query: Q;
+  body: B;
+  ip: string;
+  /** Service client; use only where the spec allows (setup, invites, public docs, notifications). */
+  service: () => Db;
+  setCookie: (c: CookieToSet) => void;
+};
+
+export type PublicCtx<P, Q, B> = Omit<Ctx<P, Q, B>, "user"> & { user: SessionUser | null };
+
+type Auth = "user" | "member" | "admin" | "owner" | "public" | "optional";
+
+type Opts<P, Q, B> = {
+  auth?: Auth;
+  params?: ZodType<P>;
+  query?: ZodType<Q>;
+  body?: ZodType<B>;
+  /** Extra rate limit bucket for this route (the general API limit always applies to signed-in calls). */
+  limit?: LimitName;
+  /** Allow a signed-in session that has not completed a required two-step check (MFA enrollment routes). */
+  allowAal1?: boolean;
+  /** Max JSON body size in bytes (default 1 MB). */
+  maxBody?: number;
+};
+
+type Handler<P, Q, B, A extends Auth> = (
+  ctx: A extends "public" | "optional" ? PublicCtx<P, Q, B> : Ctx<P, Q, B>,
+) => Promise<Response | unknown>;
+
+const WRITE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/**
+ * Every API route goes through here: setup check, Origin check on writes,
+ * session + role check, zod validation, rate limits, consistent errors and a
+ * Server-Timing header with the CPU time the handler used.
+ */
+export function route<P = Record<string, never>, Q = Record<string, never>, B = undefined, A extends Auth = "user">(
+  opts: Opts<P, Q, B> & { auth?: A },
+  handler: Handler<P, Q, B, A>,
+) {
+  return async (req: NextRequest, context: { params: Promise<Record<string, string | string[]>> }) => {
+    const cpu0 = process.cpuUsage();
+    const t0 = performance.now();
+    const pending: CookieToSet[] = [];
+    let res: Response;
+    try {
+      const missing = missingEnv();
+      if (missing.length) throw new ApiError("setup_required", "Workloop is not configured yet", { missing });
+
+      if (WRITE.has(req.method)) checkOrigin(req);
+
+      const ip = clientIp(req);
+      const db = createUserClient(req, pending);
+      const auth: Auth = opts.auth ?? "user";
+
+      let user: SessionUser | null = null;
+      if (auth !== "public") {
+        user = await loadUser(db);
+        if (!user && auth !== "optional") throw unauthorized();
+        if (user && !opts.allowAal1 && user.aal !== "aal2") {
+          const needs = user.hasMfa || (await workspaceRequiresMfa(db));
+          if (needs) throw new ApiError("mfa_required", "Two-step sign-in required", { enrolled: user.hasMfa });
+        }
+        if (user) {
+          if (auth === "member" && user.role === "guest") throw forbidden();
+          if (auth === "admin" && !(user.role === "owner" || user.role === "admin")) throw forbidden("Admins only");
+          if (auth === "owner" && user.role !== "owner") throw forbidden("Only the workspace owner can do this");
+          // General limit on writes (reads stay one query each to keep the free plan light).
+          if (WRITE.has(req.method)) await checkRateLimit(db, "api", user.id);
+        }
+      }
+      if (opts.limit) await checkRateLimit(db, opts.limit, opts.limit === "signin" ? ip : (user?.id ?? ip));
+
+      const rawParams = await context.params;
+      const params = opts.params ? parse(opts.params, rawParams, "params") : (rawParams as P);
+      const query = opts.query
+        ? parse(opts.query, Object.fromEntries(req.nextUrl.searchParams.entries()), "query")
+        : ({} as Q);
+      let body = undefined as B;
+      if (opts.body) {
+        const len = Number(req.headers.get("content-length") ?? "0");
+        if (len > (opts.maxBody ?? 1_000_000)) throw new ApiError("payload_too_large", "Request is too large");
+        let json: unknown;
+        try {
+          json = await req.json();
+        } catch {
+          throw new ApiError("bad_request", "Body must be JSON");
+        }
+        body = parse(opts.body, json, "body");
+      }
+
+      const ctx = {
+        req,
+        db,
+        user,
+        params,
+        query,
+        body,
+        ip,
+        service: createServiceClient,
+        setCookie: (c: CookieToSet) => pending.push(c),
+      };
+      const out = await (handler as (c: typeof ctx) => Promise<unknown>)(ctx);
+      res = out instanceof Response ? out : NextResponse.json(out ?? { ok: true });
+    } catch (e) {
+      res = errorResponse(e);
+    }
+    for (const c of pending) {
+      const r = res as NextResponse;
+      if (typeof r.cookies?.set === "function") r.cookies.set(c.name, c.value, c.options);
+      else res.headers.append("Set-Cookie", `${c.name}=${c.value}; Path=/; HttpOnly; SameSite=Lax`);
+    }
+    const cpu = process.cpuUsage(cpu0);
+    res.headers.set(
+      "Server-Timing",
+      `cpu;dur=${((cpu.user + cpu.system) / 1000).toFixed(2)}, total;dur=${(performance.now() - t0).toFixed(1)}`,
+    );
+    if (!res.headers.has("Cache-Control")) res.headers.set("Cache-Control", "private, no-store");
+    return res;
+  };
+}
+
+function parse<T>(schema: ZodType<T>, value: unknown, where: string): T {
+  const r = schema.safeParse(value);
+  if (!r.success) {
+    throw new ApiError("bad_request", `Invalid ${where}`, z.flattenError(r.error as z.ZodError).fieldErrors);
+  }
+  return r.data;
+}
+
+export function errorResponse(e: unknown): Response {
+  let err: ApiError;
+  if (e instanceof ApiError) err = e;
+  else if (e && typeof e === "object" && "code" in e && "message" in e) err = fromDbError(e as { code: string; message: string });
+  else {
+    console.error("[workloop] unhandled", e);
+    err = new ApiError("internal", "Something went wrong");
+  }
+  if (err.status >= 500 && err.code !== "setup_required") {
+    const id = crypto.randomUUID().slice(0, 8);
+    console.error(`[workloop] error ${id}`, e);
+    return NextResponse.json({ error: { code: err.code, message: `${err.message} (error id ${id})`, errorId: id } }, { status: err.status });
+  }
+  return NextResponse.json(
+    { error: { code: err.code, message: err.message, ...(err.details !== undefined ? { details: err.details } : {}) } },
+    { status: err.status },
+  );
+}
+
+/** CSRF protection on top of SameSite cookies: writes must come from our own origin. */
+function checkOrigin(req: NextRequest) {
+  const origin = req.headers.get("origin");
+  if (!origin) {
+    // Non-browser clients (tests, curl) send no Origin; browsers always do on cross-site writes.
+    if (req.headers.get("sec-fetch-site") === "cross-site") throw forbidden("Cross-site request blocked");
+    return;
+  }
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  let ok = false;
+  try {
+    const o = new URL(origin);
+    ok = o.host === host || (!!env.appUrl && o.host === new URL(withProto(env.appUrl)).host);
+  } catch {
+    ok = false;
+  }
+  if (!ok) throw forbidden("Cross-site request blocked");
+}
+
+function withProto(u: string) {
+  return u.startsWith("http") ? u : `https://${u}`;
+}
+
+/** Read and verify the session; load the person's profile through RLS. */
+export async function loadUser(db: Db): Promise<SessionUser | null> {
+  const { data: claimsData, error } = await db.auth.getClaims();
+  if (error || !claimsData?.claims?.sub) return null;
+  const claims = claimsData.claims as { sub: string; email?: string; aal?: string };
+  const { data: profile } = await db
+    .from("profiles")
+    .select("user_id,email,display_name,workspace_role,deactivated_at")
+    .eq("user_id", claims.sub)
+    .maybeSingle();
+  if (!profile || profile.deactivated_at) return null;
+  let hasMfa = false;
+  try {
+    const { data } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    hasMfa = data?.nextLevel === "aal2";
+  } catch {
+    hasMfa = false;
+  }
+  return {
+    id: profile.user_id,
+    email: profile.email,
+    role: profile.workspace_role,
+    displayName: profile.display_name,
+    aal: claims.aal === "aal2" ? "aal2" : "aal1",
+    hasMfa,
+  };
+}
+
+let mfaCache: { at: number; value: boolean } | null = null;
+async function workspaceRequiresMfa(db: Db): Promise<boolean> {
+  if (mfaCache && Date.now() - mfaCache.at < 30_000) return mfaCache.value;
+  const { data } = await db.from("workspace_settings").select("require_mfa").eq("id", 1).maybeSingle();
+  const value = !!data?.require_mfa;
+  mfaCache = { at: Date.now(), value };
+  return value;
+}
+export function clearMfaCache() {
+  mfaCache = null;
+}
+
+/** Throw the right ApiError when a Supabase call returned an error. */
+export function must<T>(r: { data: T | null; error: { code?: string; message?: string } | null }, notFoundMsg?: string): T {
+  if (r.error) throw fromDbError(r.error);
+  if (r.data === null || r.data === undefined) throw new ApiError("not_found", notFoundMsg ?? "Not found");
+  return r.data;
+}
