@@ -1,5 +1,6 @@
 import "server-only";
-import { after, NextResponse, type NextRequest } from "next/server";
+import { after, connection, NextResponse, type NextRequest } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 import { z, type ZodType } from "zod";
 import { createUserClient, createServiceClient, type CookieToSet, type Db } from "@/lib/server/supabase";
 import { env, missingEnv } from "@/lib/server/env";
@@ -64,6 +65,8 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
   handler: Handler<P, Q, B, A>,
 ) {
   return async (req: NextRequest, context: { params: Promise<Record<string, string | string[]>> }) => {
+    // API responses are always per request: never prerender them at build time.
+    await connection();
     const cpu0 = process.cpuUsage();
     const t0 = performance.now();
     const pending: CookieToSet[] = [];
@@ -128,6 +131,7 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
       const out = await (handler as (c: typeof ctx) => Promise<unknown>)(ctx);
       res = out instanceof Response ? out : NextResponse.json(out ?? { ok: true });
     } catch (e) {
+      unstable_rethrow(e); // let Next.js handle its own control-flow errors
       res = errorResponse(e);
     }
     for (const c of pending) {

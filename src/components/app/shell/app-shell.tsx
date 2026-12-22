@@ -23,6 +23,20 @@ import { ItemSheetProvider } from "@/components/items/item-sheet";
 import { NotificationsLive } from "@/components/notifications/live";
 import { NotificationsBell } from "@/components/notifications/bell";
 
+/** Full-screen loading frame (also the static fallback the server sends). */
+export function AppShellLoading({ message }: { message?: string | null }) {
+  return (
+    <div className="flex min-h-svh items-center justify-center">
+      <div className="flex flex-col items-center gap-3 text-muted-foreground">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+          <WorkloopMark className="size-5" />
+        </span>
+        {message ? <p className="text-sm">{message}</p> : <Spinner />}
+      </div>
+    </div>
+  );
+}
+
 /** Signed-in layout: auth gate, sidebar, top bar, global dialogs. Rendered in the browser. */
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -50,26 +64,29 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [router]);
 
   useEffect(() => {
+    // Clients who can only see portal projects get the simple portal instead of the full app.
+    if (me.data?.user.workspace_role !== "guest") return;
+    let cancelled = false;
+    fetch("/api/v1/portal", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => {
+        if (!cancelled && p?.portal_only) router.replace("/portal");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [me.data?.user.workspace_role, router]);
+
+  useEffect(() => {
     if (me.data && !me.data.workspace.onboarded && (me.data.user.workspace_role === "owner" || me.data.user.workspace_role === "admin") && pathname !== "/onboarding") {
       router.replace("/onboarding");
     }
   }, [me.data, pathname, router]);
 
   if (!me.data) {
-    return (
-      <div className="flex min-h-svh items-center justify-center">
-        <div className="flex flex-col items-center gap-3 text-muted-foreground">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <WorkloopMark className="size-5" />
-          </span>
-          {me.error && !(me.error instanceof ApiClientError && me.error.status === 401) ? (
-            <p className="text-sm">{me.error.message}</p>
-          ) : (
-            <Spinner />
-          )}
-        </div>
-      </div>
-    );
+    const msg = me.error && !(me.error instanceof ApiClientError && me.error.status === 401) ? me.error.message : null;
+    return <AppShellLoading message={msg} />;
   }
 
   return (

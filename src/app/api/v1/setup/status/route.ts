@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 import { missingEnv } from "@/lib/server/env";
 import { createServiceClient } from "@/lib/server/supabase";
 
 /** First-run status. Public, reveals only booleans and missing variable names. */
 export async function GET() {
+  await connection();
   const missing = missingEnv();
   if (missing.length) return NextResponse.json({ configured: false, missing, hasOwner: false, onboarded: false, database: false });
   const db = createServiceClient();
