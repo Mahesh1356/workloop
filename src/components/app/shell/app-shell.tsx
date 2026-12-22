@@ -19,6 +19,7 @@ import { CreateDialogsProvider, useCreateDialogs } from "./create-dialogs";
 import { TopbarProvider, useTopbar } from "./topbar-context";
 import { UpdateBanner } from "@/components/settings/update-banner";
 import { ShortcutsDialog } from "./shortcuts-dialog";
+import { ItemSheetProvider } from "@/components/items/item-sheet";
 
 /** Signed-in layout: auth gate, sidebar, top bar, global dialogs. Rendered in the browser. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -73,6 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <TopbarProvider>
       <CreateDialogsProvider>
         <CommandMenuProvider>
+          <ItemSheetProvider>
           <SidebarProvider>
             <AppSidebar />
             <SidebarInset className="min-w-0 overflow-hidden">
@@ -81,6 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="flex min-h-0 flex-1 flex-col">{children}</div>
             </SidebarInset>
           </SidebarProvider>
+          </ItemSheetProvider>
           <ShortcutsDialog />
         </CommandMenuProvider>
       </CreateDialogsProvider>
