@@ -13,6 +13,8 @@ export const LIMITS = {
   public_doc: { limit: 60, window: 60 },
   upload: { limit: 30, window: 60 * 60 },
   setup: { limit: 10, window: 15 * 60 },
+  /** GitHub webhooks: per caller IP before the signature check, then per connection. */
+  webhook: { limit: 300, window: 60 },
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

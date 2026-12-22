@@ -15,6 +15,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClie
 import { toast } from "sonner";
 import { ApiClientError, del, get, patch, post, qs } from "@/lib/client/api";
 import { askConflict } from "./conflict";
+import { fxForUpdate, signalItem } from "@/components/feedback/celebrate";
 import type { Activity, Comment, ItemDetail, ItemFilters, ItemPatch, ItemRow, Notification, ProjectMeta, SavedView } from "./types";
 
 export const itemKeys = {
@@ -223,6 +224,10 @@ export function useUpdateItem() {
         patchItemInCaches(qc, item.id, fresh);
       }
       if (silent === false) toast.success("Saved");
+      if (!("description" in p && Object.keys(p).length === 1)) {
+        const st = p.status_id ? qc.getQueryData<ProjectMeta>(itemKeys.meta(item.project_key))?.statuses.find((s) => s.id === p.status_id) : undefined;
+        signalItem(item.id, fxForUpdate(p, { doneNow: st?.category === "done", wasDone: item.status_category === "done" }));
+      }
       if ("custom_fields" in p || "parent_id" in p || "status_id" in p) {
         // roll-ups and custom values live elsewhere: refresh the open ticket(s)
         qc.invalidateQueries({ queryKey: ["items", item.project_key, "detail"] });
@@ -239,7 +244,8 @@ export function useCreateItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ projectKey, ...body }: CreateItemInput & { projectKey: string }) => post<{ item: ItemRow }>(`/projects/${projectKey}/items`, body),
-    onSuccess: (_r, v) => {
+    onSuccess: (r, v) => {
+      signalItem(r?.item?.id, "created");
       qc.invalidateQueries({ queryKey: itemKeys.project(v.projectKey) });
       qc.invalidateQueries({ queryKey: itemKeys.myWork });
     },
@@ -282,6 +288,11 @@ export function useBulkUpdate(key: string) {
       if (ctx?.snap) restore(qc, ctx.snap);
       toast.error(e instanceof Error ? e.message : "Bulk edit failed");
     },
+    onSuccess: (_r, body) => {
+      if (!body.set?.status_id) return;
+      const done = qc.getQueryData<ProjectMeta>(itemKeys.meta(key))?.statuses.find((s) => s.id === body.set!.status_id)?.category === "done";
+      for (const id of body.ids.slice(0, 20)) signalItem(id, done ? "done" : "moved");
+    },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: itemKeys.project(key) });
       qc.invalidateQueries({ queryKey: itemKeys.myWork });
@@ -293,6 +304,8 @@ export function useTrashItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id }: { id: string; projectKey: string }) => del<{ item: { id: string } }>(`/items/${id}`),
+    onMutate: ({ id }) => signalItem(id, "deleted"),
+    onError: (_e, { id }) => signalItem(id, "restored"),
     onSuccess: (_r, v) => {
       qc.invalidateQueries({ queryKey: itemKeys.project(v.projectKey) });
       qc.invalidateQueries({ queryKey: itemKeys.myWork });

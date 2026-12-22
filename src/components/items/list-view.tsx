@@ -31,6 +31,7 @@ import { useBulkUpdate, useItems, useProjectMeta, useSavedViewMutations, useSave
 import { useItemSheet } from "./item-sheet";
 import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, Picker, PointsPicker, PriorityPicker, PropButton, SprintPicker, StatusPicker, personName } from "./pickers";
 import type { ItemFilters, ItemRow, ProjectMeta, SavedView } from "./types";
+import { fxRef } from "@/components/feedback/celebrate";
 
 const features = tableFeatures({ rowSelectionFeature, columnVisibilityFeature });
 const col = createColumnHelper<typeof features, ItemRow>();
@@ -105,7 +106,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
               {canEdit ? <Checkbox aria-label={`Select ${it.key}`} checked={row.getIsSelected()} onCheckedChange={(c) => row.toggleSelected(!!c)} onClick={(e) => e.stopPropagation()} /> : null}
               <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
               <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">{it.key}</span>
-              <span className={cn("truncate font-medium", it.status_category === "done" && "text-muted-foreground")}>{it.title}</span>
+              <span data-fx-title className={cn("truncate font-medium", it.status_category === "done" && "text-muted-foreground")}>{it.title}</span>
               {it.is_blocked ? <span className="shrink-0 rounded bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive">Blocked</span> : null}
             </div>
           );
@@ -302,6 +303,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
                     return (
                       <tr
                         key={row.id}
+                        ref={fxRef(it.id)}
                         data-state={row.getIsSelected() ? "selected" : undefined}
                         className="group cursor-pointer outline-none focus-visible:[&>td]:bg-accent/60"
                         tabIndex={0}

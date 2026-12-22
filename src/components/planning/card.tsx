@@ -7,6 +7,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatPlainDate, isOverdue } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
+import { fxRef } from "@/components/feedback/celebrate";
 import type { Card, LabelMeta, PersonMini, StatusMeta, TypeMeta } from "./types";
 
 export type CardLookups = {
@@ -106,6 +107,7 @@ export const BoardCard = memo(function BoardCard({
   const status = lookups.statuses.get(card.status_id);
   return (
     <div
+      ref={overlay ? undefined : fxRef(card.id)}
       className={cn(
         "group/card relative flex flex-col gap-2 rounded-lg border bg-card p-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[box-shadow,border-color,opacity]",
         "hover:border-foreground/15 hover:shadow-md",
@@ -135,7 +137,7 @@ export const BoardCard = memo(function BoardCard({
           )}
         </span>
       </div>
-      <p className={cn("line-clamp-2 text-[13px] font-medium leading-snug text-foreground", done && "text-muted-foreground")}>{card.title}</p>
+      <p data-fx-title className={cn("line-clamp-2 text-[13px] font-medium leading-snug text-foreground", done && "text-muted-foreground")}>{card.title}</p>
       <div className="flex flex-wrap items-center gap-1.5">
         {card.priority !== "none" ? (
           <span className="inline-flex size-5 items-center justify-center rounded-md border bg-muted/60" title={`Priority: ${card.priority}`}>

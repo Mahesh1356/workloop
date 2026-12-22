@@ -1,0 +1,163 @@
+"use client";
+
+import { createContext, useContext, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { Archive, FolderX, Lock, PanelLeft, Settings2, Trash2, Users } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { ApiClientError, post } from "@/lib/client/api";
+import { cn } from "@/lib/utils";
+import { errorMessage, useInvalidateDocs, useSpace } from "./hooks";
+import { PageTree } from "./page-tree";
+import { SpaceIcon } from "./pickers";
+import { SpaceSettingsDialog } from "./space-settings-dialog";
+import type { SpaceDetail } from "./types";
+
+type ShellCtx = { openTree: () => void; openSettings: (tab?: "general" | "members") => void };
+const SpaceShellContext = createContext<ShellCtx>({ openTree: () => {}, openSettings: () => {} });
+export const useSpaceShell = () => useContext(SpaceShellContext);
+
+/** Mobile-only button that opens the page tree in a sheet. */
+export function TreeButton() {
+  const { openTree } = useSpaceShell();
+  return (
+    <Button variant="ghost" size="icon" className="size-8 md:hidden" onClick={openTree} aria-label="Show pages">
+      <PanelLeft />
+    </Button>
+  );
+}
+
+function SpaceHeader({ detail, onSettings, inSheet }: { detail: SpaceDetail; onSettings: (tab?: "general" | "members") => void; inSheet?: boolean }) {
+  const s = detail.space;
+  return (
+    <div className={cn("flex items-center gap-2 px-2 pt-3 pb-2", inSheet && "pr-11")}>
+      <Link href={`/docs/${s.id}`} className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 hover:bg-accent/60">
+        <SpaceIcon id={s.id} icon={s.icon} size="md" />
+        <span className="min-w-0">
+          <span className="flex items-center gap-1 truncate text-sm font-semibold">
+            <span className="truncate">{s.name}</span>
+            {s.visibility === "private" ? <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="Private" /> : null}
+          </span>
+          <span className="block truncate text-[11px] text-muted-foreground">
+            {detail.docs.length} {detail.docs.length === 1 ? "page" : "pages"} · {detail.my_role === "viewer" ? "Read only" : detail.my_role === "admin" ? "Admin" : "Editor"}
+          </span>
+        </span>
+      </Link>
+      <Button variant="ghost" size="icon" className="size-7 shrink-0 text-muted-foreground" onClick={() => onSettings("members")} aria-label="Members" title="Members">
+        <Users className="size-4" />
+      </Button>
+      <Button variant="ghost" size="icon" className="size-7 shrink-0 text-muted-foreground" onClick={() => onSettings("general")} aria-label="Space settings" title="Space settings">
+        <Settings2 className="size-4" />
+      </Button>
+    </div>
+  );
+}
+
+function TreeSkeleton() {
+  return (
+    <div className="space-y-2 p-3">
+      <div className="flex items-center gap-2">
+        <Skeleton className="size-7 rounded-md" />
+        <Skeleton className="h-4 w-32" />
+      </div>
+      {[70, 55, 80, 45, 62].map((w, i) => (
+        <Skeleton key={i} className="h-5" style={{ width: `${w}%`, marginLeft: i % 2 ? 16 : 0 }} />
+      ))}
+    </div>
+  );
+}
+
+/** Docs space frame: page tree on the left (a sheet on phones), the page or space home on the right. */
+export function SpaceLayout({ children }: { children: ReactNode }) {
+  const params = useParams<{ spaceId: string; docId?: string }>();
+  const spaceId = params.spaceId;
+  const { data, error, isPending } = useSpace(spaceId);
+  const [treeOpen, setTreeOpen] = useState(false);
+  const [settings, setSettings] = useState<{ open: boolean; tab: "general" | "members" }>({ open: false, tab: "general" });
+  const invalidate = useInvalidateDocs();
+  const restoreSpace = useMutation({
+    mutationFn: () => post(`/spaces/${spaceId}/restore`),
+    onSuccess: () => {
+      invalidate(spaceId);
+      toast.success("Space restored");
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const unarchive = useMutation({
+    mutationFn: () => post(`/spaces/${spaceId}/archive`, { archived: false }),
+    onSuccess: () => invalidate(spaceId),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  if (error && !data) {
+    const nf = error instanceof ApiClientError && (error.status === 404 || error.status === 403);
+    return (
+      <Empty className="m-4 border md:m-6">
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><FolderX /></EmptyMedia>
+          <EmptyTitle>{nf ? "Space not found" : "Couldn't load this space"}</EmptyTitle>
+          <EmptyDescription>{nf ? "It doesn't exist, or you don't have access to it." : error.message}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button asChild variant="outline"><Link href="/docs">All spaces</Link></Button>
+        </EmptyContent>
+      </Empty>
+    );
+  }
+
+  const canEdit = !!data && data.my_role !== "viewer" && !data.space.deleted_at;
+  const tree = (inSheet: boolean) => data ? (
+    <>
+      <SpaceHeader detail={data} inSheet={inSheet} onSettings={(tab = "general") => setSettings({ open: true, tab })} />
+      <div className="px-1 pb-6">
+        <PageTree spaceId={spaceId} docs={data.docs} trash={data.trash} activeId={params.docId} canEdit={canEdit} onNavigate={() => setTreeOpen(false)} />
+      </div>
+    </>
+  ) : (
+    <TreeSkeleton />
+  );
+
+  return (
+    <SpaceShellContext.Provider value={{ openTree: () => setTreeOpen(true), openSettings: (tab = "general") => setSettings({ open: true, tab }) }}>
+      <div className="flex min-h-0 flex-1">
+        <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r bg-sidebar/40 md:flex lg:w-72" aria-label="Pages in this space">
+          {isPending && !data ? <TreeSkeleton /> : tree(false)}
+        </aside>
+        <Sheet open={treeOpen} onOpenChange={setTreeOpen}>
+          <SheetContent side="left" className="w-[86vw] max-w-80 gap-0 overflow-y-auto p-0">
+            <SheetHeader className="sr-only">
+              <SheetTitle>Pages</SheetTitle>
+            </SheetHeader>
+            {tree(true)}
+          </SheetContent>
+        </Sheet>
+        <div className="flex min-w-0 flex-1 flex-col">
+          {data?.space.deleted_at || data?.space.archived_at ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-amber-500/10 px-4 py-2 text-sm text-amber-800 md:px-6 dark:text-amber-300">
+              {data.space.deleted_at ? <Trash2 className="size-4" /> : <Archive className="size-4" />}
+              <span className="flex-1">
+                {data.space.deleted_at ? "This space is in the trash. Restore it to edit its pages again." : "This space is archived and hidden from the sidebar."}
+              </span>
+              {data.my_role === "admin" ? (
+                data.space.deleted_at ? (
+                  <Button size="sm" variant="outline" className="h-7" onClick={() => restoreSpace.mutate()} disabled={restoreSpace.isPending}>Restore space</Button>
+                ) : (
+                  <Button size="sm" variant="outline" className="h-7" onClick={() => unarchive.mutate()} disabled={unarchive.isPending}>Unarchive</Button>
+                )
+              ) : null}
+            </div>
+          ) : null}
+          {children}
+        </div>
+      </div>
+      {data && settings.open ? (
+        <SpaceSettingsDialog detail={data} open initialTab={settings.tab} onOpenChange={(v) => setSettings((s) => ({ ...s, open: v }))} />
+      ) : null}
+    </SpaceShellContext.Provider>
+  );
+}

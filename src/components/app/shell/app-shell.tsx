@@ -20,6 +20,8 @@ import { TopbarProvider, useTopbar } from "./topbar-context";
 import { UpdateBanner } from "@/components/settings/update-banner";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { ItemSheetProvider } from "@/components/items/item-sheet";
+import { NotificationsLive } from "@/components/notifications/live";
+import { NotificationsBell } from "@/components/notifications/bell";
 
 /** Signed-in layout: auth gate, sidebar, top bar, global dialogs. Rendered in the browser. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -75,6 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <CreateDialogsProvider>
         <CommandMenuProvider>
           <ItemSheetProvider>
+          <NotificationsLive>
           <SidebarProvider>
             <AppSidebar />
             <SidebarInset className="min-w-0 overflow-hidden">
@@ -83,6 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="flex min-h-0 flex-1 flex-col">{children}</div>
             </SidebarInset>
           </SidebarProvider>
+          </NotificationsLive>
           </ItemSheetProvider>
           <ShortcutsDialog />
         </CommandMenuProvider>
@@ -122,6 +126,7 @@ function Topbar() {
         </Badge>
       ) : null}
       {actions}
+      <NotificationsBell />
       {me?.user.workspace_role !== "guest" ? (
         <Button size="sm" className="h-8 gap-1.5" onClick={() => {
           const m = window.location.pathname.match(/^\/p\/([A-Z0-9]+)/);

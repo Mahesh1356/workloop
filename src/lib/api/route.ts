@@ -1,5 +1,5 @@
 import "server-only";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z, type ZodType } from "zod";
 import { createUserClient, createServiceClient, type CookieToSet, type Db } from "@/lib/server/supabase";
 import { env, missingEnv } from "@/lib/server/env";
@@ -135,6 +135,7 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
       if (typeof r.cookies?.set === "function") r.cookies.set(c.name, c.value, c.options);
       else res.headers.append("Set-Cookie", `${c.name}=${c.value}; Path=/; HttpOnly; SameSite=Lax`);
     }
+    if (WRITE.has(req.method) && res.status < 400) schedulePush(req);
     const cpu = process.cpuUsage(cpu0);
     res.headers.set(
       "Server-Timing",
@@ -143,6 +144,17 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
     if (!res.headers.has("Cache-Control")) res.headers.set("Cache-Control", "private, no-store");
     return res;
   };
+}
+
+/** After a successful write, send browser pushes for new notifications (only when VAPID keys are set). */
+function schedulePush(req: NextRequest) {
+  if (!process.env.VAPID_PRIVATE_KEY || !process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) return;
+  if (/\/api\/v1\/(auth|push|notifications)\//.test(req.nextUrl.pathname)) return;
+  try {
+    after(() => import("@/lib/server/push").then((m) => m.dispatchPendingPush()));
+  } catch {
+    /* outside a request scope (tests): skip */
+  }
 }
 
 function parse<T>(schema: ZodType<T>, value: unknown, where: string): T {

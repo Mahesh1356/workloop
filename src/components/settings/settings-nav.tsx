@@ -1,0 +1,135 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { Activity, Bell, CircleUser, Download, Images, Info, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
+import { isAdmin, useMe } from "@/lib/client/hooks";
+import { cn } from "@/lib/utils";
+
+type NavItem = { href: string; label: string; icon: typeof Settings2; admin?: boolean; group: "workspace" | "account" };
+
+export const SETTINGS_NAV: NavItem[] = [
+  { href: "/settings", label: "General", icon: Settings2, admin: true, group: "workspace" },
+  { href: "/settings/people", label: "People", icon: Users, admin: true, group: "workspace" },
+  { href: "/settings/teams", label: "Teams", icon: UsersRound, admin: true, group: "workspace" },
+  { href: "/settings/security", label: "Security", icon: ShieldCheck, admin: true, group: "workspace" },
+  { href: "/settings/activity", label: "Activity", icon: Activity, admin: true, group: "workspace" },
+  { href: "/settings/media", label: "Media library", icon: Images, admin: true, group: "workspace" },
+  { href: "/settings/updates", label: "Updates", icon: Download, admin: true, group: "workspace" },
+  { href: "/settings/profile", label: "Profile", icon: CircleUser, group: "account" },
+  { href: "/settings/notifications", label: "Notifications", icon: Bell, group: "account" },
+  { href: "/settings/about", label: "About", icon: Info, group: "account" },
+];
+
+function isActive(pathname: string, href: string) {
+  return href === "/settings" ? pathname === "/settings" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Settings frame: a left nav on desktop, a scrollable tab row on phones. */
+export function SettingsFrame({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { data: me } = useMe();
+  const admin = isAdmin(me);
+  const items = SETTINGS_NAV.filter((i) => admin || !i.admin);
+  const groups = [
+    { id: "workspace", label: "Workspace", items: items.filter((i) => i.group === "workspace") },
+    { id: "account", label: "My account", items: items.filter((i) => i.group === "account") },
+  ].filter((g) => g.items.length);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      <nav aria-label="Settings" className="hidden w-56 shrink-0 border-r px-3 py-5 md:block">
+        {groups.map((g) => (
+          <div key={g.id} className="mb-5">
+            <p className="mb-1.5 px-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{g.label}</p>
+            <ul className="grid gap-0.5">
+              {g.items.map((i) => {
+                const active = isActive(pathname, i.href);
+                return (
+                  <li key={i.href}>
+                    <Link
+                      href={i.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                        active && "bg-accent font-medium text-foreground",
+                      )}
+                    >
+                      <i.icon className="size-4" /> {i.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      <nav aria-label="Settings" className="border-b md:hidden">
+        <ul className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {items.map((i) => {
+            const active = isActive(pathname, i.href);
+            return (
+              <li key={i.href} className="shrink-0">
+                <Link
+                  href={i.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex h-10 items-center gap-1.5 px-2 text-[13px] whitespace-nowrap text-muted-foreground",
+                    active && "text-foreground after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary",
+                  )}
+                >
+                  <i.icon className="size-4" /> {i.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+/** Page wrapper inside settings: title, description, optional actions. */
+export function SettingsPage({ title, description, actions, children, wide }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className={cn("mx-auto w-full px-4 py-6 md:px-8 md:py-8", wide ? "max-w-6xl" : "max-w-4xl")}>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+        </div>
+        {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      </div>
+      <div className="space-y-6">{children}</div>
+    </div>
+  );
+}
+
+/** A bordered card section with a header and optional footer. */
+export function Section({ title, description, children, footer, badge, className }: { title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; badge?: ReactNode; className?: string }) {
+  return (
+    <section className={cn("rounded-xl border bg-card", className)}>
+      <header className="flex items-start justify-between gap-3 border-b px-4 py-3.5 md:px-5">
+        <div className="min-w-0">
+          <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">{title}{badge}</h2>
+          {description ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p> : null}
+        </div>
+      </header>
+      <div className="px-4 md:px-5">{children}</div>
+      {footer ? <footer className="flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t bg-muted/30 px-4 py-3 md:px-5">{footer}</footer> : null}
+    </section>
+  );
+}
+
+/** Shown to non-admins who open an admin-only settings page. */
+export function AdminOnly() {
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <ShieldCheck className="mx-auto mb-3 size-8 text-muted-foreground" />
+      <h1 className="text-base font-semibold">Admins only</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Ask a workspace owner or admin if you need something changed here.</p>
+    </div>
+  );
+}

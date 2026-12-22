@@ -1,0 +1,308 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { BellOff, BellRing, CheckCircle2, Laptop, Monitor, Send, Smartphone, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
+import { Section, SettingsPage } from "@/components/settings/settings-nav";
+import { ApiClientError, del, post } from "@/lib/client/api";
+import { relativeTime } from "@/lib/shared/dates";
+import { KIND_LABELS, NOTIFICATION_KINDS } from "@/lib/shared/notification-prefs";
+import { cn } from "@/lib/utils";
+import { getLocalSoundSetting, previewSound, setLocalSoundSetting, soundsEnabled } from "@/components/feedback/sounds";
+import { prefersReducedMotion, signalItem } from "@/components/feedback/celebrate";
+import { notifKeys, useNotificationPrefs, usePushInfo, useSaveNotificationPrefs, type PushInfo } from "./hooks";
+import { currentSubscription, disablePush, enablePush, PushPermissionError, pushPermission, pushSupported } from "./push-client";
+
+export function NotificationSettings() {
+  return (
+    <SettingsPage title="Notifications" description="How Workloop lets you know when something needs you.">
+      <BrowserSection />
+      <SoundSection />
+      <KindsSection />
+    </SettingsPage>
+  );
+}
+
+/* ------------------------------------------------------------------ browser push */
+
+function deviceLabel(ua: string | null): { label: string; mobile: boolean } {
+  if (!ua) return { label: "Unknown browser", mobile: false };
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /OPR\//.test(ua) ? "Opera" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
+  return { label: os ? `${browser} on ${os}` : browser, mobile: /Mobile|Android|iPhone|iPad/.test(ua) };
+}
+
+function useThisEndpoint(info: PushInfo | undefined) {
+  const [endpoint, setEndpoint] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    currentSubscription()
+      .then((s) => alive && setEndpoint(s?.endpoint ?? null))
+      .catch(() => alive && setEndpoint(null));
+    return () => {
+      alive = false;
+    };
+  }, [info]);
+  return endpoint;
+}
+
+const noopSubscribe = () => () => {};
+
+function BrowserSection() {
+  const qc = useQueryClient();
+  const info = usePushInfo();
+  const endpoint = useThisEndpoint(info.data);
+  const supported = useSyncExternalStore(noopSubscribe, pushSupported, () => true);
+  const [busy, setBusy] = useState<null | "on" | "off" | "test" | string>(null);
+  // (this page renders only in the browser, after the app shell has loaded)
+  const [perm, setPerm] = useState<NotificationPermission | "unsupported">(() => pushPermission());
+
+  const subs = info.data?.subscriptions ?? [];
+  const thisOne = endpoint ? subs.find((s) => s.endpoint === endpoint) : undefined;
+  const others = subs.filter((s) => s !== thisOne);
+  const refresh = () => qc.invalidateQueries({ queryKey: notifKeys.push });
+
+  const turnOn = async () => {
+    if (!info.data?.publicKey) return;
+    setBusy("on");
+    try {
+      await enablePush(info.data.publicKey);
+      toast.success("Browser notifications are on for this device");
+      await refresh();
+    } catch (e) {
+      toast.error(e instanceof PushPermissionError || e instanceof ApiClientError ? e.message : "Couldn't turn on notifications in this browser");
+    } finally {
+      setPerm(pushPermission());
+      setBusy(null);
+    }
+  };
+  const turnOff = async () => {
+    setBusy("off");
+    try {
+      await disablePush();
+      toast.success("Browser notifications are off for this device");
+      await refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't turn off");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const test = async () => {
+    setBusy("test");
+    try {
+      const r = await post<{ sent: number; removed: number; failed: number; devices: number }>("/push/test");
+      if (r.sent) toast.success(r.sent === 1 ? "Test notification sent" : `Test notification sent to ${r.sent} browsers`);
+      else toast.error(r.removed ? "That browser is no longer subscribed. Turn notifications on again." : "Couldn't deliver the test notification");
+      if (r.removed) await refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't send a test");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const remove = async (id: string) => {
+    setBusy(id);
+    try {
+      await del("/push/subscriptions", { id });
+      await refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't remove");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const configured = info.data?.configured;
+  return (
+    <Section
+      title="Browser notifications"
+      description="Get a system notification when someone assigns or mentions you, even when Workloop is in a background tab."
+      badge={thisOne ? <Badge variant="outline" className="gap-1 border-emerald-500/30 font-normal text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="size-3" /> On for this browser</Badge> : null}
+    >
+      <div className="py-4">
+        {info.isLoading || endpoint === undefined ? (
+          <Skeleton className="h-16 rounded-lg" />
+        ) : configured === false ? (
+          <Notice icon={<BellOff className="size-4" />} title="Browser notifications are not set up on this server">
+            An admin can turn them on by adding VAPID keys to the deployment (run <code className="rounded bg-muted px-1 py-0.5 text-[11px]">npx web-push generate-vapid-keys</code>, then set
+            NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT). In-app notifications work without them.
+          </Notice>
+        ) : !supported ? (
+          <Notice icon={<BellOff className="size-4" />} title="This browser can't show notifications">
+            Try a recent Chrome, Edge, Firefox or Safari. On iPhone, add Workloop to your Home Screen first.
+          </Notice>
+        ) : perm === "denied" && !thisOne ? (
+          <Notice icon={<BellOff className="size-4" />} title="Notifications are blocked for this site">
+            Allow notifications in your browser&apos;s site settings (the icon next to the address bar), then come back and turn them on.
+          </Notice>
+        ) : (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", thisOne ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground")}>
+                {thisOne ? <BellRing className="size-4.5" /> : <BellOff className="size-4.5" />}
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-medium">{thisOne ? "This browser gets notifications" : "Off for this browser"}</div>
+                <div className="text-xs text-muted-foreground">
+                  {thisOne ? `${deviceLabel(thisOne.user_agent).label} · turned on ${relativeTime(thisOne.created_at)}` : "Your browser will ask for permission once."}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {thisOne ? (
+                <>
+                  <Button variant="outline" size="sm" onClick={test} disabled={!!busy}>
+                    {busy === "test" ? <Spinner /> : <Send />} Send a test
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={turnOff} disabled={!!busy}>
+                    {busy === "off" ? <Spinner /> : null} Turn off
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" onClick={turnOn} disabled={!!busy}>
+                  {busy === "on" ? <Spinner /> : <BellRing />} Turn on for this browser
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+      {others.length ? (
+        <div className="border-t py-3">
+          <p className="mb-1 text-xs font-medium text-muted-foreground">Your other browsers</p>
+          <ul className="divide-y">
+            {others.map((s) => {
+              const d = deviceLabel(s.user_agent);
+              const Icon = d.mobile ? Smartphone : /mac|windows|linux/i.test(d.label) ? Laptop : Monitor;
+              return (
+                <li key={s.id} className="flex items-center gap-3 py-2">
+                  <Icon className="size-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px]">{d.label}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      Added {relativeTime(s.created_at)}
+                      {s.last_used_at ? ` · last notified ${relativeTime(s.last_used_at)}` : ""}
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="icon-sm" aria-label={`Remove ${d.label}`} onClick={() => remove(s.id)} disabled={!!busy}>
+                    {busy === s.id ? <Spinner /> : <Trash2 />}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+    </Section>
+  );
+}
+
+function Notice({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3 rounded-lg border border-dashed bg-muted/30 p-3.5">
+      <span className="mt-0.5 text-muted-foreground">{icon}</span>
+      <div className="min-w-0">
+        <div className="text-sm font-medium">{title}</div>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{children}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ sounds */
+
+function SoundSection() {
+  const prefs = useNotificationPrefs();
+  const save = useSaveNotificationPrefs();
+  const [local, setLocal] = useState<string | null>(() => getLocalSoundSetting());
+  const on = soundsEnabled(local, prefs.data?.sounds);
+  const reduced = useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia("(prefers-reduced-motion: reduce)");
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    prefersReducedMotion,
+    () => false,
+  );
+
+  const toggle = (v: boolean) => {
+    setLocalSoundSetting(v);
+    setLocal(v ? "on" : "off");
+    save.mutate({ sounds: v });
+    if (v) previewSound("notify");
+  };
+
+  return (
+    <Section title="Sounds and motion" description="Short, soft sounds and small animations make Workloop feel live. Both stay subtle.">
+      <div className="divide-y">
+        <Row icon={<Volume2 className="size-4" />} title="Play sounds" hint="A soft chime for new notifications and a light tick when you mark a ticket done. Only plays while Workloop is on screen.">
+          {prefs.isLoading ? <Skeleton className="h-5 w-8 rounded-full" /> : <Switch checked={on} onCheckedChange={toggle} aria-label="Play sounds" />}
+        </Row>
+        <div className="flex flex-wrap items-center gap-2 py-3 pl-7">
+          <span className="text-xs text-muted-foreground">Preview:</span>
+          <Button variant="outline" size="xs" onClick={() => previewSound("notify")}>Notification chime</Button>
+          <Button variant="outline" size="xs" onClick={() => previewSound("done")}>Done tick</Button>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => signalItem("__preview__", "done")}
+            disabled={reduced}
+            title={reduced ? "Animations are off because your system asks for reduced motion" : undefined}
+          >
+            <Sparkles /> Done animation
+          </Button>
+        </div>
+        <Row icon={<Sparkles className="size-4" />} title="Animations" hint="Tickets slide in when created, pulse when edited, settle when moved and get a small check when done.">
+          <span className="text-xs text-muted-foreground">{reduced ? "Off: your system asks for reduced motion" : "On: follows your system's motion setting"}</span>
+        </Row>
+      </div>
+    </Section>
+  );
+}
+
+function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 py-3.5">
+      <span className="mt-0.5 text-muted-foreground">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium">{title}</div>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p>
+      </div>
+      <div className="shrink-0 pt-0.5">{children}</div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ kinds */
+
+function KindsSection() {
+  const prefs = useNotificationPrefs();
+  const save = useSaveNotificationPrefs();
+  return (
+    <Section title="Notify me about" description="Your inbox always keeps everything. These choices control pop-ups, sounds and browser notifications.">
+      <div className="divide-y">
+        {NOTIFICATION_KINDS.map((k) => (
+          <label key={k} className="flex cursor-pointer items-center gap-3 py-3.5">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium">{KIND_LABELS[k].label}</div>
+              <p className="mt-0.5 text-xs text-muted-foreground">{KIND_LABELS[k].hint}</p>
+            </div>
+            {prefs.isLoading ? (
+              <Skeleton className="h-5 w-8 rounded-full" />
+            ) : (
+              <Switch checked={prefs.data?.kinds[k] ?? true} onCheckedChange={(v) => save.mutate({ kinds: { [k]: v } })} aria-label={KIND_LABELS[k].label} />
+            )}
+          </label>
+        ))}
+      </div>
+    </Section>
+  );
+}

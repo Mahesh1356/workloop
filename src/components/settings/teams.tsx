@@ -1,0 +1,217 @@
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Check, MoreHorizontal, Pencil, Plus, Trash2, UserPlus, UsersRound, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { errorMessage } from "@/components/projects/hooks";
+import { del, patch, post } from "@/lib/client/api";
+import { qk, usePeople } from "@/lib/client/hooks";
+import { sk, useTeams, type Team } from "./hooks";
+import { SettingsPage } from "./settings-nav";
+
+export function TeamsSettings() {
+  const { data: teams, isLoading } = useTeams();
+  const [editing, setEditing] = useState<Team | "new" | null>(null);
+  return (
+    <SettingsPage
+      title="Teams"
+      description="Groups of people. Add a team to a project and everyone in it gets that role."
+      actions={<Button size="sm" onClick={() => setEditing("new")}><Plus /> New team</Button>}
+    >
+      {isLoading ? (
+        <div className="grid gap-3 sm:grid-cols-2">{Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}</div>
+      ) : !teams?.length ? (
+        <Empty className="rounded-xl border border-dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><UsersRound /></EmptyMedia>
+            <EmptyTitle>No teams yet</EmptyTitle>
+            <EmptyDescription>Create teams like Design, Mobile or Support, then give a whole team access to a project in one step.</EmptyDescription>
+          </EmptyHeader>
+          <Button size="sm" onClick={() => setEditing("new")}><Plus /> New team</Button>
+        </Empty>
+      ) : (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {teams.map((t) => <TeamCard key={t.id} team={t} onEdit={() => setEditing(t)} />)}
+        </div>
+      )}
+      <TeamDialog team={editing} onClose={() => setEditing(null)} />
+    </SettingsPage>
+  );
+}
+
+function useRefreshTeams() {
+  const qc = useQueryClient();
+  return () => Promise.all([qc.invalidateQueries({ queryKey: sk.teams }), qc.invalidateQueries({ queryKey: sk.people })]);
+}
+
+function TeamCard({ team, onEdit }: { team: Team; onEdit: () => void }) {
+  const refresh = useRefreshTeams();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const remove = useMutation({
+    mutationFn: (userId: string) => del(`/teams/${team.id}/members/${userId}`),
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: refresh,
+  });
+  const add = useMutation({
+    mutationFn: (ids: string[]) => post(`/teams/${team.id}/members`, { user_ids: ids }),
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: refresh,
+  });
+  const destroy = useMutation({
+    mutationFn: () => del(`/teams/${team.id}`),
+    onSuccess: () => toast.success(`${team.name} was deleted`),
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: refresh,
+  });
+  return (
+    <section className="flex flex-col rounded-xl border bg-card">
+      <header className="flex items-start gap-3 border-b px-4 py-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-blue-300"><UsersRound className="size-4" /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-semibold">{team.name}</h2>
+          <p className="truncate text-xs text-muted-foreground">
+            {team.members.length} {team.members.length === 1 ? "person" : "people"} · {team.project_count} {team.project_count === 1 ? "project" : "projects"}
+            {team.description ? <> · {team.description}</> : null}
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${team.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onEdit}><Pencil /> Rename</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}><Trash2 /> Delete team</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+      <ul className="flex-1 divide-y">
+        {team.members.length === 0 ? (
+          <li className="px-4 py-6 text-center text-xs text-muted-foreground">No one in this team yet.</li>
+        ) : (
+          team.members.map((m) => (
+            <li key={m.user_id} className="group flex items-center gap-2.5 px-4 py-2">
+              <UserAvatar user={m} size="sm" />
+              <span className="min-w-0 flex-1 truncate text-sm">{m.display_name}</span>
+              <span className="hidden max-w-[50%] min-w-0 truncate text-xs text-muted-foreground sm:inline">{m.email}</span>
+              <Button variant="ghost" size="icon-xs" className="text-muted-foreground opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" aria-label={`Remove ${m.display_name}`} onClick={() => remove.mutate(m.user_id)}>
+                <X />
+              </Button>
+            </li>
+          ))
+        )}
+      </ul>
+      <footer className="border-t px-3 py-2">
+        <AddPeople exclude={team.members.map((m) => m.user_id)} onAdd={(ids) => add.mutate(ids)} busy={add.isPending} />
+      </footer>
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {team.name}?</AlertDialogTitle>
+            <AlertDialogDescription>People stay in the workspace, but they lose any project or space access they had only through this team.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={() => destroy.mutate()}>Delete team</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}
+
+function AddPeople({ exclude, onAdd, busy }: { exclude: string[]; onAdd: (ids: string[]) => void; busy?: boolean }) {
+  const { data: people = [] } = usePeople();
+  const [open, setOpen] = useState(false);
+  const candidates = people.filter((p) => p.workspace_role !== "guest" && !exclude.includes(p.user_id));
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className="w-full justify-start text-muted-foreground" disabled={busy}>
+          {busy ? <Spinner /> : <UserPlus />} Add people
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 p-0" align="start">
+        <Command>
+          <CommandInput placeholder="Search people…" />
+          <CommandList>
+            <CommandEmpty>Everyone is already in this team.</CommandEmpty>
+            <CommandGroup>
+              {candidates.map((p) => (
+                <CommandItem key={p.user_id} value={`${p.display_name} ${p.email}`} onSelect={() => { onAdd([p.user_id]); setOpen(false); }}>
+                  <UserAvatar user={p} size="xs" />
+                  <span className="min-w-0 flex-1 truncate">{p.display_name}</span>
+                  <span className="truncate text-xs text-muted-foreground">{p.email}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function TeamDialog({ team, onClose }: { team: Team | "new" | null; onClose: () => void }) {
+  return (
+    <Dialog open={!!team} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="gap-0 p-0 sm:max-w-md">{team ? <TeamForm key={team === "new" ? "new" : team.id} team={team === "new" ? null : team} onClose={onClose} /> : null}</DialogContent>
+    </Dialog>
+  );
+}
+
+function TeamForm({ team, onClose }: { team: Team | null; onClose: () => void }) {
+  const refresh = useRefreshTeams();
+  const qc = useQueryClient();
+  const [name, setName] = useState(team?.name ?? "");
+  const [description, setDescription] = useState(team?.description ?? "");
+  const save = useMutation({
+    mutationFn: () =>
+      team
+        ? patch(`/teams/${team.id}`, { version: team.version, name: name.trim(), description: description.trim() || null })
+        : post("/teams", { name: name.trim(), description: description.trim() || null }),
+    onSuccess: () => {
+      toast.success(team ? "Team saved" : `${name.trim()} created`, team ? undefined : { description: "Add people to it, then add it to projects." });
+      void qc.invalidateQueries({ queryKey: qk.people });
+      onClose();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: refresh,
+  });
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}>
+      <DialogHeader className="border-b px-5 py-4">
+        <DialogTitle>{team ? "Edit team" : "New team"}</DialogTitle>
+        <DialogDescription>{team ? "Change the team's name or description." : "Give it a short, clear name."}</DialogDescription>
+      </DialogHeader>
+      <div className="space-y-4 px-5 py-5">
+        <div className="space-y-1.5">
+          <Label htmlFor="team-name">Name</Label>
+          <Input id="team-name" autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mobile" />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="team-desc">Description <span className="font-normal text-muted-foreground">(optional)</span></Label>
+          <Textarea id="team-desc" rows={2} value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} placeholder="What does this team work on?" />
+        </div>
+      </div>
+      <DialogFooter className="border-t px-5 py-3">
+        <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={!name.trim() || save.isPending}>{save.isPending ? <Spinner /> : <Check />} {team ? "Save" : "Create team"}</Button>
+      </DialogFooter>
+    </form>
+  );
+}

@@ -1,0 +1,333 @@
+"use client";
+
+import { useState } from "react";
+import { AlertTriangle, CheckCircle2, CircleSlash, GitMerge, GitPullRequest, KeyRound, MoreHorizontal, Plus, RefreshCw, Trash2, Webhook, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatMoment, relativeTime } from "@/lib/shared/dates";
+import { cn } from "@/lib/utils";
+import { CopyField } from "./copy-field";
+import { useConnections, useCreateConnection, useDeleteConnection, useRotateSecret, useUpdateConnection } from "./hooks";
+import type { Connection, Delivery } from "./types";
+
+type Reveal = { title: string; payloadUrl: string; secret: string };
+
+/** Project integrations: GitHub webhook connections (project admins). */
+export function GithubConnections({ projectKey, canManage }: { projectKey: string; canManage: boolean }) {
+  const q = useConnections(projectKey, canManage);
+  const create = useCreateConnection(projectKey);
+  const [adding, setAdding] = useState(false);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+
+  return (
+    <section className="rounded-xl border bg-card">
+      <header className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-start sm:justify-between md:p-5">
+        <div className="flex min-w-0 gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
+            <GitPullRequest className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold">GitHub</h2>
+            <p className="text-sm text-muted-foreground">
+              Link commits, branches and pull requests to tickets when they mention a key like <code className="rounded bg-muted px-1 font-mono text-[12px]">{projectKey}-12</code>. Each repo
+              sends a webhook to Workloop; no GitHub App needed.
+            </p>
+          </div>
+        </div>
+        {canManage && (q.data?.connections.length ?? 0) > 0 ? (
+          <Button size="sm" onClick={() => setAdding(true)} className="shrink-0">
+            <Plus /> Add repository
+          </Button>
+        ) : null}
+      </header>
+
+      {!canManage ? (
+        <p className="p-5 text-sm text-muted-foreground">Only project admins can connect repositories. Ask an admin of this project to set it up.</p>
+      ) : q.isPending ? (
+        <div className="space-y-3 p-5">
+          <Skeleton className="h-5 w-56" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ) : q.error ? (
+        <p className="p-5 text-sm text-destructive">{q.error.message}</p>
+      ) : q.data.connections.length === 0 ? (
+        <Empty className="border-0 py-10">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><Webhook /></EmptyMedia>
+            <EmptyTitle>No repositories connected</EmptyTitle>
+            <EmptyDescription>Create a webhook connection, then paste its address and secret into your repo&apos;s settings on GitHub.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button size="sm" onClick={() => setAdding(true)}><Plus /> Connect a repository</Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <ul className="divide-y">
+          {q.data.connections.map((c) => (
+            <ConnectionRow key={c.id} c={c} projectKey={projectKey} onReveal={setReveal} />
+          ))}
+        </ul>
+      )}
+
+      <AddDialog
+        open={adding}
+        onOpenChange={setAdding}
+        pending={create.isPending}
+        onCreate={async (b) => {
+          const res = await create.mutateAsync(b);
+          setAdding(false);
+          setReveal({ title: "Repository connection created", payloadUrl: res.payload_url, secret: res.secret });
+        }}
+      />
+      <RevealDialog reveal={reveal} onClose={() => setReveal(null)} />
+    </section>
+  );
+}
+
+function AddDialog({ open, onOpenChange, pending, onCreate }: {
+  open: boolean; onOpenChange: (o: boolean) => void; pending: boolean;
+  onCreate: (b: { name: string | null; move_to_done_on_merge: boolean; done_on_fixes_commit: boolean }) => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [move, setMove] = useState(true);
+  const [fixes, setFixes] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Connect a repository</DialogTitle>
+          <DialogDescription>We&apos;ll create a webhook address and a secret for one GitHub repository.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void onCreate({ name: name.trim() || null, move_to_done_on_merge: move, done_on_fixes_commit: fixes }).then(() => setName(""));
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="gh-name">Label <span className="font-normal text-muted-foreground">(optional)</span></Label>
+            <Input id="gh-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="acme/web" maxLength={120} autoFocus />
+            <p className="text-xs text-muted-foreground">The repository name is filled in from the first delivery.</p>
+          </div>
+          <ToggleRow id="gh-move" checked={move} onChange={setMove} title="Move tickets to Done when the PR merges" hint="Uses the project's first Done status." />
+          <ToggleRow id="gh-fixes" checked={fixes} onChange={setFixes} title={`Also on “fixes KEY-12” commits`} hint="Only commits pushed to the default branch." />
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={pending}>{pending ? "Creating…" : "Create connection"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ToggleRow({ id, checked, onChange, title, hint, disabled }: { id: string; checked: boolean; onChange: (v: boolean) => void; title: string; hint?: string; disabled?: boolean }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <Label htmlFor={id} className="flex flex-col items-start gap-0.5 text-[13px] font-medium">
+        {title}
+        {hint ? <span className="text-xs font-normal text-muted-foreground">{hint}</span> : null}
+      </Label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} disabled={disabled} className="mt-0.5" />
+    </div>
+  );
+}
+
+function RevealDialog({ reveal, onClose }: { reveal: Reveal | null; onClose: () => void }) {
+  return (
+    <Dialog open={!!reveal} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>{reveal?.title}</DialogTitle>
+          <DialogDescription>Add this webhook to your repository on GitHub. The secret is shown only once.</DialogDescription>
+        </DialogHeader>
+        {reveal ? (
+          <div className="space-y-4">
+            <ol className="space-y-3 text-[13px]">
+              <Step n={1}>In GitHub, open the repository, then <b>Settings → Webhooks → Add webhook</b>.</Step>
+              <Step n={2}>
+                <span className="mb-1.5 block"><b>Payload URL</b></span>
+                <CopyField value={reveal.payloadUrl} label="Payload URL" />
+              </Step>
+              <Step n={3}>Content type: <b>application/json</b>.</Step>
+              <Step n={4}>
+                <span className="mb-1.5 block"><b>Secret</b></span>
+                <CopyField value={reveal.secret} label="Secret" secret />
+              </Step>
+              <Step n={5}>Choose <b>Let me select individual events</b>, tick <b>Pull requests</b> and <b>Pushes</b>, then <b>Add webhook</b>.</Step>
+            </ol>
+            <div className="flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300">
+              <KeyRound className="mt-px size-3.5 shrink-0" />
+              Copy the secret now. You won&apos;t see it again; if you lose it, generate a new one from the connection&apos;s menu.
+            </div>
+          </div>
+        ) : null}
+        <DialogFooter>
+          <Button onClick={onClose}>I&apos;ve added the webhook</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Step({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-2.5">
+      <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold tabular-nums">{n}</span>
+      <div className="min-w-0 flex-1 leading-5">{children}</div>
+    </li>
+  );
+}
+
+function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey: string; onReveal: (r: Reveal) => void }) {
+  const update = useUpdateConnection(projectKey);
+  const remove = useDeleteConnection(projectKey);
+  const rotate = useRotateSecret();
+  const [confirm, setConfirm] = useState<"delete" | "rotate" | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const title = c.repo_full_name ?? c.name ?? "Repository";
+  const last = c.deliveries[0];
+  const deliveries = showAll ? c.deliveries : c.deliveries.slice(0, 5);
+
+  return (
+    <li className="p-4 md:p-5">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="truncate text-sm font-semibold">{title}</span>
+            {c.name && c.repo_full_name && c.name !== c.repo_full_name ? <span className="text-xs text-muted-foreground">{c.name}</span> : null}
+            {!last ? (
+              <Badge variant="outline" className="gap-1 font-normal text-muted-foreground"><CircleSlash className="size-3" /> Waiting for first delivery</Badge>
+            ) : last.status === "error" ? (
+              <Badge variant="outline" className="gap-1 border-red-500/30 font-normal text-red-700 dark:text-red-400"><XCircle className="size-3" /> Last delivery failed</Badge>
+            ) : (
+              <Badge variant="outline" className="gap-1 border-emerald-500/30 font-normal text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-3" /> Receiving</Badge>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {c.refs_count} linked {c.refs_count === 1 ? "ref" : "refs"}
+            {c.last_delivery_at ? <> · last delivery <time title={formatMoment(c.last_delivery_at)}>{relativeTime(c.last_delivery_at)}</time></> : null}
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon" variant="ghost" className="size-8" aria-label="Connection actions"><MoreHorizontal /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setConfirm("rotate")}><RefreshCw /> Generate new secret</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => setConfirm("delete")}><Trash2 /> Remove connection</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="space-y-3">
+          <div>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Payload URL</p>
+            <CopyField value={c.payload_url} label="Payload URL" />
+          </div>
+          <div className="space-y-3 rounded-lg border p-3">
+            <ToggleRow
+              id={`move-${c.id}`}
+              checked={c.move_to_done_on_merge}
+              disabled={update.isPending}
+              onChange={(v) => update.mutate({ c, patch: { move_to_done_on_merge: v } })}
+              title="Move tickets to Done when the PR merges"
+            />
+            <ToggleRow
+              id={`fixes-${c.id}`}
+              checked={c.done_on_fixes_commit}
+              disabled={update.isPending}
+              onChange={(v) => update.mutate({ c, patch: { done_on_fixes_commit: v } })}
+              title={`Also on “fixes ${projectKey}-12” commits`}
+              hint="Default branch only"
+            />
+          </div>
+        </div>
+        <div className="min-w-0">
+          <p className="mb-1 text-xs font-medium text-muted-foreground">Recent deliveries</p>
+          {c.deliveries.length === 0 ? (
+            <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+              Nothing yet. After you add the webhook, GitHub sends a ping that shows up here. Deliveries with a wrong secret are rejected and only appear in GitHub&apos;s own
+              “Recent Deliveries” tab.
+            </div>
+          ) : (
+            <ul className="divide-y rounded-lg border">
+              {deliveries.map((d) => <DeliveryRow key={d.id} d={d} />)}
+              {c.deliveries.length > 5 ? (
+                <li>
+                  <button type="button" className="w-full px-3 py-1.5 text-left text-xs text-muted-foreground hover:text-foreground" onClick={() => setShowAll((s) => !s)}>
+                    {showAll ? "Show fewer" : `Show ${c.deliveries.length - 5} more`}
+                  </button>
+                </li>
+              ) : null}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirm === "delete" ? `Remove ${title}?` : "Generate a new secret?"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm === "delete"
+                ? "New deliveries from this repository will be refused. Links already on tickets stay. Remember to delete the webhook on GitHub too."
+                : "The current secret stops working right away. You'll need to paste the new one into the webhook on GitHub."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className={confirm === "delete" ? "bg-destructive text-white hover:bg-destructive/90" : undefined}
+              onClick={async () => {
+                if (confirm === "delete") remove.mutate(c.id);
+                else {
+                  const r = await rotate.mutateAsync(c.id);
+                  onReveal({ title: "New webhook secret", payloadUrl: c.payload_url, secret: r.secret });
+                }
+              }}
+            >
+              {confirm === "delete" ? "Remove" : "Generate"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </li>
+  );
+}
+
+function DeliveryRow({ d }: { d: Delivery }) {
+  const Icon = d.status === "ok" ? (d.moved ? GitMerge : CheckCircle2) : d.status === "error" ? AlertTriangle : CircleSlash;
+  return (
+    <li className="flex items-center gap-2 px-3 py-1.5 text-xs">
+      <Icon
+        className={cn(
+          "size-3.5 shrink-0",
+          d.status === "ok" ? "text-emerald-600 dark:text-emerald-400" : d.status === "error" ? "text-red-600 dark:text-red-400" : "text-muted-foreground",
+        )}
+      />
+      <span className="shrink-0 font-medium">{d.event.replace("_", " ")}{d.action ? ` · ${d.action}` : ""}</span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">{d.message}</span>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs">{d.message}</TooltipContent>
+      </Tooltip>
+      <time className="shrink-0 text-muted-foreground tabular-nums" title={formatMoment(d.created_at)}>{relativeTime(d.created_at)}</time>
+    </li>
+  );
+}

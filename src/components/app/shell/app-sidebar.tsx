@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   BookOpen, ChevronRight, ChevronsUpDown, CircleUser, FolderKanban, Inbox, LayoutDashboard, LogOut, Monitor, Moon,
-  Plus, Search, Settings, Sun, Target, ListTodo, Rows3, Kanban, Zap, Flag, Images,
+  Plus, Search, Settings, Sun, Target, ListTodo, Rows3, Kanban, Zap, Flag, Images, Lightbulb, Gauge,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel,
@@ -82,6 +82,13 @@ export function AppSidebar() {
                   <Link href="/my-work" onClick={close}><Target /><span>My work</span></Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              {me && me.user.workspace_role !== "guest" ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={active("/dashboard")} tooltip="Dashboard">
+                    <Link href="/dashboard" onClick={close}><Gauge /><span>Dashboard</span></Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={active("/inbox")} tooltip="Inbox">
                   <Link href="/inbox" onClick={close}><Inbox /><span>Inbox</span></Link>
@@ -257,6 +264,9 @@ function UserMenu() {
         </DropdownMenuSub>
         <DropdownMenuItem onSelect={() => window.dispatchEvent(new CustomEvent("workloop:shortcuts"))}>
           <span className="w-4 text-center text-xs">?</span> Keyboard shortcuts
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => window.dispatchEvent(new CustomEvent("workloop:suggest"))}>
+          <Lightbulb /> Suggest a feature
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut} variant="destructive">

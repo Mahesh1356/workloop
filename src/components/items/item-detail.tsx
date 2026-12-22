@@ -50,8 +50,11 @@ import {
   TypePicker,
   personName,
 } from "./pickers";
-import { AttachmentsSection, DocsSection, LinksSection, Section, SubtasksSection } from "./relations";
+import { DocsSection, LinksSection, Section, SubtasksSection } from "./relations";
+import { FileAttachments } from "@/components/files/file-attachments";
+import { DevelopmentSection } from "@/components/integrations/development-section";
 import type { Activity, Comment, ItemDetail, ItemPatch, ProjectMeta } from "./types";
+import { fxRef } from "@/components/feedback/celebrate";
 
 type Props = {
   projectKey: string;
@@ -97,7 +100,7 @@ export function ItemDetailView({ projectKey, number, mode, onClose, onOpen, onAt
   return <Loaded detail={detail} meta={meta.data} mode={mode} onClose={onClose} onOpen={onOpen} onAttach={onAttach} />;
 }
 
-function Loaded({ detail, meta, mode, onClose, onOpen, onAttach }: { detail: ItemDetail; meta: ProjectMeta | undefined } & Omit<Props, "projectKey" | "number">) {
+function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; meta: ProjectMeta | undefined } & Omit<Props, "projectKey" | "number">) {
   const { item } = detail;
   const role = meta?.project.my_role ?? detail.project.my_role;
   const canEdit = (role === "admin" || role === "member") && !item.deleted_at;
@@ -113,15 +116,18 @@ function Loaded({ detail, meta, mode, onClose, onOpen, onAttach }: { detail: Ite
         {item.deleted_at ? <TrashBanner detail={detail} canRestore={role === "admin"} /> : null}
         <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-5 px-4 py-5 @lg:px-6 @3xl:px-8">
-            <TitleEditor value={item.title} disabled={!canEdit} onSave={(title) => set({ title })} />
+            <div ref={fxRef(item.id)} className="rounded-md">
+              <TitleEditor value={item.title} disabled={!canEdit} onSave={(title) => set({ title })} />
+            </div>
             <DescriptionEditor key={item.id} detail={detail} disabled={!canEdit} onSave={(description) => update.mutateAsync({ item, patch: { description } })} onOpen={onOpen} />
             <div className="@3xl:hidden">
               <div className="rounded-xl border bg-muted/20 p-2">{props}</div>
             </div>
             <SubtasksSection detail={detail} meta={meta} canEdit={canEdit} onOpen={onOpen} />
             <LinksSection detail={detail} canEdit={canEdit} onOpen={onOpen} />
-            <AttachmentsSection attachments={detail.attachments} canEdit={canEdit} onAttach={onAttach} />
+            <FileAttachments target={{ workItemId: item.id }} canEdit={canEdit} />
             <DocsSection docs={detail.docs} />
+            <DevelopmentSection itemId={item.id} itemKey={`${detail.project.key}-${item.number}`} title={item.title} prUrl={item.pr_url} canEdit={canEdit} />
             <Timeline detail={detail} meta={meta} canModerate={role === "admin"} canComment={!!role && !item.deleted_at} onOpen={onOpen} />
           </div>
           <aside className="hidden border-l bg-muted/15 @3xl:block">

@@ -65,6 +65,8 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 }
 
 export async function clearCache() {
+  // Also drop pages and files the service worker cached for this person.
+  if (typeof navigator !== "undefined") navigator.serviceWorker?.controller?.postMessage({ type: "workloop:clear" });
   const store = createStore("workloop-cache", "queries");
   const { clear } = await import("idb-keyval");
   await clear(store);

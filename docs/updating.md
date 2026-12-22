@@ -1,0 +1,55 @@
+# Updating Workloop
+
+Nothing updates by itself. You decide when to install a new release.
+
+## How you hear about releases
+
+Twice a day Workloop asks GitHub for the newest release of the official repository (`WORKLOOP_RELEASES_REPO`, default `Mahesh1356/workloop`). When it is newer than the version you run, owners and admins see a banner:
+
+> Workloop 1.3.0 is available. What's new · **Update** · Skip this version
+
+- **What's new** shows the release notes.
+- **Skip this version** hides the banner until the next release.
+- A **security release** shows a banner that can't be hidden. It still waits for you to click Update.
+
+You can also check in **Settings → Updates** (with a "Check now" button).
+
+## Installing an update
+
+Vercel copied Workloop into your GitHub account, so updates are merged into *your* copy by a GitHub Action that ships with Workloop: **Update Workloop** (`.github/workflows/update-workloop.yml`).
+
+1. Click **Update** in the banner. If `WORKLOOP_DEPLOY_REPO` is set (e.g. `acme/workloop`), this opens the action's page in your repo. Otherwise open your repo on GitHub → **Actions** → **Update Workloop**.
+2. Click **Run workflow**, type the version from the banner (e.g. `1.3.0`) and run it.
+3. The action fetches the release tag and merges it into your default branch. Vercel sees the new commit, runs the database migrations and deploys.
+
+Before updating, you may want to download the JSON export (Settings) as an extra backup. There is no going back to an older version: you upgrade or you stay.
+
+### If you changed Workloop's code
+
+If your changes conflict with the release, the action **does not touch your main branch**. It opens a pull request named "Update Workloop to vX.Y.Z". Resolve the conflicts there (GitHub's editor works for small ones) and merge.
+
+### First time: allow the action to run
+
+New repositories copied by Vercel sometimes have Actions disabled. Go to your repo → **Actions** and enable workflows. Also check **Settings → Actions → General → Workflow permissions** is set to **Read and write permissions** (and "Allow GitHub Actions to create and approve pull requests" is ticked, for the conflict case).
+
+### A known limit of GitHub's built-in token
+
+The token GitHub gives an action (`GITHUB_TOKEN`) is not allowed to change files under `.github/workflows/`. Workloop keeps those files stable between releases. If a release ever must change them, its notes will say so, and you will need to:
+
+1. create a fine-grained personal access token for your repo with **Contents: read and write** and **Workflows: read and write**,
+2. add it as a repository secret named `WORKLOOP_UPDATE_TOKEN` (Settings → Secrets and variables → Actions).
+
+The action uses that token automatically when it exists.
+
+## What happens to the database
+
+Each release only *adds* to the database (new tables, nullable columns, indexes). Renames and removals wait at least one release. Migrations run during the Vercel build inside transactions; if one fails, the build fails and the running version keeps working.
+
+## Updating by hand (advanced)
+
+```bash
+git remote add upstream https://github.com/Mahesh1356/workloop.git
+git fetch upstream --tags
+git merge v1.3.0
+git push
+```

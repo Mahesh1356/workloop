@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm audit --audit-level=high --omit=dev
+        continue-on-error: true
+
+  api:
+    name: Database and API tests
+    runs-on: ubuntu-latest
+    needs: checks
+    env:
+      WORKLOOP_SECRET: ci-secret-0123456789abcdef0123456789abcdef
+      APP_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Start Supabase
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: Write env files from the local stack
+        run: |
+          npx supabase status -o env > /tmp/sb.env
+          source /tmp/sb.env
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY"
+            echo "SUPABASE_JWT_SECRET=$JWT_SECRET"
+            echo "WORKLOOP_SECRET=$WORKLOOP_SECRET"
+            echo "APP_URL=$APP_URL"
+          } | tee .env.local .env.test > /dev/null
+          echo "DATABASE_URL=$DB_URL" >> "$GITHUB_ENV"
+      - name: Migrations apply cleanly with the build runner
+        run: npm run db:migrate
+      - name: Build
+        run: npm run build
+      - name: Start app
+        run: |
+          npm run start > /tmp/next.log 2>&1 &
+          npx --yes wait-on http://localhost:3000/api/health --timeout 60000
+      - run: npm run test:api
+      - if: failure()
+        run: tail -200 /tmp/next.log

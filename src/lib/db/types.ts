@@ -19,19 +19,75 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"attachments": {
+                },"attachment_links": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"doc_id": string | null,"file_name": string,"file_path": string,"height": number | null,"id": string,"mime": string,"size": number,"status": string,"thumb_path": string | null,"updated_at": string,"uploaded_by": string | null,"version": number,"width": number | null,"work_item_id": string | null
+                    "attachment_id": string,"created_at": string,"created_by": string | null,"doc_id": string | null,"id": string,"work_item_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"doc_id"?: string | null,"file_name": string,"file_path": string,"height"?: number | null,"id"?: string,"mime": string,"size": number,"status"?: string,"thumb_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"version"?: number,"width"?: number | null,"work_item_id"?: string | null
+                    "attachment_id": string,"created_at"?: string,"created_by"?: string | null,"doc_id"?: string | null,"id"?: string,"work_item_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"doc_id"?: string | null,"file_name"?: string,"file_path"?: string,"height"?: number | null,"id"?: string,"mime"?: string,"size"?: number,"status"?: string,"thumb_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"version"?: number,"width"?: number | null,"work_item_id"?: string | null
+                    "attachment_id"?: string,"created_at"?: string,"created_by"?: string | null,"doc_id"?: string | null,"id"?: string,"work_item_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "attachment_links_attachment_id_fkey"
+      columns: ["attachment_id"]
+isOneToOne: false
+      referencedRelation: "attachments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachment_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "attachment_links_doc_id_fkey"
+      columns: ["doc_id"]
+isOneToOne: false
+      referencedRelation: "docs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachment_links_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachment_links_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachment_links_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"attachments": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"deleted_by": string | null,"doc_id": string | null,"file_name": string,"file_path": string,"height": number | null,"id": string,"mime": string,"note": string | null,"size": number,"status": string,"thumb_path": string | null,"updated_at": string,"uploaded_by": string | null,"version": number,"width": number | null,"work_item_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"doc_id"?: string | null,"file_name": string,"file_path": string,"height"?: number | null,"id"?: string,"mime": string,"note"?: string | null,"size": number,"status"?: string,"thumb_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"version"?: number,"width"?: number | null,"work_item_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"doc_id"?: string | null,"file_name"?: string,"file_path"?: string,"height"?: number | null,"id"?: string,"mime"?: string,"note"?: string | null,"size"?: number,"status"?: string,"thumb_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"version"?: number,"width"?: number | null,"work_item_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attachments_deleted_by_fkey"
+      columns: ["deleted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
       foreignKeyName: "attachments_doc_id_fkey"
       columns: ["doc_id"]
 isOneToOne: false
@@ -199,14 +255,14 @@ isOneToOne: false
                   ]
                 },"doc_versions": {
                   Row: {
-                    "author_id": string | null,"content": Json | null,"created_at": string,"doc_id": string,"id": string,"name": string | null,"title": string,"ydoc_state": string | null
+                    "author_id": string | null,"content": Json | null,"created_at": string,"doc_id": string,"id": string,"name": string | null,"restored_from": string | null,"title": string,"updated_at": string,"ydoc_state": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id"?: string | null,"content"?: Json | null,"created_at"?: string,"doc_id": string,"id"?: string,"name"?: string | null,"title": string,"ydoc_state"?: string | null
+                    "author_id"?: string | null,"content"?: Json | null,"created_at"?: string,"doc_id": string,"id"?: string,"name"?: string | null,"restored_from"?: string | null,"title": string,"updated_at"?: string,"ydoc_state"?: string | null
                   }
                   Update: {
-                    "author_id"?: string | null,"content"?: Json | null,"created_at"?: string,"doc_id"?: string,"id"?: string,"name"?: string | null,"title"?: string,"ydoc_state"?: string | null
+                    "author_id"?: string | null,"content"?: Json | null,"created_at"?: string,"doc_id"?: string,"id"?: string,"name"?: string | null,"restored_from"?: string | null,"title"?: string,"updated_at"?: string,"ydoc_state"?: string | null
                   }
                   Relationships: [
                     {
@@ -220,6 +276,12 @@ isOneToOne: false
       columns: ["doc_id"]
 isOneToOne: false
       referencedRelation: "docs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "doc_versions_restored_from_fkey"
+      columns: ["restored_from"]
+isOneToOne: false
+      referencedRelation: "doc_versions"
       referencedColumns: ["id"]
     }
                   ]
@@ -249,19 +311,117 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"invites": {
+                },"github_connection_secrets": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"created_by": string,"email": string | null,"expires_at": string,"id": string,"project_ids": (string)[],"revoked_at": string | null,"role": Database["public"]['Enums']["workspace_role"],"token_hash": string,"updated_at": string,"version": number
+                    "connection_id": string,"created_at": string,"secret": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"created_by": string,"email"?: string | null,"expires_at"?: string,"id"?: string,"project_ids"?: (string)[],"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"token_hash": string,"updated_at"?: string,"version"?: number
+                    "connection_id": string,"created_at"?: string,"secret": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"created_by"?: string,"email"?: string | null,"expires_at"?: string,"id"?: string,"project_ids"?: (string)[],"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"token_hash"?: string,"updated_at"?: string,"version"?: number
+                    "connection_id"?: string,"created_at"?: string,"secret"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "github_connection_secrets_connection_id_fkey"
+      columns: ["connection_id"]
+isOneToOne: true
+      referencedRelation: "github_connections"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"github_connections": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"done_on_fixes_commit": boolean,"id": string,"move_to_done_on_merge": boolean,"name": string | null,"project_id": string,"repo_full_name": string | null,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"done_on_fixes_commit"?: boolean,"id"?: string,"move_to_done_on_merge"?: boolean,"name"?: string | null,"project_id": string,"repo_full_name"?: string | null,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"done_on_fixes_commit"?: boolean,"id"?: string,"move_to_done_on_merge"?: boolean,"name"?: string | null,"project_id"?: string,"repo_full_name"?: string | null,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "github_connections_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"github_deliveries": {
+                  Row: {
+                    "action": string | null,"connection_id": string,"created_at": string,"delivery_id": string | null,"event": string,"id": string,"linked": number,"message": string | null,"moved": number,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action"?: string | null,"connection_id": string,"created_at"?: string,"delivery_id"?: string | null,"event": string,"id"?: string,"linked"?: number,"message"?: string | null,"moved"?: number,"status": string
+                  }
+                  Update: {
+                    "action"?: string | null,"connection_id"?: string,"created_at"?: string,"delivery_id"?: string | null,"event"?: string,"id"?: string,"linked"?: number,"message"?: string | null,"moved"?: number,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "github_deliveries_connection_id_fkey"
+      columns: ["connection_id"]
+isOneToOne: false
+      referencedRelation: "github_connections"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invites": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"created_by": string,"email": string | null,"expires_at": string,"id": string,"project_ids": (string)[],"project_role": Database["public"]['Enums']["project_role"],"revoked_at": string | null,"role": Database["public"]['Enums']["workspace_role"],"token_hash": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"created_by": string,"email"?: string | null,"expires_at"?: string,"id"?: string,"project_ids"?: (string)[],"project_role"?: Database["public"]['Enums']["project_role"],"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"token_hash": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"created_by"?: string,"email"?: string | null,"expires_at"?: string,"id"?: string,"project_ids"?: (string)[],"project_role"?: Database["public"]['Enums']["project_role"],"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"token_hash"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     
+                  ]
+                },"item_git_refs": {
+                  Row: {
+                    "author": string | null,"branch": string | null,"connection_id": string | null,"created_at": string,"id": string,"kind": Database["public"]['Enums']["git_ref_kind"],"number": number | null,"ref_key": string,"repo": string | null,"sha": string | null,"state": string | null,"title": string | null,"updated_at": string,"url": string | null,"work_item_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author"?: string | null,"branch"?: string | null,"connection_id"?: string | null,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["git_ref_kind"],"number"?: number | null,"ref_key": string,"repo"?: string | null,"sha"?: string | null,"state"?: string | null,"title"?: string | null,"updated_at"?: string,"url"?: string | null,"work_item_id": string
+                  }
+                  Update: {
+                    "author"?: string | null,"branch"?: string | null,"connection_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["git_ref_kind"],"number"?: number | null,"ref_key"?: string,"repo"?: string | null,"sha"?: string | null,"state"?: string | null,"title"?: string | null,"updated_at"?: string,"url"?: string | null,"work_item_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "item_git_refs_connection_id_fkey"
+      columns: ["connection_id"]
+isOneToOne: false
+      referencedRelation: "github_connections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "item_git_refs_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "item_git_refs_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "item_git_refs_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"labels": {
                   Row: {
@@ -305,14 +465,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"created_at": string,"entity_id": string,"entity_type": string,"id": string,"kind": string,"read_at": string | null,"title": string,"user_id": string
+                    "actor_id": string | null,"created_at": string,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"read_at"?: string | null,"title": string,"user_id": string
+                    "actor_id"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"title": string,"user_id": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                    "actor_id"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -331,14 +491,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"date_format": string | null,"deactivated_at": string | null,"display_name": string,"email": string,"time_zone": string,"updated_at": string,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
+                    "avatar_path": string | null,"created_at": string,"date_format": string | null,"deactivated_at": string | null,"display_name": string,"email": string,"notification_prefs": NonNullable<Json>,"time_zone": string,"updated_at": string,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name": string,"email": string,"time_zone"?: string,"updated_at"?: string,"user_id": string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
+                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name": string,"email": string,"notification_prefs"?: NonNullable<Json>,"time_zone"?: string,"updated_at"?: string,"user_id": string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name"?: string,"email"?: string,"time_zone"?: string,"updated_at"?: string,"user_id"?: string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
+                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name"?: string,"email"?: string,"notification_prefs"?: NonNullable<Json>,"time_zone"?: string,"updated_at"?: string,"user_id"?: string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
                   }
                   Relationships: [
                     
@@ -417,19 +577,39 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "archived_at": string | null,"color": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"description": string | null,"estimate_type": Database["public"]['Enums']["estimate_type"],"icon": string | null,"id": string,"key": string,"lead_id": string | null,"method": Database["public"]['Enums']["project_method"],"name": string,"point_scale": (number)[],"sprint_days": number,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
+                    "archived_at": string | null,"client_portal_enabled": boolean,"color": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"description": string | null,"estimate_type": Database["public"]['Enums']["estimate_type"],"icon": string | null,"id": string,"key": string,"lead_id": string | null,"method": Database["public"]['Enums']["project_method"],"name": string,"point_scale": (number)[],"sprint_days": number,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"color"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"estimate_type"?: Database["public"]['Enums']["estimate_type"],"icon"?: string | null,"id"?: string,"key": string,"lead_id"?: string | null,"method"?: Database["public"]['Enums']["project_method"],"name": string,"point_scale"?: (number)[],"sprint_days"?: number,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "archived_at"?: string | null,"client_portal_enabled"?: boolean,"color"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"estimate_type"?: Database["public"]['Enums']["estimate_type"],"icon"?: string | null,"id"?: string,"key": string,"lead_id"?: string | null,"method"?: Database["public"]['Enums']["project_method"],"name": string,"point_scale"?: (number)[],"sprint_days"?: number,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Update: {
-                    "archived_at"?: string | null,"color"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"estimate_type"?: Database["public"]['Enums']["estimate_type"],"icon"?: string | null,"id"?: string,"key"?: string,"lead_id"?: string | null,"method"?: Database["public"]['Enums']["project_method"],"name"?: string,"point_scale"?: (number)[],"sprint_days"?: number,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "archived_at"?: string | null,"client_portal_enabled"?: boolean,"color"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"estimate_type"?: Database["public"]['Enums']["estimate_type"],"icon"?: string | null,"id"?: string,"key"?: string,"lead_id"?: string | null,"method"?: Database["public"]['Enums']["project_method"],"name"?: string,"point_scale"?: (number)[],"sprint_days"?: number,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     {
       foreignKeyName: "projects_lead_id_fkey"
       columns: ["lead_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"last_used_at": string | null,"p256dh": string,"user_agent": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"last_used_at"?: string | null,"p256dh": string,"user_agent"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"last_used_at"?: string | null,"p256dh"?: string,"user_agent"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["user_id"]
@@ -523,14 +703,14 @@ isOneToOne: false
                   ]
                 },"spaces": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"deleted_at": string | null,"description": string | null,"icon": string | null,"id": string,"name": string,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
+                    "archived_at": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"description": string | null,"icon": string | null,"id": string,"name": string,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: string,"name": string,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: string,"name": string,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "archived_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     
@@ -863,14 +1043,14 @@ isOneToOne: false
                   ]
                 },"workspace_settings": {
                   Row: {
-                    "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"logo_path": string | null,"name": string,"onboarded": boolean,"require_mfa": boolean,"skipped_version": string | null,"smtp_config": Json | null,"updated_at": string,"version": number,"week_start": number
+                    "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"skipped_version": string | null,"smtp_config": Json | null,"updated_at": string,"version": number,"week_start": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"updated_at"?: string,"version"?: number,"week_start"?: number
+                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"updated_at"?: string,"version"?: number,"week_start"?: number
                   }
                   Update: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"updated_at"?: string,"version"?: number,"week_start"?: number
+                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"updated_at"?: string,"version"?: number,"week_start"?: number
                   }
                   Relationships: [
                     
@@ -1089,9 +1269,24 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "change_project_key":
+            "admin_activity":
+{ Args: { "p_actor"?: string,"p_before"?: string,"p_before_id"?: string,"p_entity_type"?: string,"p_from"?: string,"p_limit"?: number,"p_project"?: string,"p_to"?: string }; Returns: Json
+                           },
+"admin_people":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "avatar_path": string,"created_at": string,"deactivated_at": string,"display_name": string,"email": string,"last_sign_in_at": string,"mfa_enabled": boolean,"team_count": number,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
+            }[]
+                           },
+"attachment_complete":
+{ Args: { "p_content_type": string,"p_id": string }; Returns: Json
+                           },
+"attachments_discard":
+{ Args: { "p_ids": (string)[] }; Returns: string[]
+                           },
+"change_project_key":
 { Args: { "p_key": string,"p_project": string }; Returns: {
               "archived_at": string | null,
+"client_portal_enabled": boolean,
 "color": string | null,
 "created_at": string,
 "created_by": string | null,
@@ -1116,6 +1311,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"claim_push_batch":
+{ Args: { "p_limit"?: number }; Returns: {
+              "actor_name": string,"created_at": string,"doc_space_id": string,"entity_id": string,"entity_type": string,"id": string,"item_number": number,"kind": string,"prefs": Json,"project_key": string,"subscriptions": Json,"title": string,"user_id": string
+            }[]
+                           },
 "complete_sprint":
 { Args: { "p_sprint": string,"p_target": string }; Returns: {
               "capacity_points": number | null,
@@ -1141,6 +1341,7 @@ isOneToOne: false
 "create_project":
 { Args: { "p": Json }; Returns: {
               "archived_at": string | null,
+"client_portal_enabled": boolean,
 "color": string | null,
 "created_at": string,
 "created_by": string | null,
@@ -1162,6 +1363,26 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "projects"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"create_space":
+{ Args: { "p": Json }; Returns: {
+              "archived_at": string | null,
+"created_at": string,
+"created_by": string | null,
+"deleted_at": string | null,
+"description": string | null,
+"icon": string | null,
+"id": string,
+"name": string,
+"updated_at": string,
+"version": number,
+"visibility": Database["public"]['Enums']["visibility"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "spaces"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -1200,11 +1421,51 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"dashboard_health":
+{ Args: { "p_project"?: string }; Returns: Json
+                           },
+"dashboard_me":
+{ Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
+                           },
+"dashboard_overdue":
+{ Args: { "p_limit"?: number,"p_person"?: string,"p_project"?: string }; Returns: Json
+                           },
+"dashboard_throughput":
+{ Args: { "p_from"?: string,"p_person"?: string,"p_project"?: string,"p_to"?: string }; Returns: Json
+                           },
+"dashboard_workload":
+{ Args: { "p_from"?: string,"p_person"?: string,"p_project"?: string,"p_to"?: string }; Returns: Json
+                           },
 "delete_item_type":
 { Args: { "p_target"?: string,"p_type": string }; Returns: number
                            },
 "delete_status":
 { Args: { "p_status": string,"p_target"?: string }; Returns: number
+                           },
+"doc_detail":
+{ Args: { "p_doc": string }; Returns: Json
+                           },
+"doc_state":
+{ Args: { "p_doc": string }; Returns: {
+              "deleted": boolean,"my_role": Database["public"]['Enums']["project_role"],"state": string,"version": number
+            }[]
+                           },
+"github_connections_list":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"github_create_connection":
+{ Args: { "p_done_on_fixes"?: boolean,"p_move_to_done"?: boolean,"p_name"?: string,"p_project": string }; Returns: Json
+                           },
+"github_ingest":
+{ Args: { "p_action": string,"p_connection": string,"p_delivery": string,"p_event": string,"p_message"?: string,"p_refs": Json,"p_repo": string }; Returns: Json
+                           },
+"github_rotate_secret":
+{ Args: { "p_connection": string }; Returns: string
+                           },
+"github_webhook_secret":
+{ Args: { "p_connection": string }; Returns: {
+              "project_id": string,"secret": string
+            }[]
                            },
 "hit_rate_limit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
@@ -1212,8 +1473,19 @@ isOneToOne: false
 "item_create_defaults":
 { Args: { "p_project": string }; Returns: Json
                            },
+"item_git_refs_list":
+{ Args: { "p_item": string }; Returns: Json
+                           },
 "items_etag":
 { Args: { "p_project": string }; Returns: string
+                           },
+"media_deletable":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "file_path": string,"id": string,"size": number,"thumb_path": string
+            }[]
+                           },
+"media_list":
+{ Args: { "p"?: Json }; Returns: Json
                            },
 "my_project_role":
 { Args: { "p_project": string }; Returns: Database["public"]['Enums']["project_role"]
@@ -1325,12 +1597,19 @@ isOneToOne: false
 "planning_velocity":
 { Args: { "p_project": string }; Returns: Json
                            },
+"portal_project":
+{ Args: { "p_key": string }; Returns: Json
+                           },
+"portal_projects":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "project_activity":
 { Args: { "p_before_at"?: string,"p_before_id"?: string,"p_limit"?: number,"p_project": string }; Returns: Json
                            },
 "project_by_key":
 { Args: { "p_key": string }; Returns: {
               "archived_at": string | null,
+"client_portal_enabled": boolean,
 "color": string | null,
 "created_at": string,
 "created_by": string | null,
@@ -1377,11 +1656,28 @@ isOneToOne: false
 "quick_search":
 { Args: { "lim"?: number,"q": string }; Returns: Json
                            },
+"register_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent": string }; Returns: string
+                           },
 "reorder_project_config":
 { Args: { "p_ids": (string)[],"p_kind": string,"p_project": string }; Returns: number
                            },
+"save_doc":
+{ Args: { "p_content": Json,"p_doc": string,"p_restored_from"?: string,"p_snapshot"?: string,"p_state": string,"p_text": string,"p_title": string,"p_version": number }; Returns: Json
+                           },
+"set_notification_prefs":
+{ Args: { "p": Json }; Returns: Json
+                           },
 "snapshot_sprint":
 { Args: { "p_sprint": string }; Returns: undefined
+                           },
+"space_detail":
+{ Args: { "p_space": string }; Returns: Json
+                           },
+"spaces_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "archived_at": string,"deleted_at": string,"description": string,"doc_count": number,"icon": string,"id": string,"last_edited_at": string,"member_count": number,"my_role": Database["public"]['Enums']["project_role"],"name": string,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
+            }[]
                            },
 "start_sprint":
 { Args: { "p_end": string,"p_sprint": string,"p_start": string }; Returns: {
@@ -1404,10 +1700,19 @@ isOneToOne: false
         to: "sprints"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"storage_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"teams_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"trash_doc":
+{ Args: { "p_doc": string,"p_trash": boolean }; Returns: number
+                           }
           }
           Enums: {
-            "estimate_type": "points"|"none","field_kind": "text"|"number"|"select"|"multi_select"|"date"|"person"|"url"|"checkbox","link_kind": "blocks"|"relates"|"duplicates","milestone_state": "open"|"done"|"cancelled","priority": "none"|"low"|"medium"|"high"|"urgent","project_method": "scrum"|"kanban","project_role": "admin"|"member"|"viewer","sprint_state": "planned"|"active"|"closed","status_category": "todo"|"in_progress"|"done","type_level": "epic"|"standard"|"subtask","visibility": "private"|"workspace","workspace_role": "owner"|"admin"|"member"|"guest"
+            "estimate_type": "points"|"none","field_kind": "text"|"number"|"select"|"multi_select"|"date"|"person"|"url"|"checkbox","git_ref_kind": "commit"|"pr"|"branch","link_kind": "blocks"|"relates"|"duplicates","milestone_state": "open"|"done"|"cancelled","priority": "none"|"low"|"medium"|"high"|"urgent","project_method": "scrum"|"kanban","project_role": "admin"|"member"|"viewer","sprint_state": "planned"|"active"|"closed","status_category": "todo"|"in_progress"|"done","type_level": "epic"|"standard"|"subtask","visibility": "private"|"workspace","workspace_role": "owner"|"admin"|"member"|"guest"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1523,7 +1828,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "estimate_type": ["points", "none"],"field_kind": ["text", "number", "select", "multi_select", "date", "person", "url", "checkbox"],"link_kind": ["blocks", "relates", "duplicates"],"milestone_state": ["open", "done", "cancelled"],"priority": ["none", "low", "medium", "high", "urgent"],"project_method": ["scrum", "kanban"],"project_role": ["admin", "member", "viewer"],"sprint_state": ["planned", "active", "closed"],"status_category": ["todo", "in_progress", "done"],"type_level": ["epic", "standard", "subtask"],"visibility": ["private", "workspace"],"workspace_role": ["owner", "admin", "member", "guest"]
+            "estimate_type": ["points", "none"],"field_kind": ["text", "number", "select", "multi_select", "date", "person", "url", "checkbox"],"git_ref_kind": ["commit", "pr", "branch"],"link_kind": ["blocks", "relates", "duplicates"],"milestone_state": ["open", "done", "cancelled"],"priority": ["none", "low", "medium", "high", "urgent"],"project_method": ["scrum", "kanban"],"project_role": ["admin", "member", "viewer"],"sprint_state": ["planned", "active", "closed"],"status_category": ["todo", "in_progress", "done"],"type_level": ["epic", "standard", "subtask"],"visibility": ["private", "workspace"],"workspace_role": ["owner", "admin", "member", "guest"]
           }
         }
 } as const

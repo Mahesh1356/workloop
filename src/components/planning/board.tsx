@@ -29,6 +29,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusIcon } from "@/components/common/item-meta";
 import { useItemSheet } from "@/components/items/item-sheet";
+import { signalItem } from "@/components/feedback/celebrate";
 import { ApiClientError } from "@/lib/client/api";
 import { rankBetween } from "@/lib/shared/rank";
 import { cn } from "@/lib/utils";
@@ -131,6 +132,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
           cur ? { ...cur, items: cur.items.map((i) => (i.id === id ? { ...i, ...saved, category: status?.category ?? i.category } : i)) } : cur,
         );
         if (item.status_id !== statusId && status?.category === "done") toast.success(`${item.key} done`);
+        signalItem(id, item.status_id !== statusId && status?.category === "done" && item.category !== "done" ? "done" : "moved");
       } catch (err) {
         qc.setQueryData<BoardData>(queryKey, snapshot);
         if (err instanceof ApiClientError && err.status === 409) {
@@ -429,7 +431,8 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
     const t = title.trim();
     if (!t) return;
     try {
-      await add.mutateAsync({ title: t, status_id: cfg.statusId, type_id: cfg.typeId, ...(cfg.sprintId ? { sprint_id: cfg.sprintId } : {}) });
+      const r = await add.mutateAsync({ title: t, status_id: cfg.statusId, type_id: cfg.typeId, ...(cfg.sprintId ? { sprint_id: cfg.sprintId } : {}) });
+      signalItem((r as { item?: { id?: string } } | null)?.item?.id, "created");
       setTitle("");
     } catch (e) {
       toast.error("Couldn't create the ticket", { description: errorText(e) });

@@ -141,6 +141,14 @@ export function activityLines(a: Activity, ctx: Ctx): ActivityLine[] {
   if (a.entity_type === "attachments" && a.action === "insert") {
     return [{ id: a.id, ...base, icon: icon(<Paperclip />), text: <>attached <B>{String(a.after?.file_name ?? "a file")}</B></> }];
   }
+  if (a.entity_type === "attachments" && a.action === "trash") {
+    const what = String(a.after?.mime ?? "").startsWith("image/") ? "an image" : "a file";
+    const note = a.after?.note ? String(a.after.note) : "";
+    return [{ id: a.id, ...base, icon: icon(<Paperclip />), text: <>removed {what} <B>{String(a.after?.file_name ?? "")}</B>{note ? <>: {note}</> : null}</> }];
+  }
+  if (a.entity_type === "attachment_links" && (a.action === "insert" || a.action === "delete")) {
+    return [{ id: a.id, ...base, icon: icon(<Link2 />), text: a.action === "insert" ? <>added a file from the media library</> : <>unlinked a media library file</> }];
+  }
   if (a.entity_type === "doc_links" && a.action === "insert") {
     return [{ id: a.id, ...base, icon: icon(<FileText />), text: <>linked a doc</> }];
   }

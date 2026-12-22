@@ -45,3 +45,24 @@ export async function signDocToken(userId: string, docId: string): Promise<{ tok
     .sign(new TextEncoder().encode(secret));
   return { token, expiresAt: new Date(exp * 1000).toISOString() };
 }
+
+export const NOTIF_TOKEN_TTL_SECONDS = 10 * 60;
+
+/**
+ * A 10-minute pass for live notifications. Like the doc token it carries a
+ * wl_kind claim (here "notif"), so every table policy refuses it; the Realtime
+ * policy lets it read only the private topic "user:<sub>".
+ */
+export async function signNotifToken(userId: string): Promise<{ token: string; expiresAt: string }> {
+  const secret = env.supabaseJwtSecret;
+  if (!secret) throw new Error("SUPABASE_JWT_SECRET is not set; live notifications are unavailable");
+  const now = Math.floor(Date.now() / 1000);
+  const exp = now + NOTIF_TOKEN_TTL_SECONDS;
+  const token = await new SignJWT({ role: "authenticated", wl_kind: "notif", aud: "authenticated" })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setSubject(userId)
+    .setIssuedAt(now)
+    .setExpirationTime(exp)
+    .sign(new TextEncoder().encode(secret));
+  return { token, expiresAt: new Date(exp * 1000).toISOString() };
+}

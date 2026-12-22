@@ -1,0 +1,83 @@
+# Runs in YOUR copy of Workloop. Actions → "Update Workloop" → Run workflow → type the version.
+# It merges the official release into your main branch; Vercel then builds and deploys it,
+# running database migrations first. If your code conflicts with the release, it opens a pull
+# request instead, so nothing breaks.
+#
+# Note: the default GITHUB_TOKEN can't change files under .github/workflows. Releases keep these
+# files stable; if a release ever must change them, its notes say so and ask you to add a
+# personal access token (with "workflow" scope) as the secret WORKLOOP_UPDATE_TOKEN once.
+name: Update Workloop
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to install, e.g. 1.3.0 (see the banner in Workloop)"
+        required: true
+        type: string
+      upstream:
+        description: "Official repository"
+        required: false
+        default: "Mahesh1356/workloop"
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-workloop
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+          UPSTREAM: ${{ inputs.upstream }}
+        run: |
+          if ! [[ "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$VERSION' is not a version like 1.3.0"; exit 1
+          fi
+          if ! [[ "$UPSTREAM" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error::'$UPSTREAM' is not an owner/repo name"; exit 1
+          fi
+          echo "TAG=v${VERSION#v}" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.WORKLOOP_UPDATE_TOKEN || github.token }}
+
+      - name: Fetch the release
+        env:
+          UPSTREAM: ${{ inputs.upstream }}
+        run: |
+          git config user.name "workloop-update[bot]"
+          git config user.email "workloop-update@users.noreply.github.com"
+          git remote add upstream "https://github.com/${UPSTREAM}.git"
+          git fetch --no-tags upstream "refs/tags/${TAG}:refs/tags/${TAG}"
+
+      - name: Merge into main, or open a pull request on conflicts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BASE="$(git rev-parse --abbrev-ref HEAD)"
+          if git merge --no-edit --allow-unrelated-histories -m "Update Workloop to ${TAG}" "${TAG}"; then
+            git push origin "HEAD:${BASE}"
+            echo "### Updated to ${TAG}" >> "$GITHUB_STEP_SUMMARY"
+            echo "Vercel will build and deploy it now. Database changes run during the build." >> "$GITHUB_STEP_SUMMARY"
+          else
+            git merge --abort
+            BRANCH="update-workloop-${TAG}"
+            git checkout -b "${BRANCH}" "${TAG}"
+            git push --force origin "${BRANCH}"
+            gh pr create --base "${BASE}" --head "${BRANCH}" \
+              --title "Update Workloop to ${TAG}" \
+              --body "The automatic update hit merge conflicts with changes in this repository. Resolve them here (keep your changes where you need them), then merge. Release notes: https://github.com/${{ inputs.upstream }}/releases/tag/${TAG}" \
+              || echo "A pull request for ${BRANCH} may already exist."
+            echo "### Conflicts: opened a pull request instead" >> "$GITHUB_STEP_SUMMARY"
+            echo "Nothing changed on ${BASE}. Resolve the conflicts in the pull request to finish the update." >> "$GITHUB_STEP_SUMMARY"
+          fi

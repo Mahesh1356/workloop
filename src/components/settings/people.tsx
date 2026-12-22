@@ -1,0 +1,299 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Crown, Link2, MoreHorizontal, Search, ShieldCheck, ShieldOff, UserMinus, UserPlus, UserCheck, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { errorMessage } from "@/components/projects/hooks";
+import { del, patch, post } from "@/lib/client/api";
+import { qk, useMe, usePeople, useProjects } from "@/lib/client/hooks";
+import { cn } from "@/lib/utils";
+import { ROLE_HINT, ROLE_LABEL, sk, useAdminPeople, useInvites, type AdminPerson, type Invite } from "./hooks";
+import { InviteDialog } from "./invite-dialog";
+import { Section, SettingsPage } from "./settings-nav";
+import { timeAgo } from "./format";
+
+type Role = AdminPerson["workspace_role"];
+
+export function PeopleSettings() {
+  const [inviteOpen, setInviteOpen] = useState(false);
+  return (
+    <SettingsPage
+      wide
+      title="People"
+      description="Everyone in your workspace, their role and how they sign in."
+      actions={<Button size="sm" onClick={() => setInviteOpen(true)}><UserPlus /> Invite people</Button>}
+    >
+      <PeopleList />
+      <InvitesList onInvite={() => setInviteOpen(true)} />
+      <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+    </SettingsPage>
+  );
+}
+
+function roleBadge(role: Role) {
+  const cls = {
+    owner: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    admin: "border-primary/30 bg-primary/5 text-primary dark:text-blue-300",
+    member: "",
+    guest: "border-dashed text-muted-foreground",
+  }[role];
+  return <Badge variant="outline" className={cn("font-normal", cls)}>{role === "owner" ? <Crown /> : null}{ROLE_LABEL[role]}</Badge>;
+}
+
+function PeopleList() {
+  const { data: people, isLoading } = useAdminPeople();
+  const { data: me } = useMe();
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<"active" | "deactivated">("active");
+  const qc = useQueryClient();
+  const [transferTo, setTransferTo] = useState<AdminPerson | null>(null);
+  const [deactivate, setDeactivate] = useState<AdminPerson | null>(null);
+
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: sk.people }), qc.invalidateQueries({ queryKey: qk.people }), qc.invalidateQueries({ queryKey: qk.me })]);
+  const update = useMutation({
+    mutationFn: ({ p, body }: { p: AdminPerson; body: { role?: Role; deactivated?: boolean } }) => patch(`/admin/people/${p.user_id}`, { version: p.version, ...body }),
+    onSuccess: (_d, { p, body }) => {
+      toast.success(body.role ? `${p.display_name} is now ${ROLE_LABEL[body.role].toLowerCase()}` : body.deactivated ? `${p.display_name} was deactivated` : `${p.display_name} can sign in again`);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: refresh,
+  });
+  const transfer = useMutation({
+    mutationFn: (p: AdminPerson) => post(`/admin/people/${p.user_id}/transfer-ownership`),
+    onSuccess: (_d, p) => toast.success(`${p.display_name} now owns the workspace`, { description: "You are an admin now." }),
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: refresh,
+  });
+
+  const rows = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    return (people ?? []).filter((p) => (filter === "active" ? !p.deactivated_at : !!p.deactivated_at)).filter((p) => !term || p.display_name.toLowerCase().includes(term) || p.email.toLowerCase().includes(term));
+  }, [people, q, filter]);
+  const deactivatedCount = (people ?? []).filter((p) => p.deactivated_at).length;
+  const iAmOwner = me?.user.workspace_role === "owner";
+
+  return (
+    <section className="rounded-xl border bg-card">
+      <div className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center md:px-5">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" className="h-8 pl-8 sm:max-w-xs" aria-label="Search people" />
+        </div>
+        <div className="flex w-fit items-center gap-1 rounded-md bg-muted p-0.5 text-xs">
+          {(["active", "deactivated"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={cn("h-7 rounded px-2.5 capitalize text-muted-foreground transition-colors", filter === f && "bg-background font-medium text-foreground shadow-sm")}
+            >
+              {f}{f === "deactivated" && deactivatedCount ? ` (${deactivatedCount})` : ""}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-0 text-sm">
+          <thead>
+            <tr className="border-b text-left text-xs text-muted-foreground">
+              <th className="w-full px-4 py-2 font-medium md:px-5">Person</th>
+              <th className="px-3 py-2 font-medium">Role</th>
+              <th className="hidden px-3 py-2 font-medium sm:table-cell">Two-step</th>
+              <th className="hidden px-3 py-2 font-medium md:table-cell">Last sign-in</th>
+              <th className="w-12 px-3 py-2"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {isLoading
+              ? Array.from({ length: 4 }).map((_, i) => (
+                  <tr key={i}>
+                    <td className="px-4 py-3 md:px-5"><div className="flex items-center gap-3"><Skeleton className="size-8 rounded-full" /><div className="space-y-1.5"><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3 w-44" /></div></div></td>
+                    <td className="px-3"><Skeleton className="h-5 w-16" /></td>
+                    <td className="hidden px-3 sm:table-cell"><Skeleton className="h-4 w-10" /></td>
+                    <td className="hidden px-3 md:table-cell"><Skeleton className="h-4 w-16" /></td>
+                    <td />
+                  </tr>
+                ))
+              : rows.map((p) => {
+                  const self = p.user_id === me?.user.user_id;
+                  const canEditOwner = p.workspace_role !== "owner" || iAmOwner;
+                  return (
+                    <tr key={p.user_id} className={cn("group hover:bg-muted/30", p.deactivated_at && "opacity-70")}>
+                      <td className="max-w-0 px-4 py-2.5 md:px-5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <UserAvatar user={p} size="md" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 truncate font-medium">
+                              {p.display_name}
+                              {self ? <span className="text-xs font-normal text-muted-foreground">(you)</span> : null}
+                            </div>
+                            <div className="truncate text-xs text-muted-foreground">{p.email}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <Tooltip>
+                          <TooltipTrigger asChild><span>{roleBadge(p.workspace_role)}</span></TooltipTrigger>
+                          <TooltipContent>{ROLE_HINT[p.workspace_role]}</TooltipContent>
+                        </Tooltip>
+                      </td>
+                      <td className="hidden px-3 py-2.5 sm:table-cell">
+                        {p.mfa_enabled ? (
+                          <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"><ShieldCheck className="size-3.5" /> On</span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><ShieldOff className="size-3.5" /> Off</span>
+                        )}
+                      </td>
+                      <td className="hidden px-3 py-2.5 text-xs whitespace-nowrap text-muted-foreground md:table-cell" title={p.last_sign_in_at ?? undefined}>
+                        {p.deactivated_at ? <Badge variant="secondary" className="font-normal">Deactivated</Badge> : timeAgo(p.last_sign_in_at)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        {!self && canEditOwner ? (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.display_name}`}><MoreHorizontal /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-56">
+                              {!p.deactivated_at ? (
+                                <>
+                                  <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Workspace role</DropdownMenuLabel>
+                                  <DropdownMenuRadioGroup value={p.workspace_role} onValueChange={(v) => v !== p.workspace_role && update.mutate({ p, body: { role: v as Role } })}>
+                                    {(["admin", "member", "guest"] as const).map((r) => (
+                                      <DropdownMenuRadioItem key={r} value={r} disabled={p.workspace_role === "owner" && !iAmOwner}>{ROLE_LABEL[r]}</DropdownMenuRadioItem>
+                                    ))}
+                                  </DropdownMenuRadioGroup>
+                                  {iAmOwner && p.workspace_role !== "guest" && p.workspace_role !== "owner" ? (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem onSelect={() => setTransferTo(p)}><Crown /> Transfer ownership…</DropdownMenuItem>
+                                    </>
+                                  ) : null}
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem variant="destructive" onSelect={() => setDeactivate(p)}><UserMinus /> Deactivate</DropdownMenuItem>
+                                </>
+                              ) : (
+                                <DropdownMenuItem onSelect={() => update.mutate({ p, body: { deactivated: false } })}><UserCheck /> Reactivate</DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+          </tbody>
+        </table>
+        {!isLoading && rows.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-muted-foreground">{q ? "No one matches that search." : filter === "deactivated" ? "No deactivated people." : "No people yet."}</p>
+        ) : null}
+      </div>
+
+      <AlertDialog open={!!deactivate} onOpenChange={(o) => !o && setDeactivate(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deactivate {deactivate?.display_name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They are signed out of Workloop and can&apos;t sign in again. Their tickets, comments and history stay. You can reactivate them later.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={() => deactivate && update.mutate({ p: deactivate, body: { deactivated: true } })}>Deactivate</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={!!transferTo} onOpenChange={(o) => !o && setTransferTo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Make {transferTo?.display_name} the owner?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They get full control, including the two-step rule and ownership. You stay in the workspace as an admin. Only they can give ownership back.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => transferTo && transfer.mutate(transferTo)}>Transfer ownership</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}
+
+function InvitesList({ onInvite }: { onInvite: () => void }) {
+  const { data: invites, isLoading } = useInvites();
+  const { data: people = [] } = usePeople();
+  const { data: projects = [] } = useProjects();
+  const qc = useQueryClient();
+  const revoke = useMutation({
+    mutationFn: (i: Invite) => del(`/invites/${i.id}`),
+    onSuccess: () => toast.success("Invite revoked", { description: "The link no longer works." }),
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: () => qc.invalidateQueries({ queryKey: sk.invites }),
+  });
+  const nameOf = (id: string | null) => people.find((p) => p.user_id === id)?.display_name ?? "someone";
+  const pending = (invites ?? []).filter((i) => i.status === "pending");
+  const past = (invites ?? []).filter((i) => i.status !== "pending").slice(0, 10);
+
+  return (
+    <Section title="Invites" description="Invite links work once and expire after 7 days. We don't email them; copy and send the link yourself.">
+      {isLoading ? (
+        <div className="space-y-2 py-4"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
+      ) : pending.length === 0 && past.length === 0 ? (
+        <Empty className="py-8 md:py-10">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><Link2 /></EmptyMedia>
+            <EmptyTitle>No invites yet</EmptyTitle>
+            <EmptyDescription>Create a link with a role and send it to a teammate.</EmptyDescription>
+          </EmptyHeader>
+          <Button size="sm" variant="outline" onClick={onInvite}><UserPlus /> Invite people</Button>
+        </Empty>
+      ) : (
+        <ul className="divide-y">
+          {[...pending, ...past].map((i) => {
+            const guestProjects = i.project_ids.map((id) => projects.find((p) => p.id === id)?.key).filter(Boolean);
+            return (
+              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground", i.status !== "pending" && "opacity-60")}><Link2 className="size-4" /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="truncate font-medium">{i.email ?? "Anyone with the link"}</span>
+                    {roleBadge(i.role)}
+                    {guestProjects.length ? <span className="text-xs text-muted-foreground">{guestProjects.join(", ")} · {i.project_role}</span> : null}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {i.status === "pending" && <>Created by {nameOf(i.created_by)} {timeAgo(i.created_at).toLowerCase()} · expires {new Date(i.expires_at).toLocaleDateString()}</>}
+                    {i.status === "accepted" && <>Joined as {nameOf(i.accepted_by)} · {timeAgo(i.accepted_at).toLowerCase()}</>}
+                    {i.status === "revoked" && <>Revoked {timeAgo(i.revoked_at).toLowerCase()}</>}
+                    {i.status === "expired" && <>Expired {new Date(i.expires_at).toLocaleDateString()}</>}
+                  </p>
+                </div>
+                {i.status === "pending" ? (
+                  <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => revoke.mutate(i)} disabled={revoke.isPending}>
+                    <X /> Revoke
+                  </Button>
+                ) : (
+                  <Badge variant="secondary" className="font-normal capitalize">{i.status}</Badge>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
+  );
+}

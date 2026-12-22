@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Flag, Kanban, LayoutDashboard, ListTodo, Rows3, Settings, Zap, type LucideIcon } from "lucide-react";
+import { Flag, Kanban, LayoutDashboard, ListTodo, Plug, Rows3, Settings, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type ProjectView = { slug: string; label: string; icon: LucideIcon; scrumOnly?: boolean };
@@ -14,6 +14,7 @@ export const PROJECT_TABS: ProjectView[] = [
   { slug: "backlog", label: "Backlog", icon: ListTodo },
   { slug: "sprints", label: "Sprints", icon: Zap, scrumOnly: true },
   { slug: "milestones", label: "Milestones", icon: Flag },
+  { slug: "integrations", label: "Integrations", icon: Plug },
   { slug: "settings", label: "Settings", icon: Settings },
 ];
 
