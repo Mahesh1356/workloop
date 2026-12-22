@@ -26,11 +26,16 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
   const { data, error, isPending } = useProject(rawKey);
   const project = data?.project;
   const view = viewFromPath(pathname, rawKey);
+  const itemNo = pathname.match(/\/items\/(\d+)/)?.[1];
 
   useCrumbs([
     { label: "Projects", href: "/projects" },
     { label: project?.name ?? rawKey.toUpperCase(), href: `/p/${project?.key ?? rawKey}` },
-    ...(view && view.slug ? [{ label: view.label }] : [{ label: "Overview" }]),
+    ...(itemNo
+      ? [{ label: `${project?.key ?? rawKey.toUpperCase()}-${itemNo}` }]
+      : view && view.slug
+        ? [{ label: view.label }]
+        : [{ label: "Overview" }]),
   ]);
 
   // Old key (alias) or lowercase key: move to the canonical address.

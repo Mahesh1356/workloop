@@ -28,6 +28,7 @@ import { Progress } from "@/components/ui/progress";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusIcon } from "@/components/common/item-meta";
+import { ViewHeader } from "@/components/common/page";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { signalItem } from "@/components/feedback/celebrate";
 import { ApiClientError } from "@/lib/client/api";
@@ -227,11 +228,11 @@ export function BoardView({ projectKey }: { projectKey: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-col gap-3 border-b px-4 py-3 md:px-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            <Kanban className="size-5 text-muted-foreground" /> Board
-          </h1>
+      <ViewHeader
+        icon={Kanban}
+        title="Board"
+        meta={
+          <>
           {scrum ? (
             <Select value={sprint} onValueChange={setSprint}>
               <SelectTrigger size="sm" className="h-8 w-auto min-w-40 max-w-64 text-[13px]" aria-label="Sprint">
@@ -272,16 +273,18 @@ export function BoardView({ projectKey }: { projectKey: string }) {
               {data.totals.count} tickets · {data.totals.points_done}/{data.totals.points_total} pts done
             </span>
           )}
-          <div className="ml-auto flex items-center gap-2">
-            {shownSprint?.state === "active" && editable ? (
-              <Button size="sm" variant="outline" className="h-8" onClick={() => setCompleteOpen(true)}>
-                <CheckCircle2 className="size-3.5" /> Complete sprint
-              </Button>
-            ) : null}
-          </div>
-        </div>
+          </>
+        }
+        actions={
+          shownSprint?.state === "active" && editable ? (
+            <Button size="sm" variant="outline" className="h-8" onClick={() => setCompleteOpen(true)}>
+              <CheckCircle2 className="size-3.5" /> Complete sprint
+            </Button>
+          ) : null
+        }
+      >
         <QuickFilters value={filters} onChange={setFilters} people={data.people} types={data.types} labels={data.labels} />
-      </div>
+      </ViewHeader>
 
       {data.scope === "none" ? (
         <Empty className="m-4 border md:m-6">
@@ -360,7 +363,7 @@ function BoardColumn({
     <section
       aria-label={status.name}
       className={cn(
-        "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-xl border border-transparent bg-muted/45 transition-colors sm:w-72 dark:bg-muted/30",
+        "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-xl border border-transparent bg-muted/45 transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem] dark:bg-muted/30",
         isOver && "border-primary/30 bg-primary/[0.04]",
         over && "border-red-500/30 bg-red-500/[0.04]",
       )}
@@ -489,7 +492,7 @@ function BoardSkeleton() {
       </div>
       <div className="flex gap-3 overflow-hidden px-4 py-4 md:px-6">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="w-[85vw] max-w-[320px] shrink-0 space-y-2 rounded-xl bg-muted/40 p-3 sm:w-72">
+          <div key={i} className="w-[85vw] max-w-[320px] shrink-0 space-y-2 rounded-xl bg-muted/40 p-3 sm:w-72 lg:w-auto lg:flex-[1_0_16rem]">
             <Skeleton className="h-5 w-24" />
             {Array.from({ length: 3 - (i % 2) }).map((__, j) => <Skeleton key={j} className="h-24 w-full rounded-lg" />)}
           </div>

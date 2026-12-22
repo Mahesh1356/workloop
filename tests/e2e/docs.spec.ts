@@ -1,0 +1,174 @@
+import { test, expect, createUser, signIn, api, type E2EUser } from "./fixtures";
+import type { Page } from "@playwright/test";
+
+let alice: E2EUser;
+let bob: E2EUser;
+
+test.beforeAll(async () => {
+  [alice, bob] = await Promise.all([createUser("member", "docsa"), createUser("member", "docsb")]);
+});
+
+const editor = (page: Page) => page.getByRole("textbox", { name: "Page content" });
+/** The page text without other people's caret labels (rendered inside the editor). */
+const docText = (page: Page) =>
+  editor(page).evaluate((el) => {
+    const c = el.cloneNode(true) as HTMLElement;
+    c.querySelectorAll("[class*=collaboration-caret]").forEach((n) => n.remove());
+    return (c.textContent ?? "").trim();
+  });
+const saveBadge = (page: Page) => page.locator("span[aria-live=polite]").first();
+
+/** Type at the end of the page body and wait until the save badge says Saved again. */
+async function typeAndSave(page: Page, text: string) {
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(text);
+  await expect(saveBadge(page)).not.toHaveText(/Saved/, { timeout: 5000 }).catch(() => {}); // may flip fast
+  await expect(saveBadge(page)).toHaveText(/Saved/, { timeout: 20_000 });
+}
+
+async function createSpaceAndPage(page: Page, name: string, title: string, body?: string) {
+  const { space } = await api(page).post<{ space: { id: string } }>("/spaces", { name });
+  const { doc } = await api(page).post<{ doc: { id: string } }>("/docs", { space_id: space.id, title });
+  if (body) {
+    await page.goto(`/docs/${space.id}/${doc.id}`);
+    await expect(editor(page)).toBeVisible();
+    await typeAndSave(page, body);
+  }
+  return { spaceId: space.id, docId: doc.id };
+}
+
+test("journey 7: space, nested pages, editing that survives a reload, version history restore", async ({ page }) => {
+  test.setTimeout(150_000);
+  await signIn(page, alice);
+  const spaceName = `Handbook ${Date.now().toString(36)}`;
+
+  // Space through the sidebar dialog
+  await page.getByRole("button", { name: "New space" }).click();
+  const dialog = page.getByRole("dialog", { name: "New docs space" });
+  await dialog.getByLabel("Name").fill(spaceName);
+  await dialog.getByRole("button", { name: "Create space" }).click();
+  await expect(page).toHaveURL(/\/docs\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: spaceName })).toBeVisible();
+
+  // First page
+  await page.getByRole("button", { name: /Create the first page|New page/ }).first().click();
+  await expect(page).toHaveURL(/\/docs\/[0-9a-f-]{36}\/[0-9a-f-]{36}/);
+  const parentUrl = page.url().replace(/\?.*$/, "");
+  const title = page.getByRole("textbox", { name: "Page title" });
+  await title.fill("Team handbook");
+  await title.press("Enter");
+  await typeAndSave(page, "Hello from the first version.");
+  const tree = page.getByRole("tree", { name: "Pages" });
+  await expect(tree.getByRole("treeitem").filter({ hasText: "Team handbook" })).toBeVisible();
+
+  // Nested sub-page
+  const parentRow = tree.getByRole("treeitem").filter({ hasText: "Team handbook" });
+  await parentRow.hover();
+  await parentRow.getByRole("button", { name: "Add sub-page", exact: true }).click();
+  await expect(page).toHaveURL((u) => u.toString().replace(/\?.*$/, "") !== parentUrl);
+  await page.getByRole("textbox", { name: "Page title" }).fill("Onboarding");
+  await page.getByRole("textbox", { name: "Page title" }).press("Enter");
+  await typeAndSave(page, "Day one checklist.");
+  const child = tree.getByRole("treeitem").filter({ hasText: "Onboarding" });
+  await expect(child).toBeVisible();
+  await expect(parentRow).toHaveAttribute("aria-expanded", "true");
+  // Indented under its parent
+  const indent = await child.evaluate((li) => parseFloat((li.querySelector("[style]") as HTMLElement).style.paddingLeft));
+  const parentIndent = await parentRow.evaluate((li) => parseFloat((li.querySelector("[style]") as HTMLElement).style.paddingLeft));
+  expect(indent).toBeGreaterThan(parentIndent);
+
+  // Back to the parent, reload, text is still there
+  await parentRow.getByRole("link", { name: "Team handbook" }).click();
+  await expect(page).toHaveURL(parentUrl);
+  await page.reload();
+  await expect(editor(page)).toContainText("Hello from the first version.");
+  await expect(page.getByRole("textbox", { name: "Page title" })).toHaveValue("Team handbook");
+
+  // Name the current version, edit more, then restore the named one
+  await page.getByRole("button", { name: "Version history" }).click();
+  const history = page.getByRole("dialog", { name: "Version history" });
+  await history.getByRole("button", { name: "Name the current version" }).click();
+  await history.getByPlaceholder("e.g. Spec approved").fill("First draft");
+  await history.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Version named")).toBeVisible();
+  await history.getByRole("button", { name: "Close" }).click();
+  await expect(history).toBeHidden();
+
+  await typeAndSave(page, " Second version text.");
+  await expect(editor(page)).toContainText("Second version text.");
+
+  await page.getByRole("button", { name: "Version history" }).click();
+  await history.getByRole("button", { name: /First draft/ }).click();
+  await history.getByRole("button", { name: "Restore", exact: true }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Restore this version?" });
+  await confirm.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByText("Version restored")).toBeVisible();
+  await history.getByRole("button", { name: "Close" }).click();
+  await expect(history).toBeHidden();
+  await expect(editor(page)).not.toContainText("Second version text.");
+  await expect(editor(page)).toContainText("Hello from the first version.");
+
+  // The restore was saved
+  await page.reload();
+  await expect(editor(page)).toContainText("Hello from the first version.");
+  await expect(editor(page)).not.toContainText("Second version text.");
+});
+
+test("journey 8: live docs — typing in one browser shows up in another", async ({ page, newContext }) => {
+  test.setTimeout(120_000);
+  await signIn(page, alice);
+  const { spaceId, docId } = await createSpaceAndPage(page, `Live ${Date.now().toString(36)}`, "Live notes");
+
+  const bobCtx = await newContext();
+  const bobPage = await bobCtx.newPage();
+  await signIn(bobPage, bob);
+
+  await page.goto(`/docs/${spaceId}/${docId}`);
+  await bobPage.goto(`/docs/${spaceId}/${docId}`);
+  await expect(editor(page)).toBeVisible();
+  await expect(editor(bobPage)).toBeVisible();
+  // Both are connected live
+  await expect(page.getByLabel("Live")).toBeVisible({ timeout: 20_000 });
+  await expect(bobPage.getByLabel("Live")).toBeVisible({ timeout: 20_000 });
+
+  await editor(page).click();
+  await page.keyboard.type("Alice was here.");
+  await expect(editor(bobPage)).toContainText("Alice was here.", { timeout: 5000 });
+
+  await editor(bobPage).click();
+  await bobPage.keyboard.press("ControlOrMeta+End");
+  await bobPage.keyboard.type(" Bob too.");
+  await expect(editor(page)).toContainText("Bob too.", { timeout: 5000 });
+  // Both end with the same text.
+  await expect.poll(() => docText(page)).toBe("Alice was here. Bob too.");
+  await expect.poll(() => docText(bobPage)).toBe("Alice was here. Bob too.");
+});
+
+test("journey 9: public doc link opens signed out, and stops working when turned off", async ({ page, newContext }) => {
+  test.setTimeout(120_000);
+  await signIn(page, alice);
+  const { spaceId, docId } = await createSpaceAndPage(page, `Public ${Date.now().toString(36)}`, "Release notes", "Version 1.0 is out.");
+
+  await page.goto(`/docs/${spaceId}/${docId}`);
+  await page.getByRole("button", { name: "Share" }).click();
+  const toggle = page.getByRole("switch", { name: "Public link" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("data-state", "checked");
+  const linkBox = page.getByRole("textbox", { name: "Public link" });
+  await expect(linkBox).toHaveValue(/\/share\/.+/);
+  const url = await linkBox.inputValue();
+
+  const anon = await (await newContext()).newPage();
+  await anon.goto(url);
+  await expect(anon.getByRole("heading", { name: "Release notes" })).toBeVisible();
+  await expect(anon.getByText("Version 1.0 is out.")).toBeVisible();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("data-state", "unchecked");
+  await expect(page.getByText("Public link turned off")).toBeVisible();
+
+  await anon.reload();
+  await expect(anon.getByRole("heading", { name: "This page isn't available" })).toBeVisible();
+  await expect(anon.getByText("Version 1.0 is out.")).toHaveCount(0);
+});

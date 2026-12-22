@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Archive, ChevronRight, FolderKanban, Globe, LayoutGrid, List, Lock, Plus, Search, Trash2, Users } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
-import { PageBody, PageHeader } from "@/components/common/page";
+import { PageBody, PageHeader, PageIcon } from "@/components/common/page";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { ProjectBadge } from "@/components/projects/pickers";
 import { RestoreButton } from "@/components/projects/restore-button";
@@ -61,6 +61,7 @@ export default function ProjectsPage() {
   return (
     <>
       <PageHeader
+        icon={<PageIcon icon={FolderKanban} />}
         title="Projects"
         description="Every project you can see in this workspace"
         actions={
@@ -73,12 +74,11 @@ export default function ProjectsPage() {
       />
       <PageBody className="space-y-6">
         <div className="flex items-center gap-2">
-          <div className="relative max-w-sm flex-1">
+          <div className="relative min-w-0 flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="h-8 pl-8" aria-label="Search projects" />
           </div>
-          <div className="flex-1" />
-          <ToggleGroup type="single" size="sm" variant="outline" value={view} onValueChange={(v) => v && viewStore.set(v)} aria-label="Layout">
+          <ToggleGroup className="ml-auto shrink-0" type="single" size="sm" variant="outline" value={view} onValueChange={(v) => v && viewStore.set(v)} aria-label="Layout">
             <ToggleGroupItem value="grid" aria-label="Grid"><LayoutGrid /></ToggleGroupItem>
             <ToggleGroupItem value="list" aria-label="List"><List /></ToggleGroupItem>
           </ToggleGroup>

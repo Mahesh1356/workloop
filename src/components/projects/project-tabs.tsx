@@ -31,7 +31,7 @@ export function ProjectTabs({ projectKey, method }: { projectKey: string; method
   const base = `/p/${projectKey}`;
   const current = viewFromPath(pathname, projectKey);
   return (
-    <nav aria-label="Project views" className="-mb-px flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label="Project views" className="-mb-px flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)] [scrollbar-width:none] md:[mask-image:none] [&::-webkit-scrollbar]:hidden">
       {PROJECT_TABS.filter((t) => !(t.scrumOnly && method === "kanban")).map((t) => {
         const href = t.slug ? `${base}/${t.slug}` : base;
         const active = current?.slug === t.slug;

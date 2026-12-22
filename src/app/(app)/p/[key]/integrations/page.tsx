@@ -24,7 +24,7 @@ export default function ProjectIntegrationsPage() {
     <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 md:px-6">
       <div>
         <h1 className="text-lg font-semibold tracking-tight">Integrations</h1>
-        <p className="text-sm text-muted-foreground">Connect code to tickets and share progress with clients.</p>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">Connect code to tickets and share progress with clients.</p>
       </div>
       <GithubConnections projectKey={projectKey} canManage={canManage} />
       <PortalSettings projectKey={projectKey} canManage={canManage} />

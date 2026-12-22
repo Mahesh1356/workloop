@@ -103,7 +103,7 @@ export function ShareMenu({ detail }: { detail: DocDetail }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant={on ? "secondary" : "ghost"} size="sm" className="h-8 gap-1.5">
+        <Button variant={on ? "secondary" : "ghost"} size="sm" className="h-8 gap-1.5" aria-label="Share">
           {on ? <Globe className="size-4 text-primary" /> : <Share2 className="size-4" />}
           <span className="hidden sm:inline">Share</span>
         </Button>

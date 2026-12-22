@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CalendarDays, Flag, MoreHorizontal, Pencil, Plus, Trash2, TriangleAlert, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ViewHeader } from "@/components/common/page";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -123,11 +124,12 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3 md:px-6">
-        <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight"><Flag className="size-5 text-muted-foreground" /> Milestones</h1>
-        <span className="text-xs text-muted-foreground tabular-nums">{open} open · {rows.length - open} closed</span>
-        {editable ? <Button size="sm" className="ml-auto h-8" onClick={() => setEdit("new")}><Plus className="size-3.5" /> New milestone</Button> : null}
-      </div>
+      <ViewHeader
+        icon={Flag}
+        title="Milestones"
+        meta={<span>{open} open · {rows.length - open} closed</span>}
+        actions={editable ? <Button size="sm" className="h-8" onClick={() => setEdit("new")}><Plus className="size-3.5" /> New milestone</Button> : null}
+      />
 
       {!rows.length ? (
         <Empty className="m-4 border md:m-6">

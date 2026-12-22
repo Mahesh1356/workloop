@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { BarChart3, CalendarRange, CheckCircle2, CircleDot, Clock, MoreHorizontal, Pencil, Play, Plus, Target, Trash2, TriangleAlert, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ViewHeader } from "@/components/common/page";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -63,14 +64,17 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3 md:px-6">
-        <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight"><Zap className="size-5 text-muted-foreground" /> Sprints</h1>
-        <span className="text-xs text-muted-foreground tabular-nums">{sprints.length} total · {groups[1]!.rows.length} planned · {groups[2]!.rows.length} completed</span>
-        <div className="ml-auto flex gap-2">
-          <Button asChild size="sm" variant="outline" className="h-8"><Link href={`/p/${projectKey}/backlog`}>Plan in backlog</Link></Button>
-          {editable ? <Button size="sm" className="h-8" onClick={() => setDialog({ kind: "create" })}><Plus className="size-3.5" /> New sprint</Button> : null}
-        </div>
-      </div>
+      <ViewHeader
+        icon={Zap}
+        title="Sprints"
+        meta={<span>{sprints.length} total · {groups[1]!.rows.length} planned · {groups[2]!.rows.length} completed</span>}
+        actions={
+          <>
+            <Button asChild size="sm" variant="outline" className="h-8"><Link href={`/p/${projectKey}/backlog`}>Plan in backlog</Link></Button>
+            {editable ? <Button size="sm" className="h-8" onClick={() => setDialog({ kind: "create" })}><Plus className="size-3.5" /> New sprint</Button> : null}
+          </>
+        }
+      />
 
       {data.project.method === "kanban" ? (
         <p className="mx-4 mt-4 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground md:mx-6">This is a Kanban project. Sprints are optional; the board shows all open work.</p>

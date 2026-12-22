@@ -1,5 +1,6 @@
 "use client";
 
+import { Chip, ItemKey } from "@/components/common/chips";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   createColumnHelper,
@@ -102,12 +103,12 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
           const it = row.original;
           const type = m?.types.find((t) => t.id === it.type_id);
           return (
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2 md:gap-3">
               {canEdit ? <Checkbox aria-label={`Select ${it.key}`} checked={row.getIsSelected()} onCheckedChange={(c) => row.toggleSelected(!!c)} onClick={(e) => e.stopPropagation()} /> : null}
               <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
-              <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">{it.key}</span>
+              <ItemKey className="md:w-14">{it.key}</ItemKey>
               <span data-fx-title className={cn("truncate font-medium", it.status_category === "done" && "text-muted-foreground")}>{it.title}</span>
-              {it.is_blocked ? <span className="shrink-0 rounded bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive">Blocked</span> : null}
+              {it.is_blocked ? <Chip tone="danger">Blocked</Chip> : null}
             </div>
           );
         },
@@ -265,7 +266,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
             </Empty>
           )
         ) : (
-          <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
+          <table className="w-full min-w-max border-separate border-spacing-0 text-[13px]">
             <thead className="sticky top-0 z-20">
               <tr>
                 {leafHeaders.map((h, i) => {
@@ -275,8 +276,8 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
                     <th
                       key={h.id}
                       className={cn(
-                        "h-9 border-b bg-muted/60 px-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground backdrop-blur",
-                        i === 0 && "sticky left-0 z-10 w-[min(55vw,480px)] min-w-[min(55vw,480px)] bg-muted pl-4 md:pl-6",
+                        "h-9 border-b bg-muted px-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground",
+                        i === 0 && "sticky left-0 z-10 w-[min(68vw,480px)] min-w-[min(68vw,480px)] pl-4 md:pl-6",
                         i > 0 && "min-w-32",
                       )}
                     >
@@ -325,8 +326,8 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
                           <td
                             key={cell.id}
                             className={cn(
-                              "h-10 border-b px-2 py-0 align-middle transition-colors group-hover:bg-accent/40 group-data-[state=selected]:bg-primary/5",
-                              i === 0 && "sticky left-0 z-10 max-w-[min(55vw,480px)] bg-background pl-4 md:pl-6",
+                              "h-10 border-b bg-background px-2 py-0 align-middle transition-colors group-hover:bg-accent group-data-[state=selected]:bg-[color-mix(in_oklch,var(--primary)_6%,var(--background))]",
+                              i === 0 && "sticky left-0 z-10 max-w-[min(68vw,480px)] pl-4 md:pl-6",
                             )}
                           >
                             <table.FlexRender cell={cell} />
@@ -479,7 +480,7 @@ function BulkBar({ projectKey, meta, ids, scrum, onClear }: { projectKey: string
           options={meta.labels.map((l) => ({ value: l.id, label: l.name, icon: <span className="mx-1 size-2 rounded-full" style={{ background: l.color }} /> }))}
           trigger={<PropButton variant="chip" label="Add label" />}
         />
-        <Button variant="ghost" size="xs" className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => run({ ids, trash: true }, "Moved to Trash")}>
+        <Button variant="ghost" size="xs" aria-label="Delete" className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => run({ ids, trash: true }, "Moved to Trash")}>
           <Trash2 /> <span className="hidden sm:inline">Delete</span>
         </Button>
         <Button variant="ghost" size="icon-xs" className="shrink-0" aria-label="Clear selection" onClick={onClear}>

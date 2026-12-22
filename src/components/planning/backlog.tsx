@@ -38,6 +38,8 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ViewHeader } from "@/components/common/page";
+import { Chip, ItemKey } from "@/components/common/chips";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -286,22 +288,23 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3 md:px-6">
-        <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <ListTodo className="size-5 text-muted-foreground" /> Backlog
-        </h1>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {data.backlog.length} ticket{data.backlog.length === 1 ? "" : "s"} · {backlogPoints} pts
-          {scrum ? ` · ${data.sprints.length} sprint${data.sprints.length === 1 ? "" : "s"} planned` : ""}
-        </span>
-        <div className="ml-auto flex items-center gap-2">
-          {scrum && editable ? (
+      <ViewHeader
+        icon={ListTodo}
+        title="Backlog"
+        meta={
+          <span>
+            {data.backlog.length} ticket{data.backlog.length === 1 ? "" : "s"} · {backlogPoints} pts
+            {scrum ? ` · ${data.sprints.length} sprint${data.sprints.length === 1 ? "" : "s"} planned` : ""}
+          </span>
+        }
+        actions={
+          scrum && editable ? (
             <Button size="sm" className="h-8" onClick={() => setCreateOpen(true)}>
               <Plus className="size-3.5" /> Create sprint
             </Button>
-          ) : null}
-        </div>
-      </div>
+          ) : null
+        }
+      />
 
       <div className="flex-1 overflow-y-auto">
         <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={reset}>
@@ -427,9 +430,9 @@ function SprintBox({
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="truncate">{sprint.name}</span>
             {active ? <Badge className="h-5 bg-emerald-500/15 px-1.5 text-[11px] text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400">Active</Badge> : null}
-            <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
-              <CalendarRange className="size-3.5" /> {sprintRange(sprint)}
-              {active ? <span className="ml-1 text-foreground/70">· {sprintTimeLeft(sprint)}</span> : null}
+            <span className="inline-flex flex-wrap items-center gap-1 text-xs font-normal text-muted-foreground">
+              <CalendarRange className="size-3.5" /> <span className="whitespace-nowrap">{sprintRange(sprint)}</span>
+              {active ? <span className="ml-1 whitespace-nowrap text-foreground/70">· {sprintTimeLeft(sprint)}</span> : null}
             </span>
             <span className="text-xs font-normal text-muted-foreground tabular-nums">· {sprint.count} tickets</span>
           </span>
@@ -537,17 +540,17 @@ function ListBox({
           isOver && "border-primary/40 ring-2 ring-primary/10",
         )}
       >
-        <header className="flex items-start gap-2 border-b bg-muted/30 px-3 py-2.5">
+        <header className="flex flex-wrap items-start gap-x-2 gap-y-2 border-b bg-muted/30 px-3 py-2.5">
           <CollapsibleTrigger asChild>
             <button type="button" className="mt-0.5 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={open ? "Collapse" : "Expand"}>
               <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
             </button>
           </CollapsibleTrigger>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-56">
             <div className="text-sm font-semibold">{title}</div>
             {subtitle ? <div className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</div> : null}
           </div>
-          {right}
+          {right ? <div className="ml-auto shrink-0">{right}</div> : null}
         </header>
         <CollapsibleContent>
           <SortableContext id={id} items={ids} strategy={verticalListSortingStrategy}>
@@ -641,11 +644,11 @@ function Row({
       </button>
       {status && (showStatus || done) ? <StatusIcon category={status.category} color={status.color} className="size-3.5" /> : null}
       <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
-      <span className={cn("w-16 shrink-0 truncate font-mono text-[11px] text-muted-foreground sm:w-20", done && "line-through")}>{card.key}</span>
+      <ItemKey done={done} className="truncate sm:w-20">{card.key}</ItemKey>
       <span className={cn("min-w-0 flex-1 truncate font-medium", done && "text-muted-foreground")}>{card.title}</span>
       {card.is_blocked ? <TriangleAlert className="size-3.5 shrink-0 text-red-500" aria-label="Blocked" /> : null}
       <span className="hidden md:inline-flex"><LabelDots ids={card.labels} labels={lookups.labels} max={2} /></span>
-      {showStatus && status ? <span className="hidden shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground lg:inline">{status.name}</span> : null}
+      {showStatus && status ? <Chip className="hidden bg-transparent font-normal lg:inline-flex">{status.name}</Chip> : null}
       <span className="hidden sm:inline-flex"><DueChip due={card.due_date} done={done} /></span>
       {card.priority !== "none" ? <PriorityIcon priority={card.priority} className="size-3.5" /> : null}
       <PointsChip points={card.story_points} className={card.story_points == null ? "" : undefined} />

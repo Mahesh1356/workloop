@@ -215,7 +215,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
           ) : null}
         </div>
         <div className="flex items-center gap-3 border-t bg-muted/30 px-4 py-3">
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground select-none">
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] whitespace-nowrap text-muted-foreground select-none">
             <Switch checked={more} onCheckedChange={setMore} />
             Create more
           </label>

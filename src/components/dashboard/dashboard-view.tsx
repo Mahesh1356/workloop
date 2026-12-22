@@ -2,10 +2,11 @@
 
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { HeartHandshake } from "lucide-react";
+import { Gauge, HeartHandshake } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ProjectIcon } from "@/components/common/item-meta";
+import { PageHeader, PageIcon } from "@/components/common/page";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { StorageMeter } from "@/components/media/storage-meter";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
@@ -53,13 +54,13 @@ export function DashboardView() {
 
 function Header({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-      <div className="min-w-0">
-        <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-      {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
-    </div>
+    <PageHeader
+      stackUntil="lg"
+      icon={<PageIcon icon={Gauge} />}
+      title={title}
+      description={description}
+      actions={children}
+    />
   );
 }
 
@@ -86,7 +87,7 @@ function AdminDashboard() {
   const members = (people ?? []).filter((p) => p.workspace_role !== "guest");
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 md:px-6">
+    <>
       <Header title="Dashboard" description={`How projects are moving and where work is piling up · ${period}`}>
         <Select value={filters.project ?? "all"} onValueChange={(v) => set("project", v === "all" ? undefined : v)}>
           <SelectTrigger size="sm" className="w-[calc(50%-4px)] sm:w-44" aria-label="Project"><SelectValue placeholder="All projects" /></SelectTrigger>
@@ -110,6 +111,7 @@ function AdminDashboard() {
         </Select>
         <RangeToggle value={range} onChange={(v) => set("range", v)} />
       </Header>
+      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6">
 
       {throughput.error ? <WidgetError error={throughput.error} /> : <KpiRow t={throughput.data} loading={throughput.isPending} />}
 
@@ -142,7 +144,8 @@ function AdminDashboard() {
       </Widget>
 
       <StorageMeter compact />
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -154,10 +157,11 @@ function PersonalDashboard() {
   const t = mine.data?.throughput;
   const loading = mine.isPending;
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 md:px-6">
+    <>
       <Header title="Your dashboard" description={`Your own work and the health of your projects · ${formatPlainDate(filters.from)} – ${formatPlainDate(filters.to)}`}>
         <RangeToggle value={range} onChange={(v) => set("range", v)} />
       </Header>
+      <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 md:px-6 md:py-6">
       {mine.error ? <WidgetError error={mine.error} /> : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi label="Open" value={w?.open ?? 0} loading={loading} sub={<span>{w?.open_points ?? 0} points</span>} />
@@ -177,6 +181,7 @@ function PersonalDashboard() {
       <Widget title="Your projects" description="Health of the projects you can see" info={HEALTH_RULE}>
         {health.error ? <WidgetError error={health.error} /> : <HealthGrid rows={health.data} loading={health.isPending} />}
       </Widget>
-    </div>
+      </div>
+    </>
   );
 }

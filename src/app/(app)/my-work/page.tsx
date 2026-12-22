@@ -3,7 +3,9 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { AlarmClock, ArrowRight, CalendarDays, CalendarRange, CheckCircle2, Inbox as InboxIcon, Infinity as InfinityIcon, Sun, Target } from "lucide-react";
-import { PageHeader } from "@/components/common/page";
+import { Chip, CountBadge, ItemKey } from "@/components/common/chips";
+import { StatCard } from "@/components/common/stat-card";
+import { PageIcon, PageHeader } from "@/components/common/page";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { PriorityIcon, ProjectIcon, StatusIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -56,7 +58,7 @@ export default function MyWorkPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
-        icon={<span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Target className="size-4.5" /></span>}
+        icon={<PageIcon icon={Target} />}
         title={first ? `${greeting}, ${first}` : "My work"}
         description="Open tickets assigned to you, across every project"
       />
@@ -65,13 +67,15 @@ export default function MyWorkPage() {
           <div className="min-w-0 space-y-5">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {BUCKETS.slice(0, 4).map((b) => (
-                <div key={b.id} className="rounded-xl border bg-card px-3 py-2.5 shadow-xs">
-                  <div className={cn("flex items-center gap-1.5 text-xs font-medium", b.tone)}>
-                    <b.icon className="size-3.5" />
-                    {b.label}
-                  </div>
-                  <div className="mt-1 text-2xl font-semibold tabular-nums">{isLoading ? <Skeleton className="h-7 w-8" /> : groups.get(b.id)!.length}</div>
-                </div>
+                <StatCard
+                  key={b.id}
+                  label={b.label}
+                  icon={b.icon}
+                  iconClassName={b.tone}
+                  loading={isLoading}
+                  value={groups.get(b.id)!.length}
+                  alert={b.id === "overdue" && groups.get(b.id)!.length > 0}
+                />
               ))}
             </div>
 
@@ -108,21 +112,21 @@ export default function MyWorkPage() {
                           key={it.id}
                           type="button"
                           onClick={() => sheet.open(it.project_key, it.number)}
-                          className="flex w-full items-center gap-3 border-t px-3 py-2.5 text-left text-sm transition-colors first:border-t-0 hover:bg-accent/50"
+                          className="flex w-full items-center gap-2.5 border-t px-3 py-2.5 text-left text-[13px] transition-colors first:border-t-0 hover:bg-accent/50 sm:gap-3"
                         >
                           <StatusIcon category={it.status_category} />
                           <ProjectIcon project={{ key: it.project_key, color: it.project_color, icon: it.project_icon }} className="hidden size-4 text-[8px] sm:inline-flex" />
-                          <span className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums">{it.key}</span>
+                          <ItemKey className="sm:w-16">{it.key}</ItemKey>
                           <span className="min-w-0 flex-1 truncate font-medium">{it.title}</span>
-                          {it.is_blocked ? <span className="hidden rounded bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive sm:inline">Blocked</span> : null}
+                          {it.is_blocked ? <Chip tone="danger" className="hidden sm:inline-flex">Blocked</Chip> : null}
                           <span className="hidden max-w-32 truncate text-xs text-muted-foreground md:inline">{it.project_name}</span>
-                          <PriorityIcon priority={it.priority} />
+                          <PriorityIcon priority={it.priority} className="size-3.5" />
                           {it.due_date ? (
-                            <span className={cn("w-14 shrink-0 text-right text-xs tabular-nums", b.id === "overdue" ? "text-destructive" : "text-muted-foreground")}>
+                            <span className={cn("shrink-0 text-right text-xs tabular-nums sm:w-14", b.id === "overdue" ? "text-destructive" : "text-muted-foreground")}>
                               {formatPlainDate(it.due_date)}
                             </span>
                           ) : (
-                            <span className="w-14 shrink-0" />
+                            <span className="hidden w-14 shrink-0 sm:block" />
                           )}
                         </button>
                       ))}
@@ -150,7 +154,7 @@ function RecentNotifications() {
         <div className="flex items-center gap-2 border-b px-3 py-2.5">
           <InboxIcon className="size-4 text-muted-foreground" />
           <span className="text-sm font-medium">Notifications</span>
-          {unread ? <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground tabular-nums">{unread}</span> : null}
+          {unread ? <CountBadge className="bg-primary/10 text-primary">{unread}</CountBadge> : null}
           <Button asChild variant="ghost" size="xs" className="ml-auto text-muted-foreground">
             <Link href="/inbox">
               Inbox <ArrowRight />

@@ -379,7 +379,7 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-1">
+    <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-1" data-testid={`prop-${label.toLowerCase().replace(/\s+/g, "-")}`}>
       <span className="truncate pl-2 text-[13px] text-muted-foreground">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>

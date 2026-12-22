@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Archive, BookOpen, FileText, Lock, Plus, RotateCcw, Trash2, Users } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
-import { PageBody, PageHeader } from "@/components/common/page";
+import { PageBody, PageHeader, PageIcon } from "@/components/common/page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -78,7 +78,7 @@ export function SpacesOverview() {
       <PageHeader
         title="Docs"
         description="Specs, notes and handbooks, edited together live."
-        icon={<span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><BookOpen className="size-4.5" /></span>}
+        icon={<PageIcon icon={BookOpen} />}
         actions={canCreate ? <Button size="sm" onClick={() => create.open("space")}><Plus /> New space</Button> : null}
       />
       <PageBody className="space-y-10">

@@ -1,0 +1,63 @@
+import { test, expect, createUser, signIn, api, createProjectViaApi, createItemViaApi, type E2EUser } from "./fixtures";
+import type { Locator, Page } from "@playwright/test";
+
+let user: E2EUser;
+
+test.beforeAll(async () => {
+  user = await createUser("member", "board");
+});
+
+/** Drag with real mouse events, in small steps, so dnd-kit's MouseSensor (6 px activation) picks it up. */
+async function drag(page: Page, from: Locator, to: Locator, where: "top" | "center" = "center") {
+  const a = await from.boundingBox();
+  const b = await to.boundingBox();
+  if (!a || !b) throw new Error("drag: element not visible");
+  const sx = a.x + a.width / 2;
+  const sy = a.y + a.height / 2;
+  const tx = b.x + b.width / 2;
+  const ty = where === "top" ? b.y + Math.min(8, b.height / 4) : b.y + b.height / 2;
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(sx + 4, sy + 4, { steps: 4 });
+  await page.mouse.move(sx + 12, sy + 12, { steps: 4 });
+  await page.mouse.move(tx, ty, { steps: 20 });
+  await page.mouse.move(tx, ty + 1, { steps: 2 });
+  await page.mouse.up();
+}
+
+const column = (page: Page, name: string) => page.locator(`section[aria-label="${name}"]`);
+const cardsIn = (col: Locator) => col.locator('[aria-roledescription="Draggable ticket"]');
+const titlesIn = (col: Locator) => cardsIn(col).evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? "").replace(/^\S+ /, "")));
+
+test("journey 4: drag a card across columns and reorder within a column; both survive a reload", async ({ page }) => {
+  await signIn(page, user);
+  const project = await createProjectViaApi(page, { method: "kanban" });
+  const meta = await api(page).get<{ statuses: { id: string; name: string }[] }>(`/projects/${project.key}/items/meta`);
+  const todo = meta.statuses.find((s) => s.name === "To do")!.id;
+  for (const title of ["Alpha card", "Bravo card", "Charlie card"]) await createItemViaApi(page, project.key, { title, status_id: todo });
+
+  await page.goto(`/p/${project.key}/board`);
+  const todoCol = column(page, "To do");
+  const progressCol = column(page, "In progress");
+  await expect(cardsIn(todoCol)).toHaveCount(3);
+  await expect(progressCol.getByText("Drop cards here")).toBeVisible();
+
+  // Across columns: Alpha -> In progress
+  const firstMove = page.waitForResponse((r) => r.url().includes("/move") && r.request().method() === "POST");
+  await drag(page, cardsIn(todoCol).filter({ hasText: "Alpha card" }), progressCol.getByText("Drop cards here"));
+  await expect(cardsIn(progressCol).filter({ hasText: "Alpha card" })).toBeVisible();
+  await expect(cardsIn(todoCol)).toHaveCount(2);
+  expect((await firstMove).ok()).toBe(true);
+
+  // Within a column: Charlie above Bravo
+  await expect.poll(() => titlesIn(todoCol)).toEqual(["Bravo card", "Charlie card"]);
+  const moveDone = page.waitForResponse((r) => r.url().includes("/move") && r.request().method() === "POST");
+  await drag(page, cardsIn(todoCol).filter({ hasText: "Charlie card" }), cardsIn(todoCol).filter({ hasText: "Bravo card" }), "top");
+  expect((await moveDone).ok()).toBe(true);
+  await expect.poll(() => titlesIn(todoCol)).toEqual(["Charlie card", "Bravo card"]);
+
+  // Reload: both changes were saved.
+  await page.reload();
+  await expect(cardsIn(progressCol).filter({ hasText: "Alpha card" })).toBeVisible();
+  await expect.poll(() => titlesIn(todoCol)).toEqual(["Charlie card", "Bravo card"]);
+});

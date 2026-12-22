@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ItemKey } from "@/components/common/chips";
 import { StatusIcon, DynamicIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { fileUrl, usePeople } from "@/lib/client/hooks";
@@ -22,7 +23,7 @@ import type { Attachment, DocLink, ItemDetail, ItemLink, ItemRow, LinkKind, Proj
 export function Section({ title, count, actions, children, className }: { title: string; count?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   const [open, setOpen] = useState(true);
   return (
-    <section className={cn("border-t pt-4", className)}>
+    <section className={cn("border-t pt-4", className)} data-testid={`section-${title.toLowerCase().replace(/\s+/g, "-")}`}>
       <div className="mb-2 flex items-center gap-2">
         <button type="button" onClick={() => setOpen((o) => !o)} className="group flex items-center gap-1.5 text-[13px] font-medium text-foreground">
           <ChevronDown className={cn("size-3.5 text-muted-foreground transition-transform", !open && "-rotate-90")} />
@@ -118,7 +119,7 @@ function SubtaskRow({ s, meta, canEdit, onOpen, assignee, onStatus }: { s: ItemR
       <StatusPicker meta={meta} value={s.status_id} onChange={onStatus} variant="icon" disabled={!canEdit} />
       <button type="button" onClick={() => onOpen(s.project_key, s.number)} className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-sm">
         <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{s.key}</span>
+        <ItemKey>{s.key}</ItemKey>
         <span className={cn("truncate", s.status_category === "done" && "text-muted-foreground line-through")}>{s.title}</span>
       </button>
       {assignee ? <UserAvatar user={assignee} size="xs" className="mr-1" /> : null}
@@ -169,7 +170,7 @@ function LinkRow({ l, canEdit, onOpen, onRemove }: { l: ItemLink; canEdit: boole
     <div className="group flex items-center gap-2 border-t px-2.5 py-1.5 first:border-t-0 hover:bg-accent/40">
       {l.item.status ? <StatusIcon category={l.item.status.category} color={l.item.status.color} /> : null}
       <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm" onClick={() => l.item.project_key && onOpen(l.item.project_key, l.item.number)}>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{l.item.key}</span>
+        <ItemKey>{l.item.key}</ItemKey>
         <span className={cn("truncate", l.item.deleted_at && "text-muted-foreground line-through")}>{l.item.title}</span>
       </button>
       {canEdit ? (
@@ -230,7 +231,7 @@ function AddLink({ onAdd, excludeId }: { onAdd: (b: { kind: string; target_id: s
                     setQ("");
                   }}
                 >
-                  <span className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums">{h.key}</span>
+                  <ItemKey className="w-16">{h.key}</ItemKey>
                   <span className="truncate">{h.title}</span>
                 </CommandItem>
               ))}

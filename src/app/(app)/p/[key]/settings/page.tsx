@@ -45,7 +45,7 @@ function SettingsInner() {
     <div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-6">
       <div className="mb-5">
         <h1 className="text-lg font-semibold tracking-tight">Project settings</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="mt-0.5 text-[13px] text-muted-foreground">
           {detail.my_role === "admin" ? "Configure how this project works." : "You can view this project's configuration. Only project admins can change it."}
         </p>
       </div>

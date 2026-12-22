@@ -1,5 +1,6 @@
 "use client";
 
+import { StatCard } from "@/components/common/stat-card";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -66,14 +67,17 @@ export function Kpi({ label, value, sub, delta, loading }: { label: string; valu
     );
   }
   return (
-    <div className="min-w-0 rounded-xl border bg-card p-4 shadow-xs">
-      <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
-      {loading ? <Skeleton className="mt-2 h-7 w-16" /> : <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>}
-      <div className="mt-1 flex min-h-5 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-        {trend}
-        {sub}
-      </div>
-    </div>
+    <StatCard
+      label={label}
+      value={value}
+      loading={loading}
+      hint={
+        <>
+          {trend}
+          {sub}
+        </>
+      }
+    />
   );
 }
 

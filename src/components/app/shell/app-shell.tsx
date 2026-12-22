@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/client/hooks";
 import { ApiClientError } from "@/lib/client/api";
 import { useOnline } from "@/lib/client/use-online";
@@ -122,19 +123,24 @@ function Topbar() {
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
       <Breadcrumb className="min-w-0 flex-1">
-        <BreadcrumbList className="flex-nowrap">
-          {crumbs.map((c, i) => (
-            <span key={i} className="contents">
-              {i > 0 ? <BreadcrumbSeparator className={i < crumbs.length - 1 ? "hidden md:block" : undefined} /> : null}
-              <BreadcrumbItem className={i < crumbs.length - 1 ? "hidden min-w-0 md:inline-flex" : "min-w-0"}>
-                {c.href && i < crumbs.length - 1 ? (
-                  <BreadcrumbLink asChild><Link href={c.href} className="truncate">{c.label}</Link></BreadcrumbLink>
-                ) : (
-                  <BreadcrumbPage className="truncate">{c.label}</BreadcrumbPage>
-                )}
-              </BreadcrumbItem>
-            </span>
-          ))}
+        <BreadcrumbList className="flex-nowrap gap-1 text-[13px] sm:gap-1.5">
+          {crumbs.map((c, i) => {
+            const last = i === crumbs.length - 1;
+            // Phones show the parent and the current page; wider screens show the whole trail.
+            const onPhone = i >= crumbs.length - 2;
+            return (
+              <span key={i} className="contents">
+                {i > 0 ? <BreadcrumbSeparator className={last ? undefined : "hidden md:block"} /> : null}
+                <BreadcrumbItem className={cn("min-w-0", !onPhone && "hidden md:inline-flex", !last && "max-w-[40%] shrink md:max-w-none")}>
+                  {c.href && !last ? (
+                    <BreadcrumbLink asChild><Link href={c.href} className="truncate">{c.label}</Link></BreadcrumbLink>
+                  ) : (
+                    <BreadcrumbPage className="truncate font-medium">{c.label}</BreadcrumbPage>
+                  )}
+                </BreadcrumbItem>
+              </span>
+            );
+          })}
         </BreadcrumbList>
       </Breadcrumb>
       {!online ? (
@@ -145,7 +151,7 @@ function Topbar() {
       {actions}
       <NotificationsBell />
       {me?.user.workspace_role !== "guest" ? (
-        <Button size="sm" className="h-8 gap-1.5" onClick={() => {
+        <Button size="sm" className="h-8 gap-1.5" aria-label="New ticket" onClick={() => {
           const m = window.location.pathname.match(/^\/p\/([A-Z0-9]+)/);
           create.open("item", m ? { projectKey: m[1] } : undefined);
         }}>

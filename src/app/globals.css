@@ -207,3 +207,26 @@
     background-color: color-mix(in oklch, var(--foreground) 26%, transparent);
   }
 }
+
+/* Respect reduced motion everywhere (animations, transitions, smooth scrolling). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer base {
+  /* Consistent keyboard focus ring for links and custom buttons that don't set their own. */
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid color-mix(in oklch, var(--ring) 60%, transparent);
+    outline-offset: 2px;
+    border-radius: calc(var(--radius) - 4px);
+  }
+}

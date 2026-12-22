@@ -117,6 +117,7 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
   return (
     <section
       ref={root}
+      data-testid="section-attachments"
       className={cn("relative border-t pt-4", className)}
       onDragOver={(e) => {
         if (!canEdit || !e.dataTransfer.types.includes("Files")) return;

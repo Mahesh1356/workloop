@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { PageBody, PageHeader } from "@/components/common/page";
+import { SettingsPage } from "@/components/settings/settings-nav";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -161,15 +161,11 @@ export function MediaLibrary() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader
+    <>
+    <SettingsPage
+        wide
         title="Media library"
         description={admin ? "Every uploaded file, where it is used, and how much space it takes." : "Files you uploaded, and where they are used."}
-        icon={
-          <span className="flex size-9 items-center justify-center rounded-lg border bg-muted/40 text-muted-foreground">
-            <Images className="size-4" />
-          </span>
-        }
         actions={
           admin ? (
             <ToggleGroup type="single" variant="outline" size="sm" value={scope} onValueChange={(v) => v && setScope(v as "all" | "mine")}>
@@ -178,8 +174,8 @@ export function MediaLibrary() {
             </ToggleGroup>
           ) : null
         }
-      />
-      <PageBody className="space-y-4 pb-24">
+      >
+      <div className="space-y-4 pb-24">
         {admin ? (
           <>
             <StorageMeter className="hidden sm:block" />
@@ -318,7 +314,8 @@ export function MediaLibrary() {
             ) : null}
           </div>
         )}
-      </PageBody>
+      </div>
+    </SettingsPage>
 
       {sel.length ? (
         <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
@@ -326,10 +323,10 @@ export function MediaLibrary() {
             <span className="mr-1 whitespace-nowrap tabular-nums">
               <span className="font-medium">{sel.length}</span> selected · {prettyBytes(selBytes)}
             </span>
-            <Button variant="ghost" size="sm" onClick={() => setNoting(sel)}>
+            <Button variant="ghost" size="sm" aria-label="Set note" onClick={() => setNoting(sel)}>
               <PencilLine /> <span className="hidden sm:inline">Set note</span>
             </Button>
-            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setRemoving(sel)}>
+            <Button variant="ghost" size="sm" aria-label="Remove" className="text-destructive hover:text-destructive" onClick={() => setRemoving(sel)}>
               <Trash2 /> <span className="hidden sm:inline">Remove</span>
             </Button>
             <Button variant="ghost" size="icon-sm" onClick={() => setSelected(new Map())} aria-label="Clear selection">
@@ -376,7 +373,7 @@ export function MediaLibrary() {
         onNote={(i) => setNoting([i])}
         onLink={(i) => setLinking(i)}
       />
-    </div>
+    </>
   );
 }
 

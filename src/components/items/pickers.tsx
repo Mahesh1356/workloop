@@ -8,6 +8,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { DynamicIcon, PRIORITY_META, PriorityIcon, StatusIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
+import { ItemKey, LabelChipList, type LabelLike } from "@/components/common/chips";
 import { usePeople } from "@/lib/client/hooks";
 import type { PersonLite } from "@/lib/client/types";
 import { formatPlainDate, isOverdue, todayUtc, addDays } from "@/lib/shared/dates";
@@ -149,7 +150,8 @@ export function PropButton({
         variant === "property" && "h-8 w-full rounded-md px-2 hover:bg-accent disabled:hover:bg-transparent",
         variant === "chip" && "h-7 rounded-md border bg-background px-2 text-xs shadow-xs hover:bg-accent [&_svg:not([class*='size-'])]:size-3.5",
         variant === "icon" && "size-7 justify-center rounded-md hover:bg-accent",
-        variant === "cell" && "h-7 w-full rounded-md px-1.5 hover:bg-accent",
+        variant === "cell" && "h-7 w-full rounded-md px-1.5 text-[13px] hover:bg-accent",
+        variant === "cell" && muted && "opacity-70 hover:opacity-100 focus-visible:opacity-100",
         className,
       )}
     >
@@ -269,19 +271,8 @@ export function LabelDot({ color, className }: { color: string; className?: stri
 }
 
 export function LabelChips({ meta, ids, max = 3, className }: { meta: ProjectMeta | undefined; ids: string[]; max?: number; className?: string }) {
-  const labels = ids.map((id) => meta?.labels.find((l) => l.id === id)).filter(Boolean) as { id: string; name: string; color: string }[];
-  if (!labels.length) return null;
-  return (
-    <span className={cn("inline-flex min-w-0 items-center gap-1", className)}>
-      {labels.slice(0, max).map((l) => (
-        <span key={l.id} className="inline-flex h-5 max-w-28 items-center gap-1 rounded-full border px-1.5 text-[11px] text-foreground/80">
-          <LabelDot color={l.color} />
-          <span className="truncate">{l.name}</span>
-        </span>
-      ))}
-      {labels.length > max ? <span className="text-[11px] text-muted-foreground">+{labels.length - max}</span> : null}
-    </span>
-  );
+  const labels = ids.map((id) => meta?.labels.find((l) => l.id === id)).filter(Boolean) as LabelLike[];
+  return <LabelChipList labels={labels} max={max} className={className} />;
 }
 
 export function LabelsPicker({ meta, value, onChange, projectKey, ...c }: Common & { meta: ProjectMeta | undefined; value: string[]; onChange: (ids: string[]) => void; projectKey: string }) {
@@ -531,7 +522,7 @@ export function ParentPicker({
                     setOpen(false);
                   }}
                 >
-                  <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">{i.key}</span>
+                  <ItemKey className="w-14">{i.key}</ItemKey>
                   <span className="truncate">{i.title}</span>
                   {i.id === value ? <Check className="ml-auto size-4" /> : null}
                 </CommandItem>

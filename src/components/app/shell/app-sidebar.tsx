@@ -121,7 +121,7 @@ export function AppSidebar() {
                         <SidebarMenuButton tooltip={p.name} isActive={open && pathname === base}>
                           <ProjectIcon project={p} />
                           <span className="truncate">{p.name}</span>
-                          <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                          <ChevronRight className="ml-auto transition-[transform,opacity] duration-200 group-data-[state=open]/collapsible:rotate-90 md:opacity-0 md:group-hover/menu-item:opacity-100 md:group-data-[state=open]/collapsible:opacity-100" />
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                       <CollapsibleContent>

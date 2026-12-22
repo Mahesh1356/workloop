@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BellRing, CheckCheck, Inbox as InboxIcon, Mail, MailOpen } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/common/page";
+import { PageIcon, PageHeader } from "@/components/common/page";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
@@ -49,11 +49,7 @@ export default function InboxPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
-        icon={
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <InboxIcon className="size-4.5" />
-          </span>
-        }
+        icon={<PageIcon icon={InboxIcon} />}
         title="Inbox"
         description={unread ? `${unread} unread notification${unread === 1 ? "" : "s"}` : "You're all caught up"}
         actions={

@@ -1,5 +1,6 @@
 "use client";
 
+import { StatCard } from "@/components/common/stat-card";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Cell, Label as ChartLabel, Pie, PieChart } from "recharts";
@@ -101,14 +102,7 @@ export function StatCards({ s, showPoints }: { s: ProjectSummaryPayload["summary
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {items.map((it) => (
-        <div key={it.label} className={cn("rounded-xl border bg-card p-3.5 shadow-xs", it.alert && "border-rose-500/30 bg-rose-500/[0.03]")}>
-          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-            {it.label}
-            <it.icon className={cn("size-4", it.tone)} />
-          </div>
-          <div className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{it.value}</div>
-          <div className="mt-0.5 truncate text-xs text-muted-foreground">{it.hint}</div>
-        </div>
+        <StatCard key={it.label} label={it.label} value={it.value} icon={it.icon} iconClassName={it.tone} hint={it.hint} alert={it.alert} />
       ))}
     </div>
   );
@@ -117,7 +111,7 @@ export function StatCards({ s, showPoints }: { s: ProjectSummaryPayload["summary
 export function StatCardsSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-      {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[98px] rounded-xl" />)}
+      {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[94px] rounded-xl md:h-[102px]" />)}
     </div>
   );
 }

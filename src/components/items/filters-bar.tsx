@@ -154,7 +154,7 @@ export function FiltersBar({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1 sm:max-w-72">
+        <div className="relative min-w-0 basis-full sm:max-w-72 sm:flex-1 sm:basis-auto">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             value={q}
@@ -283,7 +283,7 @@ function DisplayMenu({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8">
+        <Button variant="outline" size="sm" className="h-8" aria-label="Display">
           <Columns3 /> <span className="hidden sm:inline">Display</span>
         </Button>
       </PopoverTrigger>
