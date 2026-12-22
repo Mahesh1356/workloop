@@ -915,6 +915,22 @@ isOneToOne: false
 "hit_rate_limit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
                            },
+"my_project_role":
+{ Args: { "p_project": string }; Returns: Database["public"]['Enums']["project_role"]
+                           },
+"my_projects":
+{ Args: { "p_include_archived"?: boolean }; Returns: {
+              "archived_at": string,"color": string,"description": string,"estimate_type": Database["public"]['Enums']["estimate_type"],"icon": string,"id": string,"key": string,"lead_id": string,"method": Database["public"]['Enums']["project_method"],"my_role": Database["public"]['Enums']["project_role"],"name": string,"point_scale": (number)[],"sprint_days": number,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
+            }[]
+                           },
+"my_space_role":
+{ Args: { "p_space": string }; Returns: Database["public"]['Enums']["project_role"]
+                           },
+"my_spaces":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "description": string,"icon": string,"id": string,"my_role": Database["public"]['Enums']["project_role"],"name": string,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
+            }[]
+                           },
 "notify_mentions":
 { Args: { "p_entity_id": string,"p_entity_type": string,"p_user_ids": (string)[] }; Returns: number
                            },

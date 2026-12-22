@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { Plus, WifiOff } from "lucide-react";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
+import { useMe } from "@/lib/client/hooks";
+import { ApiClientError } from "@/lib/client/api";
+import { useOnline } from "@/lib/client/use-online";
+import { AppSidebar, WorkloopMark } from "./app-sidebar";
+import { CommandMenuProvider } from "./command-menu";
+import { CreateDialogsProvider, useCreateDialogs } from "./create-dialogs";
+import { TopbarProvider, useTopbar } from "./topbar-context";
+import { UpdateBanner } from "@/components/settings/update-banner";
+import { ShortcutsDialog } from "./shortcuts-dialog";
+
+/** Signed-in layout: auth gate, sidebar, top bar, global dialogs. Rendered in the browser. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const me = useMe();
+
+  useEffect(() => {
+    const err = me.error;
+    if (err instanceof ApiClientError) {
+      const next = encodeURIComponent(pathname);
+      if (err.code === "setup_required") router.replace("/setup");
+      else if (err.code === "mfa_required") router.replace(`/sign-in/two-step?next=${next}`);
+      else if (err.status === 401) router.replace(`/sign-in?next=${next}`);
+    }
+  }, [me.error, pathname, router]);
+
+  useEffect(() => {
+    const onAuth = (e: Event) => {
+      const code = (e as CustomEvent).detail;
+      const next = encodeURIComponent(window.location.pathname);
+      router.replace(code === "mfa_required" ? `/sign-in/two-step?next=${next}` : `/sign-in?next=${next}`);
+    };
+    window.addEventListener("workloop:auth", onAuth);
+    return () => window.removeEventListener("workloop:auth", onAuth);
+  }, [router]);
+
+  useEffect(() => {
+    if (me.data && !me.data.workspace.onboarded && (me.data.user.workspace_role === "owner" || me.data.user.workspace_role === "admin") && pathname !== "/onboarding") {
+      router.replace("/onboarding");
+    }
+  }, [me.data, pathname, router]);
+
+  if (!me.data) {
+    return (
+      <div className="flex min-h-svh items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <WorkloopMark className="size-5" />
+          </span>
+          {me.error && !(me.error instanceof ApiClientError && me.error.status === 401) ? (
+            <p className="text-sm">{me.error.message}</p>
+          ) : (
+            <Spinner />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <TopbarProvider>
+      <CreateDialogsProvider>
+        <CommandMenuProvider>
+          <SidebarProvider>
+            <AppSidebar />
+            <SidebarInset className="min-w-0 overflow-hidden">
+              <Topbar />
+              <UpdateBanner />
+              <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+            </SidebarInset>
+          </SidebarProvider>
+          <ShortcutsDialog />
+        </CommandMenuProvider>
+      </CreateDialogsProvider>
+    </TopbarProvider>
+  );
+}
+
+function Topbar() {
+  const { crumbs, actions } = useTopbar();
+  const online = useOnline();
+  const create = useCreateDialogs();
+  const { data: me } = useMe();
+  return (
+    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/60 md:px-4">
+      <SidebarTrigger className="-ml-1" />
+      <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
+      <Breadcrumb className="min-w-0 flex-1">
+        <BreadcrumbList className="flex-nowrap">
+          {crumbs.map((c, i) => (
+            <span key={i} className="contents">
+              {i > 0 ? <BreadcrumbSeparator className={i < crumbs.length - 1 ? "hidden md:block" : undefined} /> : null}
+              <BreadcrumbItem className={i < crumbs.length - 1 ? "hidden min-w-0 md:inline-flex" : "min-w-0"}>
+                {c.href && i < crumbs.length - 1 ? (
+                  <BreadcrumbLink asChild><Link href={c.href} className="truncate">{c.label}</Link></BreadcrumbLink>
+                ) : (
+                  <BreadcrumbPage className="truncate">{c.label}</BreadcrumbPage>
+                )}
+              </BreadcrumbItem>
+            </span>
+          ))}
+        </BreadcrumbList>
+      </Breadcrumb>
+      {!online ? (
+        <Badge variant="outline" className="gap-1 border-amber-500/40 text-amber-600 dark:text-amber-400">
+          <WifiOff className="size-3" /> <span className="hidden sm:inline">Offline</span>
+        </Badge>
+      ) : null}
+      {actions}
+      {me?.user.workspace_role !== "guest" ? (
+        <Button size="sm" className="h-8 gap-1.5" onClick={() => {
+          const m = window.location.pathname.match(/^\/p\/([A-Z0-9]+)/);
+          create.open("item", m ? { projectKey: m[1] } : undefined);
+        }}>
+          <Plus className="size-4" /> <span className="hidden sm:inline">New ticket</span>
+        </Button>
+      ) : null}
+    </header>
+  );
+}

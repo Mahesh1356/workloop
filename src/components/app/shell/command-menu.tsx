@@ -1,0 +1,133 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { useTheme } from "next-themes";
+import { BookOpen, FileText, FolderKanban, Inbox, Moon, Plus, Settings, Sun, Target } from "lucide-react";
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
+import { get, qs } from "@/lib/client/api";
+import { useProjects, useSpaces } from "@/lib/client/hooks";
+import { ProjectIcon } from "@/components/common/item-meta";
+import { useCreateDialogs } from "./create-dialogs";
+
+type Hit = { type: "work_item" | "doc" | "project"; id: string; key: string | null; title: string; project_key: string | null; space_id: string | null };
+
+const Ctx = createContext<{ open: boolean; setOpen: (v: boolean) => void } | null>(null);
+
+export function useCommandMenu() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useCommandMenu outside provider");
+  return c;
+}
+
+function useDebounced<T>(v: T, ms: number) {
+  const [d, setD] = useState(v);
+  useEffect(() => {
+    const t = setTimeout(() => setD(v), ms);
+    return () => clearTimeout(t);
+  }, [v, ms]);
+  return d;
+}
+
+export function CommandMenuProvider({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const dq = useDebounced(q.trim(), 200);
+  const router = useRouter();
+  const { setTheme, resolvedTheme } = useTheme();
+  const { data: projects } = useProjects();
+  const { data: spaces } = useSpaces();
+  const create = useCreateDialogs();
+  const search = useQuery({
+    queryKey: ["search", dq],
+    queryFn: ({ signal }) => get<{ results: Hit[] }>(`/search${qs({ q: dq })}`, signal).then((r) => r.results),
+    enabled: open && dq.length >= 2,
+    meta: { persist: false },
+    staleTime: 10_000,
+  });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const go = (href: string) => {
+    setOpen(false);
+    setQ("");
+    router.push(href);
+  };
+
+  return (
+    <Ctx.Provider value={{ open, setOpen }}>
+      {children}
+      <CommandDialog open={open} onOpenChange={setOpen} title="Search Workloop" description="Find tickets, docs and projects" shouldFilter={!dq}>
+        <CommandInput placeholder="Search tickets by key or title, docs, projects…" value={q} onValueChange={setQ} />
+        <CommandList>
+          <CommandEmpty>{search.isFetching ? "Searching…" : "No results."}</CommandEmpty>
+          {dq && search.data?.length ? (
+            <CommandGroup heading="Results">
+              {search.data.map((h) => (
+                <CommandItem
+                  key={h.type + h.id}
+                  value={`${h.type}-${h.id}`}
+                  onSelect={() =>
+                    go(h.type === "work_item" ? `/p/${h.project_key}/items/${h.key?.split("-").pop()}` : h.type === "doc" ? `/docs/${h.space_id}/${h.id}` : `/p/${h.key}`)
+                  }
+                >
+                  {h.type === "doc" ? <FileText /> : h.type === "project" ? <FolderKanban /> : <Target />}
+                  {h.key && h.type === "work_item" ? <span className="font-mono text-xs text-muted-foreground">{h.key}</span> : null}
+                  <span className="truncate">{h.title}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
+          {!dq ? (
+            <>
+              <CommandGroup heading="Create">
+                <CommandItem onSelect={() => { setOpen(false); create.open("item"); }}>
+                  <Plus /> New ticket <CommandShortcut>C</CommandShortcut>
+                </CommandItem>
+                <CommandItem onSelect={() => { setOpen(false); create.open("project"); }}>
+                  <FolderKanban /> New project
+                </CommandItem>
+                <CommandItem onSelect={() => { setOpen(false); create.open("space"); }}>
+                  <BookOpen /> New docs space
+                </CommandItem>
+              </CommandGroup>
+              <CommandSeparator />
+              <CommandGroup heading="Go to">
+                <CommandItem onSelect={() => go("/my-work")}><Target /> My work</CommandItem>
+                <CommandItem onSelect={() => go("/inbox")}><Inbox /> Inbox</CommandItem>
+                <CommandItem onSelect={() => go("/settings")}><Settings /> Settings</CommandItem>
+                {(projects ?? []).map((p) => (
+                  <CommandItem key={p.id} value={`project ${p.key} ${p.name}`} onSelect={() => go(`/p/${p.key}/board`)}>
+                    <ProjectIcon project={p} /> {p.name}
+                    <span className="ml-auto font-mono text-xs text-muted-foreground">{p.key}</span>
+                  </CommandItem>
+                ))}
+                {(spaces ?? []).map((s) => (
+                  <CommandItem key={s.id} value={`space ${s.name}`} onSelect={() => go(`/docs/${s.id}`)}>
+                    <BookOpen /> {s.name}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+              <CommandSeparator />
+              <CommandGroup heading="Preferences">
+                <CommandItem onSelect={() => { setTheme(resolvedTheme === "dark" ? "light" : "dark"); setOpen(false); }}>
+                  {resolvedTheme === "dark" ? <Sun /> : <Moon />} Switch to {resolvedTheme === "dark" ? "light" : "dark"} mode
+                </CommandItem>
+              </CommandGroup>
+            </>
+          ) : null}
+        </CommandList>
+      </CommandDialog>
+    </Ctx.Provider>
+  );
+}
