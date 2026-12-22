@@ -191,6 +191,8 @@ function buildExtensions({ placeholder, readOnly }: BuildOpts) {
 export type RichTextEditorProps = {
   value?: JSONContent | null;
   onChange?: (json: JSONContent, editor: Editor) => void;
+  /** Accessible name for the editing area (defaults to the placeholder). */
+  ariaLabel?: string;
   onBlur?: (json: JSONContent, editor: Editor) => void;
   /** Cmd/Ctrl + Enter */
   onSubmit?: () => void;
@@ -213,6 +215,7 @@ export type RichTextEditorProps = {
 export function RichTextEditor({
   value,
   onChange,
+  ariaLabel,
   onBlur,
   onSubmit,
   placeholder = "Write something… Use @ to mention people and # to link tickets",
@@ -225,6 +228,7 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const { data: people } = usePeople();
   const changeRef = useRef(onChange);
+  const baselineRef = useRef<string | null>(null);
   const blurRef = useRef(onBlur);
   useEffect(() => {
     changeRef.current = onChange;
@@ -244,9 +248,27 @@ export function RichTextEditor({
     immediatelyRender: false,
     autofocus: autoFocus ? "end" : false,
     editorProps: {
-      attributes: { class: cn("min-h-[inherit]", contentClassName ?? ""), spellcheck: readOnly ? "false" : "true" },
+      attributes: {
+        class: cn("min-h-[inherit]", contentClassName ?? ""),
+        spellcheck: readOnly ? "false" : "true",
+        "aria-label": ariaLabel ?? (readOnly ? "Content" : (placeholder ?? "Text editor")),
+        ...(readOnly ? {} : { "aria-multiline": "true", role: "textbox" }),
+      },
     },
-    onUpdate: ({ editor }) => changeRef.current?.(editor.getJSON(), editor),
+    // Tiptap normalises loaded content and can fire an update without a real edit;
+    // only report changes that differ from the last known document.
+    onCreate: ({ editor }) => {
+      baselineRef.current = JSON.stringify(editor.getJSON());
+    },
+    onUpdate: ({ editor }) => {
+      const json = editor.getJSON();
+      const s = JSON.stringify(json);
+      if (s === baselineRef.current) return;
+      baselineRef.current = s;
+      // Changes made while nobody is typing here (content loading, normalising) are not edits.
+      if (!editor.isFocused) return;
+      changeRef.current?.(json, editor);
+    },
     onBlur: ({ editor }) => blurRef.current?.(editor.getJSON(), editor),
   });
 
@@ -263,6 +285,7 @@ export function RichTextEditor({
     const next = value ?? { type: "doc", content: [] };
     if (JSON.stringify(editor.getJSON()) !== JSON.stringify(next)) {
       editor.commands.setContent(next, { emitUpdate: false });
+      baselineRef.current = JSON.stringify(editor.getJSON());
     }
   }, [editor, value]);
 

@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { avatarUrl } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
 
-const COLORS = ["bg-sky-600", "bg-violet-600", "bg-emerald-600", "bg-amber-600", "bg-rose-600", "bg-indigo-600", "bg-teal-600", "bg-fuchsia-600"];
+const COLORS = ["bg-sky-700", "bg-violet-700", "bg-emerald-700", "bg-amber-700", "bg-rose-700", "bg-indigo-700", "bg-teal-700", "bg-fuchsia-700"];
 
 export function initials(name: string | null | undefined) {
   if (!name) return "?";

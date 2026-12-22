@@ -87,18 +87,8 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
     () => [
       col.display({
         id: "ticket",
-        header: ({ table }) => (
-          <div className="flex items-center gap-3">
-            {canEdit ? (
-              <Checkbox
-                aria-label="Select all"
-                checked={table.getIsAllRowsSelected() ? true : table.getIsSomeRowsSelected() ? "indeterminate" : false}
-                onCheckedChange={(c) => table.toggleAllRowsSelected(!!c)}
-              />
-            ) : null}
-            <span>Ticket</span>
-          </div>
-        ),
+        // The select-all box is drawn next to (not inside) the sort button, in the table header.
+        header: () => <span>Ticket</span>,
         cell: ({ row }) => {
           const it = row.original;
           const type = m?.types.find((t) => t.id === it.type_id);
@@ -281,6 +271,14 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
                         i > 0 && "min-w-32",
                       )}
                     >
+                      {h.column.id === "ticket" && canEdit ? (
+                        <Checkbox
+                          aria-label="Select all"
+                          className="mr-3 align-middle"
+                          checked={table.getIsAllRowsSelected() ? true : table.getIsSomeRowsSelected() ? "indeterminate" : false}
+                          onCheckedChange={(c) => table.toggleAllRowsSelected(!!c)}
+                        />
+                      ) : null}
                       <button
                         type="button"
                         disabled={!s}

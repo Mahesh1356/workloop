@@ -58,6 +58,8 @@ export function QueryProvider({ children }: { children: ReactNode }) {
           shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false,
         },
       }}
+      // Cached data shows at once after a reload, then everything on screen refreshes.
+      onSuccess={() => void client.invalidateQueries()}
     >
       {children}
     </PersistQueryClientProvider>

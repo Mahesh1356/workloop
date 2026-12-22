@@ -163,11 +163,6 @@ test("journey 3: create a ticket, edit it in the side sheet, sub-task, link, com
 });
 
 test("opening and closing a ticket without editing writes no activity", async ({ page }) => {
-  test.fixme(
-    true,
-    "BUG: just opening the ticket sheet and closing it records an 'updated the description' activity (before {} / after {}) and bumps the version. " +
-      "Source: DescriptionEditor in src/components/items/item-detail.tsx saves on unmount/blur after RichTextEditor reports a change it didn't get from the user.",
-  );
   await signIn(page, alice);
   const { key } = await createProjectViaApi(page, { method: "kanban" });
   const item = await createItemViaApi(page, key, { title: "Just looking" });

@@ -232,6 +232,8 @@ export function useUpdateItem() {
         // roll-ups and custom values live elsewhere: refresh the open ticket(s)
         qc.invalidateQueries({ queryKey: ["items", item.project_key, "detail"] });
       }
+      // Board, backlog, sprints and milestones show the same tickets.
+      if (!("description" in p && Object.keys(p).length === 1)) qc.invalidateQueries({ queryKey: ["planning"] });
     },
   });
 }
@@ -248,6 +250,7 @@ export function useCreateItem() {
       signalItem(r?.item?.id, "created");
       qc.invalidateQueries({ queryKey: itemKeys.project(v.projectKey) });
       qc.invalidateQueries({ queryKey: itemKeys.myWork });
+      qc.invalidateQueries({ queryKey: ["planning"] });
     },
   });
 }
@@ -296,6 +299,7 @@ export function useBulkUpdate(key: string) {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: itemKeys.project(key) });
       qc.invalidateQueries({ queryKey: itemKeys.myWork });
+      qc.invalidateQueries({ queryKey: ["planning"] });
     },
   });
 }
@@ -309,6 +313,7 @@ export function useTrashItem() {
     onSuccess: (_r, v) => {
       qc.invalidateQueries({ queryKey: itemKeys.project(v.projectKey) });
       qc.invalidateQueries({ queryKey: itemKeys.myWork });
+      qc.invalidateQueries({ queryKey: ["planning"] });
     },
   });
 }
@@ -320,6 +325,7 @@ export function useRestoreItem() {
     onSuccess: (_r, v) => {
       qc.invalidateQueries({ queryKey: itemKeys.project(v.projectKey) });
       qc.invalidateQueries({ queryKey: itemKeys.myWork });
+      qc.invalidateQueries({ queryKey: ["planning"] });
     },
   });
 }

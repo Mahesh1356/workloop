@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Plus, WifiOff } from "lucide-react";
@@ -129,7 +129,7 @@ function Topbar() {
             // Phones show the parent and the current page; wider screens show the whole trail.
             const onPhone = i >= crumbs.length - 2;
             return (
-              <span key={i} className="contents">
+              <Fragment key={i}>
                 {i > 0 ? <BreadcrumbSeparator className={last ? undefined : "hidden md:block"} /> : null}
                 <BreadcrumbItem className={cn("min-w-0", !onPhone && "hidden md:inline-flex", !last && "max-w-[40%] shrink md:max-w-none")}>
                   {c.href && !last ? (
@@ -138,7 +138,7 @@ function Topbar() {
                     <BreadcrumbPage className="truncate font-medium">{c.label}</BreadcrumbPage>
                   )}
                 </BreadcrumbItem>
-              </span>
+              </Fragment>
             );
           })}
         </BreadcrumbList>

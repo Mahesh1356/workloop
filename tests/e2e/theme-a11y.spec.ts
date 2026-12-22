@@ -83,7 +83,6 @@ test("journey 15: switch to dark mode from the user menu; key screens render wit
 });
 
 test("list page renders without console errors", async ({ page }) => {
-  test.fixme(true, "BUG: nested <button> in the list table header (Select all checkbox inside the sort button), src/components/items/list-view.tsx");
   const errors = watchConsole(page);
   await signIn(page, user);
   await seed(page);
