@@ -14,8 +14,9 @@ Read this before adding code. It is short on purpose.
 - **Data access:** `ctx.db` is a Supabase client acting as the signed-in person, so row level security applies to every
   query. `ctx.service()` skips RLS and is only allowed for: first-run setup, accepting invites, public doc links (after
   the token check), notifications fan-out and migrations. Never return service-client data without your own access check.
-- **Browser never talks to Supabase**, except (a) live-doc Realtime with a 5-minute doc token and (b) one-time signed
-  upload links for files over 4 MB. The browser calls `/api/v1/...` with `api/get/post/patch/del` from `src/lib/client/api.ts`.
+- **Browser never talks to Supabase**, except (a) live-doc Realtime with a 5-minute doc token, (b) live notifications on
+  Realtime with a 10-minute token that can only read the person's own `user:<id>` channel, and (c) one-time signed upload
+  links for files over 4 MB. Those tokens carry a `wl_kind` claim, so every table policy refuses them. The browser calls `/api/v1/...` with `api/get/post/patch/del` from `src/lib/client/api.ts`.
 - **Data fetching in the browser:** TanStack Query (persisted to IndexedDB by `QueryProvider`), so pages show cached data
   at once and work read-only offline. Shared hooks: `src/lib/client/hooks.ts` (`useMe`, `useProjects`, `useSpaces`, `usePeople`).
   Put feature hooks next to the feature (e.g. `src/components/items/hooks.ts`).
