@@ -1,11 +1,17 @@
-# Runs in YOUR copy of Workloop. Actions → "Update Workloop" → Run workflow → type the version.
-# It merges the official release into your main branch; Vercel then builds and deploys it,
-# running database migrations first. If your code conflicts with the release, it opens a pull
-# request instead, so nothing breaks.
+# Runs in YOUR copy of Workloop. Workloop's "Update now" button starts it, or run it by hand:
+# Actions → "Update Workloop" → Run workflow → type the version.
 #
-# Note: the default GITHUB_TOKEN can't change files under .github/workflows. Releases keep these
-# files stable; if a release ever must change them, its notes say so and ask you to add a
-# personal access token (with "workflow" scope) as the secret WORKLOOP_UPDATE_TOKEN once.
+# It adds the official release's changes to your main branch as ONE new commit; Vercel then
+# builds and deploys it, running database migrations first. It works for copies made by
+# Vercel's deploy button, whose history isn't linked to Workloop's: it compares your copy
+# with the release you are on (from package.json) and the new release (a three-way merge),
+# so your own code changes are kept. If they conflict with the release, it opens a pull
+# request instead, and nothing on main changes.
+#
+# Workflow files: GitHub's built-in token can't change files under .github/workflows, so
+# your copy's workflow files stay as they are and Workloop's own CI workflow is never added.
+# To also update the workflow files you have (like this one), add a personal access token
+# with "Contents" and "Workflows" read and write as the secret WORKLOOP_UPDATE_TOKEN.
 name: Update Workloop
 
 on:
@@ -44,40 +50,106 @@ jobs:
           if ! [[ "$UPSTREAM" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
             echo "::error::'$UPSTREAM' is not an owner/repo name"; exit 1
           fi
-          echo "TAG=v${VERSION#v}" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           token: ${{ secrets.WORKLOOP_UPDATE_TOKEN || github.token }}
 
-      - name: Fetch the release
+      - name: Update
         env:
+          VERSION: ${{ inputs.version }}
           UPSTREAM: ${{ inputs.upstream }}
-        run: |
-          git config user.name "workloop-update[bot]"
-          git config user.email "workloop-update@users.noreply.github.com"
-          git remote add upstream "https://github.com/${UPSTREAM}.git"
-          git fetch --no-tags upstream "refs/tags/${TAG}:refs/tags/${TAG}"
-
-      - name: Merge into main, or open a pull request on conflicts
-        env:
+          UPSTREAM_URL: https://github.com/${{ inputs.upstream }}.git
+          HAS_TOKEN: ${{ secrets.WORKLOOP_UPDATE_TOKEN != '' }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          BASE="$(git rev-parse --abbrev-ref HEAD)"
-          if git merge --no-edit --allow-unrelated-histories -m "Update Workloop to ${TAG}" "${TAG}"; then
-            git push origin "HEAD:${BASE}"
-            echo "### Updated to ${TAG}" >> "$GITHUB_STEP_SUMMARY"
-            echo "Vercel will build and deploy it now. Database changes run during the build." >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          TAG="v${VERSION#v}"
+          say() { echo "$*" >> "$GITHUB_STEP_SUMMARY"; }
+          git config user.name "workloop-update[bot]"
+          git config user.email "workloop-update@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM_URL" 2>/dev/null || git remote set-url upstream "$UPSTREAM_URL"
+          git fetch --quiet --no-tags upstream "+refs/tags/*:refs/upstream-tags/*" "+refs/heads/main:refs/upstream/main"
+          TARGET="refs/upstream-tags/${TAG}"
+          if ! git rev-parse -q --verify "${TARGET}^{commit}" >/dev/null; then
+            echo "::error::${UPSTREAM} has no release ${TAG}."; exit 1
+          fi
+          BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+          CURRENT="$(git show HEAD:package.json 2>/dev/null | jq -r '.version // empty' || true)"
+          if [ "v${CURRENT}" = "$TAG" ]; then
+            say "### Already on ${TAG}"; say "Nothing to do."; exit 0
+          fi
+
+          # The release this copy came from: the tag for its package.json version, else the
+          # Workloop commit whose files match the copy's first commit (or come closest).
+          BASE=""
+          if [ -n "$CURRENT" ] && git rev-parse -q --verify "refs/upstream-tags/v${CURRENT}^{commit}" >/dev/null; then
+            BASE="$(git rev-parse "refs/upstream-tags/v${CURRENT}^{commit}")"
           else
-            git merge --abort
-            BRANCH="update-workloop-${TAG}"
-            git checkout -b "${BRANCH}" "${TAG}"
-            git push --force origin "${BRANCH}"
-            gh pr create --base "${BASE}" --head "${BRANCH}" \
-              --title "Update Workloop to ${TAG}" \
-              --body "The automatic update hit merge conflicts with changes in this repository. Resolve them here (keep your changes where you need them), then merge. Release notes: https://github.com/${{ inputs.upstream }}/releases/tag/${TAG}" \
-              || echo "A pull request for ${BRANCH} may already exist."
-            echo "### Conflicts: opened a pull request instead" >> "$GITHUB_STEP_SUMMARY"
-            echo "Nothing changed on ${BASE}. Resolve the conflicts in the pull request to finish the update." >> "$GITHUB_STEP_SUMMARY"
+            # Vercel's copy can leave out .github/workflows, so compare everything else.
+            ROOT="$(git rev-list --max-parents=0 HEAD | tail -n 1)"
+            best=999999
+            for c in $(git rev-list --max-count=400 "$TARGET" refs/upstream/main); do
+              n="$(git diff --name-only "$c" "$ROOT" -- . ':(exclude).github/workflows' | wc -l)"
+              if [ "$n" -lt "$best" ]; then best="$n"; BASE="$c"; fi
+              if [ "$n" -eq 0 ]; then break; fi
+            done
+          fi
+          echo "Base: ${BASE} (copy version: ${CURRENT:-unknown})"
+
+          # Three-way merge of the copy and the release. Only the result is committed, so none
+          # of Workloop's own history (or its workflow changes) is pushed to this repository.
+          set +e
+          OUT="$(git merge-tree --write-tree --name-only --merge-base="$BASE" HEAD "$TARGET")"
+          RC=$?
+          set -e
+          if [ "$RC" -gt 1 ]; then echo "::error::git merge-tree failed"; echo "$OUT"; exit 1; fi
+          MERGED="$(printf '%s\n' "$OUT" | head -n 1)"
+          CONFLICTS="$(printf '%s\n' "$OUT" | sed -n '2,/^$/p' | sed '/^$/d' | sort -u)"
+
+          # Workflow files: keep the copy's own. With WORKLOOP_UPDATE_TOKEN, update the ones it
+          # already has to the release's version. Workloop's own CI is never added.
+          tree_for() {
+            local idx; idx="$(mktemp -u)"
+            GIT_INDEX_FILE="$idx" git read-tree "$1"
+            GIT_INDEX_FILE="$idx" git rm -r -q -f --cached --ignore-unmatch .github/workflows
+            for f in $(git ls-tree -r --name-only HEAD -- .github/workflows); do
+              src="HEAD:$f"
+              if [ "$HAS_TOKEN" = "true" ] && git cat-file -e "${TARGET}:$f" 2>/dev/null; then src="${TARGET}:$f"; fi
+              GIT_INDEX_FILE="$idx" git update-index --add --cacheinfo "100644,$(git rev-parse "$src"),$f"
+            done
+            GIT_INDEX_FILE="$idx" git write-tree
+            rm -f "$idx"
+          }
+          REAL_CONFLICTS="$(printf '%s\n' "$CONFLICTS" | grep -v '^\.github/workflows/' | sed '/^$/d' || true)"
+          FINAL="$(tree_for "$MERGED")"
+          # Workflow files the copy has that the release changes but that stayed as they were.
+          SKIPPED="$(for f in $(git ls-tree -r --name-only HEAD -- .github/workflows); do
+            if git cat-file -e "${TARGET}:$f" 2>/dev/null && [ "$(git rev-parse "${FINAL}:$f")" != "$(git rev-parse "${TARGET}:$f")" ]; then echo "$f"; fi
+          done)"
+
+          if [ -z "$REAL_CONFLICTS" ]; then
+            if [ "$FINAL" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+              say "### Nothing to change"; say "Your copy already matches ${TAG}."; exit 0
+            fi
+            COMMIT="$(git commit-tree "$FINAL" -p HEAD -m "Update Workloop to ${TAG}" -m "Release notes: https://github.com/${UPSTREAM}/releases/tag/${TAG}")"
+            git push origin "${COMMIT}:refs/heads/${BRANCH}"
+            say "### Updated to ${TAG}"
+            say "Vercel will build and deploy it now. Database changes run during the build."
+          else
+            UPD="update-workloop-${TAG}"
+            COMMIT="$(git commit-tree "$FINAL" -p HEAD -m "Update Workloop to ${TAG} (has conflicts to resolve)")"
+            git push --force origin "${COMMIT}:refs/heads/${UPD}"
+            LIST="$(printf '%s\n' "$REAL_CONFLICTS" | sed 's/^/- `/; s/$/`/')"
+            BODY="$(printf 'Your changes to Workloop conflict with %s in these files. Each one has conflict markers (<<<<<<< / >>>>>>>): keep what you need, remove the markers, then merge this pull request to finish the update.\n\n%s\n\nRelease notes: https://github.com/%s/releases/tag/%s' "$TAG" "$LIST" "$UPSTREAM" "$TAG")"
+            gh pr create --base "$BRANCH" --head "$UPD" --title "Update Workloop to ${TAG}" --body "$BODY" || echo "A pull request for ${UPD} may already exist."
+            say "### Conflicts: opened a pull request instead"
+            say "Nothing changed on ${BRANCH}. Resolve these files in the pull request to finish:"
+            say "$LIST"
+          fi
+          if [ -n "$SKIPPED" ]; then
+            say ""
+            say "Workflow files not updated (GitHub's built-in token can't change them; add the WORKLOOP_UPDATE_TOKEN secret to update the ones you have):"
+            printf '%s\n' "$SKIPPED" | sed 's/^/- `/; s/$/`/' >> "$GITHUB_STEP_SUMMARY"
           fi

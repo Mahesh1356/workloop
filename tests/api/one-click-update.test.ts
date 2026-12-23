@@ -20,9 +20,10 @@ const server: Server = createServer((req, res) => {
     };
     if (auth !== `Bearer ${GOOD}` && auth !== `Bearer ${READONLY}`) return send(401, { message: "Bad credentials" });
     const url = req.url ?? "";
-    if (!url.startsWith(`/repos/${REPO}`)) return send(404, { message: "Not Found" });
+    if (!url.startsWith(`/repos/${REPO}`) && !url.startsWith("/repos/acme/no-workflow")) return send(404, { message: "Not Found" });
     if (url === `/repos/${REPO}`) return send(200, { full_name: REPO, default_branch: "main" });
     if (url === `/repos/${REPO}/actions/workflows/update-workloop.yml`) return send(200, { id: 1, path: ".github/workflows/update-workloop.yml" });
+    if (url === "/repos/acme/no-workflow") return send(200, { full_name: "acme/no-workflow", default_branch: "main" });
     if (url === `/repos/${REPO}/actions/workflows/update-workloop.yml/dispatches` && req.method === "POST") {
       if (auth === `Bearer ${READONLY}`) return send(403, { message: "Resource not accessible by personal access token" });
       const b = JSON.parse(raw);
@@ -74,6 +75,10 @@ describe("one-click updates", () => {
     const missing = await owner.api.put("/updates/github", { token: GOOD, repo: "acme/other" });
     expect(missing.status).toBe(400);
     expect(JSON.stringify(missing.body)).toContain("can't find acme/other");
+    const noWf = await owner.api.put("/updates/github", { token: GOOD, repo: "acme/no-workflow" });
+    expect(noWf.status).toBe(400);
+    expect(noWf.body.error.message).toContain("workflow yet");
+    expect(noWf.body.error.message).toContain(".github/workflows/update-workloop.yml");
     expect((await owner.api.get("/updates/github")).body.connected).toBe(false);
   });
 

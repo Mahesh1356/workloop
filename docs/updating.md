@@ -42,28 +42,37 @@ Vercel copied Workloop into your GitHub account, so updates are merged into *you
 
 Before updating, you may want to download the JSON export (Settings) as an extra backup. There is no going back to an older version: you upgrade or you stay.
 
+### How the update is applied
+
+Vercel's copy of Workloop is a fresh repository: its history isn't linked to Workloop's. So the action doesn't do a plain `git merge`. It works out which Workloop version your copy started from (the tag for the version in your `package.json`, or else the Workloop commit whose files match your copy's first commit), compares three things (that starting point, your copy, the new release) and adds the result to `main` as **one new commit**. None of Workloop's own history is pushed to your repository.
+
 ### If you changed Workloop's code
 
-If your changes conflict with the release, the action **does not touch your main branch**. It opens a pull request named "Update Workloop to vX.Y.Z". Resolve the conflicts there (GitHub's editor works for small ones) and merge.
+Your changes are kept when they don't touch the same lines as the release. If they do, the action **doesn't touch your main branch**. It opens a pull request named "Update Workloop to vX.Y.Z" whose files carry conflict markers (`<<<<<<<` / `>>>>>>>`), and lists those files. Keep what you need, remove the markers (GitHub's editor works for small ones), then merge.
 
-### First time: allow the action to run
+### First time: add the action and allow it to run
 
-New repositories copied by Vercel sometimes have Actions disabled. Go to your repo → **Actions** and enable workflows. Also check **Settings → Actions → General → Workflow permissions** is set to **Read and write permissions** (and "Allow GitHub Actions to create and approve pull requests" is ticked, for the conflict case).
+1. **Add the workflow file.** Vercel's copy can leave out the `.github/workflows` folder, so your repository may not have the **Update Workloop** action yet. If **Actions** shows no "Update Workloop", add the file once: in your repository, **Add file → Create new file**, name it `.github/workflows/update-workloop.yml`, paste the contents of [update-workloop.yml](https://github.com/Mahesh1356/workloop/blob/main/.github/workflows/update-workloop.yml) and commit it to `main`. Settings → Updates tells you if it's missing.
+2. **Allow it to run.** Go to your repo → **Actions** and enable workflows if asked. Check **Settings → Actions → General → Workflow permissions** is set to **Read and write permissions**, with "Allow GitHub Actions to create and approve pull requests" ticked (for the conflict case).
 
-### A known limit of GitHub's built-in token
+### Workflow files and the built-in token
 
-The token GitHub gives an action (`GITHUB_TOKEN`) is not allowed to change files under `.github/workflows/`. Workloop keeps those files stable between releases. If a release ever must change them, its notes will say so, and you will need to:
+The token GitHub gives an action (`GITHUB_TOKEN`) can't change files under `.github/workflows/`. So the update **leaves your copy's workflow files as they are** and never adds Workloop's own CI workflow (it's for developing Workloop and isn't needed in your copy). The run summary lists any workflow file you have that the release changed.
+
+To update those too (for example a newer `update-workloop.yml`), either copy the new file by hand as in step 1 above, or add a token once:
 
 1. create a fine-grained personal access token for your repo with **Contents: read and write** and **Workflows: read and write**,
 2. add it as a repository secret named `WORKLOOP_UPDATE_TOKEN` (Settings → Secrets and variables → Actions).
 
-The action uses that token automatically when it exists.
+The action then updates the workflow files your copy already has.
 
 ## What happens to the database
 
 Each release only *adds* to the database (new tables, nullable columns, indexes). Renames and removals wait at least one release. Migrations run during the Vercel build inside transactions; if one fails, the build fails and the running version keeps working.
 
 ## Updating by hand (advanced)
+
+This works when your repository was cloned or forked from Workloop's, so the histories are linked. For a copy made by Vercel's deploy button, use the action above instead: a plain `git merge` there reports every file as a conflict.
 
 ```bash
 git remote add upstream https://github.com/Mahesh1356/workloop.git
