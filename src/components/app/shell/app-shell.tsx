@@ -9,7 +9,6 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Badge } from "@/components/ui/badge";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/client/hooks";
 import { ApiClientError } from "@/lib/client/api";
@@ -29,10 +28,11 @@ export function AppShellLoading({ message }: { message?: string | null }) {
   return (
     <div className="flex min-h-svh items-center justify-center">
       <div className="flex flex-col items-center gap-3 text-muted-foreground">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <WorkloopMark className="size-5" />
+        <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+          <WorkloopMark className="size-7" />
         </span>
-        {message ? <p className="text-sm">{message}</p> : <Spinner />}
+        {/* No spinner next to the mark: the ring would read as a second loader. */}
+        {message ? <p className="text-sm">{message}</p> : <p className="text-sm" role="status">Loading…</p>}
       </div>
     </div>
   );

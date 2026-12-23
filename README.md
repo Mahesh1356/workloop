@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/logo-dark.svg">
+    <img src="public/brand/logo-light.svg" alt="Workloop logo" width="96" height="96">
+  </picture>
+</p>
+
 # Workloop
 
 **Open source work tracking for small teams.** Boards, backlogs, sprints, milestones and live docs, deployed to your own Vercel and Supabase in about ten minutes. No per-seat price, and your data stays in your own database.

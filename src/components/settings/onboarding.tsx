@@ -80,7 +80,7 @@ export function Onboarding() {
       <div className="relative mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 py-8 sm:py-12">
         <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-semibold">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"><WorkloopMark className="size-4" /></span>
+            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"><WorkloopMark className="size-5" /></span>
             Workloop
           </div>
           <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => finish.mutate()} disabled={finish.isPending}>

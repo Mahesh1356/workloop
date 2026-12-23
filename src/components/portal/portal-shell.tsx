@@ -8,7 +8,7 @@ import { LayoutGrid, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/common/user-avatar";
-import { WorkloopMark } from "@/components/app/shell/app-sidebar";
+import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mark";
 import { ApiClientError, post } from "@/lib/client/api";
 import { clearCache } from "@/lib/client/query";
 import { useMe } from "@/lib/client/hooks";
@@ -55,9 +55,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/70">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-3 px-4 md:px-6">
           <Link href="/portal" className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <WorkloopMark className="size-4" />
-            </span>
+            <WorkspaceLogo src={workspaceLogoUrl(me.data.workspace.logo_path)} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold leading-tight">{me.data.workspace.name}</span>
               <span className="block text-xs leading-tight text-muted-foreground">Client portal</span>

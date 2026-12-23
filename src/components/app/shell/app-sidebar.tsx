@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mark";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
@@ -8,7 +9,7 @@ import {
   Plus, Search, Settings, Sun, Target, ListTodo, Rows3, Kanban, Zap, Flag, Images, Lightbulb, Gauge,
 } from "lucide-react";
 import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel,
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarSeparator,
   SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarMenuSkeleton,
   SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarRail, useSidebar,
 } from "@/components/ui/sidebar";
@@ -53,9 +54,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild className="data-[state=open]:bg-sidebar-accent">
               <Link href="/my-work" onClick={close}>
-                <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <WorkloopMark className="size-4" />
-                </span>
+                <WorkspaceLogo src={workspaceLogoUrl(me?.workspace.logo_path)} />
                 <span className="grid flex-1 text-left leading-tight">
                   <span className="truncate text-sm font-semibold">{me?.workspace.name ?? "Workloop"}</span>
                   <span className="truncate text-xs text-muted-foreground">Workspace</span>
@@ -98,6 +97,8 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        <SidebarSeparator className="mx-3 w-auto" />
 
         <SidebarGroup>
           <SidebarGroupLabel asChild>
@@ -152,6 +153,8 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        <SidebarSeparator className="mx-3 w-auto" />
 
         <SidebarGroup>
           <SidebarGroupLabel asChild>
@@ -242,7 +245,7 @@ function UserMenu() {
         </SidebarMenuButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent side={isMobile ? "bottom" : "right"} align="end" className="min-w-56">
-        <DropdownMenuLabel className="font-normal">
+        <DropdownMenuLabel className="text-sm font-normal text-foreground">
           <div className="text-sm font-medium">{me?.user.display_name}</div>
           <div className="text-xs text-muted-foreground capitalize">{me?.user.workspace_role}</div>
         </DropdownMenuLabel>
@@ -277,11 +280,4 @@ function UserMenu() {
   );
 }
 
-export function WorkloopMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden>
-      <path d="M6 13a6 6 0 1 0 6-6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx="12" cy="7" r="1.8" fill="currentColor" />
-    </svg>
-  );
-}
+export { WorkloopMark } from "@/components/brand/workloop-mark";

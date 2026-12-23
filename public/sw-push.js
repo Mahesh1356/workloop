@@ -37,8 +37,8 @@
         if (focused && data.tag !== "workloop:test") return;
         return self.registration.showNotification(title, {
           body: String(data.body || "").slice(0, 240),
-          icon: "/icon.svg",
-          badge: "/icon.svg",
+          icon: "/icon-192.png",
+          badge: "/badge-96.png",
           tag: data.tag || data.id || "workloop",
           renotify: true,
           data: { url: url },

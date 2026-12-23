@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { WorkloopMark } from "@/components/app/shell/app-sidebar";
+import { WorkspaceLogo } from "@/components/brand/workloop-mark";
 
 type Brand = { name: string | null; logo: string | null };
 
@@ -32,11 +32,9 @@ export function AuthBrand() {
           onError={() => setLogoFailed(true)}
         />
       ) : (
-        <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <WorkloopMark className="size-4" />
-        </span>
+        <WorkspaceLogo size="md" />
       )}
-      <span className={showLogo ? "text-base" : undefined}>{brand === null ? "\u00a0" : brand.name || "Workloop"}</span>
+      <span className="text-base">{brand === null ? "\u00a0" : brand.name || "Workloop"}</span>
     </Link>
   );
 }

@@ -41,9 +41,9 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <nav aria-label="Settings" className="hidden w-56 shrink-0 border-r px-3 py-5 md:block">
-        {groups.map((g) => (
-          <div key={g.id} className="mb-5">
-            <p className="mb-1.5 px-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{g.label}</p>
+        {groups.map((g, gi) => (
+          <div key={g.id} className={cn("pb-4", gi > 0 && "border-t pt-4")}>
+            <p className="mb-1.5 px-2 text-[11px] font-semibold tracking-wider text-muted-foreground/70 uppercase">{g.label}</p>
             <ul className="grid gap-0.5">
               {g.items.map((i) => {
                 const active = isActive(pathname, i.href);
@@ -53,8 +53,8 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                       href={i.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-                        active && "bg-accent font-medium text-foreground",
+                        "flex h-8 items-center gap-2 rounded-md px-2 text-[13px] font-normal text-foreground/70 transition-colors hover:bg-accent hover:text-foreground [&>svg]:text-muted-foreground",
+                        active && "bg-accent font-medium text-foreground [&>svg]:text-foreground",
                       )}
                     >
                       <i.icon className="size-4" /> {i.label}
@@ -96,10 +96,10 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
 export function SettingsPage({ title, description, actions, children, wide }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
     <div className={cn("mx-auto w-full px-4 py-6 md:px-8 md:py-8", wide ? "max-w-6xl" : "max-w-4xl")}>
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
-          {description ? <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p> : null}
+          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
         </div>
         {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
       </div>

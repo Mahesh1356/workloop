@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mark";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { History, ImagePlus, Trash2 } from "lucide-react";
@@ -86,7 +87,7 @@ function GeneralForm({ s }: { s: WorkspaceSettings }) {
         <FieldRow label="Workspace name" hint="Shown in the sidebar, invites and emails." htmlFor="ws-name">
           <Input id="ws-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} aria-invalid={!name.trim()} className="sm:max-w-sm" />
         </FieldRow>
-        <FieldRow label="Logo" hint="A square PNG, JPG or WebP works best. We shrink it to 256 px.">
+        <FieldRow label="Logo" hint="Shown in the sidebar and on the sign-in page. Until you upload one, the Workloop logo is used. A square PNG, JPG or WebP works best.">
           <LogoPicker s={s} />
         </FieldRow>
         <FieldRow label="Week starts on" hint="Used by calendars, date pickers and sprint planning.">
@@ -147,14 +148,7 @@ export function LogoPicker({ s, compact }: { s: Pick<WorkspaceSettings, "logo_pa
   });
   return (
     <div className="flex items-center gap-3">
-      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted text-sm font-semibold text-muted-foreground">
-        {s.logo_path ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/v1/workspace/logo?v=${encodeURIComponent(s.logo_path)}`} alt="" className="size-full object-cover" />
-        ) : (
-          (s.name || "W").slice(0, 1).toUpperCase()
-        )}
-      </span>
+      <WorkspaceLogo src={workspaceLogoUrl(s.logo_path)} size="lg" />
       <input
         ref={input}
         type="file"

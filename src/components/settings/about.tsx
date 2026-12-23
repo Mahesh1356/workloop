@@ -22,7 +22,7 @@ export function AboutSettings() {
         <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <WorkloopMark className="size-6" />
+            <WorkloopMark className="size-8" />
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Workloop <span className="font-mono text-sm font-normal text-muted-foreground">v{APP_VERSION}</span></h2>
