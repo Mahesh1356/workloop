@@ -19,3 +19,12 @@ Every person has a **workspace role**, and every person or team added to a proje
 Admins can edit these in **Settings › Roles**, or create their own (for example "QA" or "Team lead") with a checklist of permissions. Each role has an access level (Admin, Member, Guest or Viewer), and its permissions can only narrow what that level allows, so a custom role never gives more than its level. Default roles keep their level and can't be deleted; a custom role can be deleted once you pick a role to move its people to.
 
 The permissions are checked in the database, so the app, the API and AI connection tokens all follow them; a token never does more than its owner's role allows. Workspace members on a project that's open to the whole workspace get the Developer role unless you add them with another role. Existing people kept their access: owners, admins, members and guests moved to the matching default roles, and project members to Project admin, Developer or Viewer.
+
+## Project access for members
+
+Each member has a project access setting, chosen when you invite them and changed later in **Settings › People › ⋯ › Project access**:
+
+- **All projects** (the default): every project that's open to the whole workspace, including projects created later. Private projects still need adding.
+- **Selected projects**: only the projects you tick, with the project role you pick (Developer by default). New projects stay hidden until someone adds them, and so do the rest of the workspace's projects. Projects they reach through a team stay open.
+
+Owners and admins always see every project, and guests only see the projects they're added to, so the setting is only for members. It's checked in the database like the other permissions, only people who can manage people can change it, and every change is recorded in the activity log, even with history off. Switching a member back to All projects keeps the projects they were added to.
