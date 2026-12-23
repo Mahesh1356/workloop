@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,7 +28,7 @@ import { Section, SettingsPage } from "./settings-nav";
  * ------------------------------------------------------------------------- */
 
 type Access = { enabled: boolean; read_only: boolean; allowed: boolean };
-type Token = { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null; expires_at: string | null; revoked_at: string | null };
+type Token = { id: string; name: string; prefix: string; scopes: ("read" | "write" | "delete")[]; created_at: string; last_used_at: string | null; expires_at: string | null; revoked_at: string | null };
 
 const TOKEN_PLACEHOLDER = "YOUR_WORKLOOP_TOKEN";
 
@@ -90,8 +91,11 @@ export function SetupGuide({ token }: { token?: string | null }) {
       <ol className="grid gap-2 text-muted-foreground">
         <li><span className="font-medium text-foreground">1.</span> Make an access token in Settings › Profile › AI connection. Copy it right away: Workloop shows it only once.</li>
         <li><span className="font-medium text-foreground">2.</span> Add Workloop to your AI app with the steps for that app. The AI then works as you and sees only what you can see.</li>
-        <li><span className="font-medium text-foreground">3.</span> Ask it things like &ldquo;What&apos;s on my plate this week?&rdquo; or &ldquo;Create a bug in WL for the login crash&rdquo;.</li>
+        <li><span className="font-medium text-foreground">3.</span> Ask it things like &ldquo;What&apos;s on my plate this week?&rdquo;, &ldquo;Create a bug in WL for the login crash&rdquo; or &ldquo;Add Priya to the Mobile project&rdquo;.</li>
       </ol>
+      <p className="text-xs text-muted-foreground">
+        The AI can do anything you can do in Workloop, within the token&apos;s permissions (read, write, delete) and the admin&apos;s switches. If it says a tool is missing, reconnect Workloop in your AI app so it loads the latest list.
+      </p>
       <div className="space-y-1.5">
         <Label>Server address</Label>
         <CopyField value={url} label="server address" />
@@ -187,7 +191,12 @@ export function AiTokensSection() {
               <li key={t.id} className={cn("flex items-center gap-3 py-3", revoking === t.id && "opacity-60")}>
                 <KeyRound className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium">{t.name}</p>
+                  <p className="flex items-center gap-1.5 truncate text-[13px] font-medium">
+                    {t.name}
+                    {(t.scopes ?? ["read"]).map((s) => (
+                      <Badge key={s} variant="outline" className="h-4 px-1.5 text-[10px] font-normal capitalize">{s}</Badge>
+                    ))}
+                  </p>
                   <p className="truncate text-xs text-muted-foreground">
                     <code>{t.prefix}…</code> · made {relativeTime(t.created_at)} · {t.last_used_at ? `used ${relativeTime(t.last_used_at)}` : "never used"}
                     {t.expires_at ? ` · expires ${new Date(t.expires_at).toLocaleDateString()}` : ""}
@@ -214,8 +223,15 @@ export function AiTokensSection() {
 function NewTokenDialog({ open, onOpenChange, onMade }: { open: boolean; onOpenChange: (o: boolean) => void; onMade: (secret: string) => void }) {
   const [name, setName] = useState("Claude");
   const [expiry, setExpiry] = useState("90");
+  const [write, setWrite] = useState(true);
+  const [remove, setRemove] = useState(false);
   const make = useMutation({
-    mutationFn: () => post<{ secret: string }>("/profile/tokens", { name, expires_in_days: expiry === "never" ? null : Number(expiry) }),
+    mutationFn: () =>
+      post<{ secret: string }>("/profile/tokens", {
+        name,
+        expires_in_days: expiry === "never" ? null : Number(expiry),
+        scopes: ["read", ...(write ? ["write"] : []), ...(remove ? ["delete"] : [])],
+      }),
     onSuccess: (r) => { toast.success("Token made. Copy it now."); onMade(r.secret); onOpenChange(false); },
     onError: (e) => toast.error(errorText(e, "Couldn't make the token")),
   });
@@ -231,6 +247,21 @@ function NewTokenDialog({ open, onOpenChange, onMade }: { open: boolean; onOpenC
             <Label htmlFor="token-name">Name</Label>
             <Input id="token-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Claude Desktop on my laptop" autoFocus />
           </div>
+          <fieldset className="space-y-2">
+            <legend className="mb-1.5 text-sm font-medium">What the AI may do</legend>
+            <label className="flex items-start gap-2.5 text-[13px]">
+              <Checkbox checked disabled className="mt-0.5" aria-label="Read" />
+              <span><span className="font-medium">Read</span><span className="block text-xs text-muted-foreground">See projects, tickets, docs and people you can see.</span></span>
+            </label>
+            <label className="flex items-start gap-2.5 text-[13px]">
+              <Checkbox checked={write} onCheckedChange={(v) => { setWrite(v === true); if (v !== true) setRemove(false); }} className="mt-0.5" aria-label="Write" />
+              <span><span className="font-medium">Write</span><span className="block text-xs text-muted-foreground">Create and change tickets, docs, sprints, labels, comments and anything else you can change.</span></span>
+            </label>
+            <label className="flex items-start gap-2.5 text-[13px]">
+              <Checkbox checked={remove} disabled={!write} onCheckedChange={(v) => setRemove(v === true)} className="mt-0.5" aria-label="Delete" />
+              <span><span className="font-medium">Delete</span><span className="block text-xs text-muted-foreground">Move things to the trash and remove people, labels or fields you are allowed to remove.</span></span>
+            </label>
+          </fieldset>
           <div className="space-y-1.5">
             <Label htmlFor="token-expiry">Expires</Label>
             <Select value={expiry} onValueChange={setExpiry}>
@@ -266,7 +297,7 @@ type Rule = {
 type AdminData = {
   settings: { mcp_enabled: boolean; mcp_read_only: boolean; version: number };
   rules: Rule[];
-  tokens: { user_id: string; display_name: string; tokens: number; last_used_at: string | null }[];
+  tokens: { user_id: string; display_name: string; tokens: number; last_used_at: string | null; can_write?: boolean; can_delete?: boolean }[];
 };
 const ak = ["admin", "mcp"] as const;
 
@@ -330,7 +361,7 @@ export function AiConnectionAdmin() {
                   <UserAvatar user={{ user_id: t.user_id, display_name: t.display_name }} size="sm" />
                   <span className="min-w-0 flex-1 truncate font-medium">{t.display_name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {t.tokens} token{t.tokens === 1 ? "" : "s"} · {t.last_used_at ? `used ${relativeTime(t.last_used_at)}` : "never used"}
+                    {t.tokens} token{t.tokens === 1 ? "" : "s"} · {t.can_delete ? "read, write, delete" : t.can_write ? "read, write" : "read only"} · {t.last_used_at ? `used ${relativeTime(t.last_used_at)}` : "never used"}
                   </span>
                 </li>
               ))}

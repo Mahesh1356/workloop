@@ -341,7 +341,15 @@ Settings → **AI connection** → switch on **Allow the AI connection**. There 
 
 ### 2. Make a token (each person)
 
-Settings → **Profile** → **AI connection** → **New token**. Name it after the app, pick when it expires, and copy it right away: Workloop shows it only once and stores only a hash. Revoke it there at any time. Up to 10 tokens per person.
+Settings → **Profile** → **AI connection** → **New token**. Name it after the app, pick what it may do and when it expires, and copy it right away: Workloop shows it only once and stores only a hash. Revoke it there at any time. Up to 10 tokens per person.
+
+| Permission | Lets the AI |
+| --- | --- |
+| **Read** (always on) | See projects, tickets, docs and people the person can see |
+| **Write** | Create and change things: tickets, docs, sprints, milestones, labels, statuses, members, invites and more |
+| **Delete** | Move things to the trash and remove members, labels, fields and the like |
+
+On top of the token's permissions, the person's own role and access apply to every call, and an admin's **read-only** switch blocks all changes.
 
 ### 3. Add Workloop to your AI app
 
@@ -398,9 +406,12 @@ curl -s https://YOUR-SITE/api/mcp \
 | `search` | Find tickets, docs and projects by words or key |
 | `list_projects`, `list_tickets`, `get_ticket`, `my_work`, `list_sprints` | Read projects, tickets (with comments, sub-tasks, links, linked docs), your open work and sprints. Image attachments come with a private link that works for one hour |
 | `list_doc_spaces`, `list_docs`, `get_doc` | Read docs as Markdown-like text |
-| `create_ticket`, `update_ticket`, `add_comment` | Create and change tickets and comment (not in read-only mode) |
+| `create_ticket`, `update_ticket`, `add_comment` | Create and change tickets and comment (Write) |
+| `create_doc`, `update_doc` | Create pages and replace a page's text; people editing live see it merge in (Write) |
+| `delete_ticket`, `delete_doc` | Move a ticket or page to the trash (Delete) |
+| `api_reference`, `api_request` | Every other action in the app: projects, sprints, milestones, labels, statuses, types, custom fields, members, invites, teams, docs spaces, media, settings, notifications and dashboards. `api_reference` lists them with their inputs; `api_request` runs one as the person |
 
-Nothing is deleted through the AI connection.
+Sign-in, passwords, access tokens, the AI connection's own settings, uploads and transferring ownership are never reachable through it. If your AI app says a tool is missing, reconnect Workloop in the app so it reloads the tool list.
 
 ## Troubleshooting
 

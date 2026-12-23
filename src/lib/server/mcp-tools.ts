@@ -1,6 +1,11 @@
 import "server-only";
 import { NextRequest } from "next/server";
-import { attachMcpAuth, type McpAuth } from "./mcp-auth";
+import { z, type ZodType } from "zod";
+import { attachMcpAuth, refusal, scopeFor, type McpAuth, type McpScope } from "./mcp-auth";
+import { API_ROUTES } from "./api-registry";
+import { restoreState, fromB64, toB64 } from "@/app/api/v1/docs/_lib/yjs";
+import * as docsRoute from "@/app/api/v1/docs/route";
+import * as docSaveRoute from "@/app/api/v1/docs/[id]/save/route";
 import { textToTiptap, tiptapToText } from "@/lib/shared/tiptap-text";
 import * as meRoute from "@/app/api/v1/me/route";
 import * as searchRoute from "@/app/api/v1/search/route";
@@ -115,7 +120,9 @@ type Tool = {
   name: string;
   title: string;
   description: string;
-  write?: boolean;
+  /** Permission the token needs to see and use this tool. */
+  scope: McpScope;
+  destructive?: boolean;
   inputSchema: Record<string, unknown>;
   run: (ctx: Ctx, args: any) => Promise<unknown>;
 };
@@ -127,6 +134,7 @@ export const TOOLS: Tool[] = [
     name: "whoami",
     title: "Who am I",
     description: "The Workloop person this connection acts as, their role, and whether the connection is read-only.",
+    scope: "read",
     inputSchema: { type: "object", properties: {} },
     run: async (ctx) => {
       const me = await ctx.api.call(meRoute.GET, "GET", "/api/v1/me");
@@ -137,6 +145,7 @@ export const TOOLS: Tool[] = [
     name: "search",
     title: "Search",
     description: "Find tickets, docs and projects by words or a ticket key.",
+    scope: "read",
     inputSchema: { type: "object", properties: { query: str("Words or a key like WL-12"), limit: { type: "integer", minimum: 1, maximum: 50 } }, required: ["query"] },
     run: async (ctx, a) => (await ctx.api.call(searchRoute.GET, "GET", `/api/v1/search?q=${encodeURIComponent(a.query)}&limit=${a.limit ?? 20}`)).results,
   },
@@ -144,6 +153,7 @@ export const TOOLS: Tool[] = [
     name: "list_projects",
     title: "List projects",
     description: "Projects this person can see, with their keys.",
+    scope: "read",
     inputSchema: { type: "object", properties: {} },
     run: async (ctx) =>
       (await ctx.api.call(projectsRoute.GET, "GET", "/api/v1/projects")).projects.map((p: any) => ({ key: p.key, name: p.name, method: p.method, my_role: p.my_role, archived: !!p.archived_at || undefined })),
@@ -152,6 +162,7 @@ export const TOOLS: Tool[] = [
     name: "list_tickets",
     title: "List tickets",
     description: "Tickets in one project, newest change first. Filter by status, assignee or words. Done tickets are left out unless include_done is true.",
+    scope: "read",
     inputSchema: {
       type: "object",
       properties: {
@@ -183,6 +194,7 @@ export const TOOLS: Tool[] = [
     name: "get_ticket",
     title: "Get a ticket",
     description: "One ticket in full: fields, description, sub-tasks, links, comments, linked docs and attachments. Image attachments come with a private link that works for one hour.",
+    scope: "read",
     inputSchema: { type: "object", properties: { key: str("Ticket key, e.g. WL-12") }, required: ["key"] },
     run: async (ctx, a) => {
       const { project, number } = splitKey(a.key);
@@ -219,6 +231,7 @@ export const TOOLS: Tool[] = [
     name: "my_work",
     title: "My open work",
     description: "Open tickets assigned to this person across all projects, soonest due first.",
+    scope: "read",
     inputSchema: { type: "object", properties: {} },
     run: async (ctx) => {
       const r = await ctx.api.call(myWorkRoute.GET, "GET", "/api/v1/my-work");
@@ -229,6 +242,7 @@ export const TOOLS: Tool[] = [
     name: "list_sprints",
     title: "List sprints",
     description: "Sprints of a Scrum project with dates, goal and progress.",
+    scope: "read",
     inputSchema: { type: "object", properties: { project: str("Project key") }, required: ["project"] },
     run: async (ctx, a) => {
       const key = String(a.project).toUpperCase();
@@ -240,6 +254,7 @@ export const TOOLS: Tool[] = [
     name: "list_doc_spaces",
     title: "List docs spaces",
     description: "Docs spaces this person can see.",
+    scope: "read",
     inputSchema: { type: "object", properties: {} },
     run: async (ctx) => (await ctx.api.call(spacesRoute.GET, "GET", "/api/v1/spaces")).spaces.map((s: any) => ({ id: s.id, name: s.name, description: s.description ?? null })),
   },
@@ -247,6 +262,7 @@ export const TOOLS: Tool[] = [
     name: "list_docs",
     title: "List pages in a space",
     description: "Pages in one docs space, with their parent page.",
+    scope: "read",
     inputSchema: { type: "object", properties: { space_id: str("Space id from list_doc_spaces") }, required: ["space_id"] },
     run: async (ctx, a) => {
       const r = await ctx.api.call(spaceRoute.GET, "GET", `/api/v1/spaces/${a.space_id}`, { id: a.space_id });
@@ -257,6 +273,7 @@ export const TOOLS: Tool[] = [
     name: "get_doc",
     title: "Read a page",
     description: "One docs page as Markdown-like text.",
+    scope: "read",
     inputSchema: { type: "object", properties: { doc_id: str("Page id") }, required: ["doc_id"] },
     run: async (ctx, a) => {
       const r = await ctx.api.call(docRoute.GET, "GET", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id });
@@ -267,7 +284,7 @@ export const TOOLS: Tool[] = [
     name: "create_ticket",
     title: "Create a ticket",
     description: "Create a ticket in a project. The description can be plain text or simple Markdown (headings, bullets, - [ ] to-dos).",
-    write: true,
+    scope: "write",
     inputSchema: {
       type: "object",
       properties: {
@@ -308,7 +325,7 @@ export const TOOLS: Tool[] = [
     name: "update_ticket",
     title: "Update a ticket",
     description: "Change a ticket's title, description, status, priority, assignee, due date or points. Only the fields you give change.",
-    write: true,
+    scope: "write",
     inputSchema: {
       type: "object",
       properties: {
@@ -344,7 +361,7 @@ export const TOOLS: Tool[] = [
     name: "add_comment",
     title: "Comment on a ticket",
     description: "Add a comment to a ticket as this person. Plain text or simple Markdown.",
-    write: true,
+    scope: "write",
     inputSchema: { type: "object", properties: { key: str("Ticket key"), text: str("The comment") }, required: ["key", "text"] },
     run: async (ctx, a) => {
       const { project, number } = splitKey(a.key);
@@ -353,21 +370,197 @@ export const TOOLS: Tool[] = [
       return { ok: true, ticket: d.item.key };
     },
   },
+  {
+    name: "delete_ticket",
+    title: "Move a ticket to the trash",
+    description: "Move a ticket to the trash. Admins can restore it for 30 days; after that it is deleted for good.",
+    scope: "delete",
+    inputSchema: { type: "object", properties: { key: str("Ticket key, e.g. WL-12") }, required: ["key"] },
+    run: async (ctx, a) => {
+      const { project, number } = splitKey(a.key);
+      const d = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
+      await ctx.api.call(itemPatchRoute.DELETE, "DELETE", `/api/v1/items/${d.item.id}`, { id: d.item.id });
+      return { trashed: d.item.key };
+    },
+  },
+  {
+    name: "create_doc",
+    title: "Create a docs page",
+    description: "Create a page in a docs space, optionally under a parent page, with text in plain text or simple Markdown.",
+    scope: "write",
+    inputSchema: {
+      type: "object",
+      properties: { space_id: str("Space id from list_doc_spaces"), title: str("Page title"), text: str("Page content (plain text or simple Markdown)"), parent_id: str("Parent page id, to nest it") },
+      required: ["space_id", "title"],
+    },
+    run: async (ctx, a) => {
+      const r = await ctx.api.call(docsRoute.POST, "POST", "/api/v1/docs", {}, { space_id: a.space_id, title: a.title, parent_id: a.parent_id ?? null });
+      if (a.text) await writeDoc(ctx, r.doc.id, a.text, a.title);
+      return { created: { id: r.doc.id, title: r.doc.title } };
+    },
+  },
+  {
+    name: "update_doc",
+    title: "Edit a docs page",
+    description: "Replace a page's text (plain text or simple Markdown) and/or rename it. People editing the page live see the change merge in; older versions stay in the page history.",
+    scope: "write",
+    inputSchema: { type: "object", properties: { doc_id: str("Page id"), text: str("New full text of the page"), title: str("New title") }, required: ["doc_id"] },
+    run: async (ctx, a) => {
+      if (a.text === undefined && !a.title) throw new ToolError("Give new text or a new title.");
+      if (a.text !== undefined) await writeDoc(ctx, a.doc_id, a.text, a.title);
+      else await ctx.api.call(docRoute.PATCH, "PATCH", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id }, { title: a.title });
+      return { updated: a.doc_id };
+    },
+  },
+  {
+    name: "delete_doc",
+    title: "Move a docs page to the trash",
+    description: "Move a page and its sub-pages to the trash. Editors can restore them for 30 days.",
+    scope: "delete",
+    inputSchema: { type: "object", properties: { doc_id: str("Page id") }, required: ["doc_id"] },
+    run: async (ctx, a) => {
+      await ctx.api.call(docRoute.DELETE, "DELETE", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id });
+      return { trashed: a.doc_id };
+    },
+  },
+  {
+    name: "api_reference",
+    title: "Workloop API reference",
+    description:
+      "List every Workloop action the api_request tool can run (projects, tickets, sprints, milestones, labels, statuses, types, custom fields, docs, spaces, people, invites, teams, media, settings, notifications, dashboards). " +
+      "Call with search to filter, or with path (and method) to get the exact inputs for one action.",
+    scope: "read",
+    inputSchema: {
+      type: "object",
+      properties: {
+        search: str("A word to filter by, e.g. sprint, member, invite, label"),
+        path: str("One path from the list, e.g. /projects/[key]/sprints"),
+        method: { type: "string", enum: ["GET", "POST", "PATCH", "PUT", "DELETE"] },
+      },
+    },
+    run: async (_ctx, a) => {
+      if (a.path) {
+        const entry = API_ROUTES.find((r) => r.path === a.path);
+        if (!entry) throw new ToolError(`No action at ${a.path}. Call api_reference without a path to see them all.`);
+        const mod = await entry.load();
+        return entry.methods
+          .filter((m) => !a.method || m.method === a.method)
+          .map((m) => {
+            const meta = (mod[m.method] as { wl?: { auth: string; body?: ZodType; query?: ZodType; params?: ZodType } } | undefined)?.wl;
+            return {
+              method: m.method,
+              path: entry.path,
+              what: m.doc,
+              who: meta?.auth ?? "user",
+              needs_permission: scopeFor(m.method),
+              params: schemaOf(meta?.params),
+              query: schemaOf(meta?.query),
+              body: schemaOf(meta?.body),
+            };
+          });
+      }
+      const q = String(a.search ?? "").toLowerCase();
+      return API_ROUTES.flatMap((r) => r.methods.map((m) => ({ method: m.method, path: r.path, what: m.doc })))
+        .filter((x) => !q || x.path.toLowerCase().includes(q) || x.what.toLowerCase().includes(q));
+    },
+  },
+  {
+    name: "api_request",
+    title: "Run a Workloop action",
+    description:
+      "Run any action from api_reference as this person: read (GET), create or change (POST, PATCH, PUT) or delete (DELETE). " +
+      "Fill path parameters in the path, e.g. /projects/WL/sprints. The same permission checks as the app apply. DELETE and some POST actions remove or change data for everyone: confirm with the user first.",
+    scope: "read",
+    destructive: true,
+    inputSchema: {
+      type: "object",
+      properties: {
+        method: { type: "string", enum: ["GET", "POST", "PATCH", "PUT", "DELETE"] },
+        path: str("Path with values filled in, e.g. /projects/WL/items/12"),
+        query: { type: "object", description: "Query string values", additionalProperties: { type: ["string", "number", "boolean"] } },
+        body: { type: "object", description: "JSON body for POST, PATCH, PUT and DELETE" },
+      },
+      required: ["method", "path"],
+    },
+    run: async (ctx, a) => {
+      const method = String(a.method).toUpperCase();
+      const why = scopeFor(method) === "read" ? null : refusal(ctx.auth, method);
+      if (why) throw new ToolError(why);
+      if (!ctx.auth.scopes.includes(scopeFor(method))) throw new ToolError(`This token doesn't have the ${scopeFor(method)} permission.`);
+      const path = String(a.path).replace(/^\/?api\/v1/, "").replace(/\?.*$/, "");
+      const found = matchRoute(path.startsWith("/") ? path : `/${path}`);
+      if (!found) throw new ToolError(`No action at ${path}. Use api_reference to find the right path.`);
+      const mod = await found.entry.load();
+      const handler = mod[method];
+      if (!handler) throw new ToolError(`${path} doesn't support ${method}. It supports ${found.entry.methods.map((m) => m.method).join(", ")}.`);
+      const qs = a.query && typeof a.query === "object" ? `?${new URLSearchParams(Object.entries(a.query).map(([k, v]) => [k, String(v)]))}` : "";
+      const res = await ctx.api.raw(handler, method, `/api/v1${path}${qs}`, found.params, method === "GET" ? undefined : (a.body ?? {}));
+      const location = res.headers.get("location");
+      const text = await res.text();
+      let body: unknown = text;
+      try { body = text ? JSON.parse(text) : null; } catch { /* plain text */ }
+      if (!res.ok && res.status !== 302) {
+        const msg = (body as { error?: { message?: string } })?.error?.message ?? `Request failed (${res.status})`;
+        throw new ToolError(`${res.status}: ${msg}`);
+      }
+      return location ? { status: res.status, link: location } : { status: res.status, body };
+    },
+  },
 ];
 
-export function listTools(readOnly: boolean) {
-  return TOOLS.filter((t) => !(readOnly && t.write)).map((t) => ({
+/** Replace a page's content through the same save path the editor uses (merges with live editors). */
+async function writeDoc(ctx: Ctx, docId: string, text: string, title?: string) {
+  const detail = await ctx.api.call(docRoute.GET, "GET", `/api/v1/docs/${docId}`, { id: docId });
+  const content = textToTiptap(text);
+  const { update } = restoreState(detail.ydoc_state ? fromB64(detail.ydoc_state) : null, content);
+  await ctx.api.call(docSaveRoute.POST, "POST", `/api/v1/docs/${docId}/save`, { id: docId }, { update: toB64(update), content, ...(title ? { title } : {}) });
+}
+
+function schemaOf(s?: ZodType) {
+  if (!s) return undefined;
+  try {
+    const j = z.toJSONSchema(s, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
+    delete j.$schema;
+    return j;
+  } catch {
+    return "see the app";
+  }
+}
+
+function matchRoute(path: string) {
+  const parts = path.split("/").filter(Boolean);
+  let best: { entry: (typeof API_ROUTES)[number]; params: Record<string, string>; dyn: number } | null = null;
+  for (const entry of API_ROUTES) {
+    const segs = entry.path.split("/").filter(Boolean);
+    if (segs.length !== parts.length) continue;
+    const params: Record<string, string> = {};
+    let dyn = 0;
+    let ok = true;
+    for (let i = 0; i < segs.length; i++) {
+      const m = /^\[(.+)\]$/.exec(segs[i]!);
+      if (m) { params[m[1]!] = decodeURIComponent(parts[i]!); dyn++; }
+      else if (segs[i] !== parts[i]) { ok = false; break; }
+    }
+    if (ok && (!best || dyn < best.dyn)) best = { entry, params, dyn };
+  }
+  return best;
+}
+
+export function listTools(auth: McpAuth) {
+  return TOOLS.filter((t) => auth.scopes.includes(t.scope)).map((t) => ({
     name: t.name,
     title: t.title,
     description: t.description,
     inputSchema: t.inputSchema,
-    annotations: { title: t.title, readOnlyHint: !t.write, destructiveHint: false, openWorldHint: false },
+    annotations: { title: t.title, readOnlyHint: t.scope === "read", destructiveHint: t.scope === "delete" || !!t.destructive, openWorldHint: false },
   }));
 }
 
 export async function callTool(auth: McpAuth, origin: string, name: string, args: unknown) {
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) throw new ToolError(`Unknown tool "${name}"`);
-  if (tool.write && auth.readOnly) throw new ToolError("The AI connection is read-only in this workspace, so this tool is turned off.");
+  const why = tool.scope === "read" ? null : refusal(auth, tool.scope === "delete" ? "DELETE" : "POST");
+  if (why) throw new ToolError(why);
+  if (!auth.scopes.includes(tool.scope)) throw new ToolError(`This token doesn't have the ${tool.scope} permission.`);
   return tool.run(new Ctx(auth, origin), (args ?? {}) as Record<string, unknown>);
 }

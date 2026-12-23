@@ -44,7 +44,7 @@ async function handle(msg: Msg, auth: McpAuth, origin: string) {
     case "ping":
       return { jsonrpc: "2.0", id, result: {} };
     case "tools/list":
-      return { jsonrpc: "2.0", id, result: { tools: listTools(auth.readOnly) } };
+      return { jsonrpc: "2.0", id, result: { tools: listTools(auth) } };
     case "tools/call": {
       const name = String(msg.params?.name ?? "");
       try {

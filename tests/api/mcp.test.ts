@@ -125,10 +125,13 @@ describe("AI connection (MCP)", () => {
     expect(list.data.map((x: any) => x.key)).not.toContain(key);
   });
 
-  it("read-only mode hides and refuses write tools", async () => {
+  it("workspace read-only mode keeps the tool list but refuses changes", async () => {
     await setMcp({ mcp_read_only: true });
     const tools = await rpc(token, "tools/list");
-    expect(tools.body.result.tools.map((t: any) => t.name)).not.toContain("create_ticket");
+    expect(tools.body.result.tools.map((t: any) => t.name)).toContain("create_ticket");
+    const viaApi = await tool(token, "api_request", { method: "POST", path: "/projects", body: { key: "RO", name: "nope" } });
+    expect(viaApi.isError).toBe(true);
+    expect(viaApi.text).toMatch(/read-only/);
     const res = await tool(token, "create_ticket", { project: "WL", title: "nope" });
     expect(res.isError).toBe(true);
     expect(res.text).toMatch(/read-only/);
@@ -148,5 +151,86 @@ describe("AI connection (MCP)", () => {
 
     expect((await r.member.api.del(`/profile/tokens/${tokenId}`)).status).toBe(200);
     expect((await rpc(token, "tools/list")).status).toBe(401);
+  });
+});
+
+describe("AI connection: every action, by token permission", () => {
+  let r: Roles;
+  let version: number;
+  let full = "";
+  let readOnly = "";
+  let key = "";
+
+  beforeAll(async () => {
+    await admin.from("rate_limit_hits").delete().like("key", "signin:%");
+    r = await createRoleSet();
+    const s = await r.admin.api.get("/admin/mcp");
+    version = s.body.settings.version;
+    const on = await r.admin.api.patch("/admin/mcp", { version, mcp_enabled: true, mcp_read_only: false });
+    version = on.body.settings.version;
+    full = (await r.member.api.post("/profile/tokens", { name: "Full", scopes: ["read", "write", "delete"] })).body.secret;
+    const ro = await r.member.api.post("/profile/tokens", { name: "Reader", scopes: ["read"] });
+    expect(ro.body.token.scopes).toEqual(["read"]);
+    readOnly = ro.body.secret;
+    key = (await r.member.api.post("/projects", { key: uniqueKey("F"), name: "Full access" })).body.project.key;
+  });
+  afterAll(async () => {
+    const s = await r.admin.api.get("/admin/mcp");
+    await r.admin.api.patch("/admin/mcp", { version: s.body.settings.version, mcp_enabled: false });
+  });
+
+  it("lists tools by the token's permissions", async () => {
+    const ro = (await rpc(readOnly, "tools/list")).body.result.tools.map((t: any) => t.name);
+    expect(ro).toEqual(expect.arrayContaining(["get_ticket", "api_reference", "api_request"]));
+    expect(ro).not.toContain("create_ticket");
+    expect(ro).not.toContain("delete_ticket");
+    const all = (await rpc(full, "tools/list")).body.result.tools.map((t: any) => t.name);
+    expect(all).toEqual(expect.arrayContaining(["create_ticket", "delete_ticket", "create_doc", "update_doc", "delete_doc"]));
+  });
+
+  it("describes the whole API with inputs", async () => {
+    const list = await tool(full, "api_reference", { search: "sprint" });
+    expect(list.data.some((x: any) => x.path === "/projects/[key]/sprints" && x.method === "POST")).toBe(true);
+    expect(list.data.some((x: any) => x.path.startsWith("/auth"))).toBe(false);
+    const one = await tool(full, "api_reference", { path: "/projects/[key]/labels", method: "POST" });
+    expect(one.data[0].body.properties.name).toBeTruthy();
+  });
+
+  it("runs any action through api_request, within the token's permissions", async () => {
+    const label = await tool(full, "api_request", { method: "POST", path: `/projects/${key}/labels`, body: { name: "ai-made", color: "#64748b" } });
+    expect(label.isError).toBe(false);
+    expect(label.data.status).toBe(201);
+    const sprint = await tool(full, "api_request", { method: "POST", path: `/projects/${key}/sprints`, body: { name: "AI sprint" } });
+    expect(sprint.isError).toBe(false);
+    const sprints = await tool(readOnly, "api_request", { method: "GET", path: `/projects/${key}/sprints` });
+    expect(JSON.stringify(sprints.data)).toContain("AI sprint");
+
+    const refused = await tool(readOnly, "api_request", { method: "POST", path: `/projects/${key}/labels`, body: { name: "nope", color: "#64748b" } });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toMatch(/only read/);
+
+    // the app's own permission checks still apply (members can't invite people)
+    const invite = await tool(full, "api_request", { method: "POST", path: "/invites", body: { role: "member" } });
+    expect(invite.isError).toBe(true);
+    // sign-in, tokens and other secrets are never reachable
+    expect((await tool(full, "api_request", { method: "POST", path: "/profile/tokens", body: { name: "x" } })).isError).toBe(true);
+    expect((await tool(full, "api_request", { method: "GET", path: "/auth/mfa" })).isError).toBe(true);
+  });
+
+  it("creates, edits, reads and trashes docs and tickets", async () => {
+    const space = (await r.member.api.post("/spaces", { name: "AI space" })).body.space;
+    const made = await tool(full, "create_doc", { space_id: space.id, title: "Plan", text: "# Goals\n\n- ship\n- [ ] test" });
+    expect(made.isError).toBe(false);
+    const id = made.data.created.id;
+    expect((await tool(full, "get_doc", { doc_id: id })).data.text).toContain("- [ ] test");
+    expect((await tool(full, "update_doc", { doc_id: id, text: "Rewritten by the AI", title: "Plan v2" })).isError).toBe(false);
+    const after = await tool(readOnly, "get_doc", { doc_id: id });
+    expect(after.data.text).toBe("Rewritten by the AI");
+    expect(after.data.title).toBe("Plan v2");
+    expect((await tool(readOnly, "delete_doc", { doc_id: id })).isError).toBe(true);
+    expect((await tool(full, "delete_doc", { doc_id: id })).isError).toBe(false);
+
+    const t = await tool(full, "create_ticket", { project: key, title: "To delete" });
+    expect((await tool(full, "delete_ticket", { key: t.data.created.key })).isError).toBe(false);
   });
 });

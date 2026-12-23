@@ -3,7 +3,7 @@ import { after, connection, NextResponse, type NextRequest } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { z, type ZodType } from "zod";
 import { createUserClient, createServiceClient, type CookieToSet, type Db } from "@/lib/server/supabase";
-import { mcpAuthFor } from "@/lib/server/mcp-auth";
+import { mcpAuthFor, refusal as mcpRefusal } from "@/lib/server/mcp-auth";
 import { env, missingEnv } from "@/lib/server/env";
 import { ApiError, fromDbError, forbidden, unauthorized } from "./errors";
 import { checkRateLimit, clientIp, type LimitName } from "./rate-limit";
@@ -65,7 +65,7 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
   opts: Opts<P, Q, B> & { auth?: A },
   handler: Handler<P, Q, B, A>,
 ) {
-  return async (req: NextRequest, context: { params: Promise<Record<string, string | string[]>> }) => {
+  const fn = async (req: NextRequest, context: { params: Promise<Record<string, string | string[]>> }) => {
     // API responses are always per request: never prerender them at build time.
     await connection();
     const cpu0 = process.cpuUsage();
@@ -79,7 +79,8 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
       // Requests made inside /api/mcp already carry a checked access token (see mcp-auth.ts).
       const mcp = mcpAuthFor(req);
       if (WRITE.has(req.method) && !mcp) checkOrigin(req);
-      if (mcp && WRITE.has(req.method) && mcp.readOnly) throw forbidden("The AI connection is read-only in this workspace");
+      const refused = mcp ? mcpRefusal(mcp, req.method) : null;
+      if (refused) throw forbidden(refused);
 
       const ip = clientIp(req);
       const db = mcp ? mcp.db : createUserClient(req, pending);
@@ -152,7 +153,11 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
     if (!res.headers.has("Cache-Control")) res.headers.set("Cache-Control", "private, no-store");
     return res;
   };
+  // Described for the AI connection's api_reference tool (who may call it, and its inputs).
+  return Object.assign(fn, { wl: { auth: opts.auth ?? "user", body: opts.body, query: opts.query, params: opts.params } satisfies RouteMeta });
 }
+
+export type RouteMeta = { auth: Auth; body?: ZodType; query?: ZodType; params?: ZodType };
 
 /** After a successful write, send browser pushes for new notifications (only when VAPID keys are set). */
 function schedulePush(req: NextRequest) {

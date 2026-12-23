@@ -19,6 +19,7 @@ test("an admin turns on the AI connection, a person makes a token and sees setup
   await mp.goto("/settings/profile");
   await mp.getByRole("button", { name: "New token" }).click();
   await mp.getByRole("dialog").getByLabel("Name").fill("Claude Desktop");
+  await mp.getByRole("checkbox", { name: "Delete" }).click();
   await mp.getByRole("button", { name: "Make token" }).click();
   await expect(mp.getByText("Copy your new token now")).toBeVisible();
   const secret = (await mp.locator("code", { hasText: "wl_pat_" }).first().textContent())!.trim();
@@ -32,6 +33,7 @@ test("an admin turns on the AI connection, a person makes a token and sees setup
   });
   expect(res.status()).toBe(200);
   expect(JSON.stringify(await res.json())).toContain(member.email);
+  await expect(mp.getByText("delete", { exact: true })).toBeVisible();
 
   // Revoke it again.
   await mp.getByRole("button", { name: "Revoke Claude Desktop" }).click();

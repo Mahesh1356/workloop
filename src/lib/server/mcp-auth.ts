@@ -17,7 +17,25 @@ export function newPat(): { token: string; hash: string; prefix: string } {
 }
 
 /** Who an AI-connection request acts as, with a database client that runs as them. */
-export type McpAuth = { user: SessionUser; db: Db; readOnly: boolean; tokenId: string };
+export type McpScope = "read" | "write" | "delete";
+export type McpAuth = { user: SessionUser; db: Db; readOnly: boolean; tokenId: string; scopes: McpScope[] };
+
+/** What a request needs: reads need "read", creating and changing need "write", deleting needs "delete". */
+export function scopeFor(method: string): McpScope {
+  return method === "GET" || method === "HEAD" ? "read" : method === "DELETE" ? "delete" : "write";
+}
+
+/** Why this token may not make a request with this method, or null when it may. */
+export function refusal(auth: McpAuth, method: string): string | null {
+  const need = scopeFor(method);
+  if (need !== "read" && auth.readOnly) return "The AI connection is read-only in this workspace. An admin can change this in Settings › AI connection.";
+  if (!auth.scopes.includes(need)) {
+    return need === "delete"
+      ? "This token can't delete. Make a token with the Delete permission in Settings › Profile › AI connection."
+      : "This token can only read. Make a token with the Write permission in Settings › Profile › AI connection.";
+  }
+  return null;
+}
 
 /**
  * Requests built inside /api/mcp carry their auth here. Only server code can
@@ -44,6 +62,7 @@ type Resolved = {
   allowed: boolean;
   read_only: boolean;
   require_mfa: boolean;
+  scopes: McpScope[];
 };
 
 /** Check a bearer token and return who it acts as. Throws McpAuthError with a plain message. */
@@ -76,6 +95,7 @@ export async function resolvePat(authorization: string | null): Promise<McpAuth>
   return {
     tokenId: r.token_id,
     readOnly: r.read_only,
+    scopes: r.scopes ?? ["read"],
     db,
     user: { id: r.user_id, email: r.email, role: r.role, displayName: r.display_name, aal: "aal2", hasMfa: r.require_mfa },
   };

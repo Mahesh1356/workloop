@@ -4,7 +4,7 @@ import { route, must } from "@/lib/api/route";
 import { ApiError, forbidden } from "@/lib/api/errors";
 import { newPat } from "@/lib/server/mcp-auth";
 
-const COLS = "id,name,prefix,created_at,last_used_at,expires_at,revoked_at";
+const COLS = "id,name,prefix,scopes,created_at,last_used_at,expires_at,revoked_at";
 const MAX_ACTIVE = 10;
 
 /** My access tokens for the AI connection (never the token itself), and whether I may connect. */
@@ -19,6 +19,8 @@ export const GET = route({}, async ({ db }) => {
 const createBody = z.object({
   name: z.string().trim().min(1, "Give the token a name").max(60),
   expires_in_days: z.union([z.literal(30), z.literal(90), z.literal(365)]).nullable().optional(),
+  /** read is always included; write = create and change, delete = remove. */
+  scopes: z.array(z.enum(["read", "write", "delete"])).max(3).default(["read", "write"]),
 });
 
 /** Make a token. The full token is shown once in this answer; only its hash is kept. */
@@ -30,7 +32,11 @@ export const POST = route({ body: createBody }, async ({ db, body, user }) => {
   const { token, hash, prefix } = newPat();
   const expires_at = body.expires_in_days ? new Date(Date.now() + body.expires_in_days * 864e5).toISOString() : null;
   const row = must(
-    await db.from("personal_access_tokens").insert({ user_id: user.id, name: body.name, token_hash: hash, prefix, expires_at }).select(COLS).single(),
+    await db
+      .from("personal_access_tokens")
+      .insert({ user_id: user.id, name: body.name, token_hash: hash, prefix, expires_at, scopes: [...new Set(["read", ...body.scopes])] })
+      .select(COLS)
+      .single(),
   );
   return NextResponse.json({ token: row, secret: token }, { status: 201 });
 });
