@@ -7,7 +7,7 @@ import { newToken } from "@/lib/server/tokens";
 import { env } from "@/lib/server/env";
 import { email } from "@/lib/shared/schemas";
 
-const INVITE_SELECT = "id,email,role,role_id,project_ids,project_role,project_role_id,expires_at,accepted_at,accepted_by,revoked_at,created_by,created_at,version";
+const INVITE_SELECT = "id,email,role,role_id,project_ids,project_role,project_role_id,project_access,expires_at,accepted_at,accepted_by,revoked_at,created_by,created_at,version";
 
 const createBody = z
   .object({
@@ -17,12 +17,10 @@ const createBody = z
     project_role: z.enum(["viewer", "member"]).default("viewer"),
     /** A workspace role (default or custom); its access level wins over `role`. */
     role_id: z.uuid().optional(),
-    /** For guests: the project role they get on the chosen projects. */
+    /** For guests, and members with selected projects: the project role they get on the chosen projects. */
     project_role_id: z.uuid().optional(),
-  })
-  .refine((b) => b.role === "guest" || !!b.role_id || b.project_ids.length === 0, {
-    message: "Only guest invites carry project access",
-    path: ["project_ids"],
+    /** Members: every workspace project (also ones created later), or only the chosen ones. */
+    project_access: z.enum(["all", "selected"]).default("all"),
   });
 
 async function inviteLink(req: Request, token: string) {
@@ -40,9 +38,13 @@ export const POST = route({ auth: "admin", body: createBody, limit: "invite", pe
     const { data: r } = await db.from("roles").select("scope,base").eq("id", body.role_id).maybeSingle();
     if (!r || r.scope !== "workspace" || r.base === "owner") throw badRequest("Pick a workspace role");
     body.role = r.base as typeof body.role;
-    if (body.role !== "guest" && projectIds.length) throw badRequest("Only guest invites carry project access");
   }
-  if (body.role === "guest" && projectIds.length) {
+  // Admins see every project; only members choose. Guests and "selected" members get the chosen projects.
+  if (body.role !== "member") body.project_access = "all";
+  const carriesProjects = body.role === "guest" || body.project_access === "selected";
+  if (!carriesProjects && projectIds.length) throw badRequest("Only guests and members with selected projects get chosen projects");
+  if (body.role === "member" && body.project_access === "selected" && !projectIds.length) throw badRequest("Pick at least one project");
+  if (carriesProjects && projectIds.length) {
     const { count } = await db.from("projects").select("id", { head: true, count: "exact" }).in("id", projectIds).is("deleted_at", null);
     if ((count ?? 0) !== projectIds.length) throw badRequest("One of the chosen projects doesn't exist");
   }
@@ -50,7 +52,7 @@ export const POST = route({ auth: "admin", body: createBody, limit: "invite", pe
   const invite = must(
     await db
       .from("invites")
-      .insert({ email: body.email ?? null, role: body.role, role_id: body.role_id ?? null, project_ids: projectIds, project_role: body.project_role, project_role_id: body.project_role_id ?? null, token_hash: hash, created_by: user.id })
+      .insert({ email: body.email ?? null, role: body.role, role_id: body.role_id ?? null, project_ids: projectIds, project_role: body.project_role, project_role_id: body.project_role_id ?? null, project_access: body.project_access, token_hash: hash, created_by: user.id })
       .select(INVITE_SELECT)
       .single(),
   );

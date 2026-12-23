@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Crown, Link2, MoreHorizontal, Search, ShieldCheck, ShieldOff, UserMinus, UserPlus, UserCheck, X } from "lucide-react";
+import { Crown, FolderKanban, Link2, MoreHorizontal, Search, ShieldCheck, ShieldOff, UserMinus, UserPlus, UserCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { ROLE_HINT, ROLE_LABEL, sk, useAdminPeople, useInvites, type AdminPerson, type Invite } from "./hooks";
 import { rolesKey, rolesOf, useRoles } from "./roles-hooks";
 import { InviteDialog } from "./invite-dialog";
+import { ProjectAccessDialog } from "./project-access";
 import { Section, SettingsPage } from "./settings-nav";
 import { timeAgo } from "./format";
 
@@ -68,6 +69,7 @@ function PeopleList() {
   const roleName = (id: string | null) => wsRoles.find((r) => r.id === id)?.name;
   const [transferTo, setTransferTo] = useState<AdminPerson | null>(null);
   const [deactivate, setDeactivate] = useState<AdminPerson | null>(null);
+  const [accessFor, setAccessFor] = useState<AdminPerson | null>(null);
 
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: sk.people }), qc.invalidateQueries({ queryKey: qk.people }), qc.invalidateQueries({ queryKey: qk.me })]);
   const update = useMutation({
@@ -163,6 +165,9 @@ function PeopleList() {
                           <TooltipTrigger asChild><span>{roleBadge(p.workspace_role, roleName(p.role_id))}</span></TooltipTrigger>
                           <TooltipContent>{wsRoles.find((r) => r.id === p.role_id)?.description || ROLE_HINT[p.workspace_role]}</TooltipContent>
                         </Tooltip>
+                        {p.workspace_role === "member" && p.project_access === "selected" ? (
+                          <span className="mt-0.5 block text-xs whitespace-nowrap text-muted-foreground">Selected projects</span>
+                        ) : null}
                       </td>
                       <td className="hidden px-3 py-2.5 sm:table-cell">
                         {p.mfa_enabled ? (
@@ -189,6 +194,12 @@ function PeopleList() {
                                       <DropdownMenuRadioItem key={r.id} value={r.id} disabled={p.workspace_role === "owner" && !iAmOwner}>{r.name}</DropdownMenuRadioItem>
                                     ))}
                                   </DropdownMenuRadioGroup>
+                                  {p.workspace_role === "member" ? (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem onSelect={() => setAccessFor(p)}><FolderKanban /> Project access…</DropdownMenuItem>
+                                    </>
+                                  ) : null}
                                   {iAmOwner && p.workspace_role !== "guest" && p.workspace_role !== "owner" ? (
                                     <>
                                       <DropdownMenuSeparator />
@@ -215,6 +226,7 @@ function PeopleList() {
         ) : null}
       </div>
 
+      <ProjectAccessDialog person={accessFor} onOpenChange={(o) => !o && setAccessFor(null)} />
       <AlertDialog open={!!deactivate} onOpenChange={(o) => !o && setDeactivate(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

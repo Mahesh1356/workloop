@@ -44,6 +44,8 @@ export type AdminPerson = {
   avatar_path: string | null;
   workspace_role: Enum<"workspace_role">;
   role_id: string | null;
+  /** Members: every workspace project, or only selected ones. */
+  project_access?: "all" | "selected";
   deactivated_at: string | null;
   created_at: string;
   last_sign_in_at: string | null;

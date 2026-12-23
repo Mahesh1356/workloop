@@ -19,13 +19,14 @@ import { ProjectIcon } from "@/components/common/item-meta";
 import { post } from "@/lib/client/api";
 import { useProjects } from "@/lib/client/hooks";
 import { sk, type Invite } from "./hooks";
+import { ProjectAccessFields, type ProjectAccess } from "./project-access";
 
 type Role = "member" | "admin" | "guest";
 
 const ROLE_ICON: Record<string, React.ReactNode> = { member: <User />, admin: <ShieldCheck />, guest: <UserRound /> };
 
 export const INVITE_ROLE_OPTIONS = [
-  { value: "member" as const, title: "Member", description: "Creates projects and works in any workspace project.", icon: <User /> },
+  { value: "member" as const, title: "Member", description: "Creates projects and works in all workspace projects, or only the ones you pick.", icon: <User /> },
   { value: "admin" as const, title: "Admin", description: "Also manages people, teams and settings.", icon: <ShieldCheck /> },
   { value: "guest" as const, title: "Guest", description: "Sees only the projects you pick. Good for clients.", icon: <UserRound /> },
 ];
@@ -56,7 +57,7 @@ export function CopyLink({ link }: { link: string }) {
 export function useCreateInvite() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { role: Role; role_id?: string; email?: string | null; project_ids?: string[]; project_role?: "viewer" | "member"; project_role_id?: string }) =>
+    mutationFn: (body: { role: Role; role_id?: string; email?: string | null; project_ids?: string[]; project_role?: "viewer" | "member"; project_role_id?: string; project_access?: ProjectAccess }) =>
       post<{ invite: Invite; link: string }>("/invites", body),
     onSuccess: () => qc.invalidateQueries({ queryKey: sk.invites }),
     onError: (e) => toast.error(errorText(e, "Couldn't create the invite")),
@@ -87,9 +88,14 @@ function InviteForm({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
   const [projectIds, setProjectIds] = useState<string[]>([]);
   const [link, setLink] = useState<string | null>(null);
+  const [access, setAccess] = useState<ProjectAccess>("all");
+  const [memberProjectIds, setMemberProjectIds] = useState<string[]>([]);
+  const [memberRoleId, setMemberRoleId] = useState("");
+  const memberRole = guestProjectRoles.find((r) => r.id === memberRoleId) ?? guestProjectRoles.find((r) => r.key === "developer");
+  const selected = role === "member" && access === "selected";
 
   const emailOk = !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const guestOk = role !== "guest" || projectIds.length > 0;
+  const guestOk = (role !== "guest" || projectIds.length > 0) && (!selected || memberProjectIds.length > 0);
 
   if (link) {
     return (
@@ -122,9 +128,10 @@ function InviteForm({ onDone }: { onDone: () => void }) {
             role,
             role_id: picked?.id,
             email: email.trim() || null,
-            project_ids: role === "guest" ? projectIds : [],
-            project_role: pickedProjectRole?.base === "member" ? "member" : "viewer",
-            project_role_id: role === "guest" ? pickedProjectRole?.id : undefined,
+            project_ids: role === "guest" ? projectIds : selected ? memberProjectIds : [],
+            project_role: (selected ? memberRole?.base : pickedProjectRole?.base) === "member" ? "member" : "viewer",
+            project_role_id: role === "guest" ? pickedProjectRole?.id : selected ? memberRole?.id : undefined,
+            project_access: role === "member" ? access : "all",
           },
           { onSuccess: (r) => setLink(r.link) },
         );
@@ -154,6 +161,18 @@ function InviteForm({ onDone }: { onDone: () => void }) {
           <Input id="inv-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" aria-invalid={!emailOk} />
           <p className="text-xs text-muted-foreground">If you add one, only that email can use the link.</p>
         </div>
+        {role === "member" ? (
+          <ProjectAccessFields
+            access={access}
+            onAccess={setAccess}
+            projectIds={memberProjectIds}
+            onProjectIds={setMemberProjectIds}
+            projectRoleId={memberRole?.id ?? ""}
+            onProjectRoleId={setMemberRoleId}
+            projects={projects}
+          />
+        ) : null}
+        {selected && !memberProjectIds.length ? <p className="-mt-3 text-xs text-muted-foreground">Pick at least one project.</p> : null}
         {role === "guest" ? (
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
