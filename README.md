@@ -24,55 +24,205 @@
 - **Works offline (read-only)** and installs like an app
 - **Updates on your terms:** a banner tells admins about new releases; one click runs the update in your own GitHub repo
 
-## Deploy
+## Contents
 
-1. Make your `WORKLOOP_SECRET` and save it.
-2. Press **Deploy with Vercel**. Vercel copies this repo into your GitHub account and asks you to add **Supabase** (it creates the database and fills in its keys for you).
-3. Paste your secret when asked, then deploy. Database migrations run automatically during the build.
-4. Open your new site. The **Setup** screen checks everything, then asks for the secret to create the Owner account.
+- [Deploy (one click on Vercel)](#deploy-one-click-on-vercel)
+- [Manual setup (your own Supabase project)](#manual-setup-your-own-supabase-project)
+- [Local setup (run it on your computer)](#local-setup-run-it-on-your-computer)
+- [Where to find each value in Supabase](#where-to-find-each-value-in-supabase)
+- [Troubleshooting](#troubleshooting)
+- [Updating](#updating)
+
+## Deploy (one click on Vercel)
+
+The easiest way. Vercel creates the Supabase project for you and fills in its keys.
+
+1. Make your `WORKLOOP_SECRET` and save it somewhere safe:
+   ```bash
+   openssl rand -base64 32
+   ```
+2. Press **Deploy with Vercel** at the top of this page. Vercel copies this repo into your GitHub account and asks you to add **Supabase**. That creates the database and sets `NEXT_PUBLIC_SUPABASE_URL`, the keys, `SUPABASE_JWT_SECRET` and `POSTGRES_URL_NON_POOLING` for you.
+3. Paste your secret when Vercel asks for `WORKLOOP_SECRET`, then deploy. The build runs the database migrations first (`vercel-build` = `db:migrate` + `next build`). If a migration fails, the build fails and nothing changes.
+4. Open your new site. The **Setup** screen checks the settings and the database, then asks for the secret to create the Owner account.
 5. Onboarding asks for your company name, creates your first project and gives you invite links for your team.
 
-Step-by-step guide with screenshots and troubleshooting: [docs/deploy.md](docs/deploy.md).
+More detail and screenshots: [docs/deploy.md](docs/deploy.md).
 
 ### Free plan notes (please read)
 
-Workloop runs on the free plans of Vercel and Supabase, with real limits:
+- **Supabase Free pauses a project after 1 week without use.** The first visit after a pause is slow, and a paused project can't be reached until it resumes.
+- **500 MB database and 1 GB file storage** on Supabase Free. Workloop shows your usage in Settings → Media library and marks features that use extra space.
+- **No automatic backups** on Supabase Free. For company use, Supabase Pro (about $25 a month) adds daily backups and no pausing.
+- We could not confirm whether Vercel's Hobby plan allows company use; check Vercel's current terms.
 
-- **Supabase Free pauses a project after 1 week without use.** Anyone opening Workloop wakes it, but the first visit after a pause is slow, and a paused project can't be reached until it resumes.
-- **500 MB database** and **1 GB file storage** on Supabase Free. Workloop shows how much you use in Settings → Media library, and marks features that use extra space.
-- **No automatic backups** on Supabase Free. For company use we recommend Supabase Pro (about $25 a month), which adds daily backups and no pausing.
-- We could not confirm whether Vercel's Hobby plan allows company use; check Vercel's current terms for your situation.
+## Manual setup (your own Supabase project)
 
-## Updating
+Use this when you already have a Supabase project, or you host Workloop somewhere other than the Deploy button. You need Node.js 22 or newer.
 
-Nothing updates by itself. When a new release is out, owners and admins see a banner with the release notes. **Update** opens the "Update Workloop" action in your own GitHub repo; one click merges the release and Vercel deploys it. If you changed the code and the merge conflicts, the action opens a pull request instead. See [docs/updating.md](docs/updating.md).
+**1. Create a Supabase project** at [supabase.com](https://supabase.com/dashboard). Write down the database password you choose; you need it in step 3.
 
-## Local development
+**2. Get the code and install packages**
 
-Requirements: Node.js 22, Docker, and the Supabase CLI (installed as a dev dependency).
+```bash
+git clone https://github.com/Mahesh1356/workloop.git
+cd workloop
+npm install
+```
+
+`npm install` prints a few `npm warn ERESOLVE overriding peer dependency` lines (ESLint 10 vs the Next.js lint plugins). They are harmless: the install still succeeds.
+
+**3. Create `.env.local`**
+
+```bash
+cp .env.example .env.local
+```
+
+Fill it in. See [Where to find each value](#where-to-find-each-value-in-supabase) for the dashboard locations.
+
+| Variable | Required? | What it is |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | **Required** | Project URL, like `https://abcd1234.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | **Required** | Publishable key (`sb_publishable_...`). The legacy `anon` key also works, as `NEXT_PUBLIC_SUPABASE_ANON_KEY`. |
+| `SUPABASE_SECRET_KEY` | **Required** | Secret key (`sb_secret_...`). The legacy `service_role` key also works, as `SUPABASE_SERVICE_ROLE_KEY`. Server only, never sent to the browser. |
+| `WORKLOOP_SECRET` | **Required** | Your own random secret, at least 32 characters. Make it with `openssl rand -base64 32`. The Setup screen asks for it. |
+| `POSTGRES_URL_NON_POOLING` | **Required for migrations** | Postgres connection string, used only by `npm run db:migrate`. `DATABASE_URL` works too. |
+| `SUPABASE_JWT_SECRET` | Optional | The **Legacy JWT Secret**. Needed only for live co-editing of docs and the instant notification bell. Without it, docs still save normally and the bell refreshes every 30 seconds. |
+| `APP_URL` | Optional | Your site's public address, used in invite links (for example `https://work.example.com`). |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional | Browser push notifications. Make a pair with `npx web-push generate-vapid-keys`. |
+| `WORKLOOP_DEPLOY_REPO` | Optional | Your copy of the repo on GitHub (`owner/repo`), so the Update button opens its Actions page. |
+
+The JWKS URL that Supabase shows next to the JWT keys is **not** used by Workloop. Leave it out.
+
+**If your database password has special characters, URL-encode them** in the connection string, or the connection fails with an "invalid URL" or "password authentication failed" error:
+
+| Character | Write it as |
+| --- | --- |
+| `@` | `%40` |
+| `#` | `%23` |
+| `/` | `%2F` |
+| `:` | `%3A` |
+| `?` | `%3F` |
+| `%` | `%25` |
+| `&` | `%26` |
+| space | `%20` |
+
+Or let Node encode it for you:
+
+```bash
+node -e "console.log(encodeURIComponent(process.argv[1]))" 'your-p@ss#word'
+```
+
+Example: the password `p@ss#word` becomes `p%40ss%23word`:
+
+```
+POSTGRES_URL_NON_POOLING=postgresql://postgres.abcd1234:p%40ss%23word@aws-0-ap-south-1.pooler.supabase.com:5432/postgres
+```
+
+**4. Create the database tables**
+
+```bash
+npm run db:migrate
+```
+
+This reads `.env.local`, runs every file in `supabase/migrations/` in order and records each one, so running it again is safe. It also creates the private `workloop` file bucket and the security rules.
+
+**5. Start Workloop**
+
+```bash
+npm run dev                    # development, http://localhost:3000
+# or, for production:
+npm run build && npm start
+```
+
+Open the site. The **Setup** screen checks the settings and the database, then asks for your `WORKLOOP_SECRET` to create the Owner account.
+
+**6. Host it (optional).** On Vercel, import the repo, add the same variables under Project → Settings → Environment Variables, and deploy. Vercel runs `vercel-build`, which migrates the database before each build. On another Node host, run `npm run db:migrate` before each `npm run build`.
+
+## Local setup (run it on your computer)
+
+Two ways. Pick one.
+
+### Option A: your computer + a Supabase project in the cloud (no Docker)
+
+The simplest way on a Mac or PC. Follow [Manual setup](#manual-setup-your-own-supabase-project) steps 1 to 5 and stop there. Your laptop runs the app; the database, sign-in and files live in your Supabase project.
+
+Tips:
+- Use the **Session pooler** connection string for `POSTGRES_URL_NON_POOLING`. The "Direct connection" string needs IPv6, which many home networks don't have.
+- Use a separate Supabase project for testing, not the one your team uses.
+
+### Option B: everything on your computer (Docker)
+
+Needs Node.js 22+ and Docker Desktop. The Supabase CLI is already a dev dependency.
 
 ```bash
 git clone https://github.com/Mahesh1356/workloop.git && cd workloop
 npm install
 
-# Start a local Supabase (Postgres, Auth, Storage, Realtime).
-# If pulling images from ghcr.io fails, use Docker Hub instead:
-SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npx supabase start
+# Start Postgres, Auth, Storage and Realtime in Docker.
+# If downloads from ghcr.io fail, add SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io in front.
+npx supabase start
 
-cp .env.example .env.local   # fill in the values printed by `npx supabase status`
-npm run db:migrate           # or: npx supabase db reset
-npm run dev                  # http://localhost:3000 → Setup screen
+npx supabase status -o env     # prints the local URL and keys
+cp .env.example .env.local
 ```
 
-Tests:
+Fill `.env.local` with the values from `npx supabase status`:
+
+| `.env.local` | From `supabase status` |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | `API_URL` (`http://127.0.0.1:54321`) |
+| `SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` |
+| `SUPABASE_SECRET_KEY` | `SECRET_KEY` |
+| `SUPABASE_JWT_SECRET` | `JWT_SECRET` |
+| `POSTGRES_URL_NON_POOLING` | `DB_URL` (`postgresql://postgres:postgres@127.0.0.1:54322/postgres`) |
+
+Add `WORKLOOP_SECRET` (any 32+ characters locally), then:
+
+```bash
+npm run db:migrate             # or: npx supabase db reset
+npm run dev                    # http://localhost:3000 → Setup screen
+```
+
+Stop everything later with `npx supabase stop`.
+
+### Tests
 
 ```bash
 npm run typecheck && npm run lint
 npm run test:unit
-npm run test:api     # needs the local Supabase and `npm run dev` running
+npm run test:api               # needs Option B running, plus `npm run dev`
+npm run test:e2e               # browser tests; first run: npx playwright install chromium
 ```
 
-How the code is organised: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). All settings: [docs/configuration.md](docs/configuration.md).
+API and browser tests create their own users and projects, so run them against a local or test database only. How the code is organised: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Every setting: [docs/configuration.md](docs/configuration.md).
+
+## Where to find each value in Supabase
+
+Open your project in the [Supabase dashboard](https://supabase.com/dashboard):
+
+| Value | Where |
+| --- | --- |
+| Project URL | **Project Settings → Data API** (Project URL), or the **Connect** button at the top |
+| Publishable key and secret key | **Project Settings → API Keys**. Older projects show `anon` and `service_role` under the **Legacy API Keys** tab; those work too. |
+| Legacy JWT Secret (optional) | **Project Settings → JWT Keys → Legacy JWT Secret** tab. Press reveal and copy. |
+| Database connection string | The **Connect** button at the top → **Connection String** → **Session pooler** (works on IPv4). Replace `[YOUR-PASSWORD]` with your database password, URL-encoded. |
+| Database password | Set when you created the project. Forgot it? **Project Settings → Database → Reset database password**. |
+
+Supabase moves things around from time to time. If a menu name differs, search the dashboard for the value's name.
+
+## Troubleshooting
+
+- **The Setup screen says variables are missing.** Restart `npm run dev` after editing `.env.local`; Next.js reads it only at start. On Vercel, redeploy after adding variables.
+- **Setup says "Database migrations have not run".** Run `npm run db:migrate` and read its output. On Vercel, open the build log.
+- **`db:migrate` says "password authentication failed" or "invalid URL".** Check the password, and URL-encode any special characters (see above).
+- **`db:migrate` times out or says `ENETUNREACH` / `getaddrinfo`.** You're using the IPv6-only Direct connection string. Use the **Session pooler** string instead.
+- **`db:migrate` says "No POSTGRES_URL_NON_POOLING or DATABASE_URL set; skipping".** The variable is missing from `.env.local`, or you ran the command from another folder.
+- **Live co-editing doesn't connect** (docs still save). Add `SUPABASE_JWT_SECRET` from the Legacy JWT Secret tab and restart.
+- **"Too many attempts" when signing in.** Sign-in allows 5 tries per 15 minutes per email and per network. Wait 15 minutes.
+
+## Updating
+
+Nothing updates by itself. When a new release is out, owners and admins see a banner with the release notes. **Update** opens the "Update Workloop" action in your own GitHub repo; one click merges the release and Vercel deploys it. If you changed the code and the merge conflicts, the action opens a pull request instead. See [docs/updating.md](docs/updating.md).
 
 ## Support Workloop
 

@@ -14,6 +14,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { loadEnvConfig } from "@next/env";
+
+// Read .env, .env.local etc. the same way Next.js does (real environment variables win),
+// so `npm run db:migrate` works locally with the values in .env.local.
+loadEnvConfig(process.cwd(), process.env.NODE_ENV !== "production");
 
 export type Migration = { version: string; name: string; file: string };
 
