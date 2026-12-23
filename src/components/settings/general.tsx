@@ -198,7 +198,7 @@ function HistorySection({ s }: { s: WorkspaceSettings }) {
           <div className="min-w-0">
             <label htmlFor="ws-history" className="text-sm font-medium">Record ticket and doc history</label>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              When off, new edits aren&apos;t recorded, so ticket history and the activity log stop growing. Turning this switch on or off is always recorded, with who did it and when. Past history is kept.
+              When off, new edits aren&apos;t recorded, so ticket history and the activity log stop growing. Turning this switch on or off, and every permission change (invites, roles, and who joins or leaves a team, project or docs space), are always recorded, with who did it and when. Past history is kept.
             </p>
           </div>
         </div>
@@ -212,7 +212,7 @@ function HistorySection({ s }: { s: WorkspaceSettings }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Stop recording history?</AlertDialogTitle>
             <AlertDialogDescription>
-              New changes to tickets, docs, sprints and settings won&apos;t appear in history or the activity log until you turn this back on. Existing history stays.
+              New changes to tickets, docs, sprints and settings won&apos;t appear in history or the activity log until you turn this back on. Permission changes are still recorded. Existing history stays.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

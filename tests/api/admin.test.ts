@@ -267,6 +267,14 @@ describe("workspace admin API", () => {
         const edit = await r.member.api.patch(`/items/${itemId}`, { version: item.body.item.version, title: "Not logged" });
         expect(edit.status).toBe(200);
         expect(await countFor()).toBe(before);
+        // permission changes are recorded even with history off
+        const roleRows = async () => (await admin.from("activity_log").select("id", { count: "exact", head: true }).eq("entity_type", "profiles").eq("entity_id", r.guest.id)).count ?? 0;
+        const roleBefore = await roleRows();
+        await admin.from("profiles").update({ display_name: `Guest ${run}` }).eq("user_id", r.guest.id);
+        expect(await roleRows()).toBe(roleBefore);
+        await admin.from("profiles").update({ workspace_role: "member" }).eq("user_id", r.guest.id);
+        await admin.from("profiles").update({ workspace_role: "guest" }).eq("user_id", r.guest.id);
+        expect(await roleRows()).toBe(roleBefore + 2);
       } finally {
         const on = await r.admin.api.patch("/settings", { version: await settingsVersion(), record_history: true });
         expect(on.status).toBe(200);
