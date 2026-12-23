@@ -2,6 +2,19 @@
 
 Thanks for helping! Workloop is small on purpose: a solid, secure core that a team can run on free plans. Please keep that in mind when proposing features.
 
+## How changes get in
+
+Workloop takes changes only through pull requests, the way most open source projects do:
+
+1. **Fork** the repository to your own GitHub account and clone your fork.
+2. **Branch** from `main` (`git switch -c fix-board-drag`), make the change and commit it.
+3. **Open a pull request** from your branch to `Mahesh1356/workloop:main`.
+4. **Checks run:** type checks, lint, unit tests, database migrations and API tests. Pull requests from first-time contributors wait for the maintainer to approve the test run.
+5. **Review:** every pull request needs the maintainer's approval (see `.github/CODEOWNERS`). New commits after an approval need a fresh review, and open review comments must be resolved.
+6. **Merge:** only the maintainer merges into `main`. Nobody pushes to `main` directly, and force pushes and branch deletion are blocked.
+
+Releases are tagged from `main` by the maintainer.
+
 ## Before you start
 
 - For anything bigger than a small fix, open an issue first so we can agree on the approach.
@@ -13,7 +26,7 @@ Thanks for helping! Workloop is small on purpose: a solid, secure core that a te
 
 ## Development setup
 
-See "Local development" in the [README](README.md).
+See [Local setup](docs/self-hosting.md#local-setup-run-it-on-your-computer) in the self-hosting guide; the [Quick start](README.md#quick-start) in the README has every command.
 
 ## Database changes
 

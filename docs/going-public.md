@@ -21,20 +21,22 @@ once the repo is public (some of them only exist for public repos on the free pl
 - **Licence and community files:** `LICENSE` (MIT), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
   `SECURITY.md` (private reports to mahesh@seozial.com or GitHub's private vulnerability reporting),
   issue templates for bugs and features, a pull request template, and `.github/dependabot.yml`.
+- **Cleanup (Dec 23):** removed the old one-page site (`site/`), the starter SVGs from
+  create-next-app, the internal open-items notes and the unused logo source image.
+- **Code owners:** `.github/CODEOWNERS` makes the maintainer (@Mahesh1356) the reviewer for every
+  file, so with the ruleset below no pull request merges without your approval.
 - **Checks on pull requests:** `.github/workflows/ci.yml` runs type checks, lint, unit tests,
   `npm audit`, then starts Supabase, applies the migrations, builds and runs the API tests.
 - **Dependency licences:** all 307 production packages use permissive licences (MIT, ISC,
   Apache-2.0, BSD, 0BSD, CC0, MPL-2.0). Three are worth knowing and none blocks open source:
   `caniuse-lite` (browser data, CC-BY-4.0, attribution is in the package) and sharp's `libvips`
   binaries (LGPL-3.0, used as a separate library by Next.js image optimisation).
-- **Assets:** the Workloop logo and icons are your own artwork (`public/brand`, `docs/brand`).
+- **Assets:** the Workloop logo and icons are your own artwork (`public/brand`).
   Icons come from Lucide (ISC) and the Geist font is loaded by Next.js from Google Fonts (SIL OFL).
   No paid UI kit is used in the app.
 
 ## Before you flip the switch
 
-- [ ] `site/index.html` is the old one-page site with the earlier blue logo. Delete it, or point
-      people to the new website repo instead.
 - [ ] Read the README top to bottom once as a stranger would; the Deploy button already points at
       `Mahesh1356/workloop`, which works only once the repo is public.
 - [ ] Decide whether you want commits from now on under your own name: set `git config user.name`
@@ -42,11 +44,24 @@ once the repo is public (some of them only exist for public repos on the free pl
 
 ## GitHub settings to turn on after it's public
 
-1. **Branch protection for `main`** (Settings → Branches → Add branch ruleset, target `main`):
-   - Require a pull request before merging, with at least 1 approval.
-   - Require status checks to pass: "Typecheck, lint, unit tests" and "Database and API tests" (the CI workflow).
-   - Block force pushes and deletions.
-   - Optionally "Do not allow bypassing", so the rules apply to you too.
+1. **Ruleset for `main`** (Settings → Rules → Rulesets → New ruleset → New branch ruleset).
+   Free private repos don't enforce rulesets, so do this right after the repo is public.
+   - **Ruleset name:** `Protect main`. **Enforcement status:** Active.
+   - **Bypass list:** add **Repository admin** only (that's you). Nobody else can skip the rules.
+   - **Target branches:** Add target → *Include default branch*.
+   - **Rules**, tick:
+     - **Restrict deletions.**
+     - **Require a pull request before merging**, then under it:
+       - Required approvals: **1**.
+       - **Dismiss stale pull request approvals when new commits are pushed.**
+       - **Require review from Code Owners.**
+       - **Require approval of the most recent reviewable push.**
+       - **Require conversation resolution before merging.**
+     - **Require status checks to pass**, then *Add checks* and pick
+       "Typecheck, lint, unit tests" and "Database and API tests" (they appear after the CI
+       workflow has run once on a pull request).
+     - **Block force pushes.**
+   - Press **Create**. The "Your main branch isn't protected" banner on the repo page goes away.
 2. **Secret scanning and push protection** (Settings → Code security): turn on *Secret scanning*
    and *Push protection*, so a key pushed by mistake is blocked before it lands.
 3. **Dependabot** (Settings → Code security): turn on *Dependabot alerts* and *Dependabot security
@@ -55,10 +70,13 @@ once the repo is public (some of them only exist for public repos on the free pl
    "Report a vulnerability" button in SECURITY.md works.
 5. **Code scanning** (Settings → Code security → CodeQL analysis → *Default setup*): free for
    public repos and finds common security bugs in pull requests.
-6. **Actions permissions** (Settings → Actions → General): "Require approval for all outside
-   collaborators" for workflows from forks, and keep the default `GITHUB_TOKEN` permission read-only.
+6. **Actions permissions** (Settings → Actions → General): under *Approval for running fork
+   pull request workflows from contributors*, pick **Require approval for all external
+   contributors**, and under *Workflow permissions* keep **Read repository contents** (read-only
+   `GITHUB_TOKEN`).
 7. **General** (Settings → General): turn on Issues and Discussions if you want them, and
    "Automatically delete head branches".
 
-Only people you invite can push. Everyone else sends changes as pull requests, which run the
-checks above and need your review before they merge.
+Only people you invite can push. Everyone else sends changes as pull requests from their fork,
+which run the checks above and need your review before they merge. With the ruleset on, changes
+from Claude also arrive as pull requests for you to merge, since only you can bypass it.

@@ -1,0 +1,21 @@
+# Roles and permissions
+
+Every person has a **workspace role**, and every person or team added to a project has a **project role**. Workloop starts with the roles most teams use in Jira:
+
+| Workspace role | What it's for |
+| --- | --- |
+| Owner | Full control, including transferring ownership. Locked. |
+| Admin | People, teams, settings, integrations and full access to every project. |
+| Member | Works in projects and docs, and can create new ones. |
+| Guest | Only the projects they're added to. Good for clients and contractors. |
+
+| Project role | What it's for |
+| --- | --- |
+| Project admin | Everything in the project, including settings, members and integrations. |
+| Developer | Creates, edits, moves and assigns tickets; plans sprints and milestones. |
+| Reporter | Creates tickets and comments; edits only their own tickets. |
+| Viewer | Reads the project and comments. |
+
+Admins can edit these in **Settings › Roles**, or create their own (for example "QA" or "Team lead") with a checklist of permissions. Each role has an access level (Admin, Member, Guest or Viewer), and its permissions can only narrow what that level allows, so a custom role never gives more than its level. Default roles keep their level and can't be deleted; a custom role can be deleted once you pick a role to move its people to.
+
+The permissions are checked in the database, so the app, the API and AI connection tokens all follow them; a token never does more than its owner's role allows. Workspace members on a project that's open to the whole workspace get the Developer role unless you add them with another role. Existing people kept their access: owners, admins, members and guests moved to the matching default roles, and project members to Project admin, Developer or Viewer.
