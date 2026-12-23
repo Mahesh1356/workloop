@@ -10,7 +10,7 @@ export const EXCLUDE = [
   /^\/auth(\/|$)/, /^\/setup(\/|$)/, /^\/cron(\/|$)/, /^\/public(\/|$)/, /^\/push(\/|$)/, /^\/uploads(\/|$)/,
   /^\/profile\/(tokens|password|sign-out-all|avatar)(\/|$)/, /^\/admin\/mcp$/, /^\/admin\/people\/\[id\]\/transfer-ownership$/,
   /^\/docs\/\[id\]\/(live-token|save)$/, /^\/notifications\/live-token$/, /^\/files\/avatar$/, /^\/workspace\/logo$/,
-  /^\/integrations\/(github|bitbucket)\/webhook\//, /^\/integrations\/github\/connections\/\[id\]\/secret$/, /^\/channels\/\[id\]\/secret$/, /^\/integrations\/(slack|teams|intercom)$/, /^\/admin\/chat-apps/, /^\/invites\/(accept|check)$/,
+  /^\/integrations\/(github|bitbucket)\/webhook\//, /^\/integrations\/github\/connections\/\[id\]\/secret$/, /^\/channels\/\[id\]\/secret$/, /^\/integrations\/(slack|teams|intercom)$/, /^\/admin\/chat-apps/, /^\/invites\/(accept|check)$/, /^\/updates\/(github|install)$/,
 ];
 
 function walk(dir) {

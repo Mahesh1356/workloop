@@ -10,6 +10,7 @@ export const sk = {
   teams: ["teams"] as const,
   invites: ["invites"] as const,
   updates: ["updates"] as const,
+  updateLink: ["updates", "github"] as const,
   profile: ["profile"] as const,
   mfa: ["mfa"] as const,
   activity: (f: Record<string, string | undefined>) => ["admin-activity", f] as const,
@@ -82,6 +83,21 @@ export type UpdateInfo = {
   releasesRepo: string;
   deployRepo: string | null;
   actionsUrl: string | null;
+  /** GitHub is connected, so Update starts the workflow from Workloop. */
+  oneClick?: boolean;
+};
+
+export type UpdateRun = { id: number | null; version: string | null; url: string | null; startedAt: string | null; status: string | null; conclusion: string | null };
+
+export type UpdateLink = {
+  repo: string | null;
+  detectedRepo: string | null;
+  tokenHint: string | null;
+  connected: boolean;
+  autoUpdate: boolean;
+  connectedAt: string | null;
+  run: UpdateRun | null;
+  tokenUrl: string;
 };
 
 export type Profile = {
@@ -132,6 +148,9 @@ export function useUpdates(enabled = true) {
     staleTime: 60 * 60_000,
     retry: false,
   });
+}
+export function useUpdateLink(enabled = true) {
+  return useQuery({ queryKey: sk.updateLink, queryFn: ({ signal }) => get<UpdateLink>("/updates/github", signal), enabled, retry: false });
 }
 export function useProfile() {
   return useQuery({ queryKey: sk.profile, queryFn: ({ signal }) => get<{ profile: Profile }>("/profile", signal).then((r) => r.profile) });

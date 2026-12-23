@@ -1063,6 +1063,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"update_link": {
+                  Row: {
+                    "auto_update": boolean,"connected_at": string | null,"connected_by": string | null,"id": number,"repo": string | null,"run_by": string | null,"run_id": number | null,"run_started_at": string | null,"run_url": string | null,"run_version": string | null,"token_hint": string | null,"token_sealed": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_update"?: boolean,"connected_at"?: string | null,"connected_by"?: string | null,"id"?: number,"repo"?: string | null,"run_by"?: string | null,"run_id"?: number | null,"run_started_at"?: string | null,"run_url"?: string | null,"run_version"?: string | null,"token_hint"?: string | null,"token_sealed"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "auto_update"?: boolean,"connected_at"?: string | null,"connected_by"?: string | null,"id"?: number,"repo"?: string | null,"run_by"?: string | null,"run_id"?: number | null,"run_started_at"?: string | null,"run_url"?: string | null,"run_version"?: string | null,"token_hint"?: string | null,"token_sealed"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "update_link_connected_by_fkey"
+      columns: ["connected_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "update_link_run_by_fkey"
+      columns: ["run_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"watchers": {
                   Row: {
                     "created_at": string,"user_id": string,"work_item_id": string
