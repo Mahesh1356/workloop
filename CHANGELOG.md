@@ -5,6 +5,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Changed
+- **Slack app icon.** The Slack manifest now sets Workloop's background colour, and Settings › Chat apps has a **Download icon** button next to Copy manifest with the one upload step, because Slack doesn't let a manifest set the icon.
+
 ## [0.2.2] - 2026-12-23
 
 ### Fixed

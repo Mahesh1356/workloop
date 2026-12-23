@@ -85,6 +85,7 @@ describe("chat apps", () => {
     const s = r.body.apps.find((a: any) => a.provider === "slack");
     expect(s.request_url).toMatch(/\/api\/v1\/integrations\/slack$/);
     expect(s.manifest.features.slash_commands[0].command).toBe("/workloop");
+    expect(s.manifest.display_information.background_color).toBe("#0c0c0e");
 
     const saved = await owner.api.patch("/admin/chat-apps/slack", { version: 0, signing_secret: SIGNING, bot_token: "xoxb-test-token", default_project: P.key });
     expect(saved.status).toBe(200);

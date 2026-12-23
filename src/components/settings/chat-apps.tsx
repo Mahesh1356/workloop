@@ -163,8 +163,12 @@ function SlackCard({ app }: { app: AppView }) {
           <>Go to <b>api.slack.com/apps</b> → <b>Create New App</b> → <b>From an app manifest</b>, pick your workspace, and paste this manifest (JSON). It sets up the command, shortcuts, link previews and scopes for you.
             <div className="mt-1.5 flex gap-2">
               <Button size="sm" variant="outline" onClick={() => copyText(JSON.stringify(app.manifest, null, 2), "Manifest copied")}>Copy manifest</Button>
+              <Button size="sm" variant="outline" asChild>
+                <a href="/brand/workloop-slack-icon.png" download="workloop-slack-icon.png"><Download /> Download icon</a>
+              </Button>
             </div>
           </>,
+          <>Add the icon: in your app&apos;s <b>Basic Information</b>, under <b>Display Information</b>, choose <b>Add App Icon</b> and upload the icon you downloaded. The background colour is already set by the manifest. Slack doesn&apos;t let the manifest set the icon, so this one step is by hand.</>,
           <>Choose <b>Install to Workspace</b> and allow it.</>,
           <>From <b>Basic Information</b>, copy the <b>Signing Secret</b>. From <b>OAuth &amp; Permissions</b>, copy the <b>Bot User OAuth Token</b> (starts with xoxb-). Paste both below and save.</>,
           <>Turn the switch on. People are matched to Workloop by their Slack email, and tickets are created as them, with their permissions.</>,
