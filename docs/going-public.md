@@ -57,9 +57,13 @@ once the repo is public (some of them only exist for public repos on the free pl
        - **Require review from Code Owners.**
        - **Require approval of the most recent reviewable push.**
        - **Require conversation resolution before merging.**
-     - **Require status checks to pass**, then *Add checks* and pick
-       "Typecheck, lint, unit tests" and "Database and API tests" (they appear after the CI
-       workflow has run once on a pull request).
+     - **Require status checks to pass**, then under it:
+       - Tick **Require branches to be up to date before merging**.
+       - *Add checks* and pick only **All checks passed**. That one check waits for every CI
+         job (typecheck, lint, unit tests, database and API tests, production build, browser
+         tests, dependency review and CodeQL), so the list never needs changing when jobs are
+         added or renamed. It appears after CI has run once on a pull request; if it isn't listed
+         yet, save the ruleset without it and add it after the first pull request runs.
      - **Block force pushes.**
    - Press **Create**. The "Your main branch isn't protected" banner on the repo page goes away.
 2. **Secret scanning and push protection** (Settings → Code security): turn on *Secret scanning*
@@ -68,14 +72,35 @@ once the repo is public (some of them only exist for public repos on the free pl
    updates*. Version updates are already configured in `.github/dependabot.yml`.
 4. **Private vulnerability reporting** (Settings → Code security): turn it on, so the
    "Report a vulnerability" button in SECURITY.md works.
-5. **Code scanning** (Settings → Code security → CodeQL analysis → *Default setup*): free for
-   public repos and finds common security bugs in pull requests.
+5. **Code scanning:** nothing to turn on. CI already runs CodeQL on every pull request and weekly
+   (the `CodeQL` job), along with GitHub's dependency review, which fails a pull request that
+   adds a package with a high-severity vulnerability or a GPL/AGPL licence. Both are skipped
+   while the repo is private, because GitHub offers them free only on public repos. Don't also
+   pick CodeQL *Default setup*, which would run a second scan.
 6. **Actions permissions** (Settings → Actions → General): under *Approval for running fork
    pull request workflows from contributors*, pick **Require approval for all external
    contributors**, and under *Workflow permissions* keep **Read repository contents** (read-only
    `GITHUB_TOKEN`).
 7. **General** (Settings → General): turn on Issues and Discussions if you want them, and
    "Automatically delete head branches".
+
+### What runs on every pull request
+
+`.github/workflows/ci.yml` runs on each pull request, forks included, and on main:
+
+| Job | What it checks |
+| --- | --- |
+| Typecheck, lint, unit tests | `next typegen` + TypeScript, ESLint, Vitest unit tests |
+| Database and API tests | A fresh local Supabase, every migration from an empty database, a production build, then the API and database tests against it |
+| Browser tests | The same set-up, then the Playwright journeys in headless Chromium. On failure the report, traces and screenshots are uploaded as the `playwright-report` artifact |
+| Dependency review | New packages with high-severity vulnerabilities or disallowed licences (public repo only) |
+| CodeQL | Security scan of the JavaScript and TypeScript code (public repo only; also weekly) |
+| All checks passed | Fails if any job above failed or was cancelled. This is the one check the ruleset requires |
+
+The workflow is safe for pull requests from strangers: it uses `pull_request` (never
+`pull_request_target`), a read-only token, no repository secrets, and third-party actions pinned
+to exact commits (Dependabot proposes updates monthly). A newer push to the same pull request
+cancels the older run.
 
 Only people you invite can push. Everyone else sends changes as pull requests from their fork,
 which run the checks above and need your review before they merge. With the ruleset on, changes

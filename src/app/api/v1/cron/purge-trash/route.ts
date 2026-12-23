@@ -1,6 +1,8 @@
 import { NextResponse, connection, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { purgeTrash } from "@/lib/server/trash";
+import { flushNotifications } from "@/lib/server/notify/send";
+import { createServiceClient } from "@/lib/server/supabase";
 
 /**
  * Daily Vercel Cron job (see vercel.json): deletes what has been in the trash
@@ -16,6 +18,9 @@ export async function GET(req: NextRequest) {
   if (!ok) return NextResponse.json({ error: { code: "unauthorized", message: "Not allowed" } }, { status: 401 });
   try {
     const purged = await purgeTrash();
+    // The same daily run sends any notification retries still waiting and trims the delivery log.
+    await flushNotifications(50).catch((e) => console.error("[cron] notifications:", e));
+    await createServiceClient().rpc("notification_cleanup");
     return NextResponse.json({ ok: true, purged }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("[cron] purge-trash failed:", e);

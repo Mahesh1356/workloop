@@ -53,6 +53,8 @@ Runs on your own Vercel and Supabase in about ten minutes, and your data stays i
 - **People and access:** Jira-style default roles plus your own custom roles, teams, private projects and invite links ([roles](docs/roles.md))
 - **Security:** two-step sign-in (and an option to require it), rate limits, an append-only activity log, and every permission checked by the API *and* by the database (row level security)
 - **GitHub and Bitbucket:** commits, branches and pull requests that mention a ticket key show on the ticket, and merged pull requests can move tickets to Done ([integrations](docs/integrations.md))
+- **Chat notifications:** ticket, sprint and doc updates in Slack, Microsoft Teams, Discord or Google Chat, or signed JSON to your own webhook, with retries and a delivery log ([notifications](docs/integrations.md#chat-and-webhook-notifications))
+- **Slack, Teams and Intercom apps:** create tickets from messages and conversations, see ticket previews, and keep Intercom conversations told about status changes ([chat apps](docs/integrations.md#chat-apps-slack-microsoft-teams-and-intercom-two-way))
 - **AI connection (MCP):** let Claude and other AI apps read and update tickets and docs as you, with personal tokens an admin can switch off or make read-only ([AI connection](docs/ai-connection.md))
 - **Works offline (read-only)** and installs like an app
 - **Updates on your terms:** a banner tells admins about new releases; one click runs the update in your own GitHub repo
@@ -143,7 +145,7 @@ vercel env add SUPABASE_SECRET_KEY production
 vercel env add WORKLOOP_SECRET production
 vercel env add POSTGRES_URL_NON_POOLING production
 vercel env add SUPABASE_JWT_SECRET production  # optional
-vercel env add CRON_SECRET production          # optional: daily trash clean-up (openssl rand -hex 32)
+vercel env add CRON_SECRET production          # optional: daily trash clean-up and notification retries (openssl rand -hex 32)
 vercel --prod                                  # builds: db:migrate, then next build
 ```
 
@@ -162,7 +164,7 @@ npm run typecheck && npm run lint && npm run test:unit
 | [Self-hosting](docs/self-hosting.md) | Your own Supabase project, running locally, where each value lives, free plan notes, troubleshooting |
 | [Configuration](docs/configuration.md) | Every environment variable and setting |
 | [Roles and permissions](docs/roles.md) | Default roles, custom roles and how permissions are checked |
-| [Integrations](docs/integrations.md) | GitHub and Bitbucket |
+| [Integrations](docs/integrations.md) | GitHub and Bitbucket, chat notifications, and the Slack, Teams and Intercom apps |
 | [AI connection (MCP)](docs/ai-connection.md) | Connect Claude, Cursor and other AI apps |
 | [Updating](docs/updating.md) | How releases reach your deploy |
 | [Architecture](docs/ARCHITECTURE.md) | How the code is organised |

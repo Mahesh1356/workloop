@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from "@supabase/supabase-js";
 import { BASE_URL, SECRET_KEY, SUPABASE_URL } from "./env";
 

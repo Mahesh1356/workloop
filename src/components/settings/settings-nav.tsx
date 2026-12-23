@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
+import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
 import { useMe } from "@/lib/client/hooks";
 import { can } from "./roles-hooks";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,7 @@ export const SETTINGS_NAV: NavItem[] = [
   { href: "/settings/activity", label: "Activity", icon: Activity, perm: "activity.view", group: "workspace" },
   { href: "/settings/media", label: "Media library", icon: Images, perm: "media.manage", group: "workspace" },
   { href: "/settings/ai", label: "AI connection", icon: Bot, perm: "ai.manage", group: "workspace" },
+  { href: "/settings/chat-apps", label: "Chat apps", icon: MessagesSquare, perm: "settings.manage", group: "workspace" },
   { href: "/settings/updates", label: "Updates", icon: Download, perm: "settings.manage", group: "workspace" },
   { href: "/settings/profile", label: "Profile", icon: CircleUser, group: "account" },
   { href: "/settings/notifications", label: "Notifications", icon: Bell, group: "account" },
