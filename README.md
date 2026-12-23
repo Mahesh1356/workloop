@@ -167,6 +167,7 @@ npm run typecheck && npm run lint && npm run test:unit
 | [Integrations](docs/integrations.md) | GitHub and Bitbucket, chat notifications, and the Slack, Teams and Intercom apps |
 | [AI connection (MCP)](docs/ai-connection.md) | Connect Claude, Cursor and other AI apps |
 | [Updating](docs/updating.md) | How releases reach your deploy |
+| [Releasing](docs/releasing.md) | How maintainers publish a release |
 | [Architecture](docs/ARCHITECTURE.md) | How the code is organised |
 
 ## Updating
