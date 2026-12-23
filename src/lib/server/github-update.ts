@@ -34,6 +34,11 @@ export function detectRepo(): string | null {
   return null;
 }
 
+function upstreamRepo(): string {
+  const r = process.env.WORKLOOP_RELEASES_REPO?.trim();
+  return r && REPO_RE.test(r) ? r : "Mahesh1356/workloop";
+}
+
 export function isRepo(v: string) {
   return REPO_RE.test(v);
 }
@@ -128,7 +133,15 @@ export async function connect(rawToken: string, repoInput: string | null, userId
   const t = rawToken.trim();
   const repo = (repoInput?.trim() || detectRepo()) ?? null;
   if (!repo || !isRepo(repo)) throw new UpdateError("Enter your Workloop repository as owner/name, for example acme/workloop.");
+  const r = await gh(t, `/repos/${repo}`);
+  if (r.status !== 200) throw explain(r.status, "read the repository", repo);
   const wf = await gh(t, `/repos/${repo}/actions/workflows/${WORKFLOW}`);
+  if (wf.status === 404) {
+    // Vercel's copy can leave out workflow files, so the update workflow may be missing.
+    throw new UpdateError(
+      `${repo} doesn't have the "Update Workloop" workflow yet. Add the file .github/workflows/${WORKFLOW} from https://github.com/${upstreamRepo()}/blob/main/.github/workflows/${WORKFLOW} to your repository once, then connect again.`,
+    );
+  }
   if (wf.status !== 200) throw explain(wf.status, "see the update workflow", repo);
   await save({
     repo,
