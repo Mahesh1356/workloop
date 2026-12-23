@@ -19,6 +19,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"app_outbox": {
+                  Row: {
+                    "attempts": number,"created_at": string,"id": string,"kind": string,"last_error": string | null,"next_attempt_at": string,"payload": NonNullable<Json>,"provider": string,"sent_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"kind": string,"last_error"?: string | null,"next_attempt_at"?: string,"payload": NonNullable<Json>,"provider": string,"sent_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payload"?: NonNullable<Json>,"provider"?: string,"sent_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"attachment_links": {
                   Row: {
                     "attachment_id": string,"created_at": string,"created_by": string | null,"doc_id": string | null,"id": string,"work_item_id": string | null
@@ -117,6 +131,46 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "work_items"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"chat_app_secrets": {
+                  Row: {
+                    "provider": string,"sealed": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "provider": string,"sealed": string
+                  }
+                  Update: {
+                    "provider"?: string,"sealed"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_app_secrets_provider_fkey"
+      columns: ["provider"]
+isOneToOne: true
+      referencedRelation: "chat_apps"
+      referencedColumns: ["provider"]
+    }
+                  ]
+                },"chat_apps": {
+                  Row: {
+                    "config": NonNullable<Json>,"created_at": string,"enabled": boolean,"last_event_at": string | null,"provider": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "config"?: NonNullable<Json>,"created_at"?: string,"enabled"?: boolean,"last_event_at"?: string | null,"provider": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "config"?: NonNullable<Json>,"created_at"?: string,"enabled"?: boolean,"last_event_at"?: string | null,"provider"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_apps_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
     }
                   ]
                 },"comments": {
@@ -368,6 +422,44 @@ isOneToOne: false
       columns: ["connection_id"]
 isOneToOne: false
       referencedRelation: "github_connections"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"intercom_links": {
+                  Row: {
+                    "conversation_id": string,"created_at": string,"created_by": string | null,"id": string,"title": string | null,"work_item_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"title"?: string | null,"work_item_id": string
+                  }
+                  Update: {
+                    "conversation_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"title"?: string | null,"work_item_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "intercom_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "intercom_links_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "intercom_links_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "intercom_links_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
       referencedColumns: ["id"]
     }
                   ]
@@ -1432,6 +1524,28 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "avatar_path": string,"created_at": string,"deactivated_at": string,"display_name": string,"email": string,"last_sign_in_at": string,"mfa_enabled": boolean,"team_count": number,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
             }[]
+                           },
+"app_outbox_claim":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,
+"created_at": string,
+"id": string,
+"kind": string,
+"last_error": string | null,
+"next_attempt_at": string,
+"payload": NonNullable<Json>,
+"provider": string,
+"sent_at": string | null,
+"status": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "app_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"app_outbox_result":
+{ Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean }; Returns: undefined
                            },
 "attachment_complete":
 { Args: { "p_content_type": string,"p_id": string }; Returns: Json

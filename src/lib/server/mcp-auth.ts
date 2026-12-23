@@ -106,7 +106,7 @@ export async function resolvePat(authorization: string | null): Promise<McpAuth>
  * with the project's JWT secret, so row level security applies exactly as in
  * the app. It carries no wl_kind claim (those are the live-doc passes).
  */
-async function dbAs(userId: string): Promise<Db> {
+export async function dbAs(userId: string): Promise<Db> {
   const now = Math.floor(Date.now() / 1000);
   const jwt = await new SignJWT({ role: "authenticated", aud: "authenticated", aal: "aal1", wl_via: "mcp" })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })

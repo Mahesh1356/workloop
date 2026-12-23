@@ -91,3 +91,55 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://YOUR-SITE/api/v1/cron/notif
 Each channel's **Delivery log** shows the last 50 deliveries with the app's answer, and **Send again** for failed ones. Sent entries are kept 30 days.
 
 Workloop refuses webhook addresses that point to private or local networks in production. Plain `http://localhost` works for the generic webhook only when running `npm run dev`.
+
+## Chat apps: Slack, Microsoft Teams and Intercom (two-way)
+
+These let people create tickets from where they talk, and see ticket previews there. Each uses an app that your workspace owns, so its secrets stay with you. Set them up in **Settings → Chat apps** (people whose role has **Manage workspace settings**). Workloop must be on a public https address (`APP_URL`), and the server needs `SUPABASE_JWT_SECRET`, because tickets are created as the person who asked, with their own permissions.
+
+People are matched to Workloop by **email address**. Someone whose chat email isn't a Workloop account gets a reply saying so, and nothing is created. All secrets are encrypted with a key made from `WORKLOOP_SECRET`; the settings page shows only whether each one is saved.
+
+### Slack app
+
+1. Go to api.slack.com/apps → **Create New App → From an app manifest**, pick your workspace, and paste the manifest from Settings → Chat apps (**Copy manifest**). It adds the `/workloop` command, the message and global shortcuts, link previews for your Workloop address, and these bot scopes: `commands`, `chat:write`, `links:read`, `links:write`, `users:read`, `users:read.email`. One request URL handles everything.
+2. **Install to Workspace**.
+3. Copy the **Signing Secret** (Basic Information) and the **Bot User OAuth Token** (OAuth & Permissions, starts with `xoxb-`) into Workloop and save. Workloop checks the token with Slack. Then turn Slack on.
+
+What people can do:
+
+- `/workloop WL Fix the login page` creates a ticket in project WL; without a key it uses the default project; `/workloop` alone opens a form; `/workloop help` explains.
+- On any message: **More actions (⋯) → Create Workloop ticket** opens the form with the message filled in and a link back to it.
+- Pasting a Workloop ticket link shows its title, status and assignee. Tickets in private projects show only their key, because everyone in the channel sees the preview.
+
+Workloop checks every request with Slack's signature (`X-Slack-Signature`, HMAC-SHA256 over `v0:timestamp:body`, within 5 minutes) and ignores other Slack workspaces.
+
+### Microsoft Teams bot (optional)
+
+Plain Teams notifications only need a Workflows webhook (see above). The bot adds two-way use and needs an Azure subscription:
+
+1. In the Azure portal, **Create a resource → Azure Bot**. Choose **Single Tenant** and create a new Microsoft App ID. (Microsoft stopped offering new multi-tenant bots on July 31, 2025.)
+2. In the bot's **Configuration**, set **Messaging endpoint** to the URL shown in Settings → Chat apps, and copy the **Microsoft App ID** and **App Tenant ID**.
+3. Next to the App ID choose **Manage → Certificates & secrets → New client secret** and copy its value.
+4. Under **Channels**, add **Microsoft Teams**.
+5. Paste the App ID, tenant ID and secret into Workloop and save (Workloop gets a token from Microsoft to check them), then turn Teams on.
+6. **Download the Teams app** and upload it in Teams (**Apps → Manage your apps → Upload an app**), or have your Teams admin upload it for the organization.
+
+What people can do:
+
+- Mention the bot: **@Workloop create WL Fix the login page** (or without a key, for the default project). **@Workloop help** explains.
+- On any message: **More actions (…) → Create Workloop ticket**, with a title and project key.
+- Pasting a Workloop ticket link shows a preview card.
+
+Every request from Teams carries a Bot Connector token. Workloop checks it against Microsoft's published keys (issuer `https://api.botframework.com`, audience = your App ID, signature, expiry, the key's endorsement for the channel, and that the token's `serviceUrl` matches the request), refuses other Microsoft 365 organizations, and only calls Microsoft's own connector hosts.
+
+### Intercom
+
+1. In Intercom, open **Settings → Integrations → Developer Hub** and create an app for your workspace.
+2. Copy the **Access token** (Authentication) and the **Client secret** (Basic information) into Workloop, pick your data region (US, Europe or Australia) and save. Workloop checks the token and learns which admin it posts as.
+3. In the app's **Webhooks**, paste the endpoint URL from Settings → Chat apps and subscribe to **conversation.admin.noted**. Then turn Intercom on.
+
+In a conversation, a teammate writes a note:
+
+- `workloop new WL Checkout fails on Safari` creates a ticket (the customer's first message goes in the description) and links the conversation. Without a key it uses the default project; without a title it uses the conversation's.
+- `workloop link WL-12` links the conversation to an existing ticket the teammate can see.
+
+Workloop answers with a note. After that, each status change of the ticket is noted in the conversation, and the ticket shows its linked conversations under **Intercom**. Webhooks are checked with Intercom's `X-Hub-Signature` (HMAC-SHA1 with the client secret).

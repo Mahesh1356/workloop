@@ -56,6 +56,7 @@ import {
 } from "./pickers";
 import { DocsSection, LinksSection, Section, SubtasksSection } from "./relations";
 import { FileAttachments } from "@/components/files/file-attachments";
+import { IntercomSection } from "@/components/integrations/intercom-section";
 import { DevelopmentSection } from "@/components/integrations/development-section";
 import type { Activity, Comment, ItemDetail, ItemPatch, ProjectMeta } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
@@ -133,6 +134,7 @@ function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; m
             <FileAttachments target={{ workItemId: item.id }} canEdit={canEdit} />
             <DocsSection docs={detail.docs} />
             <DevelopmentSection itemId={item.id} itemKey={`${detail.project.key}-${item.number}`} title={item.title} prUrl={item.pr_url} canEdit={canEdit} />
+            <IntercomSection itemId={item.id} canEdit={canEdit} />
             <Timeline detail={detail} meta={meta} canModerate={role === "admin"} canComment={!!role && !item.deleted_at} onOpen={onOpen} />
           </div>
           <aside className="hidden border-l bg-muted/15 @3xl:block">

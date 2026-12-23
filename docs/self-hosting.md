@@ -33,7 +33,7 @@ Fill it in. See [Where to find each value](#where-to-find-each-value-in-supabase
 | `SUPABASE_SECRET_KEY` | **Required** | Secret key (`sb_secret_...`). The legacy `service_role` key also works, as `SUPABASE_SERVICE_ROLE_KEY`. Server only, never sent to the browser. |
 | `WORKLOOP_SECRET` | **Required** | Your own random secret, at least 32 characters. Make it with `openssl rand -base64 32`. The Setup screen asks for it. |
 | `POSTGRES_URL_NON_POOLING` | **Required for migrations** | Postgres connection string, used only by `npm run db:migrate`. `DATABASE_URL` works too. |
-| `SUPABASE_JWT_SECRET` | Optional | The **Legacy JWT Secret**. Needed only for live co-editing of docs and the instant notification bell. Without it, docs still save normally and the bell refreshes every 30 seconds. |
+| `SUPABASE_JWT_SECRET` | Optional | The **Legacy JWT Secret**. Needed for live co-editing of docs, the instant notification bell, the AI connection and the Slack, Teams and Intercom apps. Without it, docs still save normally and the bell refreshes every 30 seconds. |
 | `APP_URL` | Optional | Your site's public address, used in invite links (for example `https://work.example.com`). |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional | Browser push notifications. Make a pair with `npx web-push generate-vapid-keys`. |
 | `CRON_SECRET` | Optional | Lets the daily Vercel Cron job empty the trash and send waiting notification retries (see "Trash" below and [notifications](integrations.md#delivery-retries-and-the-log)). Make one with `openssl rand -hex 32`. |

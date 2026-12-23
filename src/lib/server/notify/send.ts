@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { env } from "@/lib/server/env";
+import { env, testHooksOn } from "@/lib/server/env";
 import { createServiceClient } from "@/lib/server/supabase";
 import { unseal } from "@/lib/server/seal";
 import { build, checkUrl, describe, webhookBody, type ChannelKind, type EventPayload } from "./format";
@@ -35,7 +35,7 @@ export function isPrivateAddress(ip: string): boolean {
 }
 
 /** Private targets are allowed only outside production (local testing). */
-const allowPrivate = () => process.env.NODE_ENV !== "production" && process.env.WORKLOOP_BLOCK_PRIVATE_WEBHOOKS !== "1";
+const allowPrivate = () => testHooksOn() && process.env.WORKLOOP_BLOCK_PRIVATE_WEBHOOKS !== "1";
 
 async function assertPublic(url: URL) {
   if (allowPrivate()) return;
@@ -134,6 +134,7 @@ export function flushNotifications(limit = 25): Promise<number> {
         await svc.rpc("notification_result", { p_id: row.id, p_ok: false, p_status: se.status ?? 0, p_error: se.message, p_give_up: se.permanent });
       }
     }
+    sent += await flushAppOutbox(svc, limit);
     return sent;
   })().finally(() => {
     running = null;
@@ -144,4 +145,36 @@ export function flushNotifications(limit = 25): Promise<number> {
 /** Queue-free send used by the "Send test" button. */
 export async function sendTest(target: Target): Promise<number> {
   return deliver(target, randomUUID(), { event: "test", test: true, actor: "Workloop", at: new Date().toISOString() });
+}
+
+/** Sends queued work for the two-way chat apps (today: Intercom notes on linked tickets' status changes). */
+async function flushAppOutbox(svc: ReturnType<typeof createServiceClient>, limit: number): Promise<number> {
+  const { data, error } = await svc.rpc("app_outbox_claim", { p_limit: limit });
+  if (error) throw error;
+  if (!data?.length) return 0;
+  const { loadApp } = await import("@/lib/server/chat-apps/store");
+  const { addNote, link, escHtml } = await import("@/lib/server/chat-apps/intercom");
+  const intercom = await loadApp("intercom");
+  let sent = 0;
+  for (const row of data) {
+    try {
+      const p = row.payload as { conversation_id: string; actor?: string; from_status?: string | null; ticket?: { key: string; title: string; status?: string | null; path: string } };
+      if (row.provider !== "intercom" || row.kind !== "note" || !p.ticket) throw Object.assign(new Error("Unknown work"), { permanent: true });
+      if (!intercom.enabled) throw Object.assign(new Error("Intercom is turned off in Workloop"), { permanent: true });
+      const url = new URL(p.ticket.path, env.appUrl ?? "http://localhost:3000").toString();
+      await addNote(
+        intercom.secrets.access_token,
+        intercom.config.region,
+        intercom.config.admin_id,
+        p.conversation_id,
+        `<p>Workloop: ${link(url, `${p.ticket.key} ${p.ticket.title}`)} moved from ${escHtml(p.from_status ?? "no status")} to <b>${escHtml(p.ticket.status ?? "no status")}</b>${p.actor ? ` (by ${escHtml(p.actor)})` : ""}.</p>`,
+      );
+      await svc.rpc("app_outbox_result", { p_id: row.id, p_ok: true, p_error: "", p_give_up: false });
+      sent++;
+    } catch (e) {
+      const err = e as Error & { permanent?: boolean };
+      await svc.rpc("app_outbox_result", { p_id: row.id, p_ok: false, p_error: err.message ?? "Failed", p_give_up: !!err.permanent });
+    }
+  }
+  return sent;
 }

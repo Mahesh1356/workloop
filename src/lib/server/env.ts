@@ -52,3 +52,12 @@ export function missingEnv(): string[] {
   if (!env.workloopSecret || env.workloopSecret.length < 32) missing.push("WORKLOOP_SECRET (at least 32 characters)");
   return missing;
 }
+
+/**
+ * Test hooks: plain http webhooks to localhost, private network targets, and fake Slack and
+ * Intercom APIs. On in `npm run dev`; in a production build only when WORKLOOP_E2E=1 (CI).
+ * Never set WORKLOOP_E2E on a real site.
+ */
+export function testHooksOn(): boolean {
+  return process.env.NODE_ENV !== "production" || process.env.WORKLOOP_E2E === "1";
+}

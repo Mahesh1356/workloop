@@ -10,6 +10,8 @@
  *    with messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD to keep one thread per ticket.
  */
 
+import { testHooksOn } from "@/lib/server/env";
+
 export type ChannelKind = "slack" | "teams" | "discord" | "google_chat" | "webhook";
 
 export const EVENTS = [
@@ -159,8 +161,8 @@ export function checkUrl(kind: ChannelKind, raw: string): { ok: true; url: URL }
   } catch {
     return { ok: false, message: "That isn't a valid web address." };
   }
-  // Plain http only to this machine outside production, for local testing of the generic webhook.
-  const localHttp = kind === "webhook" && url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname) && process.env.NODE_ENV !== "production";
+  // Plain http only to this machine, and only with test hooks on (npm run dev or CI).
+  const localHttp = kind === "webhook" && url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname) && testHooksOn();
   if (url.protocol !== "https:" && !localHttp) return { ok: false, message: "The address must start with https://." };
   if (url.username || url.password) return { ok: false, message: "The address can't contain a user name or password." };
   const h = url.hostname.toLowerCase();
