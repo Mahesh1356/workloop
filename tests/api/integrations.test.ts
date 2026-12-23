@@ -189,10 +189,12 @@ describe("webhook", () => {
     expect(refs.body.refs).toHaveLength(1);
     expect(refs.body.refs[0]).toMatchObject({ kind: "pr", number: 41, state: "merged", author: "octo" });
 
-    const log = await admin.from("activity_log").select("actor_id,summary,action,entity_type").eq("work_item_id", item.id);
-    expect(log.data!.some((l) => l.summary === "GitHub" && l.actor_id === null && l.action === "github")).toBe(true);
-    // the status change itself has no person as actor
-    expect(log.data!.filter((l) => l.entity_type === "work_items" && l.action === "update").every((l) => l.actor_id === null)).toBe(true);
+    const log = await admin.from("activity_log").select("actor_id,actor_label,summary,action,entity_type").eq("work_item_id", item.id);
+    expect(log.data!.some((l) => l.summary === "GitHub" && l.actor_id === null && l.action === "github" && l.actor_label === "github")).toBe(true);
+    // the status change itself has no person as actor and is labelled GitHub
+    const moves = log.data!.filter((l) => l.entity_type === "work_items" && l.action === "update" && (l.summary ?? "").includes("status_id"));
+    expect(moves.length).toBeGreaterThan(0);
+    expect(moves.every((l) => l.actor_id === null && l.actor_label === "github")).toBe(true);
   });
 
   it("does not move the ticket when the setting is off", async () => {

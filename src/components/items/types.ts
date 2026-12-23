@@ -92,6 +92,8 @@ export type Comment = {
 export type Activity = {
   id: string;
   actor_id: string | null;
+  /** Who acted when no person did, e.g. "github" for a push or pull request. */
+  actor_label?: string | null;
   action: string;
   entity_type: string;
   entity_id: string | null;

@@ -1,14 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeAll, describe, expect, it } from "vitest";
-import { admin, createRoleSet, makeApi, uniqueKey } from "../helpers/users";
+import { admin, createUser, makeApi, uniqueKey } from "../helpers/users";
 
-type Roles = Awaited<ReturnType<typeof createRoleSet>>;
 const CRON = process.env.CRON_SECRET ?? "local-cron-secret-for-tests-only";
 const BUCKET = "workloop";
 
 describe("trash purge", () => {
-  let r: Roles;
-  beforeAll(async () => { r = await createRoleSet(); });
+  let r: { owner: Awaited<ReturnType<typeof createUser>> };
+  beforeAll(async () => {
+    await admin.from("rate_limit_hits").delete().like("key", "signin:%");
+    r = { owner: await createUser("owner", "trash-owner") };
+  });
 
   it("refuses calls without the cron secret", async () => {
     const anon = makeApi();

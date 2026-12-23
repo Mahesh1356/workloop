@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "activity_log": {
                   Row: {
-                    "action": string,"actor_id": string | null,"after": Json | null,"before": Json | null,"created_at": string,"entity_id": string | null,"entity_type": string,"id": string,"ip_hash": string | null,"project_id": string | null,"space_id": string | null,"summary": string | null,"work_item_id": string | null
+                    "action": string,"actor_id": string | null,"actor_label": string | null,"after": Json | null,"before": Json | null,"created_at": string,"entity_id": string | null,"entity_type": string,"id": string,"ip_hash": string | null,"project_id": string | null,"space_id": string | null,"summary": string | null,"work_item_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"actor_id"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"entity_id"?: string | null,"entity_type": string,"id"?: string,"ip_hash"?: string | null,"project_id"?: string | null,"space_id"?: string | null,"summary"?: string | null,"work_item_id"?: string | null
+                    "action": string,"actor_id"?: string | null,"actor_label"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"entity_id"?: string | null,"entity_type": string,"id"?: string,"ip_hash"?: string | null,"project_id"?: string | null,"space_id"?: string | null,"summary"?: string | null,"work_item_id"?: string | null
                   }
                   Update: {
-                    "action"?: string,"actor_id"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"entity_id"?: string | null,"entity_type"?: string,"id"?: string,"ip_hash"?: string | null,"project_id"?: string | null,"space_id"?: string | null,"summary"?: string | null,"work_item_id"?: string | null
+                    "action"?: string,"actor_id"?: string | null,"actor_label"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"entity_id"?: string | null,"entity_type"?: string,"id"?: string,"ip_hash"?: string | null,"project_id"?: string | null,"space_id"?: string | null,"summary"?: string | null,"work_item_id"?: string | null
                   }
                   Relationships: [
                     
@@ -1457,6 +1457,9 @@ isOneToOne: false
 { Args: { "p_done_on_fixes"?: boolean,"p_move_to_done"?: boolean,"p_name"?: string,"p_project": string }; Returns: Json
                            },
 "github_ingest":
+{ Args: { "p_action": string,"p_connection": string,"p_delivery": string,"p_event": string,"p_message"?: string,"p_refs": Json,"p_repo": string }; Returns: Json
+                           },
+"github_ingest_inner":
 { Args: { "p_action": string,"p_connection": string,"p_delivery": string,"p_event": string,"p_message"?: string,"p_refs": Json,"p_repo": string }; Returns: Json
                            },
 "github_rotate_secret":

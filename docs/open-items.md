@@ -8,13 +8,13 @@ Written during the first build (Dec 22, 2026). Nothing here is built unless mark
 - **Email notifications** (Resend, company's own key, daily digest option): postponed.
 
 ## Found while building (small, worth doing)
-- Trash: purge items, docs and projects 30 days after they were trashed (restore works; auto purge doesn't exist yet).
-- Ticket screen: show linked docs (the API `GET /api/v1/docs?work_item_id=` is ready).
-- Paste an image straight into a ticket description (attachments, drag and drop and docs paste already work).
-- Ticket history shows "Someone" for GitHub actions; show "GitHub" instead.
-- When history recording is off, permission changes (roles, invites, members) are not logged either. Suggest always logging those.
-- GitHub webhook writes its own activity row directly, so it ignores the history switch.
-- Sign-in page can't show the company logo (logos need a signed-in request today).
+- Done (Dec 23): trash is emptied 30 days after trashing (daily Vercel Cron, plus a fallback when admins open trash).
+- Done (Dec 23): ticket screen lists docs that mention it (mentions link automatically).
+- Done (Dec 23): paste or drop images into a ticket description.
+- Done (Dec 23): ticket history shows "GitHub" for GitHub actions.
+- Done (Dec 23): permission changes are always logged, even with history off.
+- Done (Dec 23): GitHub's activity rows follow the history switch.
+- Done (Dec 23): sign-in page shows the company logo through a public route that serves only the saved logo.
 
 ## Needs your accounts or a real deploy to test
 - Vercel Deploy Button flow with the Supabase Marketplace integration (env names, migrations in `vercel-build`).

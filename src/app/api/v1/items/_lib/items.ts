@@ -18,7 +18,7 @@ export const ITEM_TABLE_COLS =
   "id,project_id,number,title,type_id,status_id,priority,assignee_id,reporter_id,parent_id,sprint_id,milestone_id,story_points," +
   "start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at,deleted_at";
 
-export const ACTIVITY_COLS = "id,actor_id,action,entity_type,entity_id,summary,before,after,created_at";
+export const ACTIVITY_COLS = "id,actor_id,actor_label,action,entity_type,entity_id,summary,before,after,created_at";
 
 export const PROJECT_COLS = "id,key,name,icon,color,method,estimate_type,point_scale,visibility,archived_at";
 

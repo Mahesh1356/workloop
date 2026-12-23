@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight, CircleDot, Link2, Paperclip, Pencil, Plus, Tag, Trash2, Undo2, UserRound, FileText } from "lucide-react";
+import { ArrowRight, CircleDot, Link2, Paperclip, Pencil, Plus, Tag, Trash2, Undo2, UserRound, FileText, GitBranch } from "lucide-react";
 import { PRIORITY_META, StatusIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import type { PersonLite } from "@/lib/client/types";
@@ -102,11 +102,11 @@ function describeField(ctx: Ctx, key: string, before: unknown, after: unknown): 
   }
 }
 
-export type ActivityLine = { id: string; at: string; actorId: string | null; icon: ReactNode; text: ReactNode };
+export type ActivityLine = { id: string; at: string; actorId: string | null; actorLabel?: string | null; icon: ReactNode; text: ReactNode };
 
 /** Turn raw activity rows into display lines (empty array when nothing is worth showing). */
 export function activityLines(a: Activity, ctx: Ctx): ActivityLine[] {
-  const base = { at: a.created_at, actorId: a.actor_id };
+  const base = { at: a.created_at, actorId: a.actor_id, actorLabel: a.actor_label ?? (a.action === "github" ? "github" : null) };
   const icon = (n: ReactNode) => <span className="flex size-5 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-3">{n}</span>;
   if (a.entity_type === "work_items") {
     if (a.action === "insert") return [{ id: a.id, ...base, icon: icon(<Plus />), text: <>created the ticket</> }];
@@ -165,6 +165,13 @@ export function ActivityRow({ line, people }: { line: ActivityLine; people: Pers
           <span className="mr-1 inline-flex items-center gap-1 align-middle">
             <UserAvatar user={actor} size="xs" className="size-4 text-[8px]" />
             <B>{actor.display_name}</B>
+          </span>
+        ) : line.actorLabel === "github" ? (
+          <span className="mr-1 inline-flex items-center gap-1 align-middle">
+            <span className="flex size-4 items-center justify-center rounded-full bg-foreground text-background [&_svg]:size-2.5" aria-hidden>
+              <GitBranch />
+            </span>
+            <B>GitHub</B>
           </span>
         ) : (
           <B>Someone </B>
