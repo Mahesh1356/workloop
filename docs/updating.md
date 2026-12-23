@@ -14,7 +14,25 @@ Twice a day Workloop asks GitHub for the newest release of the official reposito
 
 You can also check in **Settings → Updates** (with a "Check now" button).
 
-## Installing an update
+## One-click updates (recommended)
+
+Connect GitHub once, and **Update now** in the banner or in **Settings → Updates** installs a release from inside Workloop.
+
+1. In **Settings → Updates → One-click updates**, press **Create a GitHub token**. GitHub opens its form with **Actions: Read and write** already chosen.
+2. Under **Repository access**, pick **Only select repositories** and choose your copy of Workloop. Generate the token.
+3. Paste it into Workloop with your repository's name (on Vercel it's filled in for you) and press **Connect GitHub**.
+
+Workloop checks the token, keeps it encrypted (with `WORKLOOP_SECRET`) and never shows it again. The token can only start and read GitHub Actions in that one repository: it can't change your code. When you press **Update now**, Workloop starts the same **Update Workloop** action described below and shows its progress; when the new version is live, it offers to reload.
+
+**Automatic updates** (off by default): once connected, you can turn on **Install new releases automatically**. Then the daily job (Vercel Cron, which needs `CRON_SECRET`) installs the newest release once a day if there is one.
+
+Limits:
+- It works when your Workloop deploys from a GitHub repository, as Vercel's one-click deploy sets up. Hosts that don't build from GitHub need the manual way.
+- If a release changes files under `.github/workflows/`, the action still needs `WORKLOOP_UPDATE_TOKEN` once (see the known limit below); the release notes say so.
+- If you changed Workloop's code and the release conflicts, the action opens a pull request instead of merging. Merge it on GitHub to finish.
+- To stop, press **Disconnect**, and delete the token on GitHub too.
+
+## Installing an update by hand
 
 Vercel copied Workloop into your GitHub account, so updates are merged into *your* copy by a GitHub Action that ships with Workloop: **Update Workloop** (`.github/workflows/update-workloop.yml`).
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { route } from "@/lib/api/route";
 import { got } from "../admin/_lib/save";
 import { CURRENT_VERSION, deployRepo, isNewer, latestRelease, releasesRepo } from "./_lib/check";
+import { detectRepo, linkState } from "@/lib/server/github-update";
 
 /**
  * Is a newer Workloop release out? (admins). Checked at most twice a day.
@@ -13,7 +14,8 @@ export const GET = route({ auth: "admin", perm: "settings.manage", query: z.obje
   );
   const latest = await latestRelease(db, ws, query.refresh === "1");
   const available = isNewer(latest.version);
-  const deploy = deployRepo();
+  const link = await linkState(false).catch(() => null);
+  const deploy = link?.repo ?? deployRepo() ?? detectRepo();
   return {
     current: CURRENT_VERSION,
     latest: latest.version,
@@ -27,5 +29,7 @@ export const GET = route({ auth: "admin", perm: "settings.manage", query: z.obje
     releasesRepo: releasesRepo(),
     deployRepo: deploy,
     actionsUrl: deploy ? `https://github.com/${deploy}/actions/workflows/update-workloop.yml` : null,
+    /** One click: GitHub is connected, so Update starts the workflow from here. */
+    oneClick: !!link?.connected,
   };
 });

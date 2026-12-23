@@ -16,6 +16,7 @@ import { Section, SettingsPage } from "./settings-nav";
 import { ReleaseNotes } from "./release-notes";
 import { UpdateSteps } from "./update-steps";
 import { timeAgo } from "./format";
+import { InstallDialog, OneClickSection } from "./one-click-update";
 
 export function UpdatesSettings() {
   const { data, isLoading } = useUpdates();
@@ -35,7 +36,8 @@ export function UpdatesSettings() {
       actions={<Button size="sm" variant="outline" onClick={() => check.mutate()} disabled={check.isPending}>{check.isPending ? <ButtonSpinner /> : <RefreshCw />} Check now</Button>}
     >
       {isLoading || !data ? <Skeleton className="h-40 rounded-xl" /> : <UpdateCard u={data} />}
-      <Section title="How updates work" description="Updates come from the official Workloop releases on GitHub.">
+      <OneClickSection />
+      <Section title="Updating by hand" description="Without a GitHub connection, or if one-click updates can't run. Updates come from the official Workloop releases on GitHub.">
         <div className="py-4"><UpdateSteps version={data?.available ? data.latest : null} /></div>
       </Section>
     </SettingsPage>
@@ -44,11 +46,14 @@ export function UpdatesSettings() {
 
 export function useStartUpdate() {
   const [open, setOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
   const start = (u: UpdateInfo) => {
-    if (u.actionsUrl) window.open(u.actionsUrl, "_blank", "noopener,noreferrer");
+    // Connected to GitHub: install from here. Otherwise open the workflow on GitHub, or show the steps.
+    if (u.oneClick) setInstallOpen(true);
+    else if (u.actionsUrl) window.open(u.actionsUrl, "_blank", "noopener,noreferrer");
     else setOpen(true);
   };
-  return { open, setOpen, start };
+  return { open, setOpen, start, installOpen, setInstallOpen };
 }
 
 export function UpdateStepsDialog({ open, onOpenChange, version }: { open: boolean; onOpenChange: (o: boolean) => void; version: string | null }) {
@@ -67,7 +72,7 @@ export function UpdateStepsDialog({ open, onOpenChange, version }: { open: boole
 
 function UpdateCard({ u }: { u: UpdateInfo }) {
   const qc = useQueryClient();
-  const { open, setOpen, start } = useStartUpdate();
+  const { open, setOpen, start, installOpen, setInstallOpen } = useStartUpdate();
   const skip = useMutation({
     mutationFn: () => post("/updates/skip", { version: u.latest }),
     onSuccess: () => { toast.success(`Skipped ${u.latest}`, { description: "We'll tell you about the next release." }); void qc.invalidateQueries({ queryKey: sk.updates }); },
@@ -93,7 +98,7 @@ function UpdateCard({ u }: { u: UpdateInfo }) {
         {u.available ? (
           <div className="flex flex-wrap gap-2">
             {!u.security && !u.hidden ? <PendingButton variant="ghost" size="sm" onClick={() => skip.mutate()} pending={skip.isPending}>Skip this version</PendingButton> : null}
-            <Button size="sm" onClick={() => start(u)}>Update <ExternalLink /></Button>
+            <Button size="sm" onClick={() => start(u)}>{u.oneClick ? <>Update now</> : <>Update <ExternalLink /></>}</Button>
           </div>
         ) : null}
       </div>
@@ -107,6 +112,7 @@ function UpdateCard({ u }: { u: UpdateInfo }) {
         </div>
       ) : null}
       <UpdateStepsDialog open={open} onOpenChange={setOpen} version={u.latest} />
+      <InstallDialog open={installOpen} onOpenChange={setInstallOpen} version={u.latest} />
     </section>
   );
 }
