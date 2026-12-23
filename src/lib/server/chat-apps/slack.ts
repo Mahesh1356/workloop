@@ -87,7 +87,7 @@ export function ticketModal(o: { title?: string; description?: string; project?:
 /** The ready-made app manifest to paste into "Create New App → From an app manifest". */
 export function slackManifest(requestUrl: string, appHost: string) {
   return {
-    display_information: { name: "Workloop", description: "Create and preview Workloop tickets", background_color: "#18181b" },
+    display_information: { name: "Workloop", description: "Create and preview Workloop tickets", background_color: "#0c0c0e" },
     features: {
       bot_user: { display_name: "Workloop", always_online: false },
       slash_commands: [{ command: "/workloop", url: requestUrl, description: "Create a Workloop ticket", usage_hint: "[KEY] title", should_escape: false }],
