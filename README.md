@@ -26,12 +26,94 @@
 
 ## Contents
 
+- [Quick start: every command](#quick-start-every-command)
 - [Deploy (one click on Vercel)](#deploy-one-click-on-vercel)
 - [Manual setup (your own Supabase project)](#manual-setup-your-own-supabase-project)
 - [Local setup (run it on your computer)](#local-setup-run-it-on-your-computer)
 - [Where to find each value in Supabase](#where-to-find-each-value-in-supabase)
 - [Troubleshooting](#troubleshooting)
 - [Updating](#updating)
+
+## Quick start: every command
+
+Copy and run these in order. Each block says where it fits; details follow in the sections below.
+
+**1. Get the code**
+
+```bash
+git clone https://github.com/Mahesh1356/workloop.git
+cd workloop
+npm install                    # a few "npm warn ERESOLVE" lines are normal
+cp .env.example .env.local
+```
+
+**2. Make your secrets**
+
+```bash
+# WORKLOOP_SECRET (required). Paste the output into .env.local and keep a copy somewhere safe.
+openssl rand -base64 32
+# no openssl? use Node instead:
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+
+# Browser push keys (optional). Paste into NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.
+npx web-push generate-vapid-keys
+
+# URL-encode your database password if it has special characters (@ # / : ? % &).
+node -e "console.log(encodeURIComponent(process.argv[1]))" 'your-p@ss#word'
+```
+
+**3. Fill in `.env.local`** with your Supabase values (see [Where to find each value](#where-to-find-each-value-in-supabase)):
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...
+WORKLOOP_SECRET=the-value-from-step-2
+POSTGRES_URL_NON_POOLING=postgresql://postgres.YOUR-PROJECT:URL-ENCODED-PASSWORD@aws-0-REGION.pooler.supabase.com:5432/postgres
+# optional
+SUPABASE_JWT_SECRET=legacy-jwt-secret
+APP_URL=http://localhost:3000
+```
+
+**4. Create the database tables** (safe to run again; it skips what's done)
+
+```bash
+npm run db:migrate
+```
+
+**5. Run it**
+
+```bash
+# development
+npm run dev                    # open http://localhost:3000 → Setup screen
+
+# or production on your own machine/server
+npm run build
+npm start                      # http://localhost:3000
+```
+
+**6. Deploy to Vercel** (instead of running it yourself)
+
+```bash
+# Option 1: press "Deploy with Vercel" at the top of this page (creates Supabase for you).
+# Option 2: Vercel CLI with your own Supabase project:
+npm i -g vercel
+vercel link                                    # create or pick a Vercel project
+vercel env add NEXT_PUBLIC_SUPABASE_URL production
+vercel env add SUPABASE_PUBLISHABLE_KEY production
+vercel env add SUPABASE_SECRET_KEY production
+vercel env add WORKLOOP_SECRET production
+vercel env add POSTGRES_URL_NON_POOLING production
+vercel env add SUPABASE_JWT_SECRET production  # optional
+vercel --prod                                  # builds: db:migrate, then next build
+```
+
+**7. Check it works**
+
+```bash
+curl http://localhost:3000/api/health          # {"ok":true,...}
+npm run typecheck && npm run lint && npm run test:unit
+```
 
 ## Deploy (one click on Vercel)
 
@@ -166,9 +248,9 @@ npx supabase status -o env     # prints the local URL and keys
 cp .env.example .env.local
 ```
 
-Fill `.env.local` with the values from `npx supabase status`:
+Fill `.env.local` with the values from `npx supabase status -o env`:
 
-| `.env.local` | From `supabase status` |
+| `.env.local` | From `npx supabase status -o env` |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | `API_URL` (`http://127.0.0.1:54321`) |
 | `SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` |
