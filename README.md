@@ -175,7 +175,23 @@ Fill it in. See [Where to find each value](#where-to-find-each-value-in-supabase
 
 The JWKS URL that Supabase shows next to the JWT keys is **not** used by Workloop. Leave it out.
 
-**If your database password has special characters, URL-encode them** in the connection string, or the connection fails with an "invalid URL" or "password authentication failed" error:
+**The database connection string (`POSTGRES_URL_NON_POOLING`)**
+
+- **User name:** `postgres`. In the Session pooler string it is written `postgres.YOUR-PROJECT-REF` (the user name plus your project ref, like `postgres.abcd1234`). The Direct connection string uses plain `postgres`.
+- **Password:** the database password you set when you created the Supabase project. Supabase never shows it again. If you don't have it, reset it under **Project Settings → Database → Reset database password**, then use the new one.
+- **Format** (replace the CAPITAL parts; copy the host and region from the **Connect** button):
+
+```
+# Session pooler (recommended, works on IPv4)
+POSTGRES_URL_NON_POOLING=postgresql://postgres.YOUR-PROJECT-REF:YOUR-URL-ENCODED-PASSWORD@aws-0-YOUR-REGION.pooler.supabase.com:5432/postgres
+
+# Direct connection (needs IPv6)
+POSTGRES_URL_NON_POOLING=postgresql://postgres:YOUR-URL-ENCODED-PASSWORD@db.YOUR-PROJECT-REF.supabase.co:5432/postgres
+```
+
+Tip: the easiest fix for password trouble is to reset it to a long password made only of letters and numbers. Then nothing needs encoding.
+
+**If your database password has symbols, URL-encode them** in the connection string, or the connection fails with an "invalid URL" or "password authentication failed" error:
 
 | Character | Write it as |
 | --- | --- |
@@ -186,6 +202,11 @@ The JWKS URL that Supabase shows next to the JWT keys is **not** used by Workloo
 | `?` | `%3F` |
 | `%` | `%25` |
 | `&` | `%26` |
+| `^` | `%5E` |
+| `!` | `%21` |
+| `$` | `%24` |
+| `+` | `%2B` |
+| `=` | `%3D` |
 | space | `%20` |
 
 Or let Node encode it for you:
