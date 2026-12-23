@@ -6,7 +6,8 @@ import { checkRateLimit } from "@/lib/api/rate-limit";
 import { verifySignature } from "../../../_lib/github-parse";
 import { parseBitbucket } from "../../../_lib/bitbucket-parse";
 
-const MAX_BODY = 2_000_000;
+/** Vercel functions accept request bodies up to 4.5 MB, so larger deliveries are refused with 413. */
+const MAX_BODY = 4_500_000;
 
 /**
  * Bitbucket Cloud webhook receiver (one URL per connection). Same safety as the

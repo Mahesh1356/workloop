@@ -182,7 +182,7 @@ function RevealDialog({ reveal, onClose }: { reveal: Reveal | null; onClose: () 
           <div className="space-y-4">
             {reveal.provider === "bitbucket" ? (
               <ol className="space-y-3 text-[13px]">
-                <Step n={1}>In Bitbucket, open the repository, then <b>Repository settings → Webhooks → Add webhook</b>. Give it a title such as Workloop.</Step>
+                <Step n={1}>In Bitbucket, open the repository, choose <b>More actions (…)</b> next to its name, then <b>Settings</b>. Under <b>Workflow</b>, choose <b>Webhooks → Add webhook</b>, and give it a title such as Workloop.</Step>
                 <Step n={2}>
                   <span className="mb-1.5 block"><b>URL</b></span>
                   <CopyField value={reveal.payloadUrl} label="URL" />
@@ -190,6 +190,7 @@ function RevealDialog({ reveal, onClose }: { reveal: Reveal | null; onClose: () 
                 <Step n={3}>
                   <span className="mb-1.5 block"><b>Secret</b></span>
                   <CopyField value={reveal.secret} label="Secret" secret />
+                  <span className="mt-1.5 block text-xs text-muted-foreground">Paste this one; don&apos;t use Bitbucket&apos;s Generate secret button.</span>
                 </Step>
                 <Step n={4}>Under <b>Triggers</b>, choose <b>Choose from a full list of triggers</b> and tick <b>Repository → Push</b> and <b>Pull Request → Created, Updated, Merged, Declined</b>. Then <b>Save</b>.</Step>
                 <Step n={5}>Put the ticket key in branch names, commit messages or pull request titles, for example <code className="rounded bg-muted px-1 font-mono text-[12px]">WL-12-fix-login</code>.</Step>
@@ -206,7 +207,7 @@ function RevealDialog({ reveal, onClose }: { reveal: Reveal | null; onClose: () 
                 <span className="mb-1.5 block"><b>Secret</b></span>
                 <CopyField value={reveal.secret} label="Secret" secret />
               </Step>
-              <Step n={5}>Choose <b>Let me select individual events</b>, tick <b>Pull requests</b> and <b>Pushes</b>, then <b>Add webhook</b>.</Step>
+              <Step n={5}>Choose <b>Let me select individual events</b>, tick <b>Pull requests</b> and <b>Pushes</b>, keep <b>Active</b> ticked, then <b>Add webhook</b>. GitHub sends a ping, which shows below as connected.</Step>
             </ol>
             )}
             <div className="flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300">

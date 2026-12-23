@@ -5,7 +5,8 @@ import { ApiError, fromDbError, notFound, unauthorized } from "@/lib/api/errors"
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { parseDelivery, verifySignature } from "../../../_lib/github-parse";
 
-const MAX_BODY = 2_000_000;
+/** Vercel functions accept request bodies up to 4.5 MB, so larger deliveries are refused with 413. */
+const MAX_BODY = 4_500_000;
 
 /**
  * GitHub webhook receiver (one payload URL per connection; each team adds it to its own repo).

@@ -21,7 +21,8 @@ export type GitRefInput = {
 };
 export type ParsedDelivery = { event: string; action: string | null; repo: string | null; refs: GitRefInput[]; message?: string };
 
-const MAX_COMMITS = 50;
+/** GitHub sends up to 2048 commits per push; the newest 200 are linked. */
+const MAX_COMMITS = 200;
 const MAX_TEXT = 20_000;
 
 /** Verify GitHub's X-Hub-Signature-256 header ("sha256=<hex>") in constant time. */
@@ -98,7 +99,7 @@ export function parseDelivery(event: string, payload: unknown): ParsedDelivery {
       });
     }
     if (p.deleted !== true) {
-      const commits = Array.isArray(p.commits) ? p.commits.slice(0, MAX_COMMITS) : [];
+      const commits = Array.isArray(p.commits) ? p.commits.slice(-MAX_COMMITS) : [];
       for (const raw of commits) {
         const c = obj(raw);
         const sha = str(c.id)?.toLowerCase();

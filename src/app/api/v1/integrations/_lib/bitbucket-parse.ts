@@ -9,6 +9,7 @@
  */
 import { findFixes, findKeys, type GitRefInput, type ParsedDelivery } from "./github-parse";
 
+/** Bitbucket sends at most the 5 newest commits per branch change ("truncated" marks more). */
 const MAX_COMMITS = 50;
 
 type Obj = Record<string, unknown>;
