@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Activity, CalendarRange, FilterX } from "lucide-react";
+import { Activity, FilterX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -82,7 +82,6 @@ export function ActivitySettings() {
           </SelectContent>
         </Select>
         <div className="flex items-center gap-1.5 sm:col-span-2 lg:col-span-1">
-          <CalendarRange className="size-4 shrink-0 text-muted-foreground" />
           <Input type="date" value={f.from ?? ""} max={f.to} onChange={(e) => set("from", e.target.value)} className="min-w-0" aria-label="From date" />
           <span className="text-xs text-muted-foreground">to</span>
           <Input type="date" value={f.to ?? ""} min={f.from} onChange={(e) => set("to", e.target.value)} className="min-w-0" aria-label="To date" />
