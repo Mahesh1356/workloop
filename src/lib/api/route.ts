@@ -3,6 +3,7 @@ import { after, connection, NextResponse, type NextRequest } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { z, type ZodType } from "zod";
 import { createUserClient, createServiceClient, type CookieToSet, type Db } from "@/lib/server/supabase";
+import { mcpAuthFor } from "@/lib/server/mcp-auth";
 import { env, missingEnv } from "@/lib/server/env";
 import { ApiError, fromDbError, forbidden, unauthorized } from "./errors";
 import { checkRateLimit, clientIp, type LimitName } from "./rate-limit";
@@ -75,15 +76,18 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
       const missing = missingEnv();
       if (missing.length) throw new ApiError("setup_required", "Workloop is not configured yet", { missing });
 
-      if (WRITE.has(req.method)) checkOrigin(req);
+      // Requests made inside /api/mcp already carry a checked access token (see mcp-auth.ts).
+      const mcp = mcpAuthFor(req);
+      if (WRITE.has(req.method) && !mcp) checkOrigin(req);
+      if (mcp && WRITE.has(req.method) && mcp.readOnly) throw forbidden("The AI connection is read-only in this workspace");
 
       const ip = clientIp(req);
-      const db = createUserClient(req, pending);
+      const db = mcp ? mcp.db : createUserClient(req, pending);
       const auth: Auth = opts.auth ?? "user";
 
       let user: SessionUser | null = null;
       if (auth !== "public") {
-        user = await loadUser(db);
+        user = mcp ? mcp.user : await loadUser(db);
         if (!user && auth !== "optional") throw unauthorized();
         if (user && !opts.allowAal1 && user.aal !== "aal2") {
           const needs = user.hasMfa || (await workspaceRequiresMfa(db));

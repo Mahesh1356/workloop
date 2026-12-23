@@ -15,6 +15,8 @@ export const LIMITS = {
   setup: { limit: 10, window: 15 * 60 },
   /** GitHub webhooks: per caller IP before the signature check, then per connection. */
   webhook: { limit: 300, window: 60 },
+  /** AI connection: every tool call, per access token. */
+  mcp: { limit: 120, window: 60 },
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

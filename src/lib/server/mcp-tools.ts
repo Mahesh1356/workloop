@@ -1,0 +1,373 @@
+import "server-only";
+import { NextRequest } from "next/server";
+import { attachMcpAuth, type McpAuth } from "./mcp-auth";
+import { textToTiptap, tiptapToText } from "@/lib/shared/tiptap-text";
+import * as meRoute from "@/app/api/v1/me/route";
+import * as searchRoute from "@/app/api/v1/search/route";
+import * as projectsRoute from "@/app/api/v1/projects/route";
+import * as itemsRoute from "@/app/api/v1/projects/[key]/items/route";
+import * as itemRoute from "@/app/api/v1/projects/[key]/items/[number]/route";
+import * as metaRoute from "@/app/api/v1/projects/[key]/items/meta/route";
+import * as sprintsRoute from "@/app/api/v1/projects/[key]/sprints/route";
+import * as itemPatchRoute from "@/app/api/v1/items/[id]/route";
+import * as commentsRoute from "@/app/api/v1/items/[id]/comments/route";
+import * as myWorkRoute from "@/app/api/v1/my-work/route";
+import * as peopleRoute from "@/app/api/v1/people/route";
+import * as spacesRoute from "@/app/api/v1/spaces/route";
+import * as spaceRoute from "@/app/api/v1/spaces/[id]/route";
+import * as docRoute from "@/app/api/v1/docs/[id]/route";
+import * as fileRoute from "@/app/api/v1/files/[id]/route";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
+
+export class ToolError extends Error {}
+
+/**
+ * Calls the app's own API route in the same process, as the token's person.
+ * Every permission check, rate limit and history entry is exactly the app's.
+ */
+class Api {
+  constructor(private auth: McpAuth, private origin: string) {}
+  async raw(handler: unknown, method: string, path: string, params: Record<string, string> = {}, body?: unknown): Promise<Response> {
+    const req = new NextRequest(new URL(path, this.origin), {
+      method,
+      headers: body !== undefined ? { "content-type": "application/json" } : {},
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    attachMcpAuth(req, this.auth);
+    return (handler as Handler)(req, { params: Promise.resolve(params) });
+  }
+  async call<T = any>(handler: unknown, method: string, path: string, params: Record<string, string> = {}, body?: unknown): Promise<T> {
+    const res = await this.raw(handler, method, path, params, body);
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new ToolError(json?.error?.message ?? `Request failed (${res.status})`);
+    return json as T;
+  }
+}
+
+type Meta = { statuses: any[]; types: any[]; labels: any[]; sprints: any[]; milestones: any[] };
+
+class Ctx {
+  api: Api;
+  private metas = new Map<string, Promise<Meta>>();
+  private peopleP: Promise<any[]> | null = null;
+  constructor(public auth: McpAuth, origin: string) {
+    this.api = new Api(auth, origin);
+  }
+  meta(key: string) {
+    if (!this.metas.has(key)) this.metas.set(key, this.api.call<Meta>(metaRoute.GET, "GET", `/api/v1/projects/${key}/items/meta`, { key }));
+    return this.metas.get(key)!;
+  }
+  people() {
+    this.peopleP ??= this.api.call<{ people: any[] }>(peopleRoute.GET, "GET", "/api/v1/people").then((r) => r.people);
+    return this.peopleP;
+  }
+  async personName(id: string | null | undefined) {
+    if (!id) return null;
+    return (await this.people()).find((p) => p.user_id === id)?.display_name ?? null;
+  }
+  async personId(who: string): Promise<string | null> {
+    const w = who.trim().toLowerCase();
+    if (w === "none" || w === "nobody" || w === "unassigned") return null;
+    if (w === "me") return this.auth.user.id;
+    const people = await this.people();
+    const exact = people.filter((p) => p.email.toLowerCase() === w || p.display_name.toLowerCase() === w);
+    const hits = exact.length ? exact : people.filter((p) => p.display_name.toLowerCase().includes(w));
+    if (hits.length === 1) return hits[0].user_id;
+    if (!hits.length) throw new ToolError(`No one in the workspace matches "${who}". Use their email or full name.`);
+    throw new ToolError(`"${who}" matches ${hits.length} people (${hits.slice(0, 5).map((p) => p.display_name).join(", ")}). Use their email.`);
+  }
+}
+
+const KEY_RE = /^([A-Za-z][A-Za-z0-9]{1,5})-(\d{1,9})$/;
+function splitKey(key: string) {
+  const m = KEY_RE.exec(key.trim());
+  if (!m) throw new ToolError(`"${key}" is not a ticket key. Use the form WL-12.`);
+  return { project: m[1]!.toUpperCase(), number: m[2]! };
+}
+
+function byName<T extends { name: string }>(list: T[], name: string, what: string): T {
+  const n = name.trim().toLowerCase();
+  const hit = list.find((x) => x.name.toLowerCase() === n) ?? (list.filter((x) => x.name.toLowerCase().includes(n)).length === 1 ? list.find((x) => x.name.toLowerCase().includes(n)) : undefined);
+  if (!hit) throw new ToolError(`No ${what} called "${name}". Options: ${list.map((x) => x.name).join(", ")}.`);
+  return hit;
+}
+
+async function summarize(ctx: Ctx, row: any, meta: Meta) {
+  return {
+    key: row.key,
+    title: row.title,
+    type: meta.types.find((t) => t.id === row.type_id)?.name ?? null,
+    status: meta.statuses.find((s) => s.id === row.status_id)?.name ?? null,
+    priority: row.priority,
+    assignee: await ctx.personName(row.assignee_id),
+    story_points: row.story_points ?? null,
+    due_date: row.due_date ?? null,
+    sprint: meta.sprints.find((s) => s.id === row.sprint_id)?.name ?? null,
+    blocked: row.is_blocked || undefined,
+    updated_at: row.updated_at,
+  };
+}
+
+type Tool = {
+  name: string;
+  title: string;
+  description: string;
+  write?: boolean;
+  inputSchema: Record<string, unknown>;
+  run: (ctx: Ctx, args: any) => Promise<unknown>;
+};
+
+const str = (description: string) => ({ type: "string", description });
+
+export const TOOLS: Tool[] = [
+  {
+    name: "whoami",
+    title: "Who am I",
+    description: "The Workloop person this connection acts as, their role, and whether the connection is read-only.",
+    inputSchema: { type: "object", properties: {} },
+    run: async (ctx) => {
+      const me = await ctx.api.call(meRoute.GET, "GET", "/api/v1/me");
+      return { name: ctx.auth.user.displayName, email: ctx.auth.user.email, role: ctx.auth.user.role, workspace: me.workspace?.name, read_only: ctx.auth.readOnly };
+    },
+  },
+  {
+    name: "search",
+    title: "Search",
+    description: "Find tickets, docs and projects by words or a ticket key.",
+    inputSchema: { type: "object", properties: { query: str("Words or a key like WL-12"), limit: { type: "integer", minimum: 1, maximum: 50 } }, required: ["query"] },
+    run: async (ctx, a) => (await ctx.api.call(searchRoute.GET, "GET", `/api/v1/search?q=${encodeURIComponent(a.query)}&limit=${a.limit ?? 20}`)).results,
+  },
+  {
+    name: "list_projects",
+    title: "List projects",
+    description: "Projects this person can see, with their keys.",
+    inputSchema: { type: "object", properties: {} },
+    run: async (ctx) =>
+      (await ctx.api.call(projectsRoute.GET, "GET", "/api/v1/projects")).projects.map((p: any) => ({ key: p.key, name: p.name, method: p.method, my_role: p.my_role, archived: !!p.archived_at || undefined })),
+  },
+  {
+    name: "list_tickets",
+    title: "List tickets",
+    description: "Tickets in one project, newest change first. Filter by status, assignee or words. Done tickets are left out unless include_done is true.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project: str("Project key, e.g. WL"),
+        status: str("Status name, or a group: todo, in_progress, done"),
+        assignee: str('"me", "none", an email or a full name'),
+        text: str("Words to look for in titles and descriptions"),
+        include_done: { type: "boolean" },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+      required: ["project"],
+    },
+    run: async (ctx, a) => {
+      const key = String(a.project).toUpperCase();
+      const meta = await ctx.meta(key);
+      const qs = new URLSearchParams({ sort: "updated", dir: "desc", limit: String(a.limit ?? 30), include_done: a.include_done ? "1" : "0" });
+      if (a.status) {
+        const cat = ["todo", "in_progress", "done"].includes(String(a.status).toLowerCase()) ? String(a.status).toLowerCase() : null;
+        qs.set("status", cat ?? byName(meta.statuses, a.status, "status").id);
+        if (cat === "done" || meta.statuses.find((s) => s.id === qs.get("status"))?.category === "done") qs.set("include_done", "1");
+      }
+      if (a.assignee) qs.set("assignee", (await ctx.personId(a.assignee)) ?? "none");
+      if (a.text) qs.set("q", a.text);
+      const r = await ctx.api.call(itemsRoute.GET, "GET", `/api/v1/projects/${key}/items?${qs}`, { key });
+      return { total: r.total ?? r.items.length, tickets: await Promise.all(r.items.map((i: any) => summarize(ctx, i, meta))) };
+    },
+  },
+  {
+    name: "get_ticket",
+    title: "Get a ticket",
+    description: "One ticket in full: fields, description, sub-tasks, links, comments, linked docs and attachments. Image attachments come with a private link that works for one hour.",
+    inputSchema: { type: "object", properties: { key: str("Ticket key, e.g. WL-12") }, required: ["key"] },
+    run: async (ctx, a) => {
+      const { project, number } = splitKey(a.key);
+      const meta = await ctx.meta(project);
+      const d = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
+      const attachments = await Promise.all(
+        (d.attachments ?? []).map(async (f: any) => {
+          let link: string | null = null;
+          if (String(f.mime).startsWith("image/")) {
+            const res = await ctx.api.raw(fileRoute.GET, "GET", `/api/v1/files/${f.id}`, { id: f.id });
+            link = res.headers.get("location");
+          }
+          return { name: f.file_name, type: f.mime, size: f.size, link_valid_1h: link ?? undefined };
+        }),
+      );
+      return {
+        ...(await summarize(ctx, d.item, meta)),
+        labels: meta.labels.filter((l) => d.item.label_ids?.includes(l.id)).map((l) => l.name),
+        milestone: meta.milestones.find((m) => m.id === d.item.milestone_id)?.name ?? null,
+        reporter: await ctx.personName(d.item.reporter_id),
+        start_date: d.item.start_date ?? null,
+        created_at: d.item.created_at,
+        description: tiptapToText(d.item.description),
+        parent: d.parent ? { key: d.parent.key, title: d.parent.title } : null,
+        subtasks: d.subtasks.map((s: any) => ({ key: s.key, title: s.title, done: s.status_category === "done" })),
+        links: d.links.map((l: any) => ({ kind: l.kind, key: l.item.key ?? `${l.item.project_key}-${l.item.number}`, title: l.item.title })),
+        docs: d.docs.map((x: any) => ({ id: x.id, title: x.title })),
+        attachments,
+        comments: d.comments.slice(-50).map((c: any) => ({ author: c.author?.display_name ?? null, at: c.created_at, text: tiptapToText(c.body) })),
+      };
+    },
+  },
+  {
+    name: "my_work",
+    title: "My open work",
+    description: "Open tickets assigned to this person across all projects, soonest due first.",
+    inputSchema: { type: "object", properties: {} },
+    run: async (ctx) => {
+      const r = await ctx.api.call(myWorkRoute.GET, "GET", "/api/v1/my-work");
+      return (r.items ?? []).map((i: any) => ({ key: i.key, title: i.title, project: i.project_name, priority: i.priority, due_date: i.due_date, status_group: i.status_category }));
+    },
+  },
+  {
+    name: "list_sprints",
+    title: "List sprints",
+    description: "Sprints of a Scrum project with dates, goal and progress.",
+    inputSchema: { type: "object", properties: { project: str("Project key") }, required: ["project"] },
+    run: async (ctx, a) => {
+      const key = String(a.project).toUpperCase();
+      const r = await ctx.api.call(sprintsRoute.GET, "GET", `/api/v1/projects/${key}/sprints`, { key });
+      return (r.sprints ?? []).map((s: any) => ({ name: s.name, state: s.state, goal: s.goal ?? null, start: s.start_date, end: s.end_date, tickets: s.items ?? s.item_count, points: s.points ?? s.points_total, points_done: s.points_done }));
+    },
+  },
+  {
+    name: "list_doc_spaces",
+    title: "List docs spaces",
+    description: "Docs spaces this person can see.",
+    inputSchema: { type: "object", properties: {} },
+    run: async (ctx) => (await ctx.api.call(spacesRoute.GET, "GET", "/api/v1/spaces")).spaces.map((s: any) => ({ id: s.id, name: s.name, description: s.description ?? null })),
+  },
+  {
+    name: "list_docs",
+    title: "List pages in a space",
+    description: "Pages in one docs space, with their parent page.",
+    inputSchema: { type: "object", properties: { space_id: str("Space id from list_doc_spaces") }, required: ["space_id"] },
+    run: async (ctx, a) => {
+      const r = await ctx.api.call(spaceRoute.GET, "GET", `/api/v1/spaces/${a.space_id}`, { id: a.space_id });
+      return { space: r.space?.name, pages: (r.docs ?? []).map((d: any) => ({ id: d.id, title: d.title || "Untitled", parent_id: d.parent_id, updated_at: d.updated_at })) };
+    },
+  },
+  {
+    name: "get_doc",
+    title: "Read a page",
+    description: "One docs page as Markdown-like text.",
+    inputSchema: { type: "object", properties: { doc_id: str("Page id") }, required: ["doc_id"] },
+    run: async (ctx, a) => {
+      const r = await ctx.api.call(docRoute.GET, "GET", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id });
+      return { id: r.doc.id, title: r.doc.title, space: r.space?.name, updated_at: r.doc.updated_at, text: tiptapToText(r.doc.content) };
+    },
+  },
+  {
+    name: "create_ticket",
+    title: "Create a ticket",
+    description: "Create a ticket in a project. The description can be plain text or simple Markdown (headings, bullets, - [ ] to-dos).",
+    write: true,
+    inputSchema: {
+      type: "object",
+      properties: {
+        project: str("Project key"),
+        title: str("Short title"),
+        description: str("Plain text or simple Markdown"),
+        type: str("Ticket type name, e.g. Task or Bug"),
+        status: str("Status name"),
+        priority: { type: "string", enum: ["none", "low", "medium", "high", "urgent"] },
+        assignee: str('"me", an email or a full name'),
+        due_date: str("YYYY-MM-DD"),
+        story_points: { type: "number" },
+        parent: str("Parent ticket key, for a sub-task"),
+      },
+      required: ["project", "title"],
+    },
+    run: async (ctx, a) => {
+      const key = String(a.project).toUpperCase();
+      const meta = await ctx.meta(key);
+      const body: Record<string, unknown> = { title: a.title };
+      if (a.description) body.description = textToTiptap(a.description);
+      if (a.type) body.type_id = byName(meta.types.filter((t) => !t.hidden), a.type, "ticket type").id;
+      if (a.status) body.status_id = byName(meta.statuses, a.status, "status").id;
+      if (a.priority) body.priority = a.priority;
+      if (a.assignee) body.assignee_id = await ctx.personId(a.assignee);
+      if (a.due_date) body.due_date = a.due_date;
+      if (a.story_points !== undefined) body.story_points = a.story_points;
+      if (a.parent) {
+        const p = splitKey(a.parent);
+        const pd = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${p.project}/items/${p.number}`, { key: p.project, number: p.number });
+        body.parent_id = pd.item.id;
+      }
+      const r = await ctx.api.call(itemsRoute.POST, "POST", `/api/v1/projects/${key}/items`, { key }, body);
+      return { created: await summarize(ctx, r.item, meta) };
+    },
+  },
+  {
+    name: "update_ticket",
+    title: "Update a ticket",
+    description: "Change a ticket's title, description, status, priority, assignee, due date or points. Only the fields you give change.",
+    write: true,
+    inputSchema: {
+      type: "object",
+      properties: {
+        key: str("Ticket key, e.g. WL-12"),
+        title: str("New title"),
+        description: str("New description (replaces the old one)"),
+        status: str("Status name"),
+        priority: { type: "string", enum: ["none", "low", "medium", "high", "urgent"] },
+        assignee: str('"me", "none", an email or a full name'),
+        due_date: { type: ["string", "null"], description: "YYYY-MM-DD, or null to clear" },
+        story_points: { type: ["number", "null"] },
+      },
+      required: ["key"],
+    },
+    run: async (ctx, a) => {
+      const { project, number } = splitKey(a.key);
+      const meta = await ctx.meta(project);
+      const d = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
+      const body: Record<string, unknown> = { version: d.item.version };
+      if (a.title) body.title = a.title;
+      if (a.description !== undefined) body.description = a.description ? textToTiptap(a.description) : null;
+      if (a.status) body.status_id = byName(meta.statuses, a.status, "status").id;
+      if (a.priority) body.priority = a.priority;
+      if (a.assignee !== undefined) body.assignee_id = await ctx.personId(a.assignee);
+      if (a.due_date !== undefined) body.due_date = a.due_date;
+      if (a.story_points !== undefined) body.story_points = a.story_points;
+      if (Object.keys(body).length === 1) throw new ToolError("Give at least one field to change.");
+      const r = await ctx.api.call(itemPatchRoute.PATCH, "PATCH", `/api/v1/items/${d.item.id}`, { id: d.item.id }, body);
+      return { updated: await summarize(ctx, { ...r.item, key: d.item.key }, meta) };
+    },
+  },
+  {
+    name: "add_comment",
+    title: "Comment on a ticket",
+    description: "Add a comment to a ticket as this person. Plain text or simple Markdown.",
+    write: true,
+    inputSchema: { type: "object", properties: { key: str("Ticket key"), text: str("The comment") }, required: ["key", "text"] },
+    run: async (ctx, a) => {
+      const { project, number } = splitKey(a.key);
+      const d = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
+      await ctx.api.call(commentsRoute.POST, "POST", `/api/v1/items/${d.item.id}/comments`, { id: d.item.id }, { body: textToTiptap(a.text) });
+      return { ok: true, ticket: d.item.key };
+    },
+  },
+];
+
+export function listTools(readOnly: boolean) {
+  return TOOLS.filter((t) => !(readOnly && t.write)).map((t) => ({
+    name: t.name,
+    title: t.title,
+    description: t.description,
+    inputSchema: t.inputSchema,
+    annotations: { title: t.title, readOnlyHint: !t.write, destructiveHint: false, openWorldHint: false },
+  }));
+}
+
+export async function callTool(auth: McpAuth, origin: string, name: string, args: unknown) {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool) throw new ToolError(`Unknown tool "${name}"`);
+  if (tool.write && auth.readOnly) throw new ToolError("The AI connection is read-only in this workspace, so this tool is turned off.");
+  return tool.run(new Ctx(auth, origin), (args ?? {}) as Record<string, unknown>);
+}

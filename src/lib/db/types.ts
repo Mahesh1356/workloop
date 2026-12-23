@@ -443,6 +443,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mcp_access": {
+                  Row: {
+                    "allowed": boolean,"created_at": string,"id": string,"team_id": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allowed": boolean,"created_at"?: string,"id"?: string,"team_id"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "allowed"?: boolean,"created_at"?: string,"id"?: string,"team_id"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mcp_access_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mcp_access_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"milestones": {
                   Row: {
                     "created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"name": string,"project_id": string,"state": Database["public"]['Enums']["milestone_state"],"target_date": string | null,"updated_at": string,"version": number,"planning_milestone_json": Json | null
@@ -483,6 +509,26 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     },{
       foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"personal_access_tokens": {
+                  Row: {
+                    "created_at": string,"expires_at": string | null,"id": string,"last_used_at": string | null,"name": string,"prefix": string,"revoked_at": string | null,"token_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"last_used_at"?: string | null,"name": string,"prefix": string,"revoked_at"?: string | null,"token_hash": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"last_used_at"?: string | null,"name"?: string,"prefix"?: string,"revoked_at"?: string | null,"token_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "personal_access_tokens_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -1043,14 +1089,14 @@ isOneToOne: false
                   ]
                 },"workspace_settings": {
                   Row: {
-                    "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"skipped_version": string | null,"smtp_config": Json | null,"trash_purged_at": string | null,"updated_at": string,"version": number,"week_start": number
+                    "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"mcp_enabled": boolean,"mcp_read_only": boolean,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"skipped_version": string | null,"smtp_config": Json | null,"trash_purged_at": string | null,"updated_at": string,"version": number,"week_start": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"version"?: number,"week_start"?: number
+                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"version"?: number,"week_start"?: number
                   }
                   Update: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"version"?: number,"week_start"?: number
+                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"version"?: number,"week_start"?: number
                   }
                   Relationships: [
                     
@@ -1481,6 +1527,15 @@ isOneToOne: false
                            },
 "items_etag":
 { Args: { "p_project": string }; Returns: string
+                           },
+"mcp_my_access":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"mcp_resolve_token":
+{ Args: { "p_hash": string }; Returns: Json
+                           },
+"mcp_token_counts":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "media_deletable":
 { Args: { "p_ids": (string)[] }; Returns: {
