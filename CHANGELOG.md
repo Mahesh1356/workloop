@@ -5,11 +5,16 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
 ### Added
 - **One-click updates:** connect GitHub once in **Settings → Updates** with a token that can only start Actions in your copy of Workloop (stored encrypted). **Update now** then installs a release from inside Workloop, shows its progress, and offers to reload when the new version is live. Optional automatic updates, off by default, install the newest release once a day. The manual steps stay as a fallback.
 
 ### Database
-- One new migration (`update_link`, readable only by the server).
+- One new migration (`update_link`, readable only by the server). It only adds a table and runs during the Vercel build.
+
+### Updating from 0.2.0
+- No workflow files change in this release, so the "Update Workloop" action needs no extra token. After updating, connect GitHub in **Settings → Updates** to install the next releases with one click.
 
 ## [0.2.0] - 2026-12-23
 
