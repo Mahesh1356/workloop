@@ -1,5 +1,7 @@
 "use client";
 
+import { announceAccount, prepareForNewAccount } from "@/lib/client/account-sync";
+
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -25,8 +27,15 @@ function SignInForm() {
     setBusy(true);
     setError(null);
     try {
+      await prepareForNewAccount();
       const r = await post<{ mfaRequired: boolean }>("/auth/sign-in", { email, password });
-      router.replace(r.mfaRequired ? `/sign-in/two-step?next=${encodeURIComponent(next)}` : next);
+      if (r.mfaRequired) {
+        router.replace(`/sign-in/two-step?next=${encodeURIComponent(next)}`);
+        return;
+      }
+      announceAccount("signed-in");
+      // A full load, so nothing the previous person had cached in this tab's memory carries over.
+      window.location.assign(next);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

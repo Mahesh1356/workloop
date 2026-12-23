@@ -1,5 +1,6 @@
 "use client";
 
+import { announceAccount } from "@/lib/client/account-sync";
 import Link from "next/link";
 import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mark";
 import { can } from "@/components/settings/roles-hooks";
@@ -230,6 +231,7 @@ function UserMenu() {
       await post("/auth/sign-out");
     } finally {
       await clearCache().catch(() => {});
+      announceAccount("signed-out");
       window.location.href = "/sign-in";
     }
   };

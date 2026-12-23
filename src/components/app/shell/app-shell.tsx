@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccountSync } from "@/lib/client/account-sync";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const me = useMe();
+  useAccountSync(me.data?.user.user_id);
 
   useEffect(() => {
     const err = me.error;
