@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { maybePurgeTrash } from "@/lib/server/trash";
 import { z } from "zod";
 import { route, must } from "@/lib/api/route";
 import { ApiError, conflict } from "@/lib/api/errors";
@@ -12,8 +14,10 @@ const listQuery = z.object({
 });
 
 /** Projects I can see, with my effective role, in one query (RLS filters the rows). */
-export const GET = route({ query: listQuery }, async ({ db, query }) => {
+export const GET = route({ query: listQuery }, async ({ db, query, user }) => {
   if (query.view === "overview") {
+    // No-cron fallback: an admin looking at trashed projects also clears old trash.
+    if (user.role === "owner" || user.role === "admin") after(maybePurgeTrash);
     const projects = must(await db.rpc("projects_overview"));
     return { projects };
   }

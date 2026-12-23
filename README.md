@@ -105,6 +105,7 @@ vercel env add SUPABASE_SECRET_KEY production
 vercel env add WORKLOOP_SECRET production
 vercel env add POSTGRES_URL_NON_POOLING production
 vercel env add SUPABASE_JWT_SECRET production  # optional
+vercel env add CRON_SECRET production          # optional: daily trash clean-up (openssl rand -hex 32)
 vercel --prod                                  # builds: db:migrate, then next build
 ```
 
@@ -136,6 +137,14 @@ More detail and screenshots: [docs/deploy.md](docs/deploy.md).
 - **500 MB database and 1 GB file storage** on Supabase Free. Workloop shows your usage in Settings → Media library and marks features that use extra space.
 - **No automatic backups** on Supabase Free. For company use, Supabase Pro (about $25 a month) adds daily backups and no pausing.
 - We could not confirm whether Vercel's Hobby plan allows company use; check Vercel's current terms.
+
+### Trash is emptied after 30 days
+
+Tickets, docs, milestones, projects and docs spaces in the trash are deleted for good 30 days after they were trashed, together with their uploaded files.
+
+- **On Vercel:** `vercel.json` has one daily Cron job (the Hobby plan allows one) that calls `/api/v1/cron/purge-trash`. Add a `CRON_SECRET` environment variable and Vercel sends it with every call; without it the route refuses all calls.
+- **Anywhere else, or without `CRON_SECRET`:** when an admin opens the Projects page or a docs space, Workloop empties old trash in the background, at most once every 12 hours.
+- **Run it yourself:** `curl -H "Authorization: Bearer $CRON_SECRET" https://YOUR-SITE/api/v1/cron/purge-trash`
 
 ## Manual setup (your own Supabase project)
 
@@ -171,6 +180,7 @@ Fill it in. See [Where to find each value](#where-to-find-each-value-in-supabase
 | `SUPABASE_JWT_SECRET` | Optional | The **Legacy JWT Secret**. Needed only for live co-editing of docs and the instant notification bell. Without it, docs still save normally and the bell refreshes every 30 seconds. |
 | `APP_URL` | Optional | Your site's public address, used in invite links (for example `https://work.example.com`). |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional | Browser push notifications. Make a pair with `npx web-push generate-vapid-keys`. |
+| `CRON_SECRET` | Optional | Lets the daily Vercel Cron job empty the trash (see "Trash" below). Make one with `openssl rand -hex 32`. |
 | `WORKLOOP_DEPLOY_REPO` | Optional | Your copy of the repo on GitHub (`owner/repo`), so the Update button opens its Actions page. |
 
 The JWKS URL that Supabase shows next to the JWT keys is **not** used by Workloop. Leave it out.

@@ -3,5 +3,13 @@
   "framework": "nextjs",
   "buildCommand": "npm run vercel-build",
   "installCommand": "npm ci",
-  "github": { "silent": true }
+  "github": {
+    "silent": true
+  },
+  "crons": [
+    {
+      "path": "/api/v1/cron/purge-trash",
+      "schedule": "30 3 * * *"
+    }
+  ]
 }

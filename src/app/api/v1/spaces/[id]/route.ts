@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { maybePurgeTrash } from "@/lib/server/trash";
 import { z } from "zod";
 import { route, must } from "@/lib/api/route";
 import { ApiError, notFound } from "@/lib/api/errors";
@@ -6,7 +8,9 @@ import { version } from "@/lib/shared/schemas";
 import { requireSpaceRole, spaceFields, spaceParams } from "../_lib/spaces";
 
 /** Space, my role, members, page tree and trash in one call. */
-export const GET = route({ params: spaceParams }, async ({ db, params }) => {
+export const GET = route({ params: spaceParams }, async ({ db, params, user }) => {
+  // No-cron fallback: an admin opening a space (and its Trash) also clears old trash.
+  if (user.role === "owner" || user.role === "admin") after(maybePurgeTrash);
   const detail = must(await db.rpc("space_detail", { p_space: params.id }));
   if (!detail) throw notFound("Space not found");
   return detail;

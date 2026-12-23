@@ -1043,14 +1043,14 @@ isOneToOne: false
                   ]
                 },"workspace_settings": {
                   Row: {
-                    "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"skipped_version": string | null,"smtp_config": Json | null,"updated_at": string,"version": number,"week_start": number
+                    "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"skipped_version": string | null,"smtp_config": Json | null,"trash_purged_at": string | null,"updated_at": string,"version": number,"week_start": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"updated_at"?: string,"version"?: number,"week_start"?: number
+                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"version"?: number,"week_start"?: number
                   }
                   Update: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"updated_at"?: string,"version"?: number,"week_start"?: number
+                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"version"?: number,"week_start"?: number
                   }
                   Relationships: [
                     
@@ -1709,6 +1709,17 @@ isOneToOne: false
                            },
 "trash_doc":
 { Args: { "p_doc": string,"p_trash": boolean }; Returns: number
+                           },
+"trash_purge":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
+"trash_purge_claim":
+{ Args: { "p_hours"?: number }; Returns: boolean
+                           },
+"trash_purge_files":
+{ Args: { "p_days"?: number }; Returns: {
+              "path": string
+            }[]
                            }
           }
           Enums: {

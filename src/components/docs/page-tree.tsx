@@ -374,7 +374,7 @@ function TrashList({ spaceId, trash }: { spaceId: string; trash: TrashDoc[] }) {
             </button>
           </div>
         ))}
-        <p className="px-2 pt-1 text-[11px] text-muted-foreground/80">Pages stay in the trash for 30 days.</p>
+        <p className="px-2 pt-1 text-[11px] text-muted-foreground/80">Pages in the trash are deleted for good after 30 days.</p>
       </CollapsibleContent>
     </Collapsible>
   );
