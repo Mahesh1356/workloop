@@ -36,7 +36,7 @@ Fill it in. See [Where to find each value](#where-to-find-each-value-in-supabase
 | `SUPABASE_JWT_SECRET` | Optional | The **Legacy JWT Secret**. Needed only for live co-editing of docs and the instant notification bell. Without it, docs still save normally and the bell refreshes every 30 seconds. |
 | `APP_URL` | Optional | Your site's public address, used in invite links (for example `https://work.example.com`). |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional | Browser push notifications. Make a pair with `npx web-push generate-vapid-keys`. |
-| `CRON_SECRET` | Optional | Lets the daily Vercel Cron job empty the trash (see "Trash" below). Make one with `openssl rand -hex 32`. |
+| `CRON_SECRET` | Optional | Lets the daily Vercel Cron job empty the trash and send waiting notification retries (see "Trash" below and [notifications](integrations.md#delivery-retries-and-the-log)). Make one with `openssl rand -hex 32`. |
 | `WORKLOOP_DEPLOY_REPO` | Optional | Your copy of the repo on GitHub (`owner/repo`), so the Update button opens its Actions page. |
 
 The JWKS URL that Supabase shows next to the JWT keys is **not** used by Workloop. Leave it out.

@@ -1,0 +1,147 @@
+import "server-only";
+import { createHmac, randomUUID } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+import { env } from "@/lib/server/env";
+import { createServiceClient } from "@/lib/server/supabase";
+import { unseal } from "@/lib/server/seal";
+import { build, checkUrl, describe, webhookBody, type ChannelKind, type EventPayload } from "./format";
+
+const TIMEOUT_MS = 10_000;
+
+/** True for loopback, private, link-local, CGNAT and other non-public addresses. */
+export function isPrivateAddress(ip: string): boolean {
+  const v = isIP(ip);
+  if (v === 4) {
+    const [a, b] = ip.split(".").map(Number);
+    return (
+      a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 192 && b === 0) ||
+      (a === 198 && (b === 18 || b === 19))
+    );
+  }
+  if (v === 6) {
+    const s = ip.toLowerCase();
+    if (s === "::" || s === "::1") return true;
+    const mapped = s.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateAddress(mapped[1]);
+    return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(s);
+  }
+  return true;
+}
+
+/** Private targets are allowed only outside production (local testing). */
+const allowPrivate = () => process.env.NODE_ENV !== "production" && process.env.WORKLOOP_BLOCK_PRIVATE_WEBHOOKS !== "1";
+
+async function assertPublic(url: URL) {
+  if (allowPrivate()) return;
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+  const addrs = isIP(host) ? [host] : (await lookup(host, { all: true })).map((a) => a.address);
+  if (!addrs.length || addrs.some(isPrivateAddress)) throw new SendError("The address points to a private network.", null, true);
+}
+
+export class SendError extends Error {
+  constructor(message: string, public status: number | null, public permanent = false) {
+    super(message);
+  }
+}
+
+export type Target = { kind: ChannelKind; url: string; signingSecret?: string | null };
+
+/** Sends one event to one channel. Throws SendError with a short readable reason. */
+export async function deliver(target: Target, deliveryId: string, p: EventPayload): Promise<number> {
+  const appUrl = env.appUrl ?? "http://localhost:3000";
+  const checked = checkUrl(target.kind, target.url);
+  if (!checked.ok) throw new SendError(checked.message, null, true);
+  const url = checked.url;
+  await assertPublic(url);
+
+  let body: string;
+  let contentType = "application/json";
+  const headers: Record<string, string> = { "User-Agent": "Workloop-Notifications/1" };
+  if (target.kind === "webhook") {
+    body = webhookBody(deliveryId, p, appUrl);
+    const ts = Math.floor(Date.now() / 1000).toString();
+    headers["X-Workloop-Event"] = p.event;
+    headers["X-Workloop-Delivery"] = deliveryId;
+    headers["X-Workloop-Timestamp"] = ts;
+    if (target.signingSecret) headers["X-Workloop-Signature"] = `sha256=${signWebhook(target.signingSecret, ts, body)}`;
+  } else {
+    const b = build(target.kind, describe(p, appUrl));
+    body = b.body;
+    contentType = b.contentType;
+    for (const [k, v] of Object.entries(b.query ?? {})) url.searchParams.set(k, v);
+  }
+  headers["Content-Type"] = contentType;
+
+  let res: Response;
+  try {
+    res = await fetch(url, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+  } catch (e) {
+    const name = (e as Error).name;
+    throw new SendError(name === "TimeoutError" ? "The app didn't answer within 10 seconds." : "Couldn't reach the address.", null);
+  }
+  if (res.status >= 200 && res.status < 300) {
+    await res.body?.cancel().catch(() => {});
+    return res.status;
+  }
+  const text = (await res.text().catch(() => "")).slice(0, 200).replace(/\s+/g, " ").trim();
+  if (res.status >= 300 && res.status < 400) throw new SendError(`The address redirected (${res.status}); paste the final address.`, res.status, true);
+  // 404/410: the webhook was deleted on the other side, so stop retrying it.
+  const permanent = res.status === 404 || res.status === 410 || res.status === 401 || res.status === 403;
+  throw new SendError(`The app answered ${res.status}${text ? `: ${text}` : ""}`, res.status, permanent);
+}
+
+/** HMAC-SHA256 over "<timestamp>.<raw body>", hex. Receivers should reject timestamps older than 5 minutes. */
+export function signWebhook(secret: string, timestamp: string, body: string): string {
+  return createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
+}
+
+let running: Promise<number> | null = null;
+
+/**
+ * Sends what is due in the outbox. Called after each successful write request, when the
+ * delivery log is opened, and by the cron route; overlapping calls in one process share a run.
+ */
+export function flushNotifications(limit = 25): Promise<number> {
+  if (running) return running;
+  running = (async () => {
+    const svc = createServiceClient();
+    const { data, error } = await svc.rpc("notification_claim", { p_limit: limit });
+    if (error) throw error;
+    let sent = 0;
+    for (const row of data ?? []) {
+      try {
+        if (!row.url_sealed) throw new SendError("This channel has no address saved. Edit it and paste the address again.", null, true);
+        let url: string;
+        let secret: string | null = null;
+        try {
+          url = unseal(row.url_sealed);
+          secret = row.signing_secret_sealed ? unseal(row.signing_secret_sealed) : null;
+        } catch {
+          throw new SendError("The saved address can't be read (WORKLOOP_SECRET changed?). Edit the channel and paste it again.", null, true);
+        }
+        const status = await deliver({ kind: row.kind as ChannelKind, url, signingSecret: secret }, row.id, row.payload as EventPayload);
+        await svc.rpc("notification_result", { p_id: row.id, p_ok: true, p_status: status, p_error: "", p_give_up: false });
+        sent++;
+      } catch (e) {
+        const se = e instanceof SendError ? e : new SendError("Unexpected error while sending.", null);
+        if (!(e instanceof SendError)) console.error("[notify] send failed:", e);
+        await svc.rpc("notification_result", { p_id: row.id, p_ok: false, p_status: se.status ?? 0, p_error: se.message, p_give_up: se.permanent });
+      }
+    }
+    return sent;
+  })().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+/** Queue-free send used by the "Send test" button. */
+export async function sendTest(target: Target): Promise<number> {
+  return deliver(target, randomUUID(), { event: "test", test: true, actor: "Workloop", at: new Date().toISOString() });
+}

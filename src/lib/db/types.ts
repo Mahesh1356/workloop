@@ -501,6 +501,78 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notification_channel_secrets": {
+                  Row: {
+                    "channel_id": string,"signing_secret_sealed": string | null,"url_sealed": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel_id": string,"signing_secret_sealed"?: string | null,"url_sealed": string
+                  }
+                  Update: {
+                    "channel_id"?: string,"signing_secret_sealed"?: string | null,"url_sealed"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_channel_secrets_channel_id_fkey"
+      columns: ["channel_id"]
+isOneToOne: true
+      referencedRelation: "notification_channels"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_channels": {
+                  Row: {
+                    "consecutive_failures": number,"created_at": string,"created_by": string | null,"enabled": boolean,"events": (string)[],"id": string,"kind": string,"last_delivery_at": string | null,"last_status": string | null,"name": string,"project_id": string | null,"space_id": string | null,"updated_at": string,"url_hint": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "consecutive_failures"?: number,"created_at"?: string,"created_by"?: string | null,"enabled"?: boolean,"events"?: (string)[],"id"?: string,"kind": string,"last_delivery_at"?: string | null,"last_status"?: string | null,"name": string,"project_id"?: string | null,"space_id"?: string | null,"updated_at"?: string,"url_hint": string,"version"?: number
+                  }
+                  Update: {
+                    "consecutive_failures"?: number,"created_at"?: string,"created_by"?: string | null,"enabled"?: boolean,"events"?: (string)[],"id"?: string,"kind"?: string,"last_delivery_at"?: string | null,"last_status"?: string | null,"name"?: string,"project_id"?: string | null,"space_id"?: string | null,"updated_at"?: string,"url_hint"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_channels_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "notification_channels_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_channels_space_id_fkey"
+      columns: ["space_id"]
+isOneToOne: false
+      referencedRelation: "spaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_outbox": {
+                  Row: {
+                    "attempts": number,"channel_id": string,"created_at": string,"event": string,"id": string,"last_error": string | null,"next_attempt_at": string,"payload": NonNullable<Json>,"response_status": number | null,"sent_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"channel_id": string,"created_at"?: string,"event": string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payload": NonNullable<Json>,"response_status"?: number | null,"sent_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"channel_id"?: string,"created_at"?: string,"event"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payload"?: NonNullable<Json>,"response_status"?: number | null,"sent_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_outbox_channel_id_fkey"
+      columns: ["channel_id"]
+isOneToOne: false
+      referencedRelation: "notification_channels"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications": {
                   Row: {
                     "actor_id": string | null,"created_at": string,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"title": string,"user_id": string
@@ -1607,6 +1679,17 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "description": string,"icon": string,"id": string,"my_role": Database["public"]['Enums']["project_role"],"name": string,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
             }[]
+                           },
+"notification_claim":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,"channel_id": string,"event": string,"id": string,"kind": string,"payload": Json,"signing_secret_sealed": string,"url_sealed": string
+            }[]
+                           },
+"notification_cleanup":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"notification_result":
+{ Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean,"p_status": number }; Returns: undefined
                            },
 "notify_mentions":
 { Args: { "p_entity_id": string,"p_entity_type": string,"p_user_ids": (string)[] }; Returns: number

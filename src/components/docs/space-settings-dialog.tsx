@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Archive, ArchiveRestore, Trash2, UserPlus, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { NotificationChannels } from "@/components/integrations/notification-channels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,7 +35,7 @@ const ROLE_HINT: Record<SpaceRole, string> = {
   viewer: "Read only",
 };
 
-export function SpaceSettingsDialog({ detail, open, onOpenChange, initialTab = "general" }: { detail: SpaceDetail; open: boolean; onOpenChange: (v: boolean) => void; initialTab?: "general" | "members" }) {
+export function SpaceSettingsDialog({ detail, open, onOpenChange, initialTab = "general" }: { detail: SpaceDetail; open: boolean; onOpenChange: (v: boolean) => void; initialTab?: "general" | "members" | "notifications" }) {
   const isAdmin = detail.my_role === "admin";
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -47,6 +48,7 @@ export function SpaceSettingsDialog({ detail, open, onOpenChange, initialTab = "
           <TabsList className="mx-5 mt-4">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="members">Members ({detail.members.length})</TabsTrigger>
+            {isAdmin ? <TabsTrigger value="notifications">Notifications</TabsTrigger> : null}
           </TabsList>
           <TabsContent value="general" className="px-5 py-4">
             <GeneralTab key={detail.space.version} detail={detail} disabled={!isAdmin} onDone={() => onOpenChange(false)} />
@@ -54,6 +56,11 @@ export function SpaceSettingsDialog({ detail, open, onOpenChange, initialTab = "
           <TabsContent value="members" className="px-5 py-4">
             <MembersTab detail={detail} canManage={isAdmin} />
           </TabsContent>
+          {isAdmin ? (
+            <TabsContent value="notifications" className="px-5 py-4">
+              <NotificationChannels scope={{ space: detail.space.id }} embedded />
+            </TabsContent>
+          ) : null}
         </Tabs>
       </DialogContent>
     </Dialog>

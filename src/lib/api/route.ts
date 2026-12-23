@@ -150,7 +150,10 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
       if (typeof r.cookies?.set === "function") r.cookies.set(c.name, c.value, c.options);
       else res.headers.append("Set-Cookie", `${c.name}=${c.value}; Path=/; HttpOnly; SameSite=Lax`);
     }
-    if (WRITE.has(req.method) && res.status < 400) schedulePush(req);
+    if (WRITE.has(req.method) && res.status < 400) {
+      schedulePush(req);
+      scheduleNotifications();
+    }
     const cpu = process.cpuUsage(cpu0);
     res.headers.set(
       "Server-Timing",
@@ -171,6 +174,19 @@ function schedulePush(req: NextRequest) {
   if (/\/api\/v1\/(auth|push|notifications)\//.test(req.nextUrl.pathname)) return;
   try {
     after(() => import("@/lib/server/push").then((m) => m.dispatchPendingPush()));
+  } catch {
+    /* outside a request scope (tests): skip */
+  }
+}
+
+/** After a successful write, send chat and webhook notifications the change queued (cheap when nothing is due). */
+function scheduleNotifications() {
+  try {
+    after(() =>
+      import("@/lib/server/notify/send")
+        .then((m) => m.flushNotifications())
+        .catch((e) => console.error("[notify] flush failed:", e)),
+    );
   } catch {
     /* outside a request scope (tests): skip */
   }
