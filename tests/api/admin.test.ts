@@ -303,6 +303,17 @@ describe("workspace admin API", () => {
     });
   });
 
+  describe("sign-in branding", () => {
+    it("shows the name and logo to signed-out visitors without exposing the file path", async () => {
+      const b = await r.anon.get("/public/brand");
+      expect(b.status).toBe(200);
+      expect(typeof b.body.name).toBe("string");
+      expect(JSON.stringify(b.body)).not.toContain("pub/");
+      const logo = await r.anon.get("/public/brand/logo");
+      expect([302, 404]).toContain(logo.status);
+    });
+  });
+
   describe("updates", () => {
     it("is admin-only and answers quietly when no release can be found", async () => {
       expect((await r.member.api.get("/updates")).status).toBe(403);
