@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"doc_links": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"doc_id": string,"work_item_id": string
+                    "created_at": string,"created_by": string | null,"doc_id": string,"source": string,"work_item_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"doc_id": string,"work_item_id": string
+                    "created_at"?: string,"created_by"?: string | null,"doc_id": string,"source"?: string,"work_item_id": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"doc_id"?: string,"work_item_id"?: string
+                    "created_at"?: string,"created_by"?: string | null,"doc_id"?: string,"source"?: string,"work_item_id"?: string
                   }
                   Relationships: [
                     {

@@ -1,8 +1,10 @@
 "use client";
 
+import { DocIcon } from "@/components/docs/pickers";
+
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ChevronDown, FileText, Link2, Paperclip, Plus, X, File as FileIcon, Image as ImageIcon } from "lucide-react";
+import { ChevronDown, Link2, Paperclip, Plus, X, File as FileIcon, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PendingButton } from "@/components/common/pending-button";
@@ -13,7 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ItemKey } from "@/components/common/chips";
-import { StatusIcon, DynamicIcon, TypeIcon } from "@/components/common/item-meta";
+import { StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { fileUrl, usePeople } from "@/lib/client/hooks";
 import { get } from "@/lib/client/api";
@@ -330,7 +332,7 @@ export function DocsSection({ docs }: { docs: DocLink[] }) {
       <div className="overflow-hidden rounded-lg border">
         {docs.map((d) => (
           <Link key={d.id} href={`/docs/${d.space_id}/${d.id}`} className="flex items-center gap-2 border-t px-2.5 py-2 text-sm first:border-t-0 hover:bg-accent/40">
-            {d.icon ? <DynamicIcon name={d.icon} className="text-muted-foreground" /> : <FileText className="size-4 text-muted-foreground" />}
+            <DocIcon icon={d.icon} className="size-4 text-sm" />
             <span className="truncate">{d.title}</span>
           </Link>
         ))}

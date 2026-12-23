@@ -454,3 +454,23 @@ describe("docs: live token and Realtime", () => {
     expect(x.status).toBe("CHANNEL_ERROR");
   });
 });
+
+describe("doc mentions link tickets", () => {
+  it("lists a doc on the ticket when the doc mentions it, and drops it when the mention is removed", async () => {
+    await admin.from("rate_limit_hits").delete().like("key", "signin:%");
+    const owner = await createUser("owner", "mention-owner");
+    const rr = { owner };
+    const p = await rr.owner.api.post("/projects", { key: uniqueKey("M"), name: "Mention links" });
+    const key = p.body.project.key;
+    const item = (await rr.owner.api.post(`/projects/${key}/items`, { title: "Linked by mention" })).body.item;
+    const space = (await rr.owner.api.post("/spaces", { name: "Mentions" })).body.space;
+    const doc = (await rr.owner.api.post("/docs", { space_id: space.id, title: "Spec" })).body.doc;
+    const withMention = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "See " }, { type: "mention", attrs: { id: item.id, kind: "item", label: `${key}-${item.number}` } }] }] };
+    await admin.from("docs").update({ content: withMention }).eq("id", doc.id);
+    const detail = await rr.owner.api.get(`/projects/${key}/items/${item.number}`);
+    expect(detail.body.docs.map((d: any) => d.id)).toContain(doc.id);
+    await admin.from("docs").update({ content: { type: "doc", content: [{ type: "paragraph" }] } }).eq("id", doc.id);
+    const after = await rr.owner.api.get(`/projects/${key}/items/${item.number}`);
+    expect(after.body.docs.map((d: any) => d.id)).not.toContain(doc.id);
+  });
+});
