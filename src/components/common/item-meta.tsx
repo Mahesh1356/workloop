@@ -2,6 +2,7 @@
 
 import * as Icons from "lucide-react";
 import { AlertOctagon, SignalHigh, SignalLow, SignalMedium, Minus, type LucideIcon } from "lucide-react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 import type { Enum } from "@/lib/client/types";
 
@@ -19,17 +20,17 @@ export function PriorityIcon({ priority, className }: { priority: Enum<"priority
   return <I aria-label={m.label} className={cn("size-4 shrink-0", m.className, className)} />;
 }
 
-/** Status ring coloured by category, Plane-style. */
+/** Status ring coloured by category, Plane-style. The colour is muted on render (see .status-mark). */
 export function StatusIcon({ category, color, className }: { category: Enum<"status_category">; color?: string | null; className?: string }) {
-  const c = color ?? (category === "done" ? "#22c55e" : category === "in_progress" ? "#f59e0b" : "#94a3b8");
+  const c = color ?? (category === "done" ? "var(--status-done)" : category === "in_progress" ? "var(--status-progress)" : "var(--status-todo)");
   return (
-    <svg viewBox="0 0 16 16" className={cn("size-4 shrink-0", className)} aria-hidden>
-      <circle cx="8" cy="8" r="6" fill="none" stroke={c} strokeWidth="1.75" strokeDasharray={category === "todo" ? "2.2 1.6" : undefined} />
-      {category === "in_progress" ? <path d="M8 4a4 4 0 0 1 0 8z" fill={c} /> : null}
+    <svg viewBox="0 0 16 16" className={cn("status-mark size-4 shrink-0", className)} style={{ "--tint": c } as React.CSSProperties} aria-hidden>
+      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeDasharray={category === "todo" ? "2.2 1.6" : undefined} />
+      {category === "in_progress" ? <path d="M8 4a4 4 0 0 1 0 8z" fill="currentColor" /> : null}
       {category === "done" ? (
         <>
-          <circle cx="8" cy="8" r="6" fill={c} />
-          <path d="M5.3 8.2l1.8 1.8 3.6-3.8" fill="none" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="8" cy="8" r="6" fill="currentColor" />
+          <path d="M5.3 8.2l1.8 1.8 3.6-3.8" fill="none" stroke="var(--card)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </>
       ) : null}
     </svg>
@@ -46,11 +47,29 @@ export function DynamicIcon({ name, className, color }: { name?: string | null; 
   return <I className={cn("size-4 shrink-0", className)} style={color ? { color } : undefined} aria-hidden />;
 }
 
+/** Ticket type as a small rounded square: muted tint of the type colour with its icon. */
+export function TypeIcon({ icon, color, className, title }: { icon?: string | null; color?: string | null; className?: string; title?: string }) {
+  return (
+    <span
+      className={cn("tint-square inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] [&_svg]:size-2.5! [&_svg]:stroke-[2.5]", className)}
+      style={color ? ({ "--tint": color } as React.CSSProperties) : undefined}
+      title={title}
+      aria-hidden
+    >
+      <DynamicIcon name={icon} />
+    </span>
+  );
+}
+
 export function ProjectIcon({ project, className }: { project: { icon?: string | null; color?: string | null; key: string }; className?: string }) {
   return (
     <span
-      className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold text-white", className)}
-      style={{ background: project.color ?? "#1E2A5A" }}
+      className={cn(
+        "inline-flex size-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold",
+        project.color ? "text-white" : "bg-foreground/[0.08] text-foreground ring-1 ring-foreground/10 ring-inset",
+        className,
+      )}
+      style={project.color ? { background: project.color } : undefined}
       aria-hidden
     >
       {project.icon ? <DynamicIcon name={project.icon} className="size-3" /> : project.key.slice(0, 2)}

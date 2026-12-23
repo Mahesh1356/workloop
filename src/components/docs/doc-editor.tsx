@@ -37,6 +37,9 @@ import { useItemSheet } from "@/components/items/item-sheet";
 import { cn } from "@/lib/utils";
 import { docSchemaExtensions, YDOC_FIELD } from "./doc-schema";
 import { DOC_CLASS } from "./doc-styles";
+import { BlockHandle } from "./block-handle";
+import { PICK_IMAGE_EVENT, pickDocImage } from "./doc-help";
+import "./doc-editor.css";
 import { popupRender, SlashCommand, slashItems, type ListHandle } from "./slash-menu";
 import type { LiveUser } from "./use-live-doc";
 
@@ -100,6 +103,8 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, cl
   }, [people]);
 
   const editorRef = useRef<Editor | null>(null);
+  /** Opens the link field in the format bubble (set by FormatBubble). */
+  const openLinkRef = useRef<(() => void) | null>(null);
 
   const insertImages = useMemo(
     () => async (files: File[], pos?: number) => {
@@ -127,13 +132,20 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, cl
 
   const [extensions] = useState(() => [
     ...docSchemaExtensions({ collaborative: true, suggestions: mentionSuggestions() }),
+    // A hint on whichever empty line the cursor is on (list, to-do and quote wording comes from doc-editor.css).
     Placeholder.configure({
-      placeholder: ({ node, pos }) => (node.type.name === "heading" ? "Heading" : pos === 0 ? "Start writing, or press / for blocks, @ to mention, # for tickets" : "Press / for blocks"),
+      placeholder: ({ editor: ed, node }) => {
+        if (node.type.name === "heading") return `Heading ${(node.attrs.level as number) ?? 1}`;
+        if (node.type.name === "codeBlock") return "Code";
+        if (ed.isEmpty) return "Start writing, or type / for commands, @ to mention someone, # to link a ticket…";
+        return "Type / for commands, @ to mention, # to link a ticket…";
+      },
       showOnlyCurrent: true,
+      includeChildren: true,
     }),
     Collaboration.configure({ document: ydoc, field: YDOC_FIELD }),
     CollaborationCaret.configure({ provider: { awareness }, user: user ? { name: user.name, color: user.color } : { name: "Someone", color: "#64748b" } }),
-    SlashCommand(() => slashItems(() => window.dispatchEvent(new CustomEvent("wl-doc-pick-image", { detail: docId })))),
+    SlashCommand(() => slashItems(() => pickDocImage(docId))),
   ]);
 
   const editor = useEditor({
@@ -177,8 +189,8 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, cl
     const onPick = (e: Event) => {
       if ((e as CustomEvent).detail === docId) fileInput.current?.click();
     };
-    window.addEventListener("wl-doc-pick-image", onPick);
-    return () => window.removeEventListener("wl-doc-pick-image", onPick);
+    window.addEventListener(PICK_IMAGE_EVENT, onPick);
+    return () => window.removeEventListener(PICK_IMAGE_EVENT, onPick);
   }, [docId]);
 
   useEffect(() => {
@@ -188,6 +200,14 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, cl
   return (
     <div
       className={cn(DOC_CLASS, "relative", className)}
+      onKeyDownCapture={(e) => {
+        // Cmd/Ctrl+K with text selected adds a link (otherwise it stays the app's search).
+        if (editable && e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && editor && !editor.state.selection.empty && openLinkRef.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          openLinkRef.current();
+        }
+      }}
       onClick={(e) => {
         const el = (e.target as HTMLElement).closest(".wl-mention[data-kind=item]");
         if (el && (!editable || e.metaKey || e.ctrlKey)) {
@@ -199,7 +219,8 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, cl
         }
       }}
     >
-      {editor && editable ? <FormatBubble editor={editor} /> : null}
+      {editor && editable ? <FormatBubble editor={editor} openLinkRef={openLinkRef} /> : null}
+      {editor && editable ? <BlockHandle editor={editor} /> : null}
       {editor && editable ? <TableBubble editor={editor} /> : null}
       <EditorContent editor={editor} />
       <input
@@ -218,12 +239,12 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, cl
   );
 }
 
-function Btn({ active, onClick, label, children }: { active?: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
+function Btn({ active, onClick, label, shortcut, children }: { active?: boolean; onClick: () => void; label: string; shortcut?: string; children: React.ReactNode }) {
   return (
     <button
       type="button"
       aria-label={label}
-      title={label}
+      title={shortcut ? `${label} (Ctrl/⌘ ${shortcut})` : label}
       aria-pressed={active}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
@@ -237,9 +258,18 @@ function Btn({ active, onClick, label, children }: { active?: boolean; onClick: 
   );
 }
 
-function FormatBubble({ editor }: { editor: Editor }) {
+function FormatBubble({ editor, openLinkRef }: { editor: Editor; openLinkRef: React.RefObject<(() => void) | null> }) {
   const [linkMode, setLinkMode] = useState(false);
   const [url, setUrl] = useState("");
+  useEffect(() => {
+    openLinkRef.current = () => {
+      setUrl((editor.getAttributes("link").href as string | undefined) ?? "");
+      setLinkMode(true);
+    };
+    return () => {
+      openLinkRef.current = null;
+    };
+  }, [editor, openLinkRef]);
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -289,12 +319,13 @@ function FormatBubble({ editor }: { editor: Editor }) {
         </div>
       ) : (
         <>
-          <Btn label="Bold" active={s.bold} onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Btn>
-          <Btn label="Italic" active={s.italic} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></Btn>
-          <Btn label="Strikethrough" active={s.strike} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough /></Btn>
-          <Btn label="Inline code" active={s.code} onClick={() => editor.chain().focus().toggleCode().run()}><Code /></Btn>
+          <Btn label="Bold" shortcut="B" active={s.bold} onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Btn>
+          <Btn label="Italic" shortcut="I" active={s.italic} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></Btn>
+          <Btn label="Strikethrough" shortcut="Shift S" active={s.strike} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough /></Btn>
+          <Btn label="Inline code" shortcut="E" active={s.code} onClick={() => editor.chain().focus().toggleCode().run()}><Code /></Btn>
           <Btn
             label="Link"
+            shortcut="K"
             active={s.link}
             onClick={() => {
               setUrl((editor.getAttributes("link").href as string | undefined) ?? "");

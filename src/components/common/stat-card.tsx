@@ -29,7 +29,7 @@ export function StatCard({
   className?: string;
 }) {
   return (
-    <div className={cn("min-w-0 rounded-xl border bg-card p-3.5 shadow-xs md:p-4", alert && "border-rose-500/30 bg-rose-500/[0.03] dark:bg-rose-500/[0.06]", className)}>
+    <div className={cn("min-w-0 rounded-xl border bg-card p-3.5 shadow-(--card-shadow) md:p-4", alert && "border-destructive/25 bg-destructive/[0.03] dark:bg-destructive/[0.06]", className)}>
       <div className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
         <span className="truncate">{label}</span>
         {I ? <I className={cn("size-4 shrink-0", iconClassName)} aria-hidden /> : null}

@@ -18,7 +18,7 @@ export const DOC_CLASS = cn(
   "[&_ul[data-type=taskList]>li>label]:mt-[5px] [&_ul[data-type=taskList]>li>label]:shrink-0 [&_ul[data-type=taskList]>li>label]:select-none [&_ul[data-type=taskList]>li>div]:min-w-0 [&_ul[data-type=taskList]>li>div]:flex-1",
   "[&_ul[data-type=taskList]_input]:size-4 [&_ul[data-type=taskList]_input]:cursor-pointer [&_ul[data-type=taskList]_input]:accent-primary [&_ul[data-type=taskList]>li>div>p]:my-0.5",
   "[&_ul[data-type=taskList]>li[data-checked=true]>div]:text-muted-foreground [&_ul[data-type=taskList]>li[data-checked=true]>div]:line-through",
-  "[&_.is-empty.is-editor-empty:first-child::before]:text-muted-foreground/60",
-  "[&_p.is-empty:only-child::before]:pointer-events-none [&_p.is-empty:only-child::before]:float-left [&_p.is-empty:only-child::before]:h-0 [&_p.is-empty:only-child::before]:text-muted-foreground/60 [&_p.is-empty:only-child::before]:content-[attr(data-placeholder)]",
+  // Placeholders and the block handle are styled in doc-editor.css (keyed off `wl-doc`).
+  "wl-doc",
 );
 

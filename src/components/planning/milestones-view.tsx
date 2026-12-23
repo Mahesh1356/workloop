@@ -41,7 +41,7 @@ import { dateToPlain, dayDiff, localToday, pct, plainToDate } from "./utils";
 
 const STATE_META: Record<MilestoneRow["state"], { label: string; className: string }> = {
   open: { label: "Open", className: "border-primary/30 text-primary" },
-  done: { label: "Done", className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+  done: { label: "Done", className: "tint [--tint:var(--status-done)]" },
   cancelled: { label: "Cancelled", className: "text-muted-foreground line-through" },
 };
 
@@ -50,7 +50,7 @@ function TargetDate({ m }: { m: Pick<MilestoneRow, "target_date" | "state"> }) {
   const late = isOverdue(m.target_date, m.state !== "open") && m.target_date < localToday();
   const days = dayDiff(localToday(), m.target_date);
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", late ? "font-medium text-red-600 dark:text-red-400" : "text-foreground/80")}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", late ? "font-medium text-destructive" : "text-foreground/80")}>
       <CalendarDays className="size-3.5" />
       {formatPlainDate(m.target_date, { month: "short", day: "numeric", year: "numeric" })}
       {m.state === "open" ? (
@@ -71,7 +71,7 @@ function ProgressCell({ m }: { m: Pick<MilestoneRow, "done" | "total" | "points_
         <span className="text-muted-foreground">{m.done}/{m.total} · {m.points_done}/{m.points_total} pts</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className={cn("h-full rounded-full transition-all", p === 100 ? "bg-emerald-500" : "bg-primary")} style={{ width: `${p}%` }} />
+        <div className={cn("h-full rounded-full transition-all", p === 100 ? "bg-status-done" : "bg-primary")} style={{ width: `${p}%` }} />
       </div>
     </div>
   );
@@ -163,7 +163,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
                   <tr key={m.id} {...pendingProps(isRemoving(m.id))} className={cn("cursor-pointer transition-colors hover:bg-accent/40", pendingClass(isRemoving(m.id)))} onClick={() => setOpenId(m.id)}>
                     <td className="max-w-72 px-4 py-3">
                       <button type="button" className="flex items-center gap-2 text-left font-medium outline-none focus-visible:underline" onClick={(e) => { e.stopPropagation(); setOpenId(m.id); }}>
-                        <Flag className={cn("size-3.5 shrink-0", m.state === "done" ? "text-emerald-500" : "text-primary")} />
+                        <Flag className={cn("size-3.5 shrink-0", m.state === "done" ? "text-status-done" : "text-primary")} />
                         <span className="truncate">{m.name}</span>
                       </button>
                       {m.description ? <p className="mt-0.5 truncate pl-5.5 text-xs text-muted-foreground">{m.description}</p> : null}
@@ -184,7 +184,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
               <li key={m.id} {...pendingProps(isRemoving(m.id))} className={pendingClass(isRemoving(m.id))}>
                 <div role="button" tabIndex={0} onClick={() => setOpenId(m.id)} onKeyDown={(e) => e.key === "Enter" && setOpenId(m.id)} className="flex flex-col gap-2.5 rounded-xl border bg-card p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
                   <div className="flex items-center gap-2">
-                    <Flag className={cn("size-4 shrink-0", m.state === "done" ? "text-emerald-500" : "text-primary")} />
+                    <Flag className={cn("size-4 shrink-0", m.state === "done" ? "text-status-done" : "text-primary")} />
                     <span className="min-w-0 flex-1 truncate font-medium">{m.name}</span>
                     <Badge variant="outline" className={cn("h-5 px-1.5 text-[11px]", STATE_META[m.state].className)}>{STATE_META[m.state].label}</Badge>
                     {menu(m)}
@@ -235,8 +235,8 @@ function EpicChips({ epics }: { epics: MilestoneRow["epics"] }) {
   return (
     <span className="flex flex-wrap gap-1">
       {epics.slice(0, 3).map((e) => (
-        <span key={e.id} className="inline-flex max-w-40 items-center gap-1 rounded-md border bg-violet-500/5 px-1.5 py-0.5 text-[11px]" title={`${e.key} ${e.title}`}>
-          <Zap className="size-3 shrink-0 text-violet-500" />
+        <span key={e.id} className="inline-flex max-w-40 items-center gap-1 rounded-md border bg-status-review/5 px-1.5 py-0.5 text-[11px]" title={`${e.key} ${e.title}`}>
+          <Zap className="size-3 shrink-0 text-status-review" />
           <span className="truncate">{e.title}</span>
         </span>
       ))}
@@ -366,11 +366,11 @@ function MilestoneSheet({ projectKey, id, onClose, onEdit, editable }: { project
                   {m.epic_rollups.map((e) => (
                     <li key={e.id}>
                       <button type="button" onClick={() => item.open(projectKey, e.number)} className="flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent/50">
-                        <Zap className="size-3.5 shrink-0 text-violet-500" />
+                        <Zap className="size-3.5 shrink-0 text-status-review" />
                         <span className="font-mono text-[11px] text-muted-foreground">{e.key}</span>
                         <span className="min-w-0 flex-1 truncate font-medium">{e.title}</span>
                         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{e.children_done}/{e.children}</span>
-                        <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-violet-500" style={{ width: `${pct(e.children_done, e.children)}%` }} /></span>
+                        <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-status-review" style={{ width: `${pct(e.children_done, e.children)}%` }} /></span>
                       </button>
                     </li>
                   ))}

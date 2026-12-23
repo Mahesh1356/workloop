@@ -49,7 +49,7 @@ export function PeopleSettings() {
 function roleBadge(role: Role) {
   const cls = {
     owner: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    admin: "border-primary/30 bg-primary/5 text-primary dark:text-blue-300",
+    admin: "border-primary/30 bg-primary/5 text-primary",
     member: "",
     guest: "border-dashed text-muted-foreground",
   }[role];

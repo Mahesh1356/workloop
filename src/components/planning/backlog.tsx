@@ -65,7 +65,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { DynamicIcon, PriorityIcon, StatusIcon } from "@/components/common/item-meta";
+import { PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { ApiClientError } from "@/lib/client/api";
@@ -328,7 +328,7 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="flex items-center justify-center gap-2 rounded-xl border border-dashed py-6 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/[0.03] hover:text-foreground"
+                className="flex items-center justify-center gap-2 rounded-xl border border-dashed py-6 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-foreground/[0.03] hover:text-foreground"
               >
                 <Plus className="size-4" /> Plan your first sprint
               </button>
@@ -373,7 +373,7 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
                   <DropdownMenuLabel>Move {selected.length} to</DropdownMenuLabel>
                   {data.sprints.map((s) => (
                     <DropdownMenuItem key={s.id} onSelect={() => void bulkMove(s.id, s.name)}>
-                      {s.state === "active" ? <Play className="size-3.5 text-emerald-500" /> : <CalendarRange className="size-3.5" />}
+                      {s.state === "active" ? <Play className="size-3.5 text-status-done" /> : <CalendarRange className="size-3.5" />}
                       <span className="truncate">{s.name}</span>
                     </DropdownMenuItem>
                   ))}
@@ -443,7 +443,7 @@ function SprintBox({
         title={
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="truncate">{sprint.name}</span>
-            {active ? <Badge className="h-5 bg-emerald-500/15 px-1.5 text-[11px] text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400">Active</Badge> : null}
+            {active ? <Badge className="tint h-5 border px-1.5 text-[11px] [--tint:var(--status-done)]">Active</Badge> : null}
             <span className="inline-flex flex-wrap items-center gap-1 text-xs font-normal text-muted-foreground">
               <CalendarRange className="size-3.5" /> <span className="whitespace-nowrap">{sprintRange(sprint)}</span>
               {active ? <span className="ml-1 whitespace-nowrap text-foreground/70">· {sprintTimeLeft(sprint)}</span> : null}
@@ -457,10 +457,10 @@ function SprintBox({
             <div className="hidden items-center gap-2 sm:flex" title={cap ? `${sprint.points_total} of ${cap} points capacity` : `${sprint.points_total} points`}>
               {cap ? (
                 <span className="relative h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-                  <span className={cn("absolute inset-y-0 left-0 rounded-full", over ? "bg-red-500" : "bg-primary")} style={{ width: `${fill}%` }} />
+                  <span className={cn("absolute inset-y-0 left-0 rounded-full", over ? "bg-destructive" : "bg-primary")} style={{ width: `${fill}%` }} />
                 </span>
               ) : null}
-              <span className={cn("text-xs tabular-nums text-muted-foreground", over && "font-medium text-red-600 dark:text-red-400")}>
+              <span className={cn("text-xs tabular-nums text-muted-foreground", over && "font-medium text-destructive")}>
                 {sprint.points_total}{cap ? ` / ${cap}` : ""} pts
               </span>
             </div>
@@ -550,9 +550,9 @@ function ListBox({
     <Collapsible open={open} onOpenChange={setOpen}>
       <section
         className={cn(
-          "overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors",
-          highlight && "border-emerald-500/25",
-          isOver && "border-primary/40 ring-2 ring-primary/10",
+          "overflow-hidden rounded-xl border bg-card shadow-(--card-shadow) transition-colors",
+          highlight && "border-foreground/15",
+          isOver && "border-foreground/30 ring-2 ring-foreground/5",
         )}
       >
         <header className="flex flex-wrap items-start gap-x-2 gap-y-2 border-b bg-muted/30 px-3 py-2.5">
@@ -641,7 +641,7 @@ function Row({
         saving && !dragging && "opacity-70",
         isSel && "bg-primary/[0.06] hover:bg-primary/[0.09]",
         dragging && "opacity-40",
-        overlay && "rounded-lg border shadow-xl ring-1 ring-primary/20",
+        overlay && "rounded-lg border border-foreground/20 shadow-xl",
       )}
     >
       {editable ? <GripVertical className="hidden size-3.5 shrink-0 text-muted-foreground/40 group-hover/row:text-muted-foreground sm:block" aria-hidden /> : null}
@@ -662,11 +662,11 @@ function Row({
         {isSel ? <Check className="size-3" /> : null}
       </button>
       {status && (showStatus || done) ? <StatusIcon category={status.category} color={status.color} className="size-3.5" /> : null}
-      <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
+      <TypeIcon icon={type?.icon} color={type?.color} title={type?.name} />
       <ItemKey done={done} className="truncate sm:w-20">{card.key}</ItemKey>
       <span className={cn("min-w-0 flex-1 truncate font-medium", done && "text-muted-foreground")}>{card.title}</span>
       <PendingDot show={saving} />
-      {card.is_blocked ? <TriangleAlert className="size-3.5 shrink-0 text-red-500" aria-label="Blocked" /> : null}
+      {card.is_blocked ? <TriangleAlert className="size-3.5 shrink-0 text-destructive" aria-label="Blocked" /> : null}
       <span className="hidden md:inline-flex"><LabelDots ids={card.labels} labels={lookups.labels} max={2} /></span>
       {showStatus && status ? <Chip className="hidden bg-transparent font-normal lg:inline-flex">{status.name}</Chip> : null}
       <span className="hidden sm:inline-flex"><DueChip due={card.due_date} done={done} /></span>

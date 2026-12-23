@@ -1,0 +1,125 @@
+/*
+ * Docs editor extras: placeholders on the current empty line and the
+ * Notion-style "+ / drag" handle. Plain CSS (not Tailwind) because the
+ * selectors key off ProseMirror classes and data attributes.
+ */
+
+/* ---------- Placeholders ---------- */
+
+.wl-doc .ProseMirror .is-empty[data-placeholder] {
+  position: relative;
+}
+
+.wl-doc .ProseMirror .is-empty[data-placeholder]::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset: 0 auto auto 0;
+  max-width: 100%;
+  float: none;
+  height: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted-foreground);
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The first-line hint of an empty page may wrap: nothing sits below it. */
+.wl-doc .ProseMirror .is-editor-empty[data-placeholder]::before {
+  right: 0;
+  white-space: normal;
+  overflow: visible;
+}
+
+/* Context-specific hints (the decoration only knows the empty node itself). */
+.wl-doc .ProseMirror li > p.is-empty[data-placeholder]::before {
+  content: "List";
+}
+.wl-doc .ProseMirror ul[data-type="taskList"] li p.is-empty[data-placeholder]::before {
+  content: "To-do";
+}
+.wl-doc .ProseMirror blockquote p.is-empty[data-placeholder]::before {
+  content: "Quote";
+}
+
+/* No hints inside table cells: they are narrow and the grid already says what to do. */
+.wl-doc .ProseMirror td .is-empty[data-placeholder]::before,
+.wl-doc .ProseMirror th .is-empty[data-placeholder]::before {
+  content: none;
+}
+
+/* Only the line being edited gets a hint; an empty page keeps its first-line hint even unfocused. */
+.wl-doc .ProseMirror:not(.ProseMirror-focused) .is-empty:not(.is-editor-empty)[data-placeholder]::before {
+  content: none;
+}
+
+/* Phones: a shorter hint so it never runs off the line. */
+@media (max-width: 640px) {
+  .wl-doc .ProseMirror p.is-empty:not(.is-editor-empty)[data-placeholder]::before {
+    content: "Type / for commands";
+  }
+  .wl-doc .ProseMirror li > p.is-empty[data-placeholder]::before {
+    content: "List";
+  }
+  .wl-doc .ProseMirror ul[data-type="taskList"] li p.is-empty[data-placeholder]::before {
+    content: "To-do";
+  }
+  .wl-doc .ProseMirror blockquote p.is-empty[data-placeholder]::before {
+    content: "Quote";
+  }
+  .wl-doc .ProseMirror td .is-empty[data-placeholder]::before,
+  .wl-doc .ProseMirror th .is-empty[data-placeholder]::before {
+    content: none;
+  }
+}
+
+/* ---------- Block handle ("+" and drag grip) ---------- */
+
+.wl-block-handle {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding-right: 6px;
+  transition: opacity 120ms ease;
+}
+
+/* Line the handle up with the first line of text of the hovered block. */
+.wl-block-handle > [data-node="paragraph"],
+.wl-block-handle > [data-node="bulletList"],
+.wl-block-handle > [data-node="orderedList"],
+.wl-block-handle > [data-node="taskList"],
+.wl-block-handle > [data-node="blockquote"] {
+  margin-top: 2px;
+}
+.wl-block-handle > [data-node="heading-1"] {
+  margin-top: 6px;
+}
+.wl-block-handle > [data-node="heading-2"] {
+  margin-top: 3px;
+}
+.wl-block-handle > [data-node="heading-3"] {
+  margin-top: 1px;
+}
+.wl-block-handle > [data-node="codeBlock"] {
+  margin-top: 8px;
+}
+
+.wl-block-handle[data-dragging="true"] {
+  opacity: 0;
+}
+
+/* Touch devices and small screens: no hover handles, the editor stays clean. */
+@media (pointer: coarse), (max-width: 767px) {
+  .wl-block-handle {
+    display: none !important;
+  }
+}
+
+/* The block being dragged, and the drop line. */
+.wl-doc .ProseMirror .ProseMirror-selectednode:not(img) {
+  border-radius: 6px;
+  background: color-mix(in oklch, var(--accent) 70%, transparent);
+  outline: none;
+}

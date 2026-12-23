@@ -373,20 +373,20 @@ function BoardColumn({
     <section
       aria-label={status.name}
       className={cn(
-        "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-xl border border-transparent bg-muted/45 transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem] dark:bg-muted/30",
-        isOver && "border-primary/30 bg-primary/[0.04]",
-        over && "border-red-500/30 bg-red-500/[0.04]",
+        "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-xl border border-transparent bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem]",
+        isOver && "border-foreground/15 bg-foreground/[0.06]",
+        over && "border-destructive/25",
       )}
     >
-      <header className="flex items-center gap-2 px-3 pt-3 pb-2">
-        <StatusIcon category={status.category} color={status.color} />
-        <h2 className="truncate text-[13px] font-semibold">{status.name}</h2>
-        <span className={cn("rounded-md px-1.5 text-xs tabular-nums text-muted-foreground", over && "bg-red-500/10 font-semibold text-red-600 dark:text-red-400", atLimit && "text-amber-600 dark:text-amber-400")}>
+      <header className="flex h-10 items-center gap-2 px-3 pt-1">
+        <StatusIcon category={status.category} color={status.color} className="size-3.5" />
+        <h2 className="truncate text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{status.name}</h2>
+        <span className={cn("rounded-md px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground", over && "bg-foreground font-semibold text-background", atLimit && "bg-foreground/[0.08] text-foreground")}>
           {count}
           {status.wip_limit !== null && status.wip_limit !== undefined ? ` / ${status.wip_limit}` : ""}
         </span>
         {over ? (
-          <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-red-600 dark:text-red-400" title="Work-in-progress limit exceeded">
+          <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-destructive" title="Work-in-progress limit exceeded">
             <TriangleAlert className="size-3.5" /> Over limit
           </span>
         ) : null}
@@ -398,7 +398,7 @@ function BoardColumn({
             return c ? <SortableCard key={id} card={c} lookups={lookups} isActive={activeId === id} disabled={!editable} pending={isMoving(id)} onOpen={onOpen} /> : null;
           })}
           {!ids.length ? (
-            <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed py-6 text-xs text-muted-foreground">
+            <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-foreground/12 py-6 text-xs text-muted-foreground">
               {editable ? "Drop cards here" : "No tickets"}
             </div>
           ) : null}
@@ -459,7 +459,7 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mx-2 mb-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        className="mx-2 mb-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
       >
         <Plus className="size-3.5" /> Add ticket
       </button>
@@ -505,7 +505,7 @@ function BoardSkeleton() {
       </div>
       <div className="flex gap-3 overflow-hidden px-4 py-4 md:px-6">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="w-[85vw] max-w-[320px] shrink-0 space-y-2 rounded-xl bg-muted/40 p-3 sm:w-72 lg:w-auto lg:flex-[1_0_16rem]">
+          <div key={i} className="w-[85vw] max-w-[320px] shrink-0 space-y-2 rounded-xl bg-column p-3 sm:w-72 lg:w-auto lg:flex-[1_0_16rem]">
             <Skeleton className="h-5 w-24" />
             {Array.from({ length: 3 - (i % 2) }).map((__, j) => <Skeleton key={j} className="h-24 w-full rounded-lg" />)}
           </div>

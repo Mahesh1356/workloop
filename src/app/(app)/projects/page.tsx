@@ -177,7 +177,7 @@ function ProjectCard({ p }: { p: ProjectOverviewRow }) {
       href={`/p/${p.key}`}
       className="group relative flex flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 shadow-xs transition-all hover:-translate-y-px hover:border-foreground/15 hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
     >
-      <span className="pointer-events-none absolute inset-x-0 top-0 h-16 opacity-[0.07] transition-opacity group-hover:opacity-[0.12]" style={{ background: `linear-gradient(180deg, ${p.color ?? "#1E2A5A"}, transparent)` }} />
+      <span className="pointer-events-none absolute inset-x-0 top-0 h-16 opacity-[0.07] transition-opacity group-hover:opacity-[0.12]" style={{ background: `linear-gradient(180deg, ${p.color ?? "#71717A"}, transparent)` }} />
       <div className="relative flex items-start gap-3">
         <ProjectBadge icon={p.icon} color={p.color} label={p.key} size="lg" />
         <div className="min-w-0 flex-1">

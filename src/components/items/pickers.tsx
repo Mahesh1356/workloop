@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
-import { DynamicIcon, PRIORITY_META, PriorityIcon, StatusIcon } from "@/components/common/item-meta";
+import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { ItemKey, LabelChipList, type LabelLike } from "@/components/common/chips";
 import { usePeople } from "@/lib/client/hooks";
@@ -151,10 +151,10 @@ export function PropButton({
       className={cn(
         "inline-flex min-w-0 items-center gap-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-70 [&_svg]:shrink-0",
         variant === "property" && "h-8 w-full rounded-md px-2 hover:bg-accent disabled:hover:bg-transparent",
-        variant === "chip" && "h-7 rounded-md border bg-background px-2 text-xs shadow-xs hover:bg-accent [&_svg:not([class*='size-'])]:size-3.5",
+        variant === "chip" && "h-7 rounded-md border bg-card px-2 text-xs shadow-xs hover:bg-accent [&_svg:not([class*='size-'])]:size-3.5",
         variant === "icon" && "size-7 justify-center rounded-md hover:bg-accent",
         variant === "cell" && "h-7 w-full rounded-md px-1.5 text-[13px] hover:bg-accent",
-        variant === "cell" && muted && "opacity-70 hover:opacity-100 focus-visible:opacity-100",
+        variant === "cell" && muted && "[&>svg]:opacity-70",
         pendingClass(pending),
         className,
       )}
@@ -263,8 +263,8 @@ export function TypePicker({ meta, value, onChange, ...c }: Common & { meta: Pro
       align={c.align}
       disabled={c.disabled}
       onChange={(v) => v && onChange(v as string)}
-      options={(meta?.types ?? []).filter((t) => !t.hidden || t.id === value).map((t) => ({ value: t.id, label: t.name, icon: <DynamicIcon name={t.icon} color={t.color} /> }))}
-      trigger={<PropButton variant={c.variant} pending={c.pending} className={c.className} title={cur?.name ?? "Type"} icon={<DynamicIcon name={cur?.icon} color={cur?.color} />} label={cur?.name ?? "Type"} />}
+      options={(meta?.types ?? []).filter((t) => !t.hidden || t.id === value).map((t) => ({ value: t.id, label: t.name, icon: <TypeIcon icon={t.icon} color={t.color} /> }))}
+      trigger={<PropButton variant={c.variant} pending={c.pending} className={c.className} title={cur?.name ?? "Type"} icon={<TypeIcon icon={cur?.icon} color={cur?.color} />} label={cur?.name ?? "Type"} />}
     />
   );
 }

@@ -24,7 +24,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { DynamicIcon, PRIORITY_META, PriorityIcon, StatusIcon } from "@/components/common/item-meta";
+import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
 import { useMe, usePeople } from "@/lib/client/hooks";
@@ -99,7 +99,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
           return (
             <div className="flex min-w-0 items-center gap-2 md:gap-3">
               {canEdit ? <Checkbox aria-label={`Select ${it.key}`} checked={row.getIsSelected()} onCheckedChange={(c) => row.toggleSelected(!!c)} onClick={(e) => e.stopPropagation()} /> : null}
-              <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
+              <TypeIcon icon={type?.icon} color={type?.color} title={type?.name} />
               <ItemKey className="md:w-14">{it.key}</ItemKey>
               <span data-fx-title className={cn("truncate font-medium", it.status_category === "done" && "text-muted-foreground")}>{it.title}</span>
               {it.is_blocked ? <Chip tone="danger">Blocked</Chip> : null}
@@ -158,7 +158,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
           row.original.children ? (
             <span className="flex items-center gap-2 px-1.5 text-xs text-muted-foreground tabular-nums">
               <span className="h-1.5 w-12 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${(row.original.children_done / row.original.children) * 100}%` }} />
+                <span className="block h-full rounded-full bg-status-done" style={{ width: `${(row.original.children_done / row.original.children) * 100}%` }} />
               </span>
               {row.original.children_done}/{row.original.children}
             </span>

@@ -29,6 +29,8 @@ export type SlashItem = {
   hint: string;
   icon: ReactNode;
   keywords: string;
+  /** Markdown-style shortcut that makes the same block while typing (shown on the right). */
+  shortcut?: string;
   run: (editor: Editor, range: Range) => void;
 };
 
@@ -36,19 +38,19 @@ export type SlashItem = {
 export function slashItems(pickImage: () => void): SlashItem[] {
   return [
     { id: "p", title: "Text", hint: "Plain paragraph", icon: <Pilcrow />, keywords: "paragraph text body", run: (e, r) => e.chain().focus().deleteRange(r).setParagraph().run() },
-    { id: "h1", title: "Heading 1", hint: "Big section title", icon: <Heading1 />, keywords: "h1 title heading", run: (e, r) => e.chain().focus().deleteRange(r).setHeading({ level: 1 }).run() },
-    { id: "h2", title: "Heading 2", hint: "Medium section title", icon: <Heading2 />, keywords: "h2 subtitle heading", run: (e, r) => e.chain().focus().deleteRange(r).setHeading({ level: 2 }).run() },
-    { id: "h3", title: "Heading 3", hint: "Small section title", icon: <Heading3 />, keywords: "h3 heading", run: (e, r) => e.chain().focus().deleteRange(r).setHeading({ level: 3 }).run() },
-    { id: "ul", title: "Bulleted list", hint: "Simple list", icon: <List />, keywords: "bullet unordered list ul", run: (e, r) => e.chain().focus().deleteRange(r).toggleBulletList().run() },
-    { id: "ol", title: "Numbered list", hint: "List with numbers", icon: <ListOrdered />, keywords: "numbered ordered list ol", run: (e, r) => e.chain().focus().deleteRange(r).toggleOrderedList().run() },
-    { id: "todo", title: "Checklist", hint: "Track tasks", icon: <ListChecks />, keywords: "todo task checkbox checklist", run: (e, r) => e.chain().focus().deleteRange(r).toggleTaskList().run() },
-    { id: "quote", title: "Quote", hint: "Call out a quote", icon: <Quote />, keywords: "quote blockquote callout", run: (e, r) => e.chain().focus().deleteRange(r).toggleBlockquote().run() },
-    { id: "code", title: "Code block", hint: "Monospace code", icon: <Code2 />, keywords: "code snippet pre", run: (e, r) => e.chain().focus().deleteRange(r).toggleCodeBlock().run() },
+    { id: "h1", shortcut: "#", title: "Heading 1", hint: "Big section title", icon: <Heading1 />, keywords: "h1 title heading", run: (e, r) => e.chain().focus().deleteRange(r).setHeading({ level: 1 }).run() },
+    { id: "h2", shortcut: "##", title: "Heading 2", hint: "Medium section title", icon: <Heading2 />, keywords: "h2 subtitle heading", run: (e, r) => e.chain().focus().deleteRange(r).setHeading({ level: 2 }).run() },
+    { id: "h3", shortcut: "###", title: "Heading 3", hint: "Small section title", icon: <Heading3 />, keywords: "h3 heading", run: (e, r) => e.chain().focus().deleteRange(r).setHeading({ level: 3 }).run() },
+    { id: "ul", shortcut: "-", title: "Bulleted list", hint: "Simple list", icon: <List />, keywords: "bullet unordered list ul", run: (e, r) => e.chain().focus().deleteRange(r).toggleBulletList().run() },
+    { id: "ol", shortcut: "1.", title: "Numbered list", hint: "List with numbers", icon: <ListOrdered />, keywords: "numbered ordered list ol", run: (e, r) => e.chain().focus().deleteRange(r).toggleOrderedList().run() },
+    { id: "todo", shortcut: "[]", title: "Checklist", hint: "Track tasks", icon: <ListChecks />, keywords: "todo task checkbox checklist", run: (e, r) => e.chain().focus().deleteRange(r).toggleTaskList().run() },
+    { id: "quote", shortcut: ">", title: "Quote", hint: "Call out a quote", icon: <Quote />, keywords: "quote blockquote callout", run: (e, r) => e.chain().focus().deleteRange(r).toggleBlockquote().run() },
+    { id: "code", shortcut: "```", title: "Code block", hint: "Monospace code", icon: <Code2 />, keywords: "code snippet pre", run: (e, r) => e.chain().focus().deleteRange(r).toggleCodeBlock().run() },
     { id: "table", title: "Table", hint: "3 × 3 table", icon: <Table2 />, keywords: "table grid", run: (e, r) => e.chain().focus().deleteRange(r).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
     { id: "image", title: "Image", hint: "Upload a picture", icon: <ImageIcon />, keywords: "image picture photo upload", run: (e, r) => { e.chain().focus().deleteRange(r).run(); pickImage(); } },
-    { id: "hr", title: "Divider", hint: "Horizontal line", icon: <Minus />, keywords: "divider hr line separator", run: (e, r) => e.chain().focus().deleteRange(r).setHorizontalRule().run() },
-    { id: "mention", title: "Mention someone", hint: "Notify a teammate", icon: <AtSign />, keywords: "mention person user notify", run: (e, r) => e.chain().focus().deleteRange(r).insertContent("@").run() },
-    { id: "ticket", title: "Link a ticket", hint: "Reference with #", icon: <Ticket />, keywords: "ticket issue item link", run: (e, r) => e.chain().focus().deleteRange(r).insertContent("#").run() },
+    { id: "hr", shortcut: "---", title: "Divider", hint: "Horizontal line", icon: <Minus />, keywords: "divider hr line separator", run: (e, r) => e.chain().focus().deleteRange(r).setHorizontalRule().run() },
+    { id: "mention", shortcut: "@", title: "Mention someone", hint: "Notify a teammate", icon: <AtSign />, keywords: "mention person user notify", run: (e, r) => e.chain().focus().deleteRange(r).insertContent("@").run() },
+    { id: "ticket", shortcut: "#KEY", title: "Link a ticket", hint: "Reference with #", icon: <Ticket />, keywords: "ticket issue item link", run: (e, r) => e.chain().focus().deleteRange(r).insertContent("#").run() },
   ];
 }
 
@@ -91,10 +93,16 @@ export const SlashList = forwardRef<ListHandle, { items: SlashItem[]; command: (
   }, [active]);
   return (
     <div className="w-72 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg" role="listbox" aria-label="Insert a block">
-      <div className="px-2 pt-1 pb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Blocks</div>
+      <div className="flex items-center justify-between px-2 pt-1 pb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        <span>Blocks</span>
+        <span className="normal-case tracking-normal opacity-80">↑↓ to pick · ↵ to insert</span>
+      </div>
       <div className="max-h-72 overflow-y-auto">
         {items.length === 0 ? (
-          <div className="px-2 py-3 text-center text-sm text-muted-foreground">No matching blocks</div>
+          <div className="px-2 py-3 text-center text-sm text-muted-foreground">
+            No matching blocks
+            <div className="mt-0.5 text-xs opacity-80">Press Esc to keep typing</div>
+          </div>
         ) : (
           items.map((it, i) => (
             <button
@@ -111,10 +119,13 @@ export const SlashList = forwardRef<ListHandle, { items: SlashItem[]; command: (
               className={cn("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left", i === active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60")}
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground [&_svg]:size-4">{it.icon}</span>
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{it.title}</span>
                 <span className="block truncate text-xs text-muted-foreground">{it.hint}</span>
               </span>
+              {it.shortcut ? (
+                <kbd className="ml-auto shrink-0 rounded border bg-muted/50 px-1.5 py-px font-mono text-[11px] text-muted-foreground">{it.shortcut}</kbd>
+              ) : null}
             </button>
           ))
         )}

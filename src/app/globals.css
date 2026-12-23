@@ -28,6 +28,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-column: var(--column);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -60,104 +61,120 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Light: pure white canvas, neutral greys, one ink-blue accent (#1E2A5A). */
+/*
+ * Monochrome palette: near-black, grey and white. Colour appears only where it carries
+ * meaning (ticket types, labels, status, priority, avatars) and is kept muted.
+ * Surfaces, light: grey canvas (sidebar) > soft grey page > deeper grey columns > white cards.
+ * Contrast (WCAG): muted-foreground is >= 4.5:1 on page, column, muted and accent surfaces.
+ */
 :root {
   --radius: 0.5rem;
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.17 0.005 286);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.17 0.005 286);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.17 0.005 286);
+  --background: #fafafa;
+  --foreground: #111113;
+  --card: #ffffff;
+  --card-foreground: #111113;
+  --popover: #ffffff;
+  --popover-foreground: #111113;
 
-  --primary: oklch(0.303 0.087 270);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286);
-  --secondary-foreground: oklch(0.21 0.006 286);
-  --muted: oklch(0.967 0.001 286);
-  --muted-foreground: oklch(0.52 0.012 286);
-  --accent: oklch(0.962 0.004 272);
-  --accent-foreground: oklch(0.21 0.006 286);
-  --destructive: oklch(0.577 0.215 27.3);
-  --destructive-foreground: oklch(0.985 0 0);
+  --primary: #141416;
+  --primary-foreground: #fafafa;
+  --secondary: #f1f1f3;
+  --secondary-foreground: #18181b;
+  --muted: #f1f1f3;
+  --muted-foreground: #66666e;
+  --accent: #ededef;
+  --accent-foreground: #111113;
+  --destructive: oklch(0.55 0.19 27);
+  --destructive-foreground: #fafafa;
 
-  --border: oklch(0.925 0.003 286);
-  --input: oklch(0.905 0.004 286);
-  --ring: oklch(0.452 0.124 270);
+  --border: #e6e6e9;
+  --input: #dcdce0;
+  --ring: #18181b;
 
-  --chart-1: oklch(0.452 0.124 270);
-  --chart-2: oklch(0.62 0.13 255);
-  --chart-3: oklch(0.72 0.1 220);
-  --chart-4: oklch(0.6 0.12 295);
-  --chart-5: oklch(0.8 0.04 270);
+  /* Board/backlog column surface and card shadow */
+  --column: #f1f1f3;
+  --card-shadow: 0 1px 1px rgb(17 17 19 / 0.03), 0 1px 2px rgb(17 17 19 / 0.04);
+  --card-shadow-hover: 0 2px 4px rgb(17 17 19 / 0.05), 0 6px 16px -4px rgb(17 17 19 / 0.08);
 
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.3 0.006 286);
-  --sidebar-primary: oklch(0.303 0.087 270);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.955 0.002 286);
-  --sidebar-accent-foreground: oklch(0.17 0.005 286);
-  --sidebar-border: oklch(0.93 0.002 286);
-  --sidebar-ring: oklch(0.452 0.124 270);
+  --chart-1: #18181b;
+  --chart-2: #52525b;
+  --chart-3: #8b8b94;
+  --chart-4: #b4b4bc;
+  --chart-5: #d8d8dd;
 
+  --sidebar: #f4f4f5;
+  --sidebar-foreground: #3f3f46;
+  --sidebar-primary: #141416;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #e8e8eb;
+  --sidebar-accent-foreground: #111113;
+  --sidebar-border: #e4e4e7;
+  --sidebar-ring: #18181b;
+
+  /* Meaningful but muted */
   --status-todo: oklch(0.62 0.01 286);
-  --status-progress: oklch(0.75 0.16 70);
-  --status-review: oklch(0.56 0.2 293);
-  --status-done: oklch(0.6 0.15 152);
-  --priority-urgent: oklch(0.6 0.22 27);
-  --priority-high: oklch(0.68 0.18 48);
-  --priority-medium: oklch(0.8 0.16 88);
-  --priority-low: oklch(0.6 0.14 255);
+  --status-progress: oklch(0.72 0.12 70);
+  --status-review: oklch(0.58 0.13 293);
+  --status-done: oklch(0.6 0.11 155);
+  /* L <= 0.62 so the icons keep >= 3:1 on white and on the column grey */
+  --priority-urgent: oklch(0.56 0.17 27);
+  --priority-high: oklch(0.6 0.14 48);
+  --priority-medium: oklch(0.62 0.11 78);
+  --priority-low: oklch(0.56 0.05 260);
 }
 
-/* Dark: near-black canvas, soft periwinkle accent (#7F95E8). */
+/* Dark: near-black canvas, graphite columns, raised cards; primary is near-white. */
 .dark {
-  --background: oklch(0.141 0.004 286);
-  --foreground: oklch(0.96 0.002 286);
-  --card: oklch(0.165 0.005 286);
-  --card-foreground: oklch(0.96 0.002 286);
-  --popover: oklch(0.18 0.006 286);
-  --popover-foreground: oklch(0.96 0.002 286);
+  --background: #0c0c0e;
+  --foreground: #f4f4f5;
+  --card: #18181b;
+  --card-foreground: #f4f4f5;
+  --popover: #18181b;
+  --popover-foreground: #f4f4f5;
 
-  --primary: oklch(0.688 0.125 271.5);
-  --primary-foreground: oklch(0.16 0.03 272);
-  --secondary: oklch(0.23 0.006 286);
-  --secondary-foreground: oklch(0.96 0.002 286);
-  --muted: oklch(0.21 0.006 286);
-  --muted-foreground: oklch(0.68 0.012 286);
-  --accent: oklch(0.235 0.012 275);
-  --accent-foreground: oklch(0.96 0.002 286);
-  --destructive: oklch(0.66 0.19 22);
-  --destructive-foreground: oklch(0.985 0 0);
+  --primary: #f4f4f5;
+  --primary-foreground: #111113;
+  --secondary: #222225;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1c1c1f;
+  --muted-foreground: #a1a1aa;
+  --accent: #232326;
+  --accent-foreground: #f4f4f5;
+  --destructive: oklch(0.66 0.17 22);
+  --destructive-foreground: #fafafa;
 
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 13%);
-  --ring: oklch(0.688 0.125 271.5);
+  --border: #27272a;
+  --input: #2e2e32;
+  --ring: #e4e4e7;
 
-  --chart-1: oklch(0.688 0.125 271.5);
-  --chart-2: oklch(0.72 0.12 245);
-  --chart-3: oklch(0.78 0.1 210);
-  --chart-4: oklch(0.68 0.14 300);
-  --chart-5: oklch(0.5 0.08 270);
+  --column: #131315;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --card-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.35), 0 8px 20px -6px rgb(0 0 0 / 0.5);
 
-  --sidebar: oklch(0.151 0.004 286);
-  --sidebar-foreground: oklch(0.85 0.004 286);
-  --sidebar-primary: oklch(0.688 0.125 271.5);
-  --sidebar-primary-foreground: oklch(0.16 0.03 272);
-  --sidebar-accent: oklch(0.22 0.006 286);
-  --sidebar-accent-foreground: oklch(0.97 0.002 286);
-  --sidebar-border: oklch(1 0 0 / 7%);
-  --sidebar-ring: oklch(0.688 0.125 271.5);
+  --chart-1: #ededf0;
+  --chart-2: #a1a1aa;
+  --chart-3: #71717a;
+  --chart-4: #52525b;
+  --chart-5: #3f3f46;
 
-  --status-todo: oklch(0.6 0.01 286);
-  --status-progress: oklch(0.8 0.15 75);
-  --status-review: oklch(0.7 0.16 293);
-  --status-done: oklch(0.72 0.15 152);
-  --priority-urgent: oklch(0.68 0.2 25);
-  --priority-high: oklch(0.74 0.16 50);
-  --priority-medium: oklch(0.84 0.14 90);
-  --priority-low: oklch(0.7 0.12 255);
+  --sidebar: #09090b;
+  --sidebar-foreground: #c4c4cc;
+  --sidebar-primary: #f4f4f5;
+  --sidebar-primary-foreground: #111113;
+  --sidebar-accent: #1c1c1f;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: #1f1f22;
+  --sidebar-ring: #e4e4e7;
+
+  --status-todo: oklch(0.62 0.01 286);
+  --status-progress: oklch(0.78 0.11 75);
+  --status-review: oklch(0.7 0.11 293);
+  --status-done: oklch(0.72 0.11 155);
+  --priority-urgent: oklch(0.68 0.16 25);
+  --priority-high: oklch(0.74 0.13 50);
+  --priority-medium: oklch(0.8 0.11 88);
+  --priority-low: oklch(0.7 0.06 260);
 }
 
 @layer base {
@@ -230,3 +247,39 @@
     border-radius: calc(var(--radius) - 4px);
   }
 }
+
+/*
+ * Unlayered on purpose: these win over Tailwind utilities on the same element (e.g. a Badge's
+ * own bg/text classes), so a `tint` always renders as a tint.
+ *
+ * Soft tinted marks for colour that carries meaning (labels, ticket types, status/priority chips).
+ * Set --tint to any colour. Light: pale tint + dark text of the same hue (L 0.45, >= 4.5:1).
+ * Dark: low-alpha tint + light text of the same hue (L 0.85). Chroma is capped to keep it muted.
+ */
+.tint {
+    background-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 11%, transparent);
+    border-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 16%, transparent);
+    color: oklch(from var(--tint, var(--muted-foreground)) 0.45 min(c, 0.12) h);
+  }
+  .dark .tint {
+    background-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 15%, transparent);
+    border-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 22%, transparent);
+    color: oklch(from var(--tint, var(--muted-foreground)) 0.85 min(c, 0.09) h);
+  }
+  /* Small rounded square holding a ticket-type icon. */
+  .tint-square {
+    background-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 14%, transparent);
+    color: oklch(from var(--tint, var(--muted-foreground)) 0.52 min(c, 0.13) h);
+  }
+  .dark .tint-square {
+    background-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 20%, transparent);
+    color: oklch(from var(--tint, var(--muted-foreground)) 0.8 min(c, 0.1) h);
+  }
+
+  /* Status ring: the status colour, muted. */
+  .status-mark {
+    color: oklch(from var(--tint, var(--status-todo)) 0.64 min(c, 0.12) h);
+  }
+  .dark .status-mark {
+    color: oklch(from var(--tint, var(--status-todo)) 0.74 min(c, 0.11) h);
+  }

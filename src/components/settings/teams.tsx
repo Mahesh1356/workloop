@@ -85,7 +85,7 @@ function TeamCard({ team, onEdit }: { team: Team; onEdit: () => void }) {
   return (
     <section className="flex flex-col rounded-xl border bg-card">
       <header className="flex items-start gap-3 border-b px-4 py-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-blue-300"><UsersRound className="size-4" /></span>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><UsersRound className="size-4" /></span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold">{team.name}</h2>
           <p className="truncate text-xs text-muted-foreground">

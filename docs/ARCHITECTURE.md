@@ -41,7 +41,10 @@ Read this before adding code. It is short on purpose.
 
 - shadcn/ui components in `src/components/ui` (Radix based, hand-written because the shadcn registry is not reachable here).
   Use them; don't add other UI kits. Icons: lucide-react only.
-- Look: Plane-like, clean, premium. Neutral greys + one ink-blue accent (`primary`). Dense but airy lists, 13–14px text,
+- Look: Plane-like, clean, premium. Monochrome: near-black, grey and white (`primary` is near-black in light mode, near-white
+  in dark). Colour only where it carries meaning (ticket types, labels, status, priority, avatars), muted via the `.tint`,
+  `.tint-square` and `.status-mark` classes in `globals.css`. Surfaces: `bg-background` page, `bg-column` board/backlog
+  columns, `bg-card` cards with `shadow-(--card-shadow)`. Dense but airy lists, 13–14px text,
   subtle borders, rounded-md, hover states, skeletons for loading, `Empty` component for empty states, toasts via `sonner`.
 - Must work on phones: test at 375px wide. Use responsive classes (`sm:`, `md:`), sheets/drawers instead of side panels on
   mobile, horizontal scroll for boards and wide tables.

@@ -10,7 +10,7 @@ import { startActionToast } from "@/lib/client/action-toast";
 import { PendingButton } from "@/components/common/pending-button";
 import { pendingClass, pendingProps } from "@/components/common/pending";
 import type { Awareness } from "y-protocols/awareness";
-import { AlertCircle, Check, CloudOff, Copy, FilePlus2, FileX, History, Loader2, MoreHorizontal, Radio, RotateCcw, Trash2 } from "lucide-react";
+import { AlertCircle, Check, CloudOff, Copy, FilePlus2, FileX, History, ImagePlus, Loader2, MoreHorizontal, Radio, RotateCcw, Trash2 } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,6 +31,7 @@ import { HistoryPanel } from "./history-panel";
 import { ShareMenu } from "./share-menu";
 import { LinksPanel } from "./links-panel";
 import { TreeButton } from "./space-layout";
+import { DocShortcutsButton, InsertImageButton, pickDocImage } from "./doc-help";
 import type { DocDetail } from "./types";
 
 export function DocPage({ spaceId, docId }: { spaceId: string; docId: string }) {
@@ -300,6 +301,8 @@ function DocScreen({ detail }: { detail: DocDetail }) {
         <SaveBadge save={trashed ? "readonly" : live.saveState} live={live.live} lastSavedAt={live.lastSavedAt} />
         <Presence users={presence} />
         <LinksPanel detail={detail} canEdit={canEdit} />
+        {editable && hasYjs ? <InsertImageButton docId={docId} /> : null}
+        {editable && hasYjs ? <DocShortcutsButton /> : null}
         <Button variant="ghost" size="sm" className="h-8 gap-1.5" onClick={() => setHistoryOpen(true)} aria-label="Version history">
           <History className="size-4" /> <span className="hidden lg:inline">History</span>
         </Button>
@@ -317,6 +320,11 @@ function DocScreen({ detail }: { detail: DocDetail }) {
             >
               <Copy /> Copy link
             </DropdownMenuItem>
+            {editable && hasYjs ? (
+              <DropdownMenuItem className="md:hidden" onSelect={() => pickDocImage(docId)}>
+                <ImagePlus /> Insert image
+              </DropdownMenuItem>
+            ) : null}
             {canEdit ? (
               <DropdownMenuItem
                 onSelect={() =>

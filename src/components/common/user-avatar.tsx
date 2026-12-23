@@ -4,7 +4,17 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { avatarUrl } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
 
-const COLORS = ["bg-sky-700", "bg-violet-700", "bg-emerald-700", "bg-amber-700", "bg-rose-700", "bg-indigo-700", "bg-teal-700", "bg-fuchsia-700"];
+/** Distinct but desaturated hues (oklch L 0.5, C 0.07): white initials stay >= 4.5:1. */
+const COLORS = [
+  "bg-[oklch(0.5_0.07_245)]",
+  "bg-[oklch(0.5_0.07_295)]",
+  "bg-[oklch(0.5_0.07_160)]",
+  "bg-[oklch(0.5_0.07_65)]",
+  "bg-[oklch(0.5_0.07_15)]",
+  "bg-[oklch(0.5_0.07_270)]",
+  "bg-[oklch(0.5_0.07_195)]",
+  "bg-[oklch(0.5_0.07_335)]",
+];
 
 export function initials(name: string | null | undefined) {
   if (!name) return "?";

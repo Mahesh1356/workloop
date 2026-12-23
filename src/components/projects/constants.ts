@@ -6,7 +6,7 @@ export const PROJECT_ICONS = [
 ] as const;
 
 export const PROJECT_COLORS = [
-  "#1E2A5A", "#3b82f6", "#0ea5e9", "#14b8a6", "#22c55e", "#84cc16",
+  "#18181B", "#3b82f6", "#0ea5e9", "#14b8a6", "#22c55e", "#84cc16",
   "#eab308", "#f97316", "#ef4444", "#ec4899", "#8b5cf6", "#64748b",
 ] as const;
 

@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DynamicIcon, PRIORITY_META, PriorityIcon, StatusIcon } from "@/components/common/item-meta";
+import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { usePeople } from "@/lib/client/hooks";
 import { addDays, todayUtc } from "@/lib/shared/dates";
@@ -82,7 +82,7 @@ function useDimOptions(meta: ProjectMeta | undefined) {
     },
     priority: { label: "Priority", icon: <SignalHigh />, options: PRIORITIES.map((p) => ({ value: p, label: PRIORITY_META[p].label, icon: <PriorityIcon priority={p} /> })) },
     label: { label: "Label", icon: <Tag />, options: (meta?.labels ?? []).map((l) => ({ value: l.id, label: l.name, icon: <LabelDot color={l.color} className="mx-1" /> })) },
-    type: { label: "Type", icon: <Shapes />, options: (meta?.types ?? []).map((t) => ({ value: t.id, label: t.name, icon: <DynamicIcon name={t.icon} color={t.color} /> })) },
+    type: { label: "Type", icon: <Shapes />, options: (meta?.types ?? []).map((t) => ({ value: t.id, label: t.name, icon: <TypeIcon icon={t.icon} color={t.color} /> })) },
     sprint: {
       label: "Sprint",
       icon: <Zap />,

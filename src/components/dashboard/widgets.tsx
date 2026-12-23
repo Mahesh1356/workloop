@@ -105,9 +105,9 @@ export function KpiRow({ t, loading }: { t: Throughput | undefined; loading: boo
 /* ------------------------------------------------------------------ health */
 
 export const HEALTH: Record<Health, { label: string; icon: typeof CheckCircle2; pill: string; dot: string }> = {
-  on_track: { label: "On track", icon: CheckCircle2, pill: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-500" },
-  at_risk: { label: "At risk", icon: AlertTriangle, pill: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400", dot: "bg-amber-500" },
-  slipping: { label: "Slipping", icon: TrendingDown, pill: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400", dot: "bg-red-500" },
+  on_track: { label: "On track", icon: CheckCircle2, pill: "tint [--tint:var(--status-done)]", dot: "bg-status-done" },
+  at_risk: { label: "At risk", icon: AlertTriangle, pill: "tint [--tint:var(--status-progress)]", dot: "bg-status-progress" },
+  slipping: { label: "Slipping", icon: TrendingDown, pill: "tint [--tint:var(--destructive)]", dot: "bg-destructive" },
 };
 
 export const HEALTH_RULE = (

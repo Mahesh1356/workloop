@@ -13,7 +13,7 @@ export function ProjectBadge({ icon, color, label, size = "md", className }: { i
   return (
     <span
       className={cn("inline-flex shrink-0 items-center justify-center font-semibold text-white shadow-sm ring-1 ring-black/5 ring-inset", s, className)}
-      style={{ background: `linear-gradient(135deg, ${color ?? "#1E2A5A"}, color-mix(in oklab, ${color ?? "#1E2A5A"} 78%, black))` }}
+      style={{ background: `linear-gradient(135deg, ${color ?? "#27272A"}, color-mix(in oklab, ${color ?? "#27272A"} 78%, black))` }}
       aria-hidden
     >
       {icon ? <DynamicIcon name={icon} /> : (label ?? "").slice(0, 2).toUpperCase()}

@@ -32,9 +32,9 @@ export function SupportBanner() {
   }, []);
   if (!show) return null;
   return (
-    <div role="region" aria-label="Support Workloop" className="border-b bg-gradient-to-r from-rose-500/[0.06] via-transparent to-transparent animate-in fade-in slide-in-from-top-1 duration-300">
+    <div role="region" aria-label="Support Workloop" className="border-b bg-gradient-to-r from-foreground/[0.03] via-transparent to-transparent animate-in fade-in slide-in-from-top-1 duration-300">
       <div className="flex items-center gap-3 px-3 py-1.5 text-[13px] md:px-4">
-        <Heart className="size-3.5 shrink-0 fill-rose-500 text-rose-500" />
+        <Heart className="size-3.5 shrink-0 fill-[oklch(0.62_0.12_15)] text-[oklch(0.62_0.12_15)]" />
         <p className="min-w-0 flex-1 truncate text-muted-foreground">
           <span className="font-medium text-foreground">Workloop is free and open source.</span>
           <span className="hidden sm:inline"> If it saves your team money, consider supporting its development.</span>

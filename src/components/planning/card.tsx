@@ -2,7 +2,7 @@
 
 import { memo, type ReactNode } from "react";
 import { OctagonAlert } from "lucide-react";
-import { DynamicIcon, StatusIcon } from "@/components/common/item-meta";
+import { StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { DueChip, ItemKey, LabelChipList, PointsChip, PriorityChip, SubtaskRing } from "@/components/common/chips";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -60,22 +60,22 @@ export const BoardCard = memo(function BoardCard({
       ref={overlay ? undefined : fxRef(card.id)}
       {...pendingProps(pending)}
       className={cn(
-        "group/card relative flex flex-col gap-2 rounded-lg border bg-card p-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[box-shadow,border-color,opacity]",
-        "hover:border-foreground/15 hover:shadow-md",
+        "group/card relative flex flex-col gap-2 rounded-lg border border-border/90 bg-card p-3 text-left shadow-(--card-shadow) transition-[box-shadow,border-color,opacity,translate] duration-150",
+        "hover:-translate-y-px hover:border-foreground/12 hover:shadow-(--card-shadow-hover)",
         dragging && "opacity-40",
-        overlay && "rotate-[1.5deg] cursor-grabbing border-primary/40 shadow-xl ring-1 ring-primary/20",
-        card.is_blocked && "border-l-2 border-l-red-500",
+        overlay && "rotate-[1.5deg] cursor-grabbing border-foreground/20 shadow-xl",
+        card.is_blocked && "border-l-2 border-l-destructive/70",
         pending && !dragging && "opacity-70",
       )}
     >
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         {showStatus && status ? <StatusIcon category={status.category} color={status.color} className="size-3.5" /> : null}
-        <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
+        <TypeIcon icon={type?.icon} color={type?.color} title={type?.name} />
         <ItemKey done={done}>{card.key}</ItemKey>
         <PendingDot show={pending} />
         {card.is_blocked ? (
           <Tip label="Blocked">
-            <span className="inline-flex items-center gap-0.5 rounded bg-red-500/10 px-1 text-[10px] font-semibold uppercase text-red-600 dark:text-red-400">
+            <span className="tint inline-flex items-center gap-0.5 rounded px-1 text-[10px] font-semibold uppercase [--tint:var(--destructive)]">
               <OctagonAlert className="size-3" /> Blocked
             </span>
           </Tip>

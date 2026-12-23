@@ -164,7 +164,7 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
 }
 
 function StateBadge({ state }: { state: SprintWithTotals["state"] }) {
-  if (state === "active") return <Badge className="h-5 bg-emerald-500/15 px-1.5 text-[11px] text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400">Active</Badge>;
+  if (state === "active") return <Badge className="tint h-5 border px-1.5 text-[11px] [--tint:var(--status-done)]">Active</Badge>;
   if (state === "planned") return <Badge variant="outline" className="h-5 px-1.5 text-[11px]">Planned</Badge>;
   return <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">Completed</Badge>;
 }
@@ -212,7 +212,7 @@ function SprintRowItem({
         className={cn("flex cursor-pointer flex-col gap-1.5 px-3 py-2.5 outline-none transition-colors hover:bg-accent/50 focus-visible:bg-accent/60", selected && "bg-primary/[0.05] shadow-[inset_2px_0_0_var(--primary)]")}
       >
         <div className="flex items-center gap-2">
-          {sprint.state === "active" ? <CircleDot className="size-3.5 text-emerald-500" /> : sprint.state === "closed" ? <CheckCircle2 className="size-3.5 text-muted-foreground" /> : <Clock className="size-3.5 text-muted-foreground" />}
+          {sprint.state === "active" ? <CircleDot className="size-3.5 text-status-done" /> : sprint.state === "closed" ? <CheckCircle2 className="size-3.5 text-muted-foreground" /> : <Clock className="size-3.5 text-muted-foreground" />}
           <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{sprint.name}</span>
           {editable && sprint.state !== "closed" ? <SprintActions sprint={sprint} onAction={onAction} /> : null}
         </div>
@@ -283,7 +283,7 @@ function Tile({ label, value, hint, warn }: { label: string; value: string; hint
   return (
     <div className="bg-card px-4 py-3">
       <div className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{label}</div>
-      <div className={cn("mt-0.5 text-lg font-semibold tabular-nums", warn && "text-amber-600 dark:text-amber-400")}>{value}</div>
+      <div className={cn("mt-0.5 text-lg font-semibold tabular-nums", warn && "text-amber-700 dark:text-amber-400")}>{value}</div>
       {hint ? <div className="text-[11px] text-muted-foreground">{hint}</div> : null}
     </div>
   );

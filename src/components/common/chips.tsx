@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { CalendarDays } from "lucide-react";
 import { formatPlainDate, isOverdue } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
@@ -12,14 +12,17 @@ import type { Enum } from "@/lib/client/types";
  * points, due date, labels and key look the same everywhere.
  */
 
-export type ChipTone = "default" | "danger" | "warning" | "success" | "primary";
+export type ChipTone = "default" | "danger" | "warning" | "success" | "primary" | "tint";
 
+/** Neutral by default; meaning-carrying tones use the soft `.tint` treatment (see globals.css). */
 const TONES: Record<ChipTone, string> = {
-  default: "bg-muted/60 text-muted-foreground",
-  danger: "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
-  warning: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  primary: "border-primary/25 bg-primary/10 text-primary",
+  default: "border-border/80 bg-muted/50 text-muted-foreground",
+  danger: "tint [--tint:var(--destructive)]",
+  warning: "tint [--tint:var(--status-progress)]",
+  success: "tint [--tint:var(--status-done)]",
+  primary: "border-foreground/10 bg-foreground/[0.06] text-foreground",
+  /** Caller sets --tint (e.g. a label colour) through style. */
+  tint: "tint",
 };
 
 /** Base 20px chip. Use `pill` for labels, square corners for properties. */
@@ -72,7 +75,7 @@ export function DueChip({ due, done, className }: { due: string | null | undefin
 export function PriorityChip({ priority, className }: { priority: Enum<"priority">; className?: string }) {
   if (priority === "none") return null;
   return (
-    <Chip className={cn("size-5 justify-center p-0", className)} title={`Priority: ${PRIORITY_META[priority]?.label ?? priority}`}>
+    <Chip className={cn("size-5 justify-center border-transparent bg-transparent p-0", className)} title={`Priority: ${PRIORITY_META[priority]?.label ?? priority}`}>
       <PriorityIcon priority={priority} className="size-3.5!" />
     </Chip>
   );
@@ -88,7 +91,7 @@ export function SubtaskRing({ done, total }: { done: number; total: number }) {
     <Chip title={`${done} of ${total} sub-tasks done`}>
       <svg viewBox="0 0 14 14" className="-rotate-90" aria-hidden>
         <circle cx="7" cy="7" r={r} fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
-        <circle cx="7" cy="7" r={r} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={`${c * p} ${c}`} className={p === 1 ? "text-emerald-500" : "text-primary"} />
+        <circle cx="7" cy="7" r={r} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={`${c * p} ${c}`} className={p === 1 ? "text-status-done" : "text-foreground/70"} />
       </svg>
       {done}/{total}
     </Chip>
@@ -97,11 +100,10 @@ export function SubtaskRing({ done, total }: { done: number; total: number }) {
 
 export type LabelLike = { id: string; name: string; color: string };
 
-/** A label pill: coloured dot + name. */
+/** A label pill: soft tint of the label colour with same-hue text. */
 export function LabelChip({ label, className }: { label: LabelLike; className?: string }) {
   return (
-    <Chip pill className={cn("max-w-28 bg-transparent font-normal text-foreground/80", className)}>
-      <span className="size-1.5 shrink-0 rounded-full" style={{ background: label.color }} aria-hidden />
+    <Chip pill tone="tint" className={cn("max-w-28", className)} style={{ "--tint": label.color } as CSSProperties}>
       <span className="truncate">{label.name}</span>
     </Chip>
   );

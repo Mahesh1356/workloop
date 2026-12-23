@@ -91,13 +91,13 @@ export function StatCards({ s, showPoints }: { s: ProjectSummaryPayload["summary
   const pts = s.points_total ? Math.round((s.points_done / s.points_total) * 100) : 0;
   const items = [
     { label: "Open", value: open, icon: CircleDashed, tone: "text-slate-500", hint: `${s.todo} not started` },
-    { label: "In progress", value: s.in_progress, icon: CircleDot, tone: "text-amber-500", hint: open ? `${Math.round((s.in_progress / open) * 100)}% of open work` : "Nothing started" },
-    { label: "Done", value: s.done, icon: CheckCircle2, tone: "text-emerald-500", hint: s.total ? `${Math.round((s.done / s.total) * 100)}% of all tickets` : "—" },
-    { label: "Blocked", value: s.blocked, icon: AlertTriangle, tone: "text-rose-500", hint: s.blocked ? "Needs attention" : "All clear", alert: s.blocked > 0 },
-    { label: "Overdue", value: s.overdue, icon: CalendarClock, tone: "text-orange-500", hint: s.overdue ? "Past their due date" : "On schedule", alert: s.overdue > 0 },
+    { label: "In progress", value: s.in_progress, icon: CircleDot, tone: "text-status-progress", hint: open ? `${Math.round((s.in_progress / open) * 100)}% of open work` : "Nothing started" },
+    { label: "Done", value: s.done, icon: CheckCircle2, tone: "text-status-done", hint: s.total ? `${Math.round((s.done / s.total) * 100)}% of all tickets` : "—" },
+    { label: "Blocked", value: s.blocked, icon: AlertTriangle, tone: "text-destructive", hint: s.blocked ? "Needs attention" : "All clear", alert: s.blocked > 0 },
+    { label: "Overdue", value: s.overdue, icon: CalendarClock, tone: "text-priority-high", hint: s.overdue ? "Past their due date" : "On schedule", alert: s.overdue > 0 },
     ...(showPoints
-      ? [{ label: "Points done", value: `${s.points_done}/${s.points_total}`, icon: Gauge, tone: "text-indigo-500", hint: `${pts}% of estimated work` }]
-      : [{ label: "Total", value: s.total, icon: ListTodo, tone: "text-indigo-500", hint: "Tickets in this project" }]),
+      ? [{ label: "Points done", value: `${s.points_done}/${s.points_total}`, icon: Gauge, tone: "text-muted-foreground", hint: `${pts}% of estimated work` }]
+      : [{ label: "Total", value: s.total, icon: ListTodo, tone: "text-muted-foreground", hint: "Tickets in this project" }]),
   ];
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
@@ -200,7 +200,7 @@ export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: Pr
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle className="flex items-center gap-2 text-sm"><Zap className="size-4 text-amber-500" /> {sprint.name}</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-sm"><Zap className="size-4 text-status-progress" /> {sprint.name}</CardTitle>
         <CardDescription className="line-clamp-1">{sprint.goal || "No sprint goal"}</CardDescription>
         <CardAction>
           <Button asChild size="xs" variant="ghost"><Link href={`/p/${projectKey}/sprints`}>View</Link></Button>
@@ -214,7 +214,7 @@ export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: Pr
           </div>
           <div className="text-right text-xs text-muted-foreground">
             {left != null ? (
-              <div className={cn("flex items-center justify-end gap-1 font-medium", left < 0 ? "text-rose-500" : left <= 2 ? "text-amber-600" : "text-foreground")}>
+              <div className={cn("flex items-center justify-end gap-1 font-medium", left < 0 ? "text-destructive" : left <= 2 ? "text-amber-700 dark:text-amber-400" : "text-foreground")}>
                 <Timer className="size-3.5" /> {left < 0 ? `${-left}d over` : left === 0 ? "Ends today" : `${left}d left`}
               </div>
             ) : null}
@@ -230,7 +230,7 @@ export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: Pr
           ) : null}
           <div className="flex justify-between text-[11px] text-muted-foreground">
             <span>{live.done}/{live.total} tickets</span>
-            {behind ? <span className="text-amber-600">Behind schedule</span> : elapsedPct != null ? <span>{elapsedPct}% of time used</span> : null}
+            {behind ? <span className="text-amber-700 dark:text-amber-400">Behind schedule</span> : elapsedPct != null ? <span>{elapsedPct}% of time used</span> : null}
           </div>
         </div>
         {sprint.capacity_points ? (
@@ -270,10 +270,10 @@ export function MilestonesCard({ milestones, projectKey }: { milestones: Project
                 <li key={m.id} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <span className="flex min-w-0 items-center gap-2">
-                      {m.state === "done" ? <CheckCircle2 className="size-4 shrink-0 text-emerald-500" /> : <Flag className="size-4 shrink-0 text-muted-foreground" />}
+                      {m.state === "done" ? <CheckCircle2 className="size-4 shrink-0 text-status-done" /> : <Flag className="size-4 shrink-0 text-muted-foreground" />}
                       <span className="truncate font-medium">{m.name}</span>
                     </span>
-                    <span className={cn("shrink-0 text-xs tabular-nums", late ? "font-medium text-rose-500" : "text-muted-foreground")}>
+                    <span className={cn("shrink-0 text-xs tabular-nums", late ? "font-medium text-destructive" : "text-muted-foreground")}>
                       {m.target_date ? `${late ? "Overdue · " : ""}${formatPlainDate(m.target_date)}` : "No date"}
                     </span>
                   </div>
@@ -321,7 +321,7 @@ export function WorkloadCard({ workload, estimates }: { workload: ProjectSummary
                       </span>
                     </div>
                     <div className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-muted" style={{ width: `${Math.max(12, (open / max) * 100)}%` }}>
-                      <span className="h-full bg-amber-500" style={{ width: `${(w.in_progress / open) * 100}%` }} title={`${w.in_progress} in progress`} />
+                      <span className="h-full bg-status-progress" style={{ width: `${(w.in_progress / open) * 100}%` }} title={`${w.in_progress} in progress`} />
                       <span className="h-full bg-slate-400/70" style={{ width: `${(w.todo / open) * 100}%` }} title={`${w.todo} to do`} />
                     </div>
                   </div>
@@ -332,7 +332,7 @@ export function WorkloadCard({ workload, estimates }: { workload: ProjectSummary
         )}
         {rows.length ? (
           <div className="mt-4 flex gap-4 text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-500" /> In progress</span>
+            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-status-progress" /> In progress</span>
             <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-400/70" /> To do</span>
           </div>
         ) : null}

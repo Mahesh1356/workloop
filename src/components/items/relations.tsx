@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ItemKey } from "@/components/common/chips";
-import { StatusIcon, DynamicIcon } from "@/components/common/item-meta";
+import { StatusIcon, DynamicIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { fileUrl, usePeople } from "@/lib/client/hooks";
 import { get } from "@/lib/client/api";
@@ -123,7 +123,7 @@ function SubtaskRow({ s, meta, canEdit, onOpen, assignee, onStatus }: { s: ItemR
     <div {...pendingProps(saving)} className={cn("flex items-center gap-2 border-t px-1.5 py-1 first:border-t-0 hover:bg-accent/40", pendingClass(saving))}>
       <StatusPicker meta={meta} value={s.status_id} onChange={onStatus} variant="icon" disabled={!canEdit} />
       <button type="button" onClick={() => onOpen(s.project_key, s.number)} className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-sm">
-        <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
+        <TypeIcon icon={type?.icon} color={type?.color} title={type?.name} />
         <ItemKey>{s.key}</ItemKey>
         <span className={cn("truncate", s.status_category === "done" && "text-muted-foreground line-through")}>{s.title}</span>
       </button>

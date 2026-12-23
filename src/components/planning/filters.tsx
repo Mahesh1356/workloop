@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { DynamicIcon, PRIORITY_META, PriorityIcon } from "@/components/common/item-meta";
+import { PRIORITY_META, PriorityIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { cn } from "@/lib/utils";
 import type { Enum } from "@/lib/client/types";
@@ -143,7 +143,7 @@ export function QuickFilters({
                     onSelect={(e) => e.preventDefault()}
                     onCheckedChange={() => onChange({ ...value, types: toggle(value.types, t.id) })}
                   >
-                    <DynamicIcon name={t.icon} color={t.color} className="size-3.5" />
+                    <TypeIcon icon={t.icon} color={t.color} />
                     {t.name}
                   </DropdownMenuCheckboxItem>
                 ))}
@@ -201,7 +201,7 @@ export function QuickFilters({
           size="sm"
           aria-pressed={value.blocked}
           onClick={() => onChange({ ...value, blocked: !value.blocked })}
-          className={cn("h-8 shrink-0 gap-1.5", value.blocked && "border-red-500/40 bg-red-500/5 text-red-600 dark:text-red-400")}
+          className={cn("h-8 shrink-0 gap-1.5", value.blocked && "tint [--tint:var(--destructive)]")}
         >
           <OctagonAlert className="size-3.5" />
           Only blocked

@@ -133,7 +133,7 @@ function FullScreen({ children }: { children: ReactNode }) {
 function StepHeader({ icon: Icon, title, description }: { icon: typeof Building2; title: string; description: string }) {
   return (
     <div className="border-b px-5 py-5 sm:px-7">
-      <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-blue-300"><Icon className="size-4" /></span>
+      <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="size-4" /></span>
       <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{description}</p>
     </div>
@@ -200,7 +200,7 @@ function ProjectStep({
     mutationFn: () =>
       post<{ project: Row<"projects"> }>("/projects", {
         name: name.trim(), key, method, visibility: "workspace", estimate_type: "points",
-        sprint_days: daysNum, point_scale: scale ?? undefined, icon: "rocket", color: "#1E2A5A",
+        sprint_days: daysNum, point_scale: scale ?? undefined, icon: "rocket", color: "#18181B",
       }),
     onSuccess: ({ project }) => {
       void qc.invalidateQueries({ queryKey: qk.projects });

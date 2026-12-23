@@ -23,7 +23,7 @@ import { notificationText } from "@/components/items/notifications";
 type Bucket = "overdue" | "today" | "week" | "later" | "none";
 const BUCKETS: { id: Bucket; label: string; icon: typeof Sun; tone: string }[] = [
   { id: "overdue", label: "Overdue", icon: AlarmClock, tone: "text-destructive" },
-  { id: "today", label: "Due today", icon: Sun, tone: "text-amber-600 dark:text-amber-400" },
+  { id: "today", label: "Due today", icon: Sun, tone: "text-amber-700 dark:text-amber-400" },
   { id: "week", label: "This week", icon: CalendarDays, tone: "text-primary" },
   { id: "later", label: "Later", icon: CalendarRange, tone: "text-muted-foreground" },
   { id: "none", label: "No due date", icon: InfinityIcon, tone: "text-muted-foreground" },
