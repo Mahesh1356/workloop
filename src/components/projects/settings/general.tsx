@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText, startActionToast } from "@/lib/client/action-toast";
+import { ApiClientError } from "@/lib/client/api";
 import { Archive, KeyRound, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -66,7 +68,7 @@ function GeneralForm({ detail }: { detail: ProjectDetail }) {
   const save = useMutation({
     mutationFn: () => patch(`/projects/${p.key}`, { version: p.version, ...changes }),
     onSuccess: () => toast.success("Project settings saved"),
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(conflictOr(e, "Couldn't save project settings")),
     onSettled: () => invalidate(p.key),
   });
 
@@ -137,7 +139,7 @@ function GeneralForm({ detail }: { detail: ProjectDetail }) {
             {dirty ? <span className="mr-auto text-xs text-muted-foreground">You have unsaved changes</span> : null}
             <Button type="button" variant="ghost" size="sm" disabled={!dirty || save.isPending} onClick={reset}>Discard</Button>
             <Button type="submit" size="sm" disabled={!dirty || !valid || save.isPending}>
-              {save.isPending ? <Spinner /> : null} Save changes
+              {save.isPending ? <ButtonSpinner /> : null} Save changes
             </Button>
           </div>
         ) : null}
@@ -158,17 +160,18 @@ function DangerZone({ detail }: { detail: ProjectDetail }) {
   const archive = useMutation({
     mutationFn: () => post(`/projects/${p.key}/${p.archived_at ? "restore" : "archive"}`),
     onSuccess: () => toast.success(p.archived_at ? "Project unarchived" : "Project archived"),
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(conflictOr(e, p.archived_at ? "Couldn't unarchive the project" : "Couldn't archive the project")),
     onSettled: () => invalidate(p.key),
   });
   const trash = useMutation({
     mutationFn: () => del(`/projects/${p.key}`),
-    onSuccess: async () => {
-      toast.success(`${p.name} moved to trash`, { description: "Admins can restore it from Projects › Trash for 30 days." });
+    onMutate: () => ({ t: startActionToast(`Moving ${p.name} to trash…`) }),
+    onSuccess: async (_r, _v, ctx) => {
+      (ctx?.t ?? startActionToast()).success(`${p.name} moved to trash`, { description: "Admins can restore it from Projects › Trash for 30 days." });
       await invalidate(p.key);
       router.push("/projects");
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e, _v, ctx) => (ctx?.t ?? startActionToast()).fail(conflictOr(e, "Couldn't move the project to trash")),
   });
 
   const rows = [
@@ -184,7 +187,7 @@ function DangerZone({ detail }: { detail: ProjectDetail }) {
       text: p.archived_at ? "Bring it back to the sidebar and project lists." : "Hide it from the sidebar and lists. Everything stays readable.",
       action: (
         <Button variant="outline" size="sm" disabled={archive.isPending} onClick={() => archive.mutate()}>
-          {archive.isPending ? <Spinner /> : null} {p.archived_at ? "Unarchive" : "Archive"}
+          {archive.isPending ? <ButtonSpinner /> : null} {p.archived_at ? "Unarchive" : "Archive"}
         </Button>
       ),
     },
@@ -248,7 +251,7 @@ function ChangeKeyDialog({ open, onOpenChange, detail }: { open: boolean; onOpen
       await invalidate(project.key);
       router.replace(`/p/${project.key}/settings`);
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(conflictOr(e, "Couldn't change the key")),
   });
   return (
     <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setValue(""); }}>
@@ -267,10 +270,15 @@ function ChangeKeyDialog({ open, onOpenChange, detail }: { open: boolean; onOpen
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={!check.success || !!err || m.isPending}>{m.isPending ? <Spinner /> : null} Change key</Button>
+            <Button type="submit" disabled={!check.success || !!err || m.isPending}>{m.isPending ? <ButtonSpinner /> : null} Change key</Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
   );
+}
+
+/** The friendly conflict message, or "<prefix>: <reason>". */
+function conflictOr(e: unknown, prefix: string) {
+  return e instanceof ApiClientError && e.code === "version_conflict" ? errorMessage(e) : errorText(e, prefix);
 }

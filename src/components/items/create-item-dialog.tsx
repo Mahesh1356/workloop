@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Editor, JSONContent } from "@tiptap/react";
-import { ChevronRight, Loader2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
+import { PendingButton } from "@/components/common/pending-button";
 import type { CreateDialogProps } from "@/components/app/shell/create-dialogs";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -123,7 +125,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
         titleRef.current?.focus();
       } else onOpenChange(false);
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorText(e, "Couldn't create ticket"));
     }
   };
 
@@ -223,14 +225,13 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
             <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button size="sm" onClick={submit} disabled={!title.trim() || !key || create.isPending} className={cn("gap-2")}>
-              {create.isPending ? <Loader2 className="animate-spin" /> : null}
+            <PendingButton size="sm" onClick={submit} disabled={!title.trim() || !key} pending={create.isPending} className={cn("gap-2")}>
               Create ticket
               <span className="hidden items-center gap-0.5 sm:inline-flex">
                 <Kbd className="bg-primary-foreground/15 text-primary-foreground">⌘</Kbd>
                 <Kbd className="bg-primary-foreground/15 text-primary-foreground">↵</Kbd>
               </span>
-            </Button>
+            </PendingButton>
           </div>
         </div>
         {!editable.length && projects ? (

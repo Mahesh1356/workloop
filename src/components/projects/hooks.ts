@@ -1,7 +1,8 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useMemo } from "react";
+import { errorText } from "@/lib/client/action-toast";
 import { ApiClientError, del, get, patch, post, qs } from "@/lib/client/api";
 import { qk } from "@/lib/client/hooks";
 import type { Enum, Row } from "@/lib/client/types";
@@ -201,22 +202,40 @@ const call = <T>(m: Method, path: string, body?: unknown) =>
   m === "post" ? post<T>(path, body) : m === "patch" ? patch<T>(path, body) : del<T>(path, body);
 
 /**
- * Generic project write: runs the call, refreshes the project, shows a toast on
- * error (and on success when `success` is given).
+ * Generic project write: runs the call, refreshes the project and shows one toast
+ * that updates in place (success when `success` is given or for a plain save,
+ * always on error). `pendingVars` lists the variables of calls still running, so a
+ * row can show it is saving: `m.pendingVars.some((v) => v.s.id === row.id)`.
  */
-export function useProjectMutation<V>(key: string, fn: (v: V) => { method: Method; path: string; body?: unknown }, opts?: { success?: string | ((v: V) => string) }) {
+export function useProjectMutation<V>(
+  key: string,
+  fn: (v: V) => { method: Method; path: string; body?: unknown },
+  opts?: { success?: string | false | ((v: V) => string); error?: string; loading?: string | ((v: V) => string) },
+) {
   const invalidate = useInvalidateProject();
-  return useMutation({
+  const id = useId();
+  const mutationKey = useMemo(() => ["project-write", key, id], [key, id]);
+  const m = useMutation({
+    mutationKey,
     mutationFn: async (v: V) => {
       const c = fn(v);
       return call<unknown>(c.method, `/projects/${encodeURIComponent(key)}${c.path}`, c.body);
     },
-    onSuccess: (_d, v) => {
-      if (opts?.success) toast.success(typeof opts.success === "function" ? opts.success(v) : opts.success);
+    meta: {
+      toast: {
+        loading: opts?.loading as ((v: never) => string) | string | undefined,
+        success: (_d: unknown, v: V) => {
+          if (opts?.success === false) return false;
+          if (opts?.success) return typeof opts.success === "function" ? opts.success(v) : opts.success;
+          return fn(v).method === "patch" ? "Saved" : false;
+        },
+        error: (e: unknown) => (e instanceof ApiClientError && e.code === "version_conflict" ? errorMessage(e) : errorText(e, opts?.error ?? "Couldn't save")),
+      },
     },
-    onError: (e) => toast.error(errorMessage(e)),
     onSettled: () => invalidate(key),
   });
+  const pendingVars = useMutationState({ filters: { mutationKey, status: "pending" }, select: (x) => x.state.variables as V });
+  return Object.assign(m, { pendingVars });
 }
 
 export function canEdit(role: ProjectRole | null | undefined) {

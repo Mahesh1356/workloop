@@ -7,6 +7,7 @@ import { formatDistanceToNow } from "date-fns";
 import { FilePlus2, FileText, Globe, Lock, Settings2, Users } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/common/pending-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -70,7 +71,7 @@ export function SpaceHome({ spaceId }: { spaceId: string }) {
           <div className="flex shrink-0 gap-2">
             <Button variant="outline" size="sm" onClick={() => openSettings("members")}><Users /> Members</Button>
             <Button variant="outline" size="sm" onClick={() => openSettings("general")} aria-label="Space settings"><Settings2 /></Button>
-            {canEdit ? <Button size="sm" onClick={newPage} disabled={create.isPending}><FilePlus2 /> New page</Button> : null}
+            {canEdit ? <PendingButton size="sm" onClick={newPage} pending={create.isPending}><FilePlus2 /> New page</PendingButton> : null}
           </div>
         </div>
 
@@ -85,7 +86,7 @@ export function SpaceHome({ spaceId }: { spaceId: string }) {
             </EmptyHeader>
             {canEdit ? (
               <EmptyContent>
-                <Button onClick={newPage} disabled={create.isPending}><FilePlus2 /> Create the first page</Button>
+                <PendingButton onClick={newPage} pending={create.isPending}><FilePlus2 /> Create the first page</PendingButton>
               </EmptyContent>
             ) : null}
           </Empty>

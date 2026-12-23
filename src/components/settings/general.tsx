@@ -8,14 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner, PendingButton } from "@/components/common/pending-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { FieldRow } from "@/components/projects/form-bits";
 import { parsePointScale } from "@/components/projects/constants";
-import { errorMessage } from "@/components/projects/hooks";
+import { errorText } from "@/lib/client/action-toast";
+import { PendingDot } from "@/components/common/pending";
 import { del, patch } from "@/lib/client/api";
 import { qk } from "@/lib/client/hooks";
 import { DATE_FORMATS, WEEKDAYS, sk, useWorkspaceSettings, type WorkspaceSettings } from "./hooks";
@@ -43,7 +44,7 @@ export function useSaveSettings() {
       void qc.invalidateQueries({ queryKey: qk.me });
     },
     onError: (e) => {
-      toast.error(errorMessage(e));
+      toast.error(errorText(e, "Couldn't save settings"));
       void qc.invalidateQueries({ queryKey: sk.settings });
     },
   });
@@ -123,7 +124,7 @@ function GeneralForm({ s }: { s: WorkspaceSettings }) {
         {dirty ? <span className="mr-auto text-xs text-muted-foreground">You have unsaved changes</span> : null}
         <Button type="button" variant="ghost" size="sm" disabled={!dirty || save.isPending} onClick={reset}>Discard</Button>
         <Button type="submit" size="sm" disabled={!dirty || !valid || save.isPending}>
-          {save.isPending ? <Spinner /> : null} Save changes
+          {save.isPending ? <ButtonSpinner /> : null} Save changes
         </Button>
       </div>
     </form>
@@ -137,12 +138,12 @@ export function LogoPicker({ s, compact }: { s: Pick<WorkspaceSettings, "logo_pa
   const upload = useMutation({
     mutationFn: async (file: File) => putImage("/workspace/logo", await shrinkImage(file, 256)),
     onSuccess: async () => { await refresh(); toast.success("Logo updated"); },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't upload the logo")),
   });
   const remove = useMutation({
     mutationFn: () => del("/workspace/logo"),
     onSuccess: async () => { await refresh(); toast.success("Logo removed"); },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't remove the logo")),
   });
   return (
     <div className="flex items-center gap-3">
@@ -166,12 +167,12 @@ export function LogoPicker({ s, compact }: { s: Pick<WorkspaceSettings, "logo_pa
         }}
       />
       <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={upload.isPending}>
-        {upload.isPending ? <Spinner /> : <ImagePlus />} {s.logo_path ? "Replace" : compact ? "Add logo" : "Upload logo"}
+        {upload.isPending ? <ButtonSpinner /> : <ImagePlus />} {s.logo_path ? "Replace" : compact ? "Add logo" : "Upload logo"}
       </Button>
       {s.logo_path ? (
-        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => remove.mutate()} disabled={remove.isPending}>
+        <PendingButton type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => remove.mutate()} pending={remove.isPending}>
           <Trash2 /> <span className="sr-only sm:not-sr-only">Remove</span>
-        </Button>
+        </PendingButton>
       ) : null}
     </div>
   );
@@ -201,7 +202,10 @@ function HistorySection({ s }: { s: WorkspaceSettings }) {
             </p>
           </div>
         </div>
-        <Switch id="ws-history" checked={s.record_history} disabled={save.isPending} onCheckedChange={(v) => (v ? set(true) : setConfirmOff(true))} />
+        <span className="flex shrink-0 items-center gap-2">
+          <PendingDot show={save.isPending} />
+          <Switch id="ws-history" checked={s.record_history} disabled={save.isPending} aria-busy={save.isPending || undefined} onCheckedChange={(v) => (v ? set(true) : setConfirmOff(true))} />
+        </span>
       </div>
       <AlertDialog open={confirmOff} onOpenChange={setConfirmOff}>
         <AlertDialogContent>

@@ -11,7 +11,9 @@
  *   useCreateItem(), useBulkUpdate(key), useTrashItem(), useRestoreItem()
  *   itemKeys                     query keys; invalidate ["items", key] after writes elsewhere
  */
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { errorText } from "@/lib/client/action-toast";
 import { toast } from "sonner";
 import { ApiClientError, del, get, patch, post, qs } from "@/lib/client/api";
 import { askConflict } from "./conflict";
@@ -166,6 +168,7 @@ export type UpdateItemInput = {
 export function useUpdateItem() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ITEM_UPDATE_KEY,
     // One ticket edit at a time across the app, so quick successive edits never conflict with each other.
     scope: { id: "workloop-item-update" },
     mutationFn: async ({ item, patch: p }: UpdateItemInput) => {
@@ -214,7 +217,7 @@ export function useUpdateItem() {
     },
     onError: (e, { item }, ctx) => {
       if (ctx?.snap) restore(qc, ctx.snap);
-      toast.error(e instanceof Error ? e.message : "Couldn't save");
+      toast.error(errorText(e, "Couldn't save"));
       qc.invalidateQueries({ queryKey: ["items", item.project_key] });
     },
     onSuccess: (res, { item, patch: p, silent }) => {
@@ -224,6 +227,11 @@ export function useUpdateItem() {
         patchItemInCaches(qc, item.id, fresh);
       }
       if (silent === false) toast.success("Saved");
+      else if (p.status_id && Object.keys(p).length === 1) {
+        // A status change is a main action: confirm it (one toast per ticket, updated in place).
+        const st = qc.getQueryData<ProjectMeta>(itemKeys.meta(item.project_key))?.statuses.find((s) => s.id === p.status_id);
+        if (st) toast.success(`Status changed to ${st.name}`, { id: `item-status-${item.id}` });
+      }
       if (!("description" in p && Object.keys(p).length === 1)) {
         const st = p.status_id ? qc.getQueryData<ProjectMeta>(itemKeys.meta(item.project_key))?.statuses.find((s) => s.id === p.status_id) : undefined;
         signalItem(item.id, fxForUpdate(p, { doneNow: st?.category === "done", wasDone: item.status_category === "done" }));
@@ -237,6 +245,46 @@ export function useUpdateItem() {
     },
   });
 }
+
+const ITEM_UPDATE_KEY = ["item-update"] as const;
+const BULK_KEY = ["item-bulk"] as const;
+
+/**
+ * Tickets with a change still being saved, and which fields: lets lists, boards and
+ * the ticket sheet show a small spinner on the row/field until the server confirms.
+ */
+export function usePendingItemFields(): Map<string, Set<string>> {
+  const updates = useMutationState({
+    filters: { mutationKey: ITEM_UPDATE_KEY, status: "pending" },
+    select: (m) => m.state.variables as UpdateItemInput | undefined,
+  });
+  const bulks = useMutationState({
+    filters: { mutationKey: BULK_KEY, status: "pending" },
+    select: (m) => m.state.variables as BulkInput | undefined,
+  });
+  return useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    const add = (id: string, fields: string[]) => {
+      const set = map.get(id) ?? new Set<string>();
+      for (const f of fields) set.add(f);
+      map.set(id, set);
+    };
+    for (const v of updates) if (v?.item) add(v.item.id, Object.keys(v.patch ?? {}));
+    for (const b of bulks) {
+      if (!b) continue;
+      const fields = [...Object.keys(b.set ?? {}), ...(b.labels_add || b.labels_remove ? ["label_ids"] : []), ...(b.trash ? ["trash"] : [])];
+      for (const id of b.ids) add(id, fields);
+    }
+    return map;
+  }, [updates, bulks]);
+}
+
+/** Fields of one ticket that are still saving (empty set when nothing is). */
+export function usePendingItem(id: string | undefined): Set<string> {
+  const map = usePendingItemFields();
+  return (id && map.get(id)) || EMPTY_SET;
+}
+const EMPTY_SET: Set<string> = new Set();
 
 /* ------------------------------------------------------------------ create / bulk / trash */
 
@@ -266,6 +314,7 @@ export type BulkInput = {
 export function useBulkUpdate(key: string) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: BULK_KEY,
     mutationFn: (body: BulkInput) => post<{ updated: number }>(`/items/bulk`, body),
     onMutate: async (body) => {
       await qc.cancelQueries({ queryKey: itemKeys.project(key) });
@@ -289,7 +338,7 @@ export function useBulkUpdate(key: string) {
     },
     onError: (e, _b, ctx) => {
       if (ctx?.snap) restore(qc, ctx.snap);
-      toast.error(e instanceof Error ? e.message : "Bulk edit failed");
+      toast.error(errorText(e, "Bulk edit failed"));
     },
     onSuccess: (_r, body) => {
       if (!body.set?.status_id) return;
@@ -347,7 +396,7 @@ export function useCommentMutations(projectKey: string, number: number, itemId: 
       qc.setQueryData<ItemDetail>(dkey, (old) => (old ? { ...old, comments: [...old.comments, comment] } : old));
       refresh(projectKey, number);
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(errorText(e, "Couldn't add comment")),
   });
   const edit = useMutation({
     mutationFn: ({ id, body, version }: { id: string; body: Comment["body"]; version: number }) =>
@@ -356,7 +405,7 @@ export function useCommentMutations(projectKey: string, number: number, itemId: 
       qc.setQueryData<ItemDetail>(dkey, (old) => (old ? { ...old, comments: old.comments.map((c) => (c.id === comment.id ? { ...c, ...comment } : c)) } : old));
     },
     onError: (e) => {
-      toast.error(e instanceof ApiClientError && e.code === "version_conflict" ? "This comment changed elsewhere. Reloaded the latest." : e.message);
+      toast.error(e instanceof ApiClientError && e.code === "version_conflict" ? "This comment changed elsewhere. Reloaded the latest." : errorText(e, "Couldn't save comment"));
       refresh(projectKey, number);
     },
   });
@@ -365,8 +414,9 @@ export function useCommentMutations(projectKey: string, number: number, itemId: 
     onMutate: (id) => {
       qc.setQueryData<ItemDetail>(dkey, (old) => (old ? { ...old, comments: old.comments.filter((c) => c.id !== id) } : old));
     },
+    onSuccess: () => toast.success("Comment deleted"),
     onError: (e) => {
-      toast.error(e.message);
+      toast.error(errorText(e, "Couldn't delete comment"));
       refresh(projectKey, number);
     },
   });
@@ -377,13 +427,19 @@ export function useLinkMutations(projectKey: string, number: number, itemId: str
   const refresh = useDetailInvalidate();
   const add = useMutation({
     mutationFn: (body: { kind: string; target_id?: string; target_key?: string }) => post(`/items/${itemId}/links`, body),
-    onSuccess: () => refresh(projectKey, number),
-    onError: (e) => toast.error(e.message),
+    onSuccess: () => {
+      toast.success("Link added");
+      return refresh(projectKey, number);
+    },
+    onError: (e) => toast.error(errorText(e, "Couldn't add link")),
   });
   const remove = useMutation({
     mutationFn: (linkId: string) => del(`/items/${itemId}/links${qs({ link_id: linkId })}`),
-    onSuccess: () => refresh(projectKey, number),
-    onError: (e) => toast.error(e.message),
+    onSuccess: () => {
+      toast.success("Link removed");
+      return refresh(projectKey, number);
+    },
+    onError: (e) => toast.error(errorText(e, "Couldn't remove link")),
   });
   return { add, remove };
 }
@@ -395,7 +451,8 @@ export function useWatch(projectKey: string, number: number, itemId: string) {
     mutationFn: (watch: boolean) => (watch ? post(`/items/${itemId}/watch`) : del(`/items/${itemId}/watch`)),
     onMutate: (watch) => qc.setQueryData<ItemDetail>(dkey, (old) => (old ? { ...old, watching: watch } : old)),
     onSettled: () => qc.invalidateQueries({ queryKey: dkey }),
-    onError: (e) => toast.error(e.message),
+    onSuccess: (_r, watch) => toast.success(watch ? "You're watching this ticket" : "Stopped watching", { id: `watch-${itemId}` }),
+    onError: (e) => toast.error(errorText(e, "Couldn't change watching")),
   });
 }
 
@@ -440,6 +497,7 @@ export function useMarkRead() {
         };
       });
     },
+    onError: (e) => toast.error(errorText(e, "Couldn't update notifications")),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: itemKeys.notifications });
       qc.invalidateQueries({ queryKey: ["me"] });
@@ -461,17 +519,17 @@ export function useSavedViewMutations(key: string) {
   const create = useMutation({
     mutationFn: (body: Pick<SavedView, "name" | "shared" | "filters" | "columns">) => post<{ view: SavedView }>(`/projects/${key}/views`, body),
     onSuccess: done,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(errorText(e, "Couldn't save view")),
   });
   const update = useMutation({
     mutationFn: ({ id, ...body }: Partial<SavedView> & { id: string; version: number }) => patch<{ view: SavedView }>(`/projects/${key}/views/${id}`, body),
     onSuccess: done,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(errorText(e, "Couldn't update view")),
   });
   const remove = useMutation({
     mutationFn: (id: string) => del(`/projects/${key}/views/${id}`),
     onSuccess: done,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(errorText(e, "Couldn't delete view")),
   });
   return { create, update, remove };
 }
@@ -482,7 +540,8 @@ export function useCreateLabel(key: string) {
     mutationFn: (name: string) => post<{ label: { id: string; name: string; color: string } }>(`/projects/${key}/items/labels`, { name }),
     onSuccess: ({ label }) => {
       qc.setQueryData<ProjectMeta>(itemKeys.meta(key), (old) => (old ? { ...old, labels: [...old.labels, label].sort((a, b) => a.name.localeCompare(b.name)) } : old));
+      toast.success(`Label "${label.name}" created`);
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(errorText(e, "Couldn't create label")),
   });
 }

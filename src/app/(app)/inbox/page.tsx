@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BellRing, CheckCheck, Inbox as InboxIcon, Mail, MailOpen } from "lucide-react";
 import { toast } from "sonner";
+import { PendingButton } from "@/components/common/pending-button";
 import { PageIcon, PageHeader } from "@/components/common/page";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -69,9 +70,9 @@ export default function InboxPage() {
                 </button>
               ))}
             </div>
-            <Button variant="outline" size="sm" disabled={!unread || mark.isPending} onClick={() => mark.mutate({ all: true }, { onSuccess: () => toast.success("All caught up") })}>
+            <PendingButton variant="outline" size="sm" disabled={!unread} pending={mark.isPending && !!mark.variables?.all} onClick={() => mark.mutate({ all: true }, { onSuccess: () => toast.success("All caught up") })}>
               <CheckCheck /> Mark all read
-            </Button>
+            </PendingButton>
           </>
         }
       />
@@ -130,10 +131,11 @@ export default function InboxPage() {
                         <div className="flex items-center gap-1">
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Button
+                              <PendingButton
                                 variant="ghost"
                                 size="icon-xs"
-                                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-60"
+                                pending={mark.isPending && !!mark.variables?.ids?.includes(n.id) && !mark.variables?.all}
+                                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-60 data-[pending]:opacity-100"
                                 aria-label={n.read_at ? "Mark as unread" : "Mark as read"}
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -141,7 +143,7 @@ export default function InboxPage() {
                                 }}
                               >
                                 {n.read_at ? <Mail /> : <MailOpen />}
-                              </Button>
+                              </PendingButton>
                             </TooltipTrigger>
                             <TooltipContent>{n.read_at ? "Mark as unread" : "Mark as read"}</TooltipContent>
                           </Tooltip>

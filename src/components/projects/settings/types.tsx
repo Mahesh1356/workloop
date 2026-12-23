@@ -7,7 +7,9 @@ import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
+import { PendingButton } from "@/components/common/pending-button";
+import { PendingDot } from "@/components/common/pending";
+import { errorText } from "@/lib/client/action-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +18,7 @@ import { del, post } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
 import { STATUS_COLORS, TYPE_ICONS } from "../constants";
 import { ColorSwatches } from "../pickers";
-import { errorMessage, useInvalidateProject, useProjectMutation, type ProjectDetail, type ProjectType } from "../hooks";
+import { useInvalidateProject, useProjectMutation, type ProjectDetail, type ProjectType } from "../hooks";
 import { InlineText, ReadOnlyNote, SectionTitle, SortableList } from "./bits";
 
 const LEVELS = { epic: "Epic (parent of stories)", standard: "Standard", subtask: "Sub-task" } as const;
@@ -65,23 +67,27 @@ export function TypesTab({ detail }: { detail: ProjectDetail }) {
 
   const reorder = useMutation({
     mutationFn: (ids: string[]) => post(`/projects/${p.key}/types/reorder`, { ids }),
-    onError: (e) => toast.error(errorMessage(e)),
+    meta: { toast: { success: "Order saved", error: "Couldn't save the order" } },
     onSettled: async () => { await invalidate(p.key); setOrder(null); },
   });
   const update = useProjectMutation<{ t: ProjectType; patch: Record<string, unknown> }>(p.key, ({ t, patch }) => ({ method: "patch", path: `/types/${t.id}`, body: { version: t.version, ...patch } }));
   const create = useProjectMutation<{ name: string }>(p.key, (b) => ({ method: "post", path: "/types", body: { ...b, icon: "square-check", color: "#3b82f6" } }), { success: (b) => `Added “${b.name}”` });
+  const rowSaving = (id: string) => update.pendingVars.some((v) => v.t.id === id && !("name" in v.patch && Object.keys(v.patch).length === 1));
+  const nameSaving = (id: string) => update.pendingVars.some((v) => v.t.id === id && "name" in v.patch);
+  const hiding = (id: string) => update.pendingVars.some((v) => v.t.id === id && "hidden" in v.patch);
 
   return (
     <div className="space-y-4">
       {!admin ? <ReadOnlyNote /> : null}
       <SectionTitle title="Ticket types" description="Hide a type to stop new tickets using it; existing tickets keep it. Epics can hold stories and tasks; sub-tasks sit under a ticket." />
-      <SortableList items={types} disabled={!admin} onReorder={(ids) => { setOrder(ids); reorder.mutate(ids); }}>
+      <SortableList items={types} disabled={!admin || reorder.isPending} onReorder={(ids) => { setOrder(ids); reorder.mutate(ids); }} isPending={(t) => rowSaving(t.id)}>
         {(t, handle) => (
           <div className={cn("flex items-center gap-2 px-2 py-1.5 sm:px-3", t.hidden && "opacity-60")}>
             {handle}
             <TypeIconPicker icon={t.icon} color={t.color} disabled={!admin} onChange={(v) => update.mutate({ t, patch: v })} />
-            <div className="min-w-0 flex-1">
-              <InlineText value={t.name} disabled={!admin} ariaLabel={t.name} onSave={(name) => update.mutate({ t, patch: { name } })} />
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <InlineText value={t.name} disabled={!admin} ariaLabel={t.name} pending={nameSaving(t.id)} onSave={(name) => update.mutate({ t, patch: { name } })} />
+              <PendingDot show={(rowSaving(t.id) && !hiding(t.id)) || (reorder.isPending && order?.includes(t.id))} />
             </div>
             <Select value={t.level} disabled={!admin} onValueChange={(v) => update.mutate({ t, patch: { level: v } })}>
               <SelectTrigger size="sm" className="hidden w-44 sm:flex" aria-label="Level"><SelectValue /></SelectTrigger>
@@ -91,9 +97,9 @@ export function TypesTab({ detail }: { detail: ProjectDetail }) {
             </Select>
             {admin ? (
               <>
-                <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t.hidden ? "Show type" : "Hide type"} title={t.hidden ? "Hidden: click to show" : "Hide"} onClick={() => update.mutate({ t, patch: { hidden: !t.hidden } })}>
+                <PendingButton variant="ghost" size="icon-sm" className="text-muted-foreground" pending={hiding(t.id)} aria-label={t.hidden ? "Show type" : "Hide type"} title={t.hidden ? "Hidden: click to show" : "Hide"} onClick={() => update.mutate({ t, patch: { hidden: !t.hidden } })}>
                   {t.hidden ? <EyeOff /> : <Eye />}
-                </Button>
+                </PendingButton>
                 <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={`Delete ${t.name}`} disabled={detail.types.length <= 1} onClick={() => setDeleting(t)}>
                   <Trash2 />
                 </Button>
@@ -105,7 +111,7 @@ export function TypesTab({ detail }: { detail: ProjectDetail }) {
       {admin ? (
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newName.trim()) { create.mutate({ name: newName.trim() }); setNewName(""); } }}>
           <Input value={newName} maxLength={60} onChange={(e) => setNewName(e.target.value)} placeholder="New type, e.g. Spike" className="h-8 max-w-xs" />
-          <Button size="sm" type="submit" disabled={!newName.trim() || create.isPending}><Plus /> Add type</Button>
+          <PendingButton size="sm" type="submit" disabled={!newName.trim()} pending={create.isPending}><Plus /> Add type</PendingButton>
         </form>
       ) : null}
       {deleting ? <DeleteTypeDialog type={deleting} types={detail.types} projectKey={p.key} onClose={() => setDeleting(null)} /> : null}
@@ -123,7 +129,7 @@ function DeleteTypeDialog({ type, types, projectKey, onClose }: { type: ProjectT
       toast.success(`Deleted “${type.name}”`, { description: r.moved ? `${r.moved} ticket${r.moved === 1 ? "" : "s"} changed type.` : undefined });
       onClose();
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't delete the type")),
     onSettled: () => invalidate(projectKey),
   });
   return (
@@ -144,7 +150,7 @@ function DeleteTypeDialog({ type, types, projectKey, onClose }: { type: ProjectT
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="destructive" disabled={!target || m.isPending} onClick={() => m.mutate()}>{m.isPending ? <Spinner /> : null} Delete type</Button>
+          <PendingButton variant="destructive" disabled={!target} pending={m.isPending} onClick={() => m.mutate()}>Delete type</PendingButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

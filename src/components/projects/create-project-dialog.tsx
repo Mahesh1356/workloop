@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
 import { ChevronRight, Globe, Kanban, Lock, Zap } from "lucide-react";
 import type { CreateDialogProps } from "@/components/app/shell/create-dialogs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { post } from "@/lib/client/api";
 import { qk, useMe, usePeople, useProjects } from "@/lib/client/hooks";
@@ -22,7 +23,6 @@ import { cn } from "@/lib/utils";
 import { DEFAULT_POINT_SCALE, PROJECT_COLORS, parsePointScale } from "./constants";
 import { ChoiceCards, PersonPicker } from "./form-bits";
 import { IconColorPicker } from "./pickers";
-import { errorMessage } from "./hooks";
 
 export const METHOD_OPTIONS = [
   {
@@ -97,7 +97,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaults }: CreateDial
       onOpenChange(false);
       router.push(`/p/${project.key}/board`);
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't create the project")),
   });
 
   const canSubmit = name.trim().length > 0 && !keyError && !!key && !daysError && !scaleError && !create.isPending;
@@ -210,7 +210,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaults }: CreateDial
           <DialogFooter className="gap-2 border-t bg-muted/30 px-5 py-3">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" disabled={!canSubmit}>
-              {create.isPending ? <Spinner /> : null} Create project
+              {create.isPending ? <ButtonSpinner /> : null} Create project
             </Button>
           </DialogFooter>
         </form>

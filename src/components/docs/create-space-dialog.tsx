@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
 import { Globe, Lock } from "lucide-react";
 import type { CreateDialogProps } from "@/components/app/shell/create-dialogs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,10 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { ChoiceCards } from "@/components/projects/form-bits";
 import { post } from "@/lib/client/api";
-import { errorMessage, useInvalidateDocs } from "./hooks";
+import { useInvalidateDocs } from "./hooks";
 import { SpaceIconPicker } from "./pickers";
 import type { Visibility } from "./types";
 
@@ -43,7 +44,7 @@ export function CreateSpaceDialog({ open, onOpenChange, defaults }: CreateDialog
       onOpenChange(false);
       router.push(`/docs/${space.id}`);
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't create the space")),
   });
 
   const valid = name.trim().length > 0;
@@ -93,7 +94,7 @@ export function CreateSpaceDialog({ open, onOpenChange, defaults }: CreateDialog
           <DialogFooter className="border-t px-5 py-3">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? <Spinner /> : null} Create space
+              {create.isPending ? <ButtonSpinner /> : null} Create space
             </Button>
           </DialogFooter>
         </form>

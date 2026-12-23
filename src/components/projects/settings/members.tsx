@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { Globe, Lock, Trash2, UserPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
+import { PendingButton } from "@/components/common/pending-button";
+import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -96,9 +97,9 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
             </div>
             <div className="flex gap-2">
               <RoleSelect value={role} onChange={setRole} />
-              <Button onClick={submit} disabled={!pick || add.isPending} className="flex-1 sm:flex-none">
-                {add.isPending ? <Spinner /> : null} Add
-              </Button>
+              <PendingButton onClick={submit} disabled={!pick} pending={add.isPending} className="flex-1 sm:flex-none">
+                Add
+              </PendingButton>
             </div>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">{ROLE_META[role].label}: {ROLE_META[role].hint}.</p>
@@ -111,8 +112,10 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
           {detail.members.map((m) => {
             const lastAdmin = m.role === "admin" && adminCount <= 1;
             const isMe = m.user_id === me?.user.user_id;
+            const roleSaving = update.pendingVars.some((v) => v.m.id === m.id);
+            const removing = remove.pendingVars.some((x) => x.id === m.id);
             return (
-              <li key={m.id} className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
+              <li key={m.id} {...pendingProps(roleSaving || removing)} className={cn("flex items-center gap-3 px-3 py-2.5 sm:px-4", pendingClass(removing))}>
                 {m.user ? <UserAvatar user={m.user} size="md" /> : <TeamAvatar className="size-8" />}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 text-sm font-medium">
@@ -127,18 +130,20 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
                 </div>
                 {admin ? (
                   <>
-                    <RoleSelect value={m.role} disabled={lastAdmin || update.isPending} onChange={(r) => update.mutate({ m, role: r })} />
-                    <Button
+                    <PendingDot show={roleSaving} />
+                    <RoleSelect value={roleSaving ? update.pendingVars.find((v) => v.m.id === m.id)!.role : m.role} disabled={lastAdmin || roleSaving || removing} onChange={(r) => update.mutate({ m, role: r })} />
+                    <PendingButton
                       variant="ghost"
                       size="icon-sm"
                       className="text-muted-foreground hover:text-destructive"
-                      disabled={lastAdmin || remove.isPending}
+                      pending={removing}
+                      disabled={lastAdmin}
                       title={lastAdmin ? "A project needs at least one admin" : "Remove"}
                       aria-label="Remove from project"
                       onClick={() => remove.mutate(m)}
                     >
                       <Trash2 />
-                    </Button>
+                    </PendingButton>
                   </>
                 ) : (
                   <Badge variant="secondary" className="capitalize">{m.role}</Badge>

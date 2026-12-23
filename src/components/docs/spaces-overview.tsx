@@ -9,13 +9,15 @@ import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
 import { PageBody, PageHeader, PageIcon } from "@/components/common/page";
 import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/common/pending-button";
+import { errorText } from "@/lib/client/action-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { post } from "@/lib/client/api";
 import { useMe } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
-import { errorMessage, useInvalidateDocs, useRecentDocs, useSpacesOverview } from "./hooks";
+import { useInvalidateDocs, useRecentDocs, useSpacesOverview } from "./hooks";
 import { DocIcon, SpaceIcon } from "./pickers";
 import type { SpaceOverviewRow } from "./types";
 
@@ -27,7 +29,7 @@ function SpaceCard({ s }: { s: SpaceOverviewRow }) {
       invalidate(s.id);
       toast.success(`${s.name} restored`);
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't restore the space")),
   });
   const body = (
     <>
@@ -55,7 +57,7 @@ function SpaceCard({ s }: { s: SpaceOverviewRow }) {
     return (
       <div className={cls}>
         {body}
-        <Button variant="outline" size="sm" className="mt-3" onClick={() => restore.mutate()} disabled={restore.isPending}><RotateCcw /> Restore space</Button>
+        <PendingButton variant="outline" size="sm" className="mt-3" onClick={() => restore.mutate()} pending={restore.isPending}><RotateCcw /> Restore space</PendingButton>
       </div>
     );
   }

@@ -7,6 +7,7 @@ import { DueChip, ItemKey, LabelChipList, PointsChip, PriorityChip, SubtaskRing 
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { PendingDot, pendingProps } from "@/components/common/pending";
 import { fxRef } from "@/components/feedback/celebrate";
 import type { Card, LabelMeta, PersonMini, StatusMeta, TypeMeta } from "./types";
 
@@ -40,12 +41,15 @@ export const BoardCard = memo(function BoardCard({
   dragging,
   overlay,
   showStatus,
+  pending,
 }: {
   card: Card;
   lookups: CardLookups;
   dragging?: boolean;
   overlay?: boolean;
   showStatus?: boolean;
+  /** Its move/change is still being saved. */
+  pending?: boolean;
 }) {
   const type = lookups.types.get(card.type_id);
   const person = card.assignee_id ? lookups.people.get(card.assignee_id) : undefined;
@@ -54,18 +58,21 @@ export const BoardCard = memo(function BoardCard({
   return (
     <div
       ref={overlay ? undefined : fxRef(card.id)}
+      {...pendingProps(pending)}
       className={cn(
         "group/card relative flex flex-col gap-2 rounded-lg border bg-card p-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[box-shadow,border-color,opacity]",
         "hover:border-foreground/15 hover:shadow-md",
         dragging && "opacity-40",
         overlay && "rotate-[1.5deg] cursor-grabbing border-primary/40 shadow-xl ring-1 ring-primary/20",
         card.is_blocked && "border-l-2 border-l-red-500",
+        pending && !dragging && "opacity-70",
       )}
     >
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         {showStatus && status ? <StatusIcon category={status.category} color={status.color} className="size-3.5" /> : null}
         <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
         <ItemKey done={done}>{card.key}</ItemKey>
+        <PendingDot show={pending} />
         {card.is_blocked ? (
           <Tip label="Blocked">
             <span className="inline-flex items-center gap-0.5 rounded bg-red-500/10 px-1 text-[10px] font-semibold uppercase text-red-600 dark:text-red-400">

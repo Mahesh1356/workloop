@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, Loader2, Search, Ticket } from "lucide-react";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
+import { PendingDot } from "@/components/common/pending";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { get, qs } from "@/lib/client/api";
@@ -49,7 +51,7 @@ function LinkBody({ fileId, fileName, onOpenChange }: { fileId: string | null; f
           toast.success(`Linked to ${h.key ?? h.title}`);
           onOpenChange(false);
         },
-        onError: (e) => toast.error((e as Error).message),
+        onError: (e) => toast.error(errorText(e, "Couldn't link the file")),
       },
     );
   };
@@ -84,6 +86,7 @@ function LinkBody({ fileId, fileName, onOpenChange }: { fileId: string | null; f
                     {h.type === "work_item" ? <Ticket className="size-4 shrink-0 text-muted-foreground" /> : <FileText className="size-4 shrink-0 text-muted-foreground" />}
                     {h.key ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{h.key}</span> : null}
                     <span className="truncate">{h.title}</span>
+                    <PendingDot show={link.isPending && (link.variables?.target as { workItemId?: string; docId?: string } | undefined)?.[h.type === "work_item" ? "workItemId" : "docId"] === h.id} className="ml-auto" />
                   </button>
                 </li>
               ))}

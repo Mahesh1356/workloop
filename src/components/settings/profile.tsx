@@ -9,7 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner, PendingButton } from "@/components/common/pending-button";
+import { pendingClass, pendingProps } from "@/components/common/pending";
+import { errorText } from "@/lib/client/action-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -95,7 +97,7 @@ function ProfileForm({ p }: { p: Profile }) {
       <div className="flex items-center justify-end gap-2 rounded-b-xl border-t bg-muted/30 px-4 py-3 md:px-5">
         {dirty ? <span className="mr-auto text-xs text-muted-foreground">You have unsaved changes</span> : null}
         <Button type="button" variant="ghost" size="sm" disabled={!dirty || save.isPending} onClick={reset}>Discard</Button>
-        <Button type="submit" size="sm" disabled={!dirty || !name.trim() || save.isPending}>{save.isPending ? <Spinner /> : null} Save changes</Button>
+        <Button type="submit" size="sm" disabled={!dirty || !name.trim() || save.isPending}>{save.isPending ? <ButtonSpinner /> : null} Save changes</Button>
       </div>
     </form>
   );
@@ -110,16 +112,23 @@ function AvatarPicker({ p }: { p: Profile }) {
     onError: (e) => toast.error(errorMessage(e)),
     onSettled: refresh,
   });
-  const remove = useMutation({ mutationFn: () => del("/profile/avatar"), onError: (e) => toast.error(errorMessage(e)), onSettled: refresh });
+  const remove = useMutation({
+    mutationFn: () => del("/profile/avatar"),
+    onSuccess: () => toast.success("Picture removed"),
+    onError: (e) => toast.error(errorText(e, "Couldn't remove the picture")),
+    onSettled: refresh,
+  });
   return (
     <div className="flex items-center gap-3">
-      <UserAvatar user={p} size="lg" />
+      <span {...pendingProps(upload.isPending || remove.isPending)} className={pendingClass(upload.isPending || remove.isPending)}>
+        <UserAvatar user={p} size="lg" />
+      </span>
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload.mutate(f); }} />
       <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={upload.isPending}>
-        {upload.isPending ? <Spinner /> : <ImagePlus />} {p.avatar_path ? "Replace" : "Upload"}
+        {upload.isPending ? <ButtonSpinner /> : <ImagePlus />} {p.avatar_path ? "Replace" : "Upload"}
       </Button>
       {p.avatar_path ? (
-        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => remove.mutate()} disabled={remove.isPending}><Trash2 /> <span className="sr-only sm:not-sr-only">Remove</span></Button>
+        <PendingButton type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => remove.mutate()} pending={remove.isPending}><Trash2 /> <span className="sr-only sm:not-sr-only">Remove</span></PendingButton>
       ) : null}
     </div>
   );
@@ -197,7 +206,7 @@ function PasswordSection() {
     <Section
       title="Password"
       description="Use at least 10 characters. A password manager makes this easy."
-      footer={<Button size="sm" form="pw-form" type="submit" disabled={!ok || change.isPending}>{change.isPending ? <Spinner /> : <KeyRound />} Change password</Button>}
+      footer={<Button size="sm" form="pw-form" type="submit" disabled={!ok || change.isPending}>{change.isPending ? <ButtonSpinner /> : <KeyRound />} Change password</Button>}
     >
       <form id="pw-form" className="grid gap-4 py-4 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); if (ok) change.mutate(); }}>
         <input type="email" autoComplete="username" className="hidden" readOnly value="" />
@@ -258,7 +267,7 @@ function TwoStepSection() {
                 <p className="text-sm font-medium">Off</p>
                 <p className="text-xs text-muted-foreground">Protect your account even if your password leaks.</p>
               </div>
-              <Button size="sm" onClick={() => start.mutate()} disabled={start.isPending}>{start.isPending ? <Spinner /> : <ShieldCheck />} Set up</Button>
+              <Button size="sm" onClick={() => start.mutate()} disabled={start.isPending}>{start.isPending ? <ButtonSpinner /> : <ShieldCheck />} Set up</Button>
             </>
           )}
         </div>
@@ -313,7 +322,7 @@ function EnrollDialog({ data, onClose, onDone }: { data: { factorId: string; qrC
         ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button disabled={code.length !== 6 || verify.isPending} onClick={() => verify.mutate(code)}>{verify.isPending ? <Spinner /> : null} Turn on</Button>
+          <Button disabled={code.length !== 6 || verify.isPending} onClick={() => verify.mutate(code)}>{verify.isPending ? <ButtonSpinner /> : null} Turn on</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -324,6 +333,7 @@ function SessionsSection() {
   const [confirm, setConfirm] = useState(false);
   const signOutAll = useMutation({
     mutationFn: () => post("/profile/sign-out-all"),
+    meta: { toast: { loading: "Signing out everywhere…", success: "Signed out everywhere", error: "Couldn't sign out everywhere" } },
     onSettled: async () => {
       await clearCache().catch(() => {});
       // Full reload on purpose: drops every in-memory cache of the signed-out session.
@@ -336,7 +346,7 @@ function SessionsSection() {
       <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><MonitorSmartphone className="size-4" /></span>
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">This signs you out on every browser and phone, including this one.</p>
-        <Button variant="outline" size="sm" onClick={() => setConfirm(true)} disabled={signOutAll.isPending}>{signOutAll.isPending ? <Spinner /> : <LogOut />} Sign out everywhere</Button>
+        <Button variant="outline" size="sm" onClick={() => setConfirm(true)} disabled={signOutAll.isPending}>{signOutAll.isPending ? <ButtonSpinner /> : <LogOut />} Sign out everywhere</Button>
       </div>
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>

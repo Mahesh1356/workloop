@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
+import { startActionToast } from "@/lib/client/action-toast";
+import { pendingClass, pendingProps } from "@/components/common/pending";
 import { BarChart3, CalendarRange, CheckCircle2, CircleDot, Clock, MoreHorizontal, Pencil, Play, Plus, Target, Trash2, TriangleAlert, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ViewHeader } from "@/components/common/page";
@@ -110,6 +111,7 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
                         selected={selected?.id === s.id}
                         editable={editable}
                         onSelect={() => setSelectedId(s.id)}
+                        pending={remove.isPending && remove.variables === s.id}
                         onAction={(kind) => setDialog({ kind, sprint: s })}
                       />
                     ))}
@@ -145,9 +147,10 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
               onClick={() => {
                 if (dialog?.kind !== "delete") return;
                 const s = dialog.sprint;
+                const t = startActionToast(`Deleting ${s.name}…`);
                 remove.mutate(s.id, {
-                  onSuccess: () => toast.success(`${s.name} deleted`),
-                  onError: (e) => toast.error("Couldn't delete the sprint", { description: errorText(e) }),
+                  onSuccess: () => t.success(`${s.name} deleted`),
+                  onError: (e) => t.fail(`Couldn't delete the sprint: ${errorText(e)}`),
                 });
               }}
             >
@@ -188,16 +191,18 @@ function SprintRowItem({
   editable,
   onSelect,
   onAction,
+  pending,
 }: {
   sprint: SprintWithTotals;
   selected: boolean;
   editable: boolean;
+  pending?: boolean;
   onSelect: () => void;
   onAction: (k: "edit" | "start" | "complete" | "delete") => void;
 }) {
   const p = pct(sprint.points_done, sprint.points_total);
   return (
-    <li>
+    <li {...pendingProps(pending)} className={pendingClass(pending)}>
       <div
         role="button"
         tabIndex={0}

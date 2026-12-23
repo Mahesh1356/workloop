@@ -6,13 +6,15 @@ import { useParams } from "next/navigation";
 import { Archive, FolderX, Lock, PanelLeft, Settings2, Trash2, Users } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
+import { PendingButton } from "@/components/common/pending-button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { ApiClientError, post } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
-import { errorMessage, useInvalidateDocs, useSpace } from "./hooks";
+import { useInvalidateDocs, useSpace } from "./hooks";
 import { PageTree } from "./page-tree";
 import { SpaceIcon } from "./pickers";
 import { SpaceSettingsDialog } from "./space-settings-dialog";
@@ -86,12 +88,15 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
       invalidate(spaceId);
       toast.success("Space restored");
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't restore the space")),
   });
   const unarchive = useMutation({
     mutationFn: () => post(`/spaces/${spaceId}/archive`, { archived: false }),
-    onSuccess: () => invalidate(spaceId),
-    onError: (e) => toast.error(errorMessage(e)),
+    onSuccess: () => {
+      invalidate(spaceId);
+      toast.success("Space is back in the sidebar");
+    },
+    onError: (e) => toast.error(errorText(e, "Couldn't unarchive the space")),
   });
 
   if (error && !data) {
@@ -145,9 +150,9 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
               </span>
               {data.my_role === "admin" ? (
                 data.space.deleted_at ? (
-                  <Button size="sm" variant="outline" className="h-7" onClick={() => restoreSpace.mutate()} disabled={restoreSpace.isPending}>Restore space</Button>
+                  <PendingButton size="sm" variant="outline" className="h-7" onClick={() => restoreSpace.mutate()} pending={restoreSpace.isPending}>Restore space</PendingButton>
                 ) : (
-                  <Button size="sm" variant="outline" className="h-7" onClick={() => unarchive.mutate()} disabled={unarchive.isPending}>Unarchive</Button>
+                  <PendingButton size="sm" variant="outline" className="h-7" onClick={() => unarchive.mutate()} pending={unarchive.isPending}>Unarchive</PendingButton>
                 )
               ) : null}
             </div>

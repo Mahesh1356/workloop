@@ -5,16 +5,16 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
 import { ArrowLeft, ArrowRight, Building2, Check, FolderKanban, Link2, PartyPopper, Plus, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChoiceCards } from "@/components/projects/form-bits";
 import { METHOD_OPTIONS } from "@/components/projects/create-project-dialog";
 import { parsePointScale } from "@/components/projects/constants";
-import { errorMessage } from "@/components/projects/hooks";
 import { WorkloopMark } from "@/components/app/shell/app-sidebar";
 import { patch, post } from "@/lib/client/api";
 import { isAdmin, qk, useMe, useProjects } from "@/lib/client/hooks";
@@ -66,7 +66,7 @@ export function Onboarding() {
       const target = project ?? projects[0];
       router.replace(target ? `/p/${target.key}/board` : "/projects");
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't finish setup")),
   });
 
   if (!me || !admin || !settings) {
@@ -150,7 +150,7 @@ function CompanyStep({ settings, onNext }: { settings: WorkspaceSettings; onNext
       void qc.invalidateQueries({ queryKey: qk.me });
       onNext(s.name);
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't save the workspace name")),
   });
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; if (name.trim() === settings.name) onNext(settings.name); else save.mutate(); }}>
@@ -166,7 +166,7 @@ function CompanyStep({ settings, onNext }: { settings: WorkspaceSettings; onNext
         </div>
       </div>
       <div className="flex justify-end border-t px-5 py-4 sm:px-7">
-        <Button type="submit" disabled={!name.trim() || save.isPending}>{save.isPending ? <Spinner /> : null} Continue <ArrowRight /></Button>
+        <Button type="submit" disabled={!name.trim() || save.isPending}>{save.isPending ? <ButtonSpinner /> : null} Continue <ArrowRight /></Button>
       </div>
     </form>
   );
@@ -207,7 +207,7 @@ function ProjectStep({
       toast.success(`${project.name} is ready`, { description: `Tickets will be numbered ${project.key}-1, ${project.key}-2…` });
       onNext({ key: project.key, name: project.name });
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't create the project")),
   });
 
   return (
@@ -261,7 +261,7 @@ function ProjectStep({
         <Button type="button" variant="ghost" onClick={onBack}><ArrowLeft /> Back</Button>
         <div className="flex items-center gap-2">
           {!created && existing > 0 ? <Button type="button" variant="ghost" className="text-muted-foreground" onClick={() => onNext(null)}>Skip</Button> : null}
-          <Button type="submit" disabled={(!created && !valid) || create.isPending}>{create.isPending ? <Spinner /> : null} {created ? "Continue" : "Create project"} <ArrowRight /></Button>
+          <Button type="submit" disabled={(!created && !valid) || create.isPending}>{create.isPending ? <ButtonSpinner /> : null} {created ? "Continue" : "Create project"} <ArrowRight /></Button>
         </div>
       </div>
     </form>
@@ -288,7 +288,7 @@ function InviteStep({ onBack, onFinish, finishing }: { onBack: () => void; onFin
             </Select>
           </div>
           <Button type="button" variant={links.length ? "outline" : "default"} onClick={() => create.mutate({ role }, { onSuccess: (r) => setLinks((l) => [{ link: r.link, role }, ...l]) })} disabled={create.isPending}>
-            {create.isPending ? <Spinner /> : links.length ? <Plus /> : <Link2 />} {links.length ? "Another link" : "Create invite link"}
+            {create.isPending ? <ButtonSpinner /> : links.length ? <Plus /> : <Link2 />} {links.length ? "Another link" : "Create invite link"}
           </Button>
         </div>
         {links.length ? (
@@ -309,7 +309,7 @@ function InviteStep({ onBack, onFinish, finishing }: { onBack: () => void; onFin
       <div className="flex items-center justify-between gap-2 border-t px-5 py-4 sm:px-7">
         <Button type="button" variant="ghost" onClick={onBack}><ArrowLeft /> Back</Button>
         <Button type="button" onClick={onFinish} disabled={finishing}>
-          {finishing ? <Spinner /> : <PartyPopper />} {links.length ? "Finish setup" : "Skip and finish"}
+          {finishing ? <ButtonSpinner /> : <PartyPopper />} {links.length ? "Finish setup" : "Skip and finish"}
         </Button>
       </div>
     </div>

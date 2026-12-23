@@ -7,7 +7,7 @@ import { Activity, CalendarRange, FilterX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -120,7 +120,7 @@ export function ActivitySettings() {
         {query.hasNextPage ? (
           <div className="border-t p-3 text-center">
             <Button variant="ghost" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-              {query.isFetchingNextPage ? <Spinner /> : null} Load older activity
+              {query.isFetchingNextPage ? <ButtonSpinner /> : null} Load older activity
             </Button>
           </div>
         ) : null}

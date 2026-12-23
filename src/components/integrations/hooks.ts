@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
 import { api, del, get, patch, post } from "@/lib/client/api";
 import type { Connection, ConnectionsResponse, CreatedConnection, GitRef } from "./types";
 
@@ -26,8 +27,11 @@ export function useCreateConnection(projectKey: string) {
   return useMutation({
     mutationFn: (b: { name?: string | null; move_to_done_on_merge?: boolean; done_on_fixes_commit?: boolean }) =>
       post<CreatedConnection>(`/integrations/github/projects/${projectKey}/connections`, b),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ik.connections(projectKey) }),
-    onError: (e: Error) => toast.error(e.message),
+    onSuccess: () => {
+      toast.success("Repository connection created");
+      return qc.invalidateQueries({ queryKey: ik.connections(projectKey) });
+    },
+    onError: (e: Error) => toast.error(errorText(e, "Couldn't create the connection")),
   });
 }
 
@@ -37,8 +41,9 @@ export function useUpdateConnection(projectKey: string) {
     mutationFn: ({ c, patch: p }: { c: Connection; patch: Partial<Pick<Connection, "name" | "move_to_done_on_merge" | "done_on_fixes_commit">> }) =>
       patch<{ connection: Connection }>(`/integrations/github/connections/${c.id}`, { version: c.version, ...p }),
     onSettled: () => qc.invalidateQueries({ queryKey: ik.connections(projectKey) }),
+    onSuccess: () => toast.success("Connection saved"),
     onError: (e: Error & { code?: string }) =>
-      toast.error(e.code === "version_conflict" ? "This connection changed meanwhile. Try again." : e.message),
+      toast.error(e.code === "version_conflict" ? "This connection changed meanwhile. Try again." : errorText(e, "Couldn't save the connection")),
   });
 }
 
@@ -50,14 +55,15 @@ export function useDeleteConnection(projectKey: string) {
       toast.success("Connection removed");
       return qc.invalidateQueries({ queryKey: ik.connections(projectKey) });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(errorText(e, "Couldn't remove the connection")),
   });
 }
 
 export function useRotateSecret() {
   return useMutation({
     mutationFn: (id: string) => post<{ secret: string }>(`/integrations/github/connections/${id}/secret`),
-    onError: (e: Error) => toast.error(e.message),
+    onSuccess: () => toast.success("New secret generated"),
+    onError: (e: Error) => toast.error(errorText(e, "Couldn't generate a new secret")),
   });
 }
 
@@ -73,8 +79,11 @@ export function useUnlinkRef(itemId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => del(`/integrations/github/refs/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ik.refs(itemId) }),
-    onError: (e: Error) => toast.error(e.message),
+    onSuccess: () => {
+      toast.success("Unlinked from GitHub");
+      return qc.invalidateQueries({ queryKey: ik.refs(itemId) });
+    },
+    onError: (e: Error) => toast.error(errorText(e, "Couldn't unlink")),
   });
 }
 
@@ -94,7 +103,7 @@ export function useSetPortal(projectKey: string) {
       qc.setQueryData(ik.portal(projectKey), d);
       toast.success(d.enabled ? "Client portal is on" : "Client portal is off");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(errorText(e, "Couldn't change the client portal")),
   });
 }
 

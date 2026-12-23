@@ -10,13 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner, PendingButton } from "@/components/common/pending-button";
+import { errorText } from "@/lib/client/action-toast";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { get, patch, post } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
-import { docKeys, errorMessage, useVersions } from "./hooks";
+import { docKeys, useVersions } from "./hooks";
 import { DocView } from "./doc-view";
 import type { DocVersion } from "./types";
 import type { JSONContent } from "@tiptap/react";
@@ -62,7 +63,7 @@ export function HistoryPanel({
       void refresh();
       toast.success("Version named");
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't name the version")),
   });
   const restore = useMutation({
     mutationFn: (id: string) => post<RestoreResult>(`/docs/${docId}/versions/${id}/restore`),
@@ -72,7 +73,7 @@ export function HistoryPanel({
       void refresh();
       toast.success("Version restored", { description: "Earlier versions are still in the history." });
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't restore the version")),
   });
 
   const label = (v: DocVersion) => v.name ?? (v.restored_from ? "Restored version" : format(new Date(v.created_at), "MMM d, p"));
@@ -103,7 +104,7 @@ export function HistoryPanel({
                     }}
                   >
                     <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Spec approved" maxLength={120} className="h-8" />
-                    <Button size="sm" type="submit" disabled={!name.trim() || saveName.isPending}>Save</Button>
+                    <PendingButton size="sm" type="submit" disabled={!name.trim()} pending={saveName.isPending}>Save</PendingButton>
                   </form>
                 ) : (
                   <Button variant="outline" size="sm" className="w-full" onClick={() => { setName(""); setNaming("new"); }}>
@@ -162,7 +163,7 @@ export function HistoryPanel({
                             }}
                           >
                             <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Version name" maxLength={120} className="h-8" />
-                            <Button size="sm" type="submit" disabled={saveName.isPending}>Save</Button>
+                            <PendingButton size="sm" type="submit" pending={saveName.isPending}>Save</PendingButton>
                             <Button size="sm" type="button" variant="ghost" onClick={() => setNaming(null)}>Cancel</Button>
                           </form>
                         ) : (
@@ -190,7 +191,7 @@ export function HistoryPanel({
                         <Pencil /> Name
                       </Button>
                       <Button size="sm" onClick={() => setConfirm(versions.find((x) => x.id === sel) ?? null)} disabled={restore.isPending}>
-                        {restore.isPending ? <Spinner /> : <RotateCcw />} Restore
+                        {restore.isPending ? <ButtonSpinner /> : <RotateCcw />} Restore
                       </Button>
                     </div>
                   ) : null}

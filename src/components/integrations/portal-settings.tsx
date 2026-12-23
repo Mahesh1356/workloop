@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ExternalLink, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { PendingDot } from "@/components/common/pending";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePortalSettings, useSetPortal } from "./hooks";
 
@@ -29,7 +30,10 @@ export function PortalSettings({ projectKey, canManage }: { projectKey: string; 
         </div>
         {canManage ? (
           q.isPending ? <Skeleton className="h-5 w-9 rounded-full" /> : (
-            <Switch aria-label="Client portal" checked={enabled} disabled={set.isPending} onCheckedChange={(v) => set.mutate(v)} />
+            <span className="flex items-center gap-2">
+              <PendingDot show={set.isPending} />
+              <Switch aria-label="Client portal" aria-busy={set.isPending || undefined} checked={enabled} disabled={set.isPending} onCheckedChange={(v) => set.mutate(v)} />
+            </span>
           )
         ) : null}
       </header>

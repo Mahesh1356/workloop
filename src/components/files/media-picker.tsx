@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Check, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
+import { PendingButton } from "@/components/common/pending-button";
+import { errorText } from "@/lib/client/action-toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -48,7 +50,7 @@ function PickerBody({ target, excludeIds, onOpenChange }: { target: FilesTarget;
     const ok = results.filter((r) => r.status === "fulfilled").length;
     const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
     if (ok) toast.success(`${ok} ${ok === 1 ? "file" : "files"} linked`);
-    if (failed) toast.error((failed.reason as Error).message);
+    if (failed) toast.error(errorText(failed.reason, "Couldn't link a file"));
     onOpenChange(false);
   };
 
@@ -108,9 +110,9 @@ function PickerBody({ target, excludeIds, onOpenChange }: { target: FilesTarget;
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={!picked.size || link.isPending}>
+          <PendingButton onClick={submit} disabled={!picked.size} pending={link.isPending}>
             {picked.size ? `Link ${picked.size} ${picked.size === 1 ? "file" : "files"}` : "Link files"}
-          </Button>
+          </PendingButton>
         </DialogFooter>
     </>
   );

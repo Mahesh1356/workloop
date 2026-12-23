@@ -9,7 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
+import { ButtonSpinner, PendingButton } from "@/components/common/pending-button";
+import { pendingClass, pendingProps } from "@/components/common/pending";
+import { errorText } from "@/lib/client/action-toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -19,7 +22,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { UserAvatar } from "@/components/common/user-avatar";
-import { errorMessage } from "@/components/projects/hooks";
 import { del, patch, post } from "@/lib/client/api";
 import { qk, usePeople } from "@/lib/client/hooks";
 import { sk, useTeams, type Team } from "./hooks";
@@ -65,18 +67,19 @@ function TeamCard({ team, onEdit }: { team: Team; onEdit: () => void }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const remove = useMutation({
     mutationFn: (userId: string) => del(`/teams/${team.id}/members/${userId}`),
-    onError: (e) => toast.error(errorMessage(e)),
+    onSuccess: () => toast.success(`Removed from ${team.name}`),
+    onError: (e) => toast.error(errorText(e, "Couldn't remove from the team")),
     onSettled: refresh,
   });
   const add = useMutation({
     mutationFn: (ids: string[]) => post(`/teams/${team.id}/members`, { user_ids: ids }),
-    onError: (e) => toast.error(errorMessage(e)),
+    onSuccess: (_r, ids) => toast.success(ids.length === 1 ? `Added to ${team.name}` : `${ids.length} people added to ${team.name}`),
+    onError: (e) => toast.error(errorText(e, "Couldn't add to the team")),
     onSettled: refresh,
   });
   const destroy = useMutation({
     mutationFn: () => del(`/teams/${team.id}`),
-    onSuccess: () => toast.success(`${team.name} was deleted`),
-    onError: (e) => toast.error(errorMessage(e)),
+    meta: { toast: { loading: `Deleting ${team.name}…`, success: `${team.name} was deleted`, error: "Couldn't delete the team" } },
     onSettled: refresh,
   });
   return (
@@ -104,13 +107,20 @@ function TeamCard({ team, onEdit }: { team: Team; onEdit: () => void }) {
           <li className="px-4 py-6 text-center text-xs text-muted-foreground">No one in this team yet.</li>
         ) : (
           team.members.map((m) => (
-            <li key={m.user_id} className="group flex items-center gap-2.5 px-4 py-2">
+            <li key={m.user_id} {...pendingProps(remove.isPending && remove.variables === m.user_id)} className={cn("group flex items-center gap-2.5 px-4 py-2", pendingClass(remove.isPending && remove.variables === m.user_id))}>
               <UserAvatar user={m} size="sm" />
               <span className="min-w-0 flex-1 truncate text-sm">{m.display_name}</span>
               <span className="hidden max-w-[50%] min-w-0 truncate text-xs text-muted-foreground sm:inline">{m.email}</span>
-              <Button variant="ghost" size="icon-xs" className="text-muted-foreground opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" aria-label={`Remove ${m.display_name}`} onClick={() => remove.mutate(m.user_id)}>
+              <PendingButton
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground opacity-100 data-[pending]:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                aria-label={`Remove ${m.display_name}`}
+                pending={remove.isPending && remove.variables === m.user_id}
+                onClick={() => remove.mutate(m.user_id)}
+              >
                 <X />
-              </Button>
+              </PendingButton>
             </li>
           ))
         )}
@@ -142,7 +152,7 @@ function AddPeople({ exclude, onAdd, busy }: { exclude: string[]; onAdd: (ids: s
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="w-full justify-start text-muted-foreground" disabled={busy}>
-          {busy ? <Spinner /> : <UserPlus />} Add people
+          {busy ? <ButtonSpinner /> : <UserPlus />} Add people
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-0" align="start">
@@ -189,7 +199,7 @@ function TeamForm({ team, onClose }: { team: Team | null; onClose: () => void })
       void qc.invalidateQueries({ queryKey: qk.people });
       onClose();
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't save the team")),
     onSettled: refresh,
   });
   return (
@@ -210,7 +220,7 @@ function TeamForm({ team, onClose }: { team: Team | null; onClose: () => void })
       </div>
       <DialogFooter className="border-t px-5 py-3">
         <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button type="submit" disabled={!name.trim() || save.isPending}>{save.isPending ? <Spinner /> : <Check />} {team ? "Save" : "Create team"}</Button>
+        <Button type="submit" disabled={!name.trim() || save.isPending}>{save.isPending ? <ButtonSpinner /> : <Check />} {team ? "Save" : "Create team"}</Button>
       </DialogFooter>
     </form>
   );

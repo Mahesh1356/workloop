@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, CircleSlash, GitMerge, GitPullRequest, KeyRound, MoreHorizontal, Plus, RefreshCw, Trash2, Webhook, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/common/pending-button";
+import { pendingClass, pendingProps } from "@/components/common/pending";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -85,7 +87,8 @@ export function GithubConnections({ projectKey, canManage }: { projectKey: strin
         onOpenChange={setAdding}
         pending={create.isPending}
         onCreate={async (b) => {
-          const res = await create.mutateAsync(b);
+          const res = await create.mutateAsync(b).catch(() => null); // the hook shows the error
+          if (!res) return;
           setAdding(false);
           setReveal({ title: "Repository connection created", payloadUrl: res.payload_url, secret: res.secret });
         }}
@@ -125,7 +128,7 @@ function AddDialog({ open, onOpenChange, pending, onCreate }: {
           <ToggleRow id="gh-fixes" checked={fixes} onChange={setFixes} title={`Also on “fixes KEY-12” commits`} hint="Only commits pushed to the default branch." />
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={pending}>{pending ? "Creating…" : "Create connection"}</Button>
+            <PendingButton type="submit" pending={pending}>{pending ? "Creating…" : "Create connection"}</PendingButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -195,6 +198,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
   const update = useUpdateConnection(projectKey);
   const remove = useDeleteConnection(projectKey);
   const rotate = useRotateSecret();
+  const busy = remove.isPending || rotate.isPending || update.isPending;
   const [confirm, setConfirm] = useState<"delete" | "rotate" | null>(null);
   const [showAll, setShowAll] = useState(false);
   const title = c.repo_full_name ?? c.name ?? "Repository";
@@ -202,7 +206,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
   const deliveries = showAll ? c.deliveries : c.deliveries.slice(0, 5);
 
   return (
-    <li className="p-4 md:p-5">
+    <li {...pendingProps(busy)} className={cn("p-4 md:p-5", pendingClass(remove.isPending))}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -223,7 +227,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon" variant="ghost" className="size-8" aria-label="Connection actions"><MoreHorizontal /></Button>
+            <PendingButton size="icon" variant="ghost" className="size-8" aria-label="Connection actions" pending={remove.isPending || rotate.isPending}><MoreHorizontal /></PendingButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => setConfirm("rotate")}><RefreshCw /> Generate new secret</DropdownMenuItem>
@@ -296,8 +300,8 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
               onClick={async () => {
                 if (confirm === "delete") remove.mutate(c.id);
                 else {
-                  const r = await rotate.mutateAsync(c.id);
-                  onReveal({ title: "New webhook secret", payloadUrl: c.payload_url, secret: r.secret });
+                  const r = await rotate.mutateAsync(c.id).catch(() => null); // the hook shows the error
+                  if (r) onReveal({ title: "New webhook secret", payloadUrl: c.payload_url, secret: r.secret });
                 }
               }}
             >

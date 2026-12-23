@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
 import { api, get, patch, post, qs } from "@/lib/client/api";
 import type { AttachedFile, MediaFilters, MediaItem, MediaPage, StorageStats } from "./types";
 
@@ -76,7 +77,7 @@ export function useSetNotes() {
     mutationFn: ({ ids, note }: { ids: string[]; note: string | null }) =>
       ids.length === 1 ? patch(`/files/${ids[0]}`, { note }) : patch<{ updated: string[]; skipped: string[] }>("/media", { ids, note }),
     onSettled: invalidate,
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(errorText(e, "Couldn't save the note")),
   });
 }
 
@@ -93,7 +94,7 @@ export function useUnlinkMedia() {
   return useMutation({
     mutationFn: ({ id, linkId }: { id: string; linkId: string }) => api(`/media/${id}/links/${linkId}`, { method: "DELETE" }),
     onSettled: invalidate,
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(errorText(e, "Couldn't unlink the file")),
   });
 }
 

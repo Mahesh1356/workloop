@@ -7,7 +7,9 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
+import { PendingButton } from "@/components/common/pending-button";
+import { PendingDot } from "@/components/common/pending";
+import { errorText } from "@/lib/client/action-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -16,7 +18,7 @@ import { del, post } from "@/lib/client/api";
 import type { Enum } from "@/lib/client/types";
 import { CATEGORY_META } from "../constants";
 import { ColorDot } from "../pickers";
-import { errorMessage, useInvalidateProject, useProjectMutation, useProjectSummary, type ProjectDetail, type ProjectStatus } from "../hooks";
+import { useInvalidateProject, useProjectMutation, useProjectSummary, type ProjectDetail, type ProjectStatus } from "../hooks";
 import { InlineText, ReadOnlyNote, SectionTitle, SortableList } from "./bits";
 
 type Cat = Enum<"status_category">;
@@ -40,11 +42,15 @@ export function WorkflowTab({ detail }: { detail: ProjectDetail }) {
 
   const reorder = useMutation({
     mutationFn: (ids: string[]) => post(`/projects/${p.key}/statuses/reorder`, { ids }),
-    onError: (e) => toast.error(errorMessage(e)),
+    meta: { toast: { success: "Order saved", error: "Couldn't save the order" } },
     onSettled: async () => { await invalidate(p.key); setOrder(null); },
   });
   const update = useProjectMutation<{ s: ProjectStatus; patch: Record<string, unknown> }>(p.key, ({ s, patch }) => ({ method: "patch", path: `/statuses/${s.id}`, body: { version: s.version, ...patch } }));
   const create = useProjectMutation<{ name: string; category: Cat }>(p.key, (b) => ({ method: "post", path: "/statuses", body: b }), { success: (b) => `Added “${b.name}”` });
+
+  // A row is saving when one of its fields (other than the name, which shows its own spinner) is being saved.
+  const rowSaving = (id: string) => update.pendingVars.some((v) => v.s.id === id && !("name" in v.patch && Object.keys(v.patch).length === 1));
+  const nameSaving = (id: string) => update.pendingVars.some((v) => v.s.id === id && "name" in v.patch);
 
   const reorderWithin = (cat: Cat, ids: string[]) => {
     const full = CATS.flatMap((c) => (c === cat ? ids : statuses.filter((s) => s.category === c).map((s) => s.id)));
@@ -67,13 +73,14 @@ export function WorkflowTab({ detail }: { detail: ProjectDetail }) {
             <span className="text-xs text-muted-foreground">{CATEGORY_META[cat].hint}</span>
           </div>
           {items.length ? (
-            <SortableList items={items} disabled={!admin} onReorder={(ids) => reorderWithin(cat, ids)}>
+            <SortableList items={items} disabled={!admin || reorder.isPending} onReorder={(ids) => reorderWithin(cat, ids)} isPending={(s) => rowSaving(s.id)}>
               {(s, handle) => (
                 <div className="flex items-center gap-2 px-2 py-1.5 sm:px-3">
                   {handle}
                   <ColorDot value={s.color} disabled={!admin} onChange={(c) => update.mutate({ s, patch: { color: c } })} />
-                  <div className="min-w-0 flex-1">
-                    <InlineText value={s.name} disabled={!admin} ariaLabel={s.name} onSave={(name) => update.mutate({ s, patch: { name } })} />
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <InlineText value={s.name} disabled={!admin} ariaLabel={s.name} pending={nameSaving(s.id)} onSave={(name) => update.mutate({ s, patch: { name } })} />
+                    <PendingDot show={rowSaving(s.id) || (reorder.isPending && order?.includes(s.id))} />
                   </div>
                   <span className="hidden w-16 text-right text-xs text-muted-foreground tabular-nums sm:block">
                     {counts.has(s.id) ? `${counts.get(s.id)} ticket${counts.get(s.id) === 1 ? "" : "s"}` : ""}
@@ -96,7 +103,7 @@ export function WorkflowTab({ detail }: { detail: ProjectDetail }) {
           ) : (
             <p className="rounded-lg border border-dashed px-3 py-3 text-xs text-muted-foreground">No statuses in this group.</p>
           )}
-          {admin ? <AddStatus onAdd={(name) => create.mutate({ name, category: cat })} pending={create.isPending} /> : null}
+          {admin ? <AddStatus onAdd={(name) => create.mutate({ name, category: cat })} pending={create.pendingVars.some((v) => v.category === cat)} /> : null}
         </section>
       ))}
       {deleting ? (
@@ -144,9 +151,9 @@ function AddStatus({ onAdd, pending }: { onAdd: (name: string) => void; pending:
   const [name, setName] = useState("");
   if (!open) {
     return (
-      <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => setOpen(true)}>
+      <PendingButton variant="ghost" size="xs" className="text-muted-foreground" pending={pending} onClick={() => setOpen(true)}>
         <Plus /> Add status
-      </Button>
+      </PendingButton>
     );
   }
   const submit = () => {
@@ -157,7 +164,7 @@ function AddStatus({ onAdd, pending }: { onAdd: (name: string) => void; pending:
   return (
     <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <Input autoFocus value={name} maxLength={60} placeholder="Status name" className="h-8 max-w-xs" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
-      <Button size="sm" type="submit" disabled={!name.trim() || pending}>Add</Button>
+      <PendingButton size="sm" type="submit" disabled={!name.trim()} pending={pending}>Add</PendingButton>
       <Button size="sm" type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
     </form>
   );
@@ -174,7 +181,7 @@ function DeleteStatusDialog({ status, statuses, count, projectKey, onClose }: { 
       toast.success(`Deleted “${status.name}”`, { description: r.moved ? `${r.moved} ticket${r.moved === 1 ? "" : "s"} moved.` : undefined });
       onClose();
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't delete the status")),
     onSettled: () => invalidate(projectKey),
   });
   return (
@@ -201,9 +208,9 @@ function DeleteStatusDialog({ status, statuses, count, projectKey, onClose }: { 
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="destructive" disabled={!target || m.isPending} onClick={() => m.mutate()}>
-            {m.isPending ? <Spinner /> : null} Delete status
-          </Button>
+          <PendingButton variant="destructive" disabled={!target} pending={m.isPending} onClick={() => m.mutate()}>
+            Delete status
+          </PendingButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -8,6 +8,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
 
 /** Vertical drag-to-reorder list (mouse, touch and keyboard). Calls onReorder with the new id order. */
 export function SortableList<T extends { id: string }>({
@@ -16,12 +17,15 @@ export function SortableList<T extends { id: string }>({
   disabled,
   children,
   className,
+  isPending,
 }: {
   items: T[];
   onReorder: (ids: string[]) => void;
   disabled?: boolean;
   children: (item: T, handle: ReactNode) => ReactNode;
   className?: string;
+  /** A change to this row is still being saved: the row is dimmed. */
+  isPending?: (item: T) => boolean;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -41,7 +45,7 @@ export function SortableList<T extends { id: string }>({
       <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy} disabled={disabled}>
         <ul className={cn("divide-y rounded-lg border bg-card", className)}>
           {items.map((item) => (
-            <SortableRow key={item.id} id={item.id} disabled={disabled}>
+            <SortableRow key={item.id} id={item.id} disabled={disabled} pending={isPending?.(item)}>
               {(handle) => children(item, handle)}
             </SortableRow>
           ))}
@@ -51,7 +55,7 @@ export function SortableList<T extends { id: string }>({
   );
 }
 
-function SortableRow({ id, disabled, children }: { id: string; disabled?: boolean; children: (handle: ReactNode) => ReactNode }) {
+function SortableRow({ id, disabled, pending, children }: { id: string; disabled?: boolean; pending?: boolean; children: (handle: ReactNode) => ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled });
   const handle = disabled ? (
     <span className="w-5" />
@@ -71,7 +75,8 @@ function SortableRow({ id, disabled, children }: { id: string; disabled?: boolea
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn("relative bg-card first:rounded-t-lg last:rounded-b-lg", isDragging && "z-10 shadow-lg ring-1 ring-primary/30")}
+      {...pendingProps(pending)}
+      className={cn("relative bg-card first:rounded-t-lg last:rounded-b-lg", isDragging && "z-10 shadow-lg ring-1 ring-primary/30", pending && "[&>*]:opacity-60 [&>*]:transition-opacity")}
     >
       {children(handle)}
     </li>
@@ -79,26 +84,33 @@ function SortableRow({ id, disabled, children }: { id: string; disabled?: boolea
 }
 
 /** Text that turns into an input on click; saves on Enter or blur, Escape cancels. */
-export function InlineText({ value, onSave, disabled, className, maxLength = 60, ariaLabel }: { value: string; onSave: (v: string) => void; disabled?: boolean; className?: string; maxLength?: number; ariaLabel?: string }) {
+export function InlineText({ value, onSave, disabled, className, maxLength = 60, ariaLabel, pending }: { value: string; onSave: (v: string) => void; disabled?: boolean; className?: string; maxLength?: number; ariaLabel?: string; /** The rename is saving: show the new name, dimmed, with a spinner. */ pending?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [sent, setSent] = useState<string | null>(null);
+  const shown = pending && sent ? sent : value;
   if (disabled) return <span className={cn("truncate text-sm", className)}>{value}</span>;
   if (!editing) {
     return (
       <button
         type="button"
-        onClick={() => { setDraft(value); setEditing(true); }}
-        className={cn("min-w-0 truncate rounded px-1.5 py-0.5 text-left text-sm hover:bg-accent", className)}
+        onClick={() => { setDraft(shown); setEditing(true); }}
+        {...pendingProps(pending)}
+        className={cn("inline-flex min-w-0 max-w-full items-center gap-1.5 rounded px-1.5 py-0.5 text-left text-sm hover:bg-accent", pendingClass(pending), className)}
         aria-label={ariaLabel ? `Rename ${ariaLabel}` : "Rename"}
       >
-        {value}
+        <span className="truncate">{shown}</span>
+        <PendingDot show={pending} />
       </button>
     );
   }
   const commit = () => {
     setEditing(false);
     const v = draft.trim();
-    if (v && v !== value) onSave(v);
+    if (v && v !== value) {
+      setSent(v);
+      onSave(v);
+    }
   };
   return (
     <Input

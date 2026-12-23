@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { PendingDot } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -52,7 +53,10 @@ export function SecuritySettings() {
                   </p>
                 </div>
               </div>
-              <Switch id="sec-mfa" checked={s.require_mfa} disabled={!owner || !aal2 || save.isPending} onCheckedChange={(v) => setConfirm(v)} />
+              <span className="flex shrink-0 items-center gap-2">
+                <PendingDot show={save.isPending} />
+                <Switch id="sec-mfa" checked={s.require_mfa} disabled={!owner || !aal2 || save.isPending} aria-busy={save.isPending || undefined} onCheckedChange={(v) => setConfirm(v)} />
+              </span>
             </div>
             {owner && !hasMfa ? (
               <Alert className="my-4">

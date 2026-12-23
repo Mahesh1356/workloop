@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { PendingButton } from "@/components/common/pending-button";
+import { errorText } from "@/lib/client/action-toast";
 import { ArrowUpCircle, ExternalLink, ShieldAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,7 +12,6 @@ import { isAdmin, useMe } from "@/lib/client/hooks";
 import { post } from "@/lib/client/api";
 import { SupportBanner } from "@/components/support/support-banner";
 import { FeedbackDialogHost } from "@/components/support/feedback-dialog";
-import { errorMessage } from "@/components/projects/hooks";
 import { sk, useUpdates, type UpdateInfo } from "./hooks";
 import { ReleaseNotes } from "./release-notes";
 import { UpdateStepsDialog, useStartUpdate } from "./updates";
@@ -47,7 +48,7 @@ function Notice({ u }: { u: UpdateInfo }) {
       qc.setQueryData<UpdateInfo>(sk.updates, (old) => (old ? { ...old, hidden: true, skipped: u.latest } : old));
       toast.success(`Skipped Workloop ${u.latest}`, { description: "We'll let you know about the next release." });
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't skip this version")),
   });
   const security = u.security;
   return (
@@ -73,11 +74,11 @@ function Notice({ u }: { u: UpdateInfo }) {
         <div className="flex items-center gap-1.5">
           <Button size="xs" onClick={() => start(u)}>Update <ExternalLink /></Button>
           {!security ? (
-            <Button size="xs" variant="ghost" onClick={() => skip.mutate()} disabled={skip.isPending} className="text-muted-foreground">
+            <PendingButton size="xs" variant="ghost" onClick={() => skip.mutate()} pending={skip.isPending} className="text-muted-foreground">
               <span className="hidden sm:inline">Skip this version</span>
               <X className="sm:hidden" />
               <span className="sr-only sm:hidden">Skip this version</span>
-            </Button>
+            </PendingButton>
           ) : null}
         </div>
       </div>

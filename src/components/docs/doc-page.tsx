@@ -6,6 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { startActionToast } from "@/lib/client/action-toast";
+import { PendingButton } from "@/components/common/pending-button";
+import { pendingClass, pendingProps } from "@/components/common/pending";
 import type { Awareness } from "y-protocols/awareness";
 import { AlertCircle, Check, CloudOff, Copy, FilePlus2, FileX, History, Loader2, MoreHorizontal, Radio, RotateCcw, Trash2 } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
@@ -329,14 +332,16 @@ function DocScreen({ detail }: { detail: DocDetail }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
-                  onSelect={() =>
+                  onSelect={() => {
+                    const t = startActionToast("Moving to the trash…");
                     trashDoc.mutate(docId, {
                       onSuccess: ({ trashed: n }) => {
-                        toast.success(n > 1 ? `Moved ${n} pages to the trash` : "Moved to the trash");
+                        t.success(n > 1 ? `Moved ${n} pages to the trash` : "Moved to the trash");
                         router.push(`/docs/${spaceId}`);
                       },
-                    })
-                  }
+                      onError: () => t.dismiss(),
+                    });
+                  }}
                 >
                   <Trash2 /> Move to trash
                 </DropdownMenuItem>
@@ -351,9 +356,9 @@ function DocScreen({ detail }: { detail: DocDetail }) {
           <Trash2 className="size-4" />
           <span className="flex-1">This page is in the trash.</span>
           {detail.my_role !== "viewer" ? (
-            <Button size="sm" variant="outline" className="h-7" onClick={() => restoreDoc.mutate(docId)} disabled={restoreDoc.isPending}>
+            <PendingButton size="sm" variant="outline" className="h-7" onClick={() => restoreDoc.mutate(docId)} pending={restoreDoc.isPending}>
               <RotateCcw /> Restore
-            </Button>
+            </PendingButton>
           ) : null}
         </div>
       ) : null}
@@ -367,7 +372,13 @@ function DocScreen({ detail }: { detail: DocDetail }) {
                 disabled={!editable}
                 onChange={(icon) => rename.mutate({ id: docId, icon })}
                 trigger={
-                  <button type="button" className="mb-3 rounded-lg p-1 text-5xl leading-none transition-colors hover:bg-accent disabled:hover:bg-transparent" disabled={!editable} aria-label="Change icon">
+                  <button
+                    type="button"
+                    {...pendingProps(rename.isPending && rename.variables?.icon !== undefined)}
+                    className={cn("mb-3 rounded-lg p-1 text-5xl leading-none transition-colors hover:bg-accent disabled:hover:bg-transparent", pendingClass(rename.isPending && rename.variables?.icon !== undefined))}
+                    disabled={!editable}
+                    aria-label="Change icon"
+                  >
                     <DocIcon icon={detail.doc.icon} />
                   </button>
                 }

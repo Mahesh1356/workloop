@@ -13,13 +13,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
+import { ButtonSpinner, PendingButton } from "@/components/common/pending-button";
+import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
+import { errorText, startActionToast } from "@/lib/client/action-toast";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { ChoiceCards, PersonPicker, TeamAvatar } from "@/components/projects/form-bits";
 import { useTeamsOptional } from "@/components/projects/hooks";
 import { del, patch, post } from "@/lib/client/api";
 import { usePeople } from "@/lib/client/hooks";
-import { docKeys, errorMessage, useInvalidateDocs } from "./hooks";
+import { docKeys, useInvalidateDocs } from "./hooks";
 import { SPACE_VISIBILITY } from "./create-space-dialog";
 import { SpaceIconPicker } from "./pickers";
 import type { SpaceDetail, SpaceRole, Visibility } from "./types";
@@ -75,7 +78,7 @@ function GeneralTab({ detail, disabled, onDone }: { detail: SpaceDetail; disable
     },
     onError: (e) => {
       invalidate(s.id);
-      toast.error(errorMessage(e));
+      toast.error(errorText(e, "Couldn't save the space"));
     },
   });
   const archive = useMutation({
@@ -84,17 +87,18 @@ function GeneralTab({ detail, disabled, onDone }: { detail: SpaceDetail; disable
       invalidate(s.id);
       toast.success(archived ? "Space archived. It's hidden from the sidebar." : "Space is back in the sidebar");
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e, archived) => toast.error(errorText(e, archived ? "Couldn't archive the space" : "Couldn't unarchive the space")),
   });
   const trash = useMutation({
     mutationFn: () => del(`/spaces/${s.id}`),
-    onSuccess: () => {
+    onMutate: () => ({ t: startActionToast("Moving the space to the trash…") }),
+    onSuccess: (_r, _v, ctx) => {
       invalidate(s.id);
-      toast.success("Space moved to the trash", { description: "Admins can restore it from Docs for 30 days." });
+      (ctx?.t ?? startActionToast()).success("Space moved to the trash", { description: "Admins can restore it from Docs for 30 days." });
       onDone();
       router.push("/docs");
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e, _v, ctx) => (ctx?.t ?? startActionToast()).error(e, "Couldn't move the space to the trash"),
   });
 
   return (
@@ -123,7 +127,7 @@ function GeneralTab({ detail, disabled, onDone }: { detail: SpaceDetail; disable
       {!disabled ? (
         <div className="flex justify-end">
           <Button type="submit" disabled={!dirty || !name.trim() || save.isPending}>
-            {save.isPending ? <Spinner /> : null} Save changes
+            {save.isPending ? <ButtonSpinner /> : null} Save changes
           </Button>
         </div>
       ) : null}
@@ -134,9 +138,9 @@ function GeneralTab({ detail, disabled, onDone }: { detail: SpaceDetail; disable
               <div className="text-sm font-medium">{s.archived_at ? "Unarchive space" : "Archive space"}</div>
               <div className="text-xs text-muted-foreground">{s.archived_at ? "Show it in the sidebar again." : "Hide it from the sidebar. Pages stay readable and editable."}</div>
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => archive.mutate(!s.archived_at)} disabled={archive.isPending}>
+            <PendingButton type="button" variant="outline" size="sm" onClick={() => archive.mutate(!s.archived_at)} pending={archive.isPending}>
               {s.archived_at ? <ArchiveRestore /> : <Archive />} {s.archived_at ? "Unarchive" : "Archive"}
-            </Button>
+            </PendingButton>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
             <div className="min-w-0">
@@ -145,7 +149,7 @@ function GeneralTab({ detail, disabled, onDone }: { detail: SpaceDetail; disable
             </div>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button type="button" variant="outline" size="sm" className="text-destructive hover:text-destructive"><Trash2 /> Move to trash</Button>
+                <PendingButton type="button" variant="outline" size="sm" className="text-destructive hover:text-destructive" pending={trash.isPending}><Trash2 /> Move to trash</PendingButton>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -184,20 +188,26 @@ function MembersTab({ detail, canManage }: { detail: SpaceDetail; canManage: boo
       void refresh();
       toast.success("Added to the space");
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't add to the space")),
   });
   const change = useMutation({
     mutationFn: (v: { id: string; role: SpaceRole; version: number }) => patch(`/spaces/${sid}/members/${v.id}`, { role: v.role, version: v.version }),
-    onSuccess: () => void refresh(),
+    onSuccess: async (_r, v) => {
+      toast.success(`Role changed to ${ROLE_LABEL[v.role]}`);
+      await refresh();
+    },
     onError: (e) => {
       void refresh();
-      toast.error(errorMessage(e));
+      toast.error(errorText(e, "Couldn't change the role"));
     },
   });
   const remove = useMutation({
     mutationFn: (id: string) => del(`/spaces/${sid}/members/${id}`),
-    onSuccess: () => void refresh(),
-    onError: (e) => toast.error(errorMessage(e)),
+    onSuccess: async () => {
+      toast.success("Removed from the space");
+      await refresh();
+    },
+    onError: (e) => toast.error(errorText(e, "Couldn't remove from the space")),
   });
 
   return (
@@ -220,24 +230,27 @@ function MembersTab({ detail, canManage }: { detail: SpaceDetail; canManage: boo
               ))}
             </SelectContent>
           </Select>
-          <Button type="button" disabled={!pick || add.isPending} onClick={() => pick && add.mutate({ user_id: pick })}>
+          <PendingButton type="button" disabled={!pick} pending={add.isPending && !!add.variables?.user_id} onClick={() => pick && add.mutate({ user_id: pick })}>
             <UserPlus /> Add
-          </Button>
+          </PendingButton>
         </div>
       ) : null}
       {canManage && teamCandidates.length ? (
         <div className="flex flex-wrap gap-1.5">
           <span className="self-center text-xs text-muted-foreground">Add a team:</span>
           {teamCandidates.slice(0, 8).map((t) => (
-            <Button key={t.id} type="button" variant="outline" size="sm" className="h-7" onClick={() => add.mutate({ team_id: t.id })}>
+            <PendingButton key={t.id} type="button" variant="outline" size="sm" className="h-7" pending={add.isPending && add.variables?.team_id === t.id} onClick={() => add.mutate({ team_id: t.id })}>
               {t.name}
-            </Button>
+            </PendingButton>
           ))}
         </div>
       ) : null}
       <ul className="divide-y rounded-lg border">
-        {detail.members.map((m) => (
-          <li key={m.id} className="flex items-center gap-3 px-3 py-2">
+        {detail.members.map((m) => {
+          const roleSaving = change.isPending && change.variables?.id === m.id;
+          const removing = remove.isPending && remove.variables === m.id;
+          return (
+          <li key={m.id} {...pendingProps(roleSaving || removing)} className={cn("flex items-center gap-3 px-3 py-2", pendingClass(removing))}>
             {m.user ? <UserAvatar user={m.user} size="md" /> : <TeamAvatar className="size-8" />}
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{m.user?.display_name ?? m.team?.name ?? "Unknown"}</div>
@@ -245,7 +258,8 @@ function MembersTab({ detail, canManage }: { detail: SpaceDetail; canManage: boo
             </div>
             {canManage ? (
               <>
-                <Select value={m.role} onValueChange={(v) => change.mutate({ id: m.id, role: v as SpaceRole, version: m.version })}>
+                <PendingDot show={roleSaving} />
+                <Select value={roleSaving ? change.variables!.role : m.role} disabled={roleSaving || removing} onValueChange={(v) => change.mutate({ id: m.id, role: v as SpaceRole, version: m.version })}>
                   <SelectTrigger size="sm" className="w-28" aria-label="Role"><SelectValue /></SelectTrigger>
                   <SelectContent align="end">
                     {(["admin", "member", "viewer"] as const).map((r) => (
@@ -257,15 +271,16 @@ function MembersTab({ detail, canManage }: { detail: SpaceDetail; canManage: boo
                     ))}
                   </SelectContent>
                 </Select>
-                <Button type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label="Remove" onClick={() => remove.mutate(m.id)}>
+                <PendingButton type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label="Remove" pending={removing} onClick={() => remove.mutate(m.id)}>
                   <X />
-                </Button>
+                </PendingButton>
               </>
             ) : (
               <span className="text-xs text-muted-foreground" title={ROLE_HINT[m.role]}>{ROLE_LABEL[m.role]}</span>
             )}
           </li>
-        ))}
+          );
+        })}
         {detail.members.length === 0 ? <li className="px-3 py-6 text-center text-sm text-muted-foreground">No one added yet.</li> : null}
       </ul>
       <dl className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-3">

@@ -6,11 +6,14 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { get, set, del, createStore } from "idb-keyval";
 import { useState, type ReactNode } from "react";
 import { ApiClientError } from "./api";
+import { mutationToastCache } from "./action-toast";
 
 const BUSTER = "workloop-v1";
 
 function makeClient() {
   return new QueryClient({
+    // Mutations with `meta.toast` get one toast that updates in place (loading → success/error).
+    mutationCache: mutationToastCache(),
     defaultOptions: {
       queries: {
         staleTime: 15_000,

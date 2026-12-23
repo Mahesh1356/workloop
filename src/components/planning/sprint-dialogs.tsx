@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { addDays, formatPlainDate } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
@@ -151,7 +151,7 @@ function SprintForm({ projectKey, sprint, sprintDays, onDone }: { projectKey: st
       </div>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-        <Button type="submit" disabled={busy}>{busy ? <Spinner /> : null}{sprint ? "Save" : "Create sprint"}</Button>
+        <Button type="submit" disabled={busy}>{busy ? <ButtonSpinner /> : null}{sprint ? "Save" : "Create sprint"}</Button>
       </DialogFooter>
     </form>
   );
@@ -223,7 +223,7 @@ function StartForm({ projectKey, sprint, sprintDays, onDone }: { projectKey: str
       </div>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-        <Button type="submit" disabled={start.isPending}>{start.isPending ? <Spinner /> : <Play className="size-4" />}Start sprint</Button>
+        <Button type="submit" disabled={start.isPending}>{start.isPending ? <ButtonSpinner /> : <Play className="size-4" />}Start sprint</Button>
       </DialogFooter>
     </form>
   );
@@ -309,7 +309,7 @@ function CompleteForm({ projectKey, sprint, onDone }: { projectKey: string; spri
       ) : null}
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-        <Button type="submit" disabled={complete.isPending || sprints.isLoading}>{complete.isPending ? <Spinner /> : <CheckCircle2 className="size-4" />}Complete sprint</Button>
+        <Button type="submit" disabled={complete.isPending || sprints.isLoading}>{complete.isPending ? <ButtonSpinner /> : <CheckCircle2 className="size-4" />}Complete sprint</Button>
       </DialogFooter>
     </form>
   );

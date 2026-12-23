@@ -10,6 +10,7 @@ import { DynamicIcon, PRIORITY_META, PriorityIcon, StatusIcon } from "@/componen
 import { UserAvatar } from "@/components/common/user-avatar";
 import { ItemKey, LabelChipList, type LabelLike } from "@/components/common/chips";
 import { usePeople } from "@/lib/client/hooks";
+import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
 import type { PersonLite } from "@/lib/client/types";
 import { formatPlainDate, isOverdue, todayUtc, addDays } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
@@ -138,13 +139,15 @@ export function PropButton({
   muted,
   className,
   title,
+  pending,
   ...rest
-}: { variant?: TriggerVariant; icon?: ReactNode; label?: ReactNode; muted?: boolean; title?: string } & React.ComponentProps<"button">) {
+}: { variant?: TriggerVariant; icon?: ReactNode; label?: ReactNode; muted?: boolean; title?: string; pending?: boolean } & React.ComponentProps<"button">) {
   return (
     <button
       type="button"
       title={title}
       {...rest}
+      {...pendingProps(pending)}
       className={cn(
         "inline-flex min-w-0 items-center gap-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-70 [&_svg]:shrink-0",
         variant === "property" && "h-8 w-full rounded-md px-2 hover:bg-accent disabled:hover:bg-transparent",
@@ -152,16 +155,18 @@ export function PropButton({
         variant === "icon" && "size-7 justify-center rounded-md hover:bg-accent",
         variant === "cell" && "h-7 w-full rounded-md px-1.5 text-[13px] hover:bg-accent",
         variant === "cell" && muted && "opacity-70 hover:opacity-100 focus-visible:opacity-100",
+        pendingClass(pending),
         className,
       )}
     >
       {icon}
       {variant !== "icon" && label !== undefined ? <span className={cn("truncate", muted && "text-muted-foreground")}>{label}</span> : null}
+      <PendingDot show={pending && variant !== "icon"} className="ml-auto" />
     </button>
   );
 }
 
-type Common = { variant?: TriggerVariant; disabled?: boolean; className?: string; align?: "start" | "center" | "end" };
+type Common = { variant?: TriggerVariant; disabled?: boolean; className?: string; align?: "start" | "center" | "end"; /** Saving a change to this property: show a small spinner. */ pending?: boolean };
 
 /* ------------------------------------------------------------------ status */
 
@@ -177,7 +182,7 @@ export function StatusPicker({ meta, value, onChange, ...c }: Common & { meta: P
       options={(meta?.statuses ?? []).map((s) => ({ value: s.id, label: s.name, icon: <StatusIcon category={s.category} color={s.color} /> }))}
       trigger={
         <PropButton
-          variant={c.variant}
+          variant={c.variant} pending={c.pending}
           className={c.className}
           title={cur?.name ?? "Status"}
           icon={cur ? <StatusIcon category={cur.category} color={cur.color} /> : <CircleDashed className="size-4 text-muted-foreground" />}
@@ -203,7 +208,7 @@ export function PriorityPicker({ value, onChange, ...c }: Common & { value: Prio
       onChange={(v) => v && onChange(v as Priority)}
       options={PRIORITY_ORDER.map((k) => ({ value: k, label: PRIORITY_META[k].label, icon: <PriorityIcon priority={k} /> }))}
       trigger={
-        <PropButton variant={c.variant} className={c.className} title={PRIORITY_META[p].label} icon={<PriorityIcon priority={p} />} label={PRIORITY_META[p].label} muted={p === "none"} />
+        <PropButton variant={c.variant} pending={c.pending} className={c.className} title={PRIORITY_META[p].label} icon={<PriorityIcon priority={p} />} label={PRIORITY_META[p].label} muted={p === "none"} />
       }
     />
   );
@@ -235,7 +240,7 @@ export function AssigneePicker({ value, onChange, label = "Assignee", ...c }: Co
       }))}
       trigger={
         <PropButton
-          variant={c.variant}
+          variant={c.variant} pending={c.pending}
           className={c.className}
           title={cur?.display_name ?? `No ${label.toLowerCase()}`}
           icon={cur ? <UserAvatar user={cur} size="xs" /> : <UserRound className="size-4 text-muted-foreground" />}
@@ -259,7 +264,7 @@ export function TypePicker({ meta, value, onChange, ...c }: Common & { meta: Pro
       disabled={c.disabled}
       onChange={(v) => v && onChange(v as string)}
       options={(meta?.types ?? []).filter((t) => !t.hidden || t.id === value).map((t) => ({ value: t.id, label: t.name, icon: <DynamicIcon name={t.icon} color={t.color} /> }))}
-      trigger={<PropButton variant={c.variant} className={c.className} title={cur?.name ?? "Type"} icon={<DynamicIcon name={cur?.icon} color={cur?.color} />} label={cur?.name ?? "Type"} />}
+      trigger={<PropButton variant={c.variant} pending={c.pending} className={c.className} title={cur?.name ?? "Type"} icon={<DynamicIcon name={cur?.icon} color={cur?.color} />} label={cur?.name ?? "Type"} />}
     />
   );
 }
@@ -307,7 +312,7 @@ export function LabelsPicker({ meta, value, onChange, projectKey, ...c }: Common
       }
       trigger={
         <PropButton
-          variant={c.variant}
+          variant={c.variant} pending={c.pending}
           className={cn(c.className, value.length && c.variant === "property" && "h-auto min-h-8 py-1")}
           title="Labels"
           icon={value.length && c.variant !== "chip" ? undefined : <Tag className="size-4 text-muted-foreground" />}
@@ -334,7 +339,7 @@ export function PointsPicker({ meta, value, onChange, ...c }: Common & { meta: P
       options={scale.map((n) => ({ value: String(n), label: `${n} ${n === 1 ? "point" : "points"}`, icon: <Hash className="size-4 text-muted-foreground" /> }))}
       trigger={
         <PropButton
-          variant={c.variant}
+          variant={c.variant} pending={c.pending}
           className={c.className}
           title="Estimate"
           icon={<Timer className="size-4 text-muted-foreground" />}
@@ -362,7 +367,7 @@ export function SprintPicker({ meta, value, onChange, ...c }: Common & { meta: P
       clearable="Backlog (no sprint)"
       onChange={(v) => onChange((v as string | null) ?? null)}
       options={options}
-      trigger={<PropButton variant={c.variant} className={c.className} title="Sprint" icon={<Zap className="size-4 text-muted-foreground" />} label={cur?.name ?? (c.variant === "chip" ? "Sprint" : "No sprint")} muted={!cur} />}
+      trigger={<PropButton variant={c.variant} pending={c.pending} className={c.className} title="Sprint" icon={<Zap className="size-4 text-muted-foreground" />} label={cur?.name ?? (c.variant === "chip" ? "Sprint" : "No sprint")} muted={!cur} />}
     />
   );
 }
@@ -381,7 +386,7 @@ export function MilestonePicker({ meta, value, onChange, ...c }: Common & { meta
         .filter((m) => m.state === "open" || m.id === value)
         .map((m) => ({ value: m.id, label: m.name, hint: m.target_date ? formatPlainDate(m.target_date) : undefined, icon: <MilestoneIcon className="size-4 text-muted-foreground" /> }))}
       trigger={
-        <PropButton variant={c.variant} className={c.className} title="Milestone" icon={<MilestoneIcon className="size-4 text-muted-foreground" />} label={cur?.name ?? (c.variant === "chip" ? "Milestone" : "No milestone")} muted={!cur} />
+        <PropButton variant={c.variant} pending={c.pending} className={c.className} title="Milestone" icon={<MilestoneIcon className="size-4 text-muted-foreground" />} label={cur?.name ?? (c.variant === "chip" ? "Milestone" : "No milestone")} muted={!cur} />
       }
     />
   );
@@ -417,7 +422,7 @@ export function DatePicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={c.disabled}>
         <PropButton
-          variant={c.variant}
+          variant={c.variant} pending={c.pending}
           className={cn(c.className, overdue && "text-destructive")}
           title={label}
           icon={icon ?? <CalendarDays className={cn("size-4", overdue ? "text-destructive" : "text-muted-foreground")} />}
@@ -486,7 +491,7 @@ export function ParentPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={c.disabled}>
         <PropButton
-          variant={c.variant}
+          variant={c.variant} pending={c.pending}
           className={c.className}
           title="Parent"
           icon={<Flag className="size-4 text-muted-foreground" />}

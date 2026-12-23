@@ -19,6 +19,9 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
+import { startActionToast } from "@/lib/client/action-toast";
+import { PendingButton } from "@/components/common/pending-button";
+import { PendingDot, pendingProps, usePendingSet } from "@/components/common/pending";
 import {
   ArrowRightLeft,
   CalendarRange,
@@ -97,6 +100,8 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [local, setLocal] = useState<Lists | null>(null);
   const [pending, setPending] = useState(0);
+  const moving = usePendingSet<string>();
+  const trackMove = moving.run;
   const [selected, setSelected] = useState<string[]>([]);
   const anchor = useRef<string | null>(null);
   const startList = useRef<string | null>(null);
@@ -165,15 +170,20 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
       if (afterId) body.rank_after_id = afterId;
       setPending((n) => n + 1);
       try {
-        const saved = await moveItem(id, body);
+        const saved = await trackMove(id, () => moveItem(id, body));
         qc.setQueryData<BacklogData>(key, (cur) => {
           if (!cur) return cur;
           const upd = (arr: Card[]) => arr.map((i) => (i.id === id ? { ...i, version: saved.version, rank: saved.rank, sprint_id: saved.sprint_id ?? null } : i));
           return { ...cur, sprints: cur.sprints.map((s) => ({ ...s, items: upd(s.items) })), backlog: upd(cur.backlog) };
         });
+        if (scrum && from !== to) {
+          const name = targetSprint ? snap.sprints.find((sp) => sp.id === targetSprint)?.name : null;
+          toast.success(`${item.key} moved to ${name ?? "the backlog"}`, { id: `backlog-move-${id}` });
+        }
       } catch (err) {
         qc.setQueryData<BacklogData>(key, snap);
         toast.error(err instanceof ApiClientError && err.status === 409 ? "This ticket changed while you were moving it" : "Couldn't move the ticket", {
+          id: `backlog-move-${id}`,
           description: err instanceof ApiClientError && err.status === 409 ? "The backlog was refreshed. Try again." : errorText(err),
         });
       } finally {
@@ -181,7 +191,7 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
         void qc.invalidateQueries({ queryKey: pk.all });
       }
     },
-    [qc, projectKey, itemsById, scrum],
+    [qc, projectKey, itemsById, scrum, trackMove],
   );
 
   const reset = () => {
@@ -284,7 +294,9 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
 
   const backlogPoints = data.backlog.reduce((n, i) => n + (i.story_points ?? 0), 0);
   const activeCard = activeId ? itemsById.get(activeId) : undefined;
-  const rowProps = { lookups, editable, selected, onRowClick, onToggle: toggleSelect, activeId, showStatus: !scrum };
+  const bulkIds = bulk.isPending ? bulk.variables?.item_ids : undefined;
+  const isPending = (id: string) => moving.has(id) || !!bulkIds?.includes(id);
+  const rowProps = { lookups, editable, selected, onRowClick, onToggle: toggleSelect, activeId, showStatus: !scrum, isPending };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -353,9 +365,9 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
             {scrum && editable ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" className="h-8" disabled={bulk.isPending}>
+                  <PendingButton size="sm" className="h-8" pending={bulk.isPending}>
                     <ArrowRightLeft className="size-3.5" /> Move to sprint
-                  </Button>
+                  </PendingButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="center" side="top" className="w-56">
                   <DropdownMenuLabel>Move {selected.length} to</DropdownMenuLabel>
@@ -392,6 +404,8 @@ type RowProps = {
   onToggle: (id: string) => void;
   activeId: string | null;
   showStatus: boolean;
+  /** Its move is still being saved. */
+  isPending: (id: string) => boolean;
 };
 
 function SprintBox({
@@ -492,12 +506,13 @@ function SprintBox({
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={() =>
+              onClick={() => {
+                const t = startActionToast(`Deleting ${sprint.name}…`);
                 remove.mutate(sprint.id, {
-                  onSuccess: () => toast.success(`${sprint.name} deleted`),
-                  onError: (e) => toast.error("Couldn't delete the sprint", { description: errorText(e) }),
-                })
-              }
+                  onSuccess: () => t.success(`${sprint.name} deleted`),
+                  onError: (e) => t.fail(`Couldn't delete the sprint: ${errorText(e)}`),
+                });
+              }}
             >
               Delete sprint
             </AlertDialogAction>
@@ -569,7 +584,7 @@ function ListBox({
 }
 
 function SortableRow({ card, ...p }: RowProps & { card: Card }) {
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: card.id, disabled: !p.editable });
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: card.id, disabled: !p.editable || p.isPending(card.id) });
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Enter" && p.activeId !== card.id) {
       e.preventDefault();
@@ -609,7 +624,9 @@ function Row({
   showStatus,
   dragging,
   overlay,
+  isPending,
 }: RowProps & { card: Card; dragging?: boolean; overlay?: boolean }) {
+  const saving = !overlay && isPending(card.id);
   const type = lookups.types.get(card.type_id);
   const status = lookups.statuses.get(card.status_id);
   const person = card.assignee_id ? lookups.people.get(card.assignee_id) : undefined;
@@ -618,8 +635,10 @@ function Row({
   return (
     <div
       onClick={(e) => onRowClick(e, card)}
+      {...pendingProps(saving)}
       className={cn(
-        "group/row flex cursor-pointer items-center gap-2 bg-card px-2 py-2 text-[13px] transition-colors select-none hover:bg-accent/50 sm:px-3",
+        "group/row flex cursor-pointer items-center gap-2 bg-card px-2 py-2 text-[13px] transition-[background-color,opacity] select-none hover:bg-accent/50 sm:px-3",
+        saving && !dragging && "opacity-70",
         isSel && "bg-primary/[0.06] hover:bg-primary/[0.09]",
         dragging && "opacity-40",
         overlay && "rounded-lg border shadow-xl ring-1 ring-primary/20",
@@ -646,6 +665,7 @@ function Row({
       <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
       <ItemKey done={done} className="truncate sm:w-20">{card.key}</ItemKey>
       <span className={cn("min-w-0 flex-1 truncate font-medium", done && "text-muted-foreground")}>{card.title}</span>
+      <PendingDot show={saving} />
       {card.is_blocked ? <TriangleAlert className="size-3.5 shrink-0 text-red-500" aria-label="Blocked" /> : null}
       <span className="hidden md:inline-flex"><LabelDots ids={card.labels} labels={lookups.labels} max={2} /></span>
       {showStatus && status ? <Chip className="hidden bg-transparent font-normal lg:inline-flex">{status.name}</Chip> : null}

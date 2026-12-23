@@ -5,6 +5,9 @@ import Link from "next/link";
 import { ChevronDown, FileText, Link2, Paperclip, Plus, X, File as FileIcon, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/common/pending-button";
+import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
+import { errorText } from "@/lib/client/action-toast";
 import { Progress } from "@/components/ui/progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -16,7 +19,7 @@ import { fileUrl, usePeople } from "@/lib/client/hooks";
 import { get } from "@/lib/client/api";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
-import { useCreateItem, useLinkMutations, useUpdateItem } from "./hooks";
+import { useCreateItem, useLinkMutations, usePendingItem, useUpdateItem } from "./hooks";
 import { StatusPicker, personName } from "./pickers";
 import type { Attachment, DocLink, ItemDetail, ItemLink, ItemRow, LinkKind, ProjectMeta } from "./types";
 
@@ -53,10 +56,11 @@ export function SubtasksSection({ detail, meta, canEdit, onOpen }: { detail: Ite
     const t = title.trim();
     if (!t) return;
     try {
-      await create.mutateAsync({ projectKey: item.project_key, title: t, parent_id: item.id, sprint_id: item.sprint_id, milestone_id: item.milestone_id });
+      const r = await create.mutateAsync({ projectKey: item.project_key, title: t, parent_id: item.id, sprint_id: item.sprint_id, milestone_id: item.milestone_id });
       setTitle("");
+      toast.success(r?.item?.key ? `Sub-task ${r.item.key} added` : "Sub-task added");
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorText(e, "Couldn't add sub-task"));
     }
   };
 
@@ -101,9 +105,9 @@ export function SubtasksSection({ detail, meta, canEdit, onOpen }: { detail: Ite
               className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               maxLength={500}
             />
-            <Button type="submit" size="xs" disabled={!title.trim() || create.isPending}>
+            <PendingButton type="submit" size="xs" disabled={!title.trim()} pending={create.isPending}>
               Add
-            </Button>
+            </PendingButton>
           </form>
         ) : null}
       </div>
@@ -114,14 +118,16 @@ export function SubtasksSection({ detail, meta, canEdit, onOpen }: { detail: Ite
 
 function SubtaskRow({ s, meta, canEdit, onOpen, assignee, onStatus }: { s: ItemRow; meta: ProjectMeta | undefined; canEdit: boolean; onOpen: (k: string, n: number) => void; assignee: ReturnType<typeof personName>; onStatus: (id: string) => void }) {
   const type = meta?.types.find((t) => t.id === s.type_id);
+  const saving = usePendingItem(s.id).size > 0;
   return (
-    <div className="flex items-center gap-2 border-t px-1.5 py-1 first:border-t-0 hover:bg-accent/40">
+    <div {...pendingProps(saving)} className={cn("flex items-center gap-2 border-t px-1.5 py-1 first:border-t-0 hover:bg-accent/40", pendingClass(saving))}>
       <StatusPicker meta={meta} value={s.status_id} onChange={onStatus} variant="icon" disabled={!canEdit} />
       <button type="button" onClick={() => onOpen(s.project_key, s.number)} className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-sm">
         <DynamicIcon name={type?.icon} color={type?.color} className="size-3.5" />
         <ItemKey>{s.key}</ItemKey>
         <span className={cn("truncate", s.status_category === "done" && "text-muted-foreground line-through")}>{s.title}</span>
       </button>
+      <PendingDot show={saving} />
       {assignee ? <UserAvatar user={assignee} size="xs" className="mr-1" /> : null}
     </div>
   );
@@ -152,7 +158,7 @@ export function LinksSection({ detail, canEdit, onOpen }: { detail: ItemDetail; 
               <div className="mb-1 text-xs font-medium text-muted-foreground">{LINK_LABEL[kind]}</div>
               <div className="overflow-hidden rounded-lg border">
                 {list.map((l) => (
-                  <LinkRow key={l.id} l={l} canEdit={canEdit} onOpen={onOpen} onRemove={() => m.remove.mutate(l.id)} />
+                  <LinkRow key={l.id} l={l} canEdit={canEdit} onOpen={onOpen} removing={m.remove.isPending && m.remove.variables === l.id} onRemove={() => m.remove.mutate(l.id)} />
                 ))}
               </div>
             </div>
@@ -165,18 +171,18 @@ export function LinksSection({ detail, canEdit, onOpen }: { detail: ItemDetail; 
   );
 }
 
-function LinkRow({ l, canEdit, onOpen, onRemove }: { l: ItemLink; canEdit: boolean; onOpen: (k: string, n: number) => void; onRemove: () => void }) {
+function LinkRow({ l, canEdit, onOpen, onRemove, removing }: { l: ItemLink; canEdit: boolean; onOpen: (k: string, n: number) => void; onRemove: () => void; removing?: boolean }) {
   return (
-    <div className="group flex items-center gap-2 border-t px-2.5 py-1.5 first:border-t-0 hover:bg-accent/40">
+    <div {...pendingProps(removing)} className={cn("group flex items-center gap-2 border-t px-2.5 py-1.5 first:border-t-0 hover:bg-accent/40", pendingClass(removing))}>
       {l.item.status ? <StatusIcon category={l.item.status.category} color={l.item.status.color} /> : null}
       <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm" onClick={() => l.item.project_key && onOpen(l.item.project_key, l.item.number)}>
         <ItemKey>{l.item.key}</ItemKey>
         <span className={cn("truncate", l.item.deleted_at && "text-muted-foreground line-through")}>{l.item.title}</span>
       </button>
       {canEdit ? (
-        <Button variant="ghost" size="icon-xs" aria-label="Remove link" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-60" onClick={onRemove}>
+        <PendingButton variant="ghost" size="icon-xs" aria-label="Remove link" pending={removing} className={cn("opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-60", removing && "opacity-100")} onClick={onRemove}>
           <X />
-        </Button>
+        </PendingButton>
       ) : null}
     </div>
   );
@@ -186,6 +192,7 @@ function AddLink({ onAdd, excludeId }: { onAdd: (b: { kind: string; target_id: s
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<LinkKind>("relates");
   const [q, setQ] = useState("");
+  const [adding, setAdding] = useState<string | null>(null);
   const { data, isFetching } = useQuery({
     queryKey: ["link-search", q],
     queryFn: ({ signal }) => get<{ results: SearchHit[] }>(`/search?q=${encodeURIComponent(q)}&limit=12`, signal),
@@ -196,9 +203,9 @@ function AddLink({ onAdd, excludeId }: { onAdd: (b: { kind: string; target_id: s
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="xs" className="text-muted-foreground">
+        <PendingButton variant="ghost" size="xs" className="text-muted-foreground" pending={!!adding && !open}>
           <Link2 /> Link
-        </Button>
+        </PendingButton>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="border-b p-2">
@@ -225,14 +232,26 @@ function AddLink({ onAdd, excludeId }: { onAdd: (b: { kind: string; target_id: s
                 <CommandItem
                   key={h.id}
                   value={h.id}
+                  disabled={!!adding}
+                  {...pendingProps(adding === h.id)}
+                  className={pendingClass(adding === h.id)}
                   onSelect={async () => {
-                    await onAdd({ kind, target_id: h.id });
-                    setOpen(false);
-                    setQ("");
+                    if (adding) return;
+                    setAdding(h.id);
+                    try {
+                      await onAdd({ kind, target_id: h.id });
+                      setOpen(false);
+                      setQ("");
+                    } catch {
+                      /* toasted by the mutation */
+                    } finally {
+                      setAdding(null);
+                    }
                   }}
                 >
                   <ItemKey className="w-16">{h.key}</ItemKey>
                   <span className="truncate">{h.title}</span>
+                  <PendingDot show={adding === h.id} className="ml-auto" />
                 </CommandItem>
               ))}
             </CommandGroup>

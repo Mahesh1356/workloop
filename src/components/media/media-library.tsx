@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { SettingsPage } from "@/components/settings/settings-nav";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -649,8 +650,9 @@ function DetailSheet({
                             aria-label={`Unlink from ${u.key ?? u.title}`}
                             title="Unlink (the file stays)"
                             onClick={() => unlink.mutate({ id: item.id, linkId: u.link_id! }, { onSuccess: () => toast.success("Unlinked") })}
+                            disabled={unlink.isPending && unlink.variables?.linkId === u.link_id}
                           >
-                            <Link2Off />
+                            {unlink.isPending && unlink.variables?.linkId === u.link_id ? <ButtonSpinner /> : <Link2Off />}
                           </Button>
                         ) : (
                           <span className="text-[11px] text-muted-foreground">uploaded here</span>

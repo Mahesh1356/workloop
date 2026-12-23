@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, FileText, Ticket } from "lucide-react";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
+import { PendingButton } from "@/components/common/pending-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -64,7 +66,7 @@ function RemoveBody({ files, onOpenChange, onDone }: { files: RemovableFile[]; o
           onOpenChange(false);
           onDone?.(r.deleted);
         },
-        onError: (e) => toast.error((e as Error).message),
+        onError: (e) => toast.error(errorText(e, "Couldn't remove")),
       },
     );
 
@@ -122,9 +124,9 @@ function RemoveBody({ files, onOpenChange, onDone }: { files: RemovableFile[]; o
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={submit} disabled={del.isPending || !files.length}>
+          <PendingButton variant="destructive" onClick={submit} pending={del.isPending} disabled={!files.length}>
             {del.isPending ? "Removing…" : single ? "Remove file" : `Remove ${files.length} files`}
-          </Button>
+          </PendingButton>
         </DialogFooter>
     </>
   );

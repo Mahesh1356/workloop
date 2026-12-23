@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent } from "@dnd-kit/core";
 import { toast } from "sonner";
+import { ButtonSpinner } from "@/components/common/pending-button";
+import { PendingDot, pendingProps } from "@/components/common/pending";
 import { ChevronRight, Copy, FilePlus2, Globe, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import { buildTree, flattenTree, moveTarget, type DropWhere, type FlatNode } from "./tree-utils";
-import { useCreateDoc, useMoveDoc, useRenameDoc, useRestoreDoc, useTrashDoc } from "./hooks";
+import { useCreateDoc, useDocsPending, useMoveDoc, useRenameDoc, useRestoreDoc, useTrashDoc } from "./hooks";
 import { DocIcon } from "./pickers";
 import type { TrashDoc, TreeDoc } from "./types";
 
@@ -63,6 +65,7 @@ export function PageTree({ spaceId, docs, trash, activeId, canEdit, onNavigate }
   const move = useMoveDoc(spaceId);
   const rename = useRenameDoc(spaceId);
   const trashDoc = useTrashDoc(spaceId);
+  const pending = useDocsPending(spaceId);
 
   // Open the ancestors of the active page.
   useEffect(() => {
@@ -133,11 +136,12 @@ export function PageTree({ spaceId, docs, trash, activeId, canEdit, onNavigate }
             type="button"
             onClick={() => addPage(null)}
             disabled={create.isPending}
+            aria-busy={pending.creating.has("") || undefined}
             className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
             title="New page"
             aria-label="New page"
           >
-            <Plus className="size-4" />
+            {pending.creating.has("") ? <ButtonSpinner className="size-3.5" /> : <Plus className="size-4" />}
           </button>
         ) : null}
       </div>
@@ -163,6 +167,8 @@ export function PageTree({ spaceId, docs, trash, activeId, canEdit, onNavigate }
                   if (title !== null && title.trim() && title.trim() !== n.title) rename.mutate({ id: n.id, title: title.trim() });
                 }}
                 onAddChild={() => addPage(n.id)}
+                pending={pending.docs.has(n.id)}
+                addingChild={pending.creating.has(n.id)}
                 onTrash={() =>
                   trashDoc.mutate(n.id, {
                     onSuccess: ({ trashed }) => {
@@ -208,7 +214,11 @@ function TreeRow({
   onNavigate,
   drop,
   dragging,
+  pending,
+  addingChild,
 }: {
+  pending?: boolean;
+  addingChild?: boolean;
   node: FlatNode<TreeDoc>;
   spaceId: string;
   active: boolean;
@@ -224,7 +234,7 @@ function TreeRow({
   drop: DropWhere | null;
   dragging: boolean;
 }) {
-  const drag = useDraggable({ id: node.id, disabled: !canEdit || renaming });
+  const drag = useDraggable({ id: node.id, disabled: !canEdit || renaming || pending });
   const dropRef = useDroppable({ id: node.id, disabled: !canEdit });
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -241,7 +251,8 @@ function TreeRow({
         drag.setNodeRef(el);
         dropRef.setNodeRef(el);
       }}
-      className={cn("relative", dragging && "opacity-40")}
+      {...pendingProps(pending)}
+      className={cn("relative", dragging && "opacity-40", pending && !dragging && "opacity-60")}
     >
       {drop === "before" ? <span className="pointer-events-none absolute inset-x-1 top-0 z-10 h-0.5 rounded bg-primary" style={{ left: 8 + node.depth * INDENT }} /> : null}
       {drop === "after" ? <span className="pointer-events-none absolute inset-x-1 bottom-0 z-10 h-0.5 rounded bg-primary" style={{ left: 8 + node.depth * INDENT }} /> : null}
@@ -298,6 +309,7 @@ function TreeRow({
             {node.title || "Untitled"}
           </Link>
         )}
+        <PendingDot show={pending || addingChild} />
         {node.is_public ? <Globe className="size-3 shrink-0 text-muted-foreground" aria-label="Public link on" /> : null}
         {canEdit && !renaming ? (
           <span className="flex shrink-0 items-center opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 max-md:opacity-100">
@@ -334,6 +346,7 @@ function TreeRow({
 
 function TrashList({ spaceId, trash }: { spaceId: string; trash: TrashDoc[] }) {
   const restore = useRestoreDoc(spaceId);
+  const pending = useDocsPending(spaceId);
   return (
     <Collapsible className="mt-3 border-t pt-2">
       <CollapsibleTrigger className="group flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground">
@@ -348,11 +361,16 @@ function TrashList({ spaceId, trash }: { spaceId: string; trash: TrashDoc[] }) {
             <button
               type="button"
               onClick={() => restore.mutate(t.id)}
-              className="inline-flex size-6 items-center justify-center rounded opacity-0 group-hover/t:opacity-100 hover:bg-background hover:text-foreground max-md:opacity-100"
+              disabled={pending.docs.has(t.id)}
+              aria-busy={pending.docs.has(t.id) || undefined}
+              className={cn(
+                "inline-flex size-6 items-center justify-center rounded opacity-0 group-hover/t:opacity-100 hover:bg-background hover:text-foreground max-md:opacity-100",
+                pending.docs.has(t.id) && "opacity-100",
+              )}
               title="Restore"
               aria-label={`Restore ${t.title}`}
             >
-              <RotateCcw className="size-3.5" />
+              {pending.docs.has(t.id) ? <ButtonSpinner className="size-3.5" /> : <RotateCcw className="size-3.5" />}
             </button>
           </div>
         ))}

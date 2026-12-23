@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
 import { ArrowUpCircle, CheckCircle2, ExternalLink, RefreshCw, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner, PendingButton } from "@/components/common/pending-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { errorMessage } from "@/components/projects/hooks";
 import { get, post } from "@/lib/client/api";
 import { sk, useUpdates, type UpdateInfo } from "./hooks";
 import { Section, SettingsPage } from "./settings-nav";
@@ -26,13 +26,13 @@ export function UpdatesSettings() {
       qc.setQueryData(sk.updates, d);
       toast.success(d.available ? `Workloop ${d.latest} is available` : "You're on the latest version");
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't check for updates")),
   });
   return (
     <SettingsPage
       title="Updates"
       description="Nothing updates by itself. When a new release is out, you choose when to install it."
-      actions={<Button size="sm" variant="outline" onClick={() => check.mutate()} disabled={check.isPending}>{check.isPending ? <Spinner /> : <RefreshCw />} Check now</Button>}
+      actions={<Button size="sm" variant="outline" onClick={() => check.mutate()} disabled={check.isPending}>{check.isPending ? <ButtonSpinner /> : <RefreshCw />} Check now</Button>}
     >
       {isLoading || !data ? <Skeleton className="h-40 rounded-xl" /> : <UpdateCard u={data} />}
       <Section title="How updates work" description="Updates come from the official Workloop releases on GitHub.">
@@ -71,7 +71,7 @@ function UpdateCard({ u }: { u: UpdateInfo }) {
   const skip = useMutation({
     mutationFn: () => post("/updates/skip", { version: u.latest }),
     onSuccess: () => { toast.success(`Skipped ${u.latest}`, { description: "We'll tell you about the next release." }); void qc.invalidateQueries({ queryKey: sk.updates }); },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't skip this version")),
   });
   return (
     <section className="rounded-xl border bg-card">
@@ -92,7 +92,7 @@ function UpdateCard({ u }: { u: UpdateInfo }) {
         </div>
         {u.available ? (
           <div className="flex flex-wrap gap-2">
-            {!u.security && !u.hidden ? <Button variant="ghost" size="sm" onClick={() => skip.mutate()} disabled={skip.isPending}>Skip this version</Button> : null}
+            {!u.security && !u.hidden ? <PendingButton variant="ghost" size="sm" onClick={() => skip.mutate()} pending={skip.isPending}>Skip this version</PendingButton> : null}
             <Button size="sm" onClick={() => start(u)}>Update <ExternalLink /></Button>
           </div>
         ) : null}

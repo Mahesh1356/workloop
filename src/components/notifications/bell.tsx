@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Inbox, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/common/pending-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -100,9 +101,9 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
           </div>
           <div className="text-xs text-muted-foreground">{unread ? `${unread} unread` : "You're all caught up"}</div>
         </div>
-        <Button variant="ghost" size="xs" disabled={!unread || mark.isPending} onClick={() => mark.mutate({ all: true })}>
+        <PendingButton variant="ghost" size="xs" disabled={!unread} pending={mark.isPending && !!mark.variables?.all} onClick={() => mark.mutate({ all: true })}>
           <CheckCheck /> Mark all read
-        </Button>
+        </PendingButton>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="ghost" size="icon-xs" asChild>

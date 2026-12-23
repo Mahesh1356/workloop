@@ -22,6 +22,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
 import { CalendarRange, CheckCircle2, Kanban, ListTodo, Plus, Target, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/common/pending-button";
+import { usePendingSet } from "@/components/common/pending";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
@@ -62,6 +64,8 @@ export function BoardView({ projectKey }: { projectKey: string }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [local, setLocal] = useState<Columns | null>(null);
   const [pending, setPending] = useState(0);
+  const moving = usePendingSet<string>();
+  const trackMove = moving.run;
   const [completeOpen, setCompleteOpen] = useState(false);
   const startCol = useRef<string | null>(null);
 
@@ -128,18 +132,21 @@ export function BoardView({ projectKey }: { projectKey: string }) {
       if (afterId) body.rank_after_id = afterId;
       setPending((n) => n + 1);
       try {
-        const saved = await moveItem(id, body);
+        const saved = await trackMove(id, () => moveItem(id, body));
         qc.setQueryData<BoardData>(queryKey, (cur) =>
           cur ? { ...cur, items: cur.items.map((i) => (i.id === id ? { ...i, ...saved, category: status?.category ?? i.category } : i)) } : cur,
         );
-        if (item.status_id !== statusId && status?.category === "done") toast.success(`${item.key} done`);
+        if (item.status_id !== statusId && status) {
+          // One toast per card, updated in place if it is moved again.
+          toast.success(status.category === "done" ? `${item.key} done` : `${item.key} moved to ${status.name}`, { id: `board-move-${id}` });
+        }
         signalItem(id, item.status_id !== statusId && status?.category === "done" && item.category !== "done" ? "done" : "moved");
       } catch (err) {
         qc.setQueryData<BoardData>(queryKey, snapshot);
         if (err instanceof ApiClientError && err.status === 409) {
-          toast.error("This card changed while you were moving it", { description: "The board was refreshed. Try again." });
+          toast.error("This card changed while you were moving it", { id: `board-move-${id}`, description: "The board was refreshed. Try again." });
         } else {
-          toast.error("Couldn't move the card", { description: errorText(err) });
+          toast.error("Couldn't move the card", { id: `board-move-${id}`, description: errorText(err) });
         }
         void qc.invalidateQueries({ queryKey: pk.boardPrefix(projectKey) });
       } finally {
@@ -147,7 +154,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
         void qc.invalidateQueries({ queryKey: pk.backlog(projectKey) });
       }
     },
-    [qc, queryKey, projectKey],
+    [qc, queryKey, projectKey, trackMove],
   );
 
   const onDragStart = (e: DragStartEvent) => {
@@ -312,6 +319,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
                 count={filtered ? (data.status_counts[s.id] ?? 0) : (columns[s.id]?.length ?? 0)}
                 editable={editable}
                 onOpen={(c) => sheet.open(project.key, c.number)}
+                isMoving={moving.has}
                 quickAdd={
                   editable && defaultType
                     ? { projectKey: project.key, statusId: s.id, typeId: defaultType.id, sprintId: data.scope === "sprint" ? (shownSprint?.state !== "closed" ? shownSprint?.id ?? null : null) : null }
@@ -345,6 +353,7 @@ function BoardColumn({
   editable,
   onOpen,
   quickAdd,
+  isMoving,
 }: {
   status: StatusMeta;
   ids: string[];
@@ -355,6 +364,7 @@ function BoardColumn({
   editable: boolean;
   onOpen: (c: Card) => void;
   quickAdd: QuickAddCfg;
+  isMoving: (id: string) => boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status.id });
   const over = status.wip_limit !== null && status.wip_limit !== undefined && count > status.wip_limit;
@@ -385,7 +395,7 @@ function BoardColumn({
         <div ref={setNodeRef} className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
           {ids.map((id) => {
             const c = itemsById.get(id);
-            return c ? <SortableCard key={id} card={c} lookups={lookups} isActive={activeId === id} disabled={!editable} onOpen={onOpen} /> : null;
+            return c ? <SortableCard key={id} card={c} lookups={lookups} isActive={activeId === id} disabled={!editable} pending={isMoving(id)} onOpen={onOpen} /> : null;
           })}
           {!ids.length ? (
             <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed py-6 text-xs text-muted-foreground">
@@ -399,8 +409,9 @@ function BoardColumn({
   );
 }
 
-function SortableCard({ card, lookups, isActive, disabled, onOpen }: { card: Card; lookups: CardLookups; isActive: boolean; disabled: boolean; onOpen: (c: Card) => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: card.id, disabled });
+function SortableCard({ card, lookups, isActive, disabled, pending, onOpen }: { card: Card; lookups: CardLookups; isActive: boolean; disabled: boolean; pending: boolean; onOpen: (c: Card) => void }) {
+  // A card whose move is still saving can't be dragged again until the server confirms it.
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: card.id, disabled: disabled || pending });
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Enter" && !isActive) {
       e.preventDefault();
@@ -421,7 +432,7 @@ function SortableCard({ card, lookups, isActive, disabled, onOpen }: { card: Car
       onClick={() => onOpen(card)}
       className="cursor-pointer touch-manipulation rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/60 data-[disabled=true]:cursor-pointer"
     >
-      <BoardCard card={card} lookups={lookups} dragging={isActive} />
+      <BoardCard card={card} lookups={lookups} dragging={isActive} pending={pending} />
     </div>
   );
 }
@@ -435,7 +446,9 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
     if (!t) return;
     try {
       const r = await add.mutateAsync({ title: t, status_id: cfg.statusId, type_id: cfg.typeId, ...(cfg.sprintId ? { sprint_id: cfg.sprintId } : {}) });
-      signalItem((r as { item?: { id?: string } } | null)?.item?.id, "created");
+      const created = (r as { item?: { id?: string; key?: string } } | null)?.item;
+      signalItem(created?.id, "created");
+      toast.success(created?.key ? `${created.key} added` : "Ticket added");
       setTitle("");
     } catch (e) {
       toast.error("Couldn't create the ticket", { description: errorText(e) });
@@ -476,7 +489,7 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
         <span className="text-[11px] text-muted-foreground">Enter to add · Esc to close</span>
         <div className="flex gap-1">
           <Button size="xs" variant="ghost" onClick={() => { setOpen(false); setTitle(""); }}>Cancel</Button>
-          <Button size="xs" onClick={() => void submit()} disabled={!title.trim() || add.isPending}>Add</Button>
+          <PendingButton size="xs" onClick={() => void submit()} disabled={!title.trim()} pending={add.isPending}>Add</PendingButton>
         </div>
       </div>
     </div>

@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -81,6 +82,8 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
   const live = files.filter((f) => !f.deleted_at);
   const images = live.filter(isImage);
   const exclude = useMemo(() => new Set(files.map((f) => f.id)), [files]);
+  const rowBusy = (f: AttachedFile) =>
+    (unlink.isPending && unlink.variables?.id === f.id && unlink.variables.linkId === f.link_id) || (setNotes.isPending && !!setNotes.variables?.ids.includes(f.id));
   const canManage = (f: AttachedFile) => !!me && (f.uploaded_by === me.user.user_id || isAdmin(me));
 
   // Paste images or files anywhere on the page (outside text fields) while this list is shown.
@@ -221,7 +224,11 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
                     </div>
                   </li>
                 ) : (
-                  <li key={`${f.id}-${f.link_id ?? "own"}`} className="group relative flex items-center gap-2.5 rounded-lg border p-2 text-sm transition-colors hover:bg-accent/40">
+                  <li
+                    key={`${f.id}-${f.link_id ?? "own"}`}
+                    {...pendingProps(rowBusy(f))}
+                    className={cn("group relative flex items-center gap-2.5 rounded-lg border p-2 text-sm transition-colors hover:bg-accent/40", pendingClass(rowBusy(f)))}
+                  >
                     <button
                       type="button"
                       className="shrink-0 rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -244,6 +251,7 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
                     >
                       <span className="flex items-center gap-1.5">
                         <span className="truncate font-medium">{f.file_name}</span>
+                        <PendingDot show={rowBusy(f)} />
                         {f.link_id ? (
                           <Badge variant="secondary" className="h-4 shrink-0 gap-0.5 px-1 text-[10px]">
                             <Link2 className="size-2.5" /> Linked
@@ -344,7 +352,7 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
         open={!!noting}
         onOpenChange={(o) => !o && setNoting(null)}
         pending={setNotes.isPending}
-        onSave={(note) => noting && setNotes.mutate({ ids: [noting.id], note }, { onSuccess: () => setNoting(null) })}
+        onSave={(note) => noting && setNotes.mutate({ ids: [noting.id], note }, { onSuccess: () => (setNoting(null), toast.success("Note saved")) })}
       />
       {canEdit ? <MediaPickerDialog target={target} excludeIds={exclude} open={picking} onOpenChange={setPicking} /> : null}
     </section>

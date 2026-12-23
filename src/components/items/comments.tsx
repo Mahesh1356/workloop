@@ -6,6 +6,7 @@ import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { RichTextEditor, RichTextView, isEmptyDoc } from "@/components/editor/rich-text-editor";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
+import { PendingButton } from "@/components/common/pending-button";
 import { Kbd } from "@/components/ui/kbd";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useMe } from "@/lib/client/hooks";
@@ -23,8 +24,12 @@ export function CommentCard({ comment, m, canModerate, onItemMention }: { commen
   const [draft, setDraft] = useState<JSONContent>(comment.body);
   const save = async () => {
     if (isEmptyDoc(draft)) return;
-    await m.edit.mutateAsync({ id: comment.id, body: draft, version: comment.version });
-    setEditing(false);
+    try {
+      await m.edit.mutateAsync({ id: comment.id, body: draft, version: comment.version });
+      setEditing(false);
+    } catch {
+      /* toasted by the mutation */
+    }
   };
   return (
     <div className="group relative flex gap-2.5 py-2">
@@ -69,9 +74,9 @@ export function CommentCard({ comment, m, canModerate, onItemMention }: { commen
                 <Button size="xs" variant="ghost" onClick={() => setEditing(false)}>
                   Cancel
                 </Button>
-                <Button size="xs" onClick={save} disabled={m.edit.isPending || isEmptyDoc(draft)}>
+                <PendingButton size="xs" onClick={save} pending={m.edit.isPending} disabled={isEmptyDoc(draft)}>
                   Save
-                </Button>
+                </PendingButton>
               </div>
             </div>
           ) : (
@@ -92,7 +97,11 @@ export function CommentComposer({ m, className }: { m: Mutations; className?: st
   const send = async () => {
     const body = editorRef.current?.getJSON();
     if (!body || isEmptyDoc(body)) return;
-    await m.add.mutateAsync(body);
+    try {
+      await m.add.mutateAsync(body);
+    } catch {
+      return; // toasted by the mutation; keep the draft
+    }
     editorRef.current?.commands.clearContent(true);
     setDoc(null);
   };
@@ -116,9 +125,9 @@ export function CommentComposer({ m, className }: { m: Mutations; className?: st
           <span className="hidden text-xs text-muted-foreground sm:inline">
             <Kbd>⌘</Kbd> <Kbd>Enter</Kbd> to send
           </span>
-          <Button size="xs" onClick={send} disabled={empty || m.add.isPending}>
+          <PendingButton size="xs" onClick={send} pending={m.add.isPending} disabled={empty}>
             Comment
-          </Button>
+          </PendingButton>
         </div>
       </div>
     </div>

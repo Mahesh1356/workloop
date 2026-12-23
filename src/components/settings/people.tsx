@@ -17,7 +17,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserAvatar } from "@/components/common/user-avatar";
-import { errorMessage } from "@/components/projects/hooks";
+import { errorText, startActionToast } from "@/lib/client/action-toast";
+import { PendingButton } from "@/components/common/pending-button";
+import { pendingClass, pendingProps } from "@/components/common/pending";
 import { del, patch, post } from "@/lib/client/api";
 import { qk, useMe, usePeople, useProjects } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
@@ -69,13 +71,15 @@ function PeopleList() {
     onSuccess: (_d, { p, body }) => {
       toast.success(body.role ? `${p.display_name} is now ${ROLE_LABEL[body.role].toLowerCase()}` : body.deactivated ? `${p.display_name} was deactivated` : `${p.display_name} can sign in again`);
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't update this person")),
     onSettled: refresh,
   });
+  const personBusy = (id: string) => (update.isPending && update.variables?.p.user_id === id) || (transfer.isPending && transfer.variables?.user_id === id);
   const transfer = useMutation({
     mutationFn: (p: AdminPerson) => post(`/admin/people/${p.user_id}/transfer-ownership`),
-    onSuccess: (_d, p) => toast.success(`${p.display_name} now owns the workspace`, { description: "You are an admin now." }),
-    onError: (e) => toast.error(errorMessage(e)),
+    onMutate: (p) => ({ t: startActionToast(`Transferring ownership to ${p.display_name}…`) }),
+    onSuccess: (_d, p, ctx) => (ctx?.t ?? startActionToast()).success(`${p.display_name} now owns the workspace`, { description: "You are an admin now." }),
+    onError: (e, _p, ctx) => (ctx?.t ?? startActionToast()).error(e, "Couldn't transfer ownership"),
     onSettled: refresh,
   });
 
@@ -132,7 +136,11 @@ function PeopleList() {
                   const self = p.user_id === me?.user.user_id;
                   const canEditOwner = p.workspace_role !== "owner" || iAmOwner;
                   return (
-                    <tr key={p.user_id} className={cn("group hover:bg-muted/30", p.deactivated_at && "opacity-70")}>
+                    <tr
+                      key={p.user_id}
+                      {...pendingProps(personBusy(p.user_id))}
+                      className={cn("group hover:bg-muted/30", p.deactivated_at && "opacity-70", pendingClass(personBusy(p.user_id)))}
+                    >
                       <td className="max-w-0 px-4 py-2.5 md:px-5">
                         <div className="flex min-w-0 items-center gap-3">
                           <UserAvatar user={p} size="md" />
@@ -165,7 +173,7 @@ function PeopleList() {
                         {!self && canEditOwner ? (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.display_name}`}><MoreHorizontal /></Button>
+                              <PendingButton variant="ghost" size="icon-sm" pending={personBusy(p.user_id)} aria-label={`Actions for ${p.display_name}`}><MoreHorizontal /></PendingButton>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
                               {!p.deactivated_at ? (
@@ -242,7 +250,7 @@ function InvitesList({ onInvite }: { onInvite: () => void }) {
   const revoke = useMutation({
     mutationFn: (i: Invite) => del(`/invites/${i.id}`),
     onSuccess: () => toast.success("Invite revoked", { description: "The link no longer works." }),
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't revoke the invite")),
     onSettled: () => qc.invalidateQueries({ queryKey: sk.invites }),
   });
   const nameOf = (id: string | null) => people.find((p) => p.user_id === id)?.display_name ?? "someone";
@@ -283,9 +291,9 @@ function InvitesList({ onInvite }: { onInvite: () => void }) {
                   </p>
                 </div>
                 {i.status === "pending" ? (
-                  <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => revoke.mutate(i)} disabled={revoke.isPending}>
+                  <PendingButton variant="ghost" size="sm" className="text-muted-foreground" onClick={() => revoke.mutate(i)} pending={revoke.isPending && revoke.variables?.id === i.id}>
                     <X /> Revoke
-                  </Button>
+                  </PendingButton>
                 ) : (
                   <Badge variant="secondary" className="font-normal capitalize">{i.status}</Badge>
                 )}

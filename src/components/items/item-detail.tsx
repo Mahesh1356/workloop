@@ -21,6 +21,9 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { toast } from "sonner";
+import { startActionToast } from "@/lib/client/action-toast";
+import { PendingButton } from "@/components/common/pending-button";
+import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -36,7 +39,7 @@ import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { ActivityRow, activityLines, type ActivityLine } from "./activity";
 import { CommentCard, CommentComposer } from "./comments";
-import { useCommentMutations, useItem, useOlderActivity, useProjectMeta, useRestoreItem, useTrashItem, useUpdateItem, useWatch } from "./hooks";
+import { useCommentMutations, useItem, useOlderActivity, useProjectMeta, useRestoreItem, useTrashItem, useUpdateItem, useWatch, usePendingItem } from "./hooks";
 import {
   AssigneePicker,
   DatePicker,
@@ -106,6 +109,7 @@ function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; m
   const canEdit = (role === "admin" || role === "member") && !item.deleted_at;
   const update = useUpdateItem();
   const set = (patch: ItemPatch) => update.mutate({ item, patch });
+  const pendingFields = usePendingItem(item.id);
 
   const props = <PropertiesPanel detail={detail} meta={meta} canEdit={canEdit} set={set} onOpen={onOpen} />;
 
@@ -117,7 +121,7 @@ function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; m
         <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 space-y-5 px-4 py-5 @lg:px-6 @3xl:px-8">
             <div ref={fxRef(item.id)} className="rounded-md">
-              <TitleEditor value={item.title} disabled={!canEdit} onSave={(title) => set({ title })} />
+              <TitleEditor value={item.title} disabled={!canEdit} onSave={(title) => set({ title })} pending={pendingFields.has("title")} />
             </div>
             <DescriptionEditor key={item.id} detail={detail} disabled={!canEdit} onSave={(description) => update.mutateAsync({ item, patch: { description } })} onOpen={onOpen} />
             <div className="@3xl:hidden">
@@ -183,9 +187,9 @@ function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDet
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon-sm" onClick={() => watch.mutate(!detail.watching)} aria-label={detail.watching ? "Stop watching" : "Watch"} aria-pressed={detail.watching}>
+          <PendingButton variant="ghost" size="icon-sm" pending={watch.isPending} onClick={() => watch.mutate(!detail.watching)} aria-label={detail.watching ? "Stop watching" : "Watch"} aria-pressed={detail.watching}>
             {detail.watching ? <Bell className="text-primary" /> : <BellOff />}
-          </Button>
+          </PendingButton>
         </TooltipTrigger>
         <TooltipContent>{detail.watching ? "Watching: you get updates" : "Watch for updates"}</TooltipContent>
       </Tooltip>
@@ -222,18 +226,19 @@ function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDet
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
-                onSelect={() =>
+                onSelect={() => {
+                  const t = startActionToast("Moving to Trash…");
                   trash.mutate(
                     { id: item.id, projectKey: item.project_key },
                     {
                       onSuccess: () => {
-                        toast.success(`${item.key} moved to Trash`);
+                        t.success(`${item.key} moved to Trash`);
                         onClose?.();
                       },
-                      onError: (e) => toast.error(e.message),
+                      onError: (e) => t.error(e, "Couldn't move to Trash"),
                     },
-                  )
-                }
+                  );
+                }}
               >
                 <Trash2 /> Move to Trash
               </DropdownMenuItem>
@@ -257,18 +262,20 @@ function TrashBanner({ detail, canRestore }: { detail: ItemDetail; canRestore: b
       <Trash2 className="size-4" />
       <span className="flex-1">This ticket is in Trash. It will be deleted for good 30 days after it was trashed.</span>
       {canRestore ? (
-        <Button
+        <PendingButton
           size="xs"
           variant="outline"
-          onClick={() =>
+          pending={restore.isPending}
+          onClick={() => {
+            const t = startActionToast("Restoring…");
             restore.mutate(
               { id: detail.item.id, projectKey: detail.item.project_key },
-              { onSuccess: () => toast.success("Restored"), onError: (e) => toast.error(e.message) },
-            )
-          }
+              { onSuccess: () => t.success(`${detail.item.key} restored`), onError: (e) => t.error(e, "Couldn't restore") },
+            );
+          }}
         >
           <Undo2 /> Restore
-        </Button>
+        </PendingButton>
       ) : null}
     </div>
   );
@@ -276,7 +283,7 @@ function TrashBanner({ detail, canRestore }: { detail: ItemDetail; canRestore: b
 
 /* ------------------------------------------------------------------ title and description */
 
-function TitleEditor({ value, disabled, onSave }: { value: string; disabled: boolean; onSave: (t: string) => void }) {
+function TitleEditor({ value, disabled, onSave, pending }: { value: string; disabled: boolean; onSave: (t: string) => void; pending?: boolean }) {
   const [draft, setDraft] = useState(value);
   const [editing, setEditing] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -318,7 +325,11 @@ function TitleEditor({ value, disabled, onSave }: { value: string; disabled: boo
           (e.target as HTMLTextAreaElement).blur();
         }
       }}
-      className="-mx-1.5 block w-[calc(100%+0.75rem)] resize-none overflow-hidden rounded-md border-0 bg-transparent px-1.5 py-1 text-xl font-semibold tracking-tight outline-none hover:bg-accent/40 focus:bg-accent/40 @lg:text-2xl"
+      {...pendingProps(pending)}
+      className={cn(
+        "-mx-1.5 block w-[calc(100%+0.75rem)] resize-none overflow-hidden rounded-md border-0 bg-transparent px-1.5 py-1 text-xl font-semibold tracking-tight outline-none hover:bg-accent/40 focus:bg-accent/40 @lg:text-2xl",
+        pendingClass(pending),
+      )}
     />
   );
 }
@@ -369,7 +380,17 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
         onBlur={() => latest.current && saveRef.current()}
       />
       <div className="pointer-events-none absolute -top-5 right-0 text-[11px] text-muted-foreground">
-        {state === "dirty" ? "Unsaved" : state === "saving" ? "Saving…" : state === "saved" ? "Saved" : ""}
+        {state === "saving" ? (
+          <span className="inline-flex items-center gap-1">
+            <PendingDot show /> Saving…
+          </span>
+        ) : state === "dirty" ? (
+          "Unsaved"
+        ) : state === "saved" ? (
+          "Saved"
+        ) : (
+          ""
+        )}
       </div>
     </div>
   );
@@ -393,42 +414,43 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
   const d = !canEdit;
   const points = (meta?.project.estimate_type ?? detail.project.estimate_type) === "points";
   const scrum = (meta?.project.method ?? detail.project.method) === "scrum";
+  const pf = usePendingItem(item.id);
   return (
     <div className="space-y-0.5">
       <div className="px-2 pt-1 pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Properties</div>
       <Row label="Status">
-        <StatusPicker meta={meta} value={item.status_id} onChange={(status_id) => set({ status_id })} disabled={d} />
+        <StatusPicker meta={meta} value={item.status_id} onChange={(status_id) => set({ status_id })} disabled={d} pending={pf.has("status_id")} />
       </Row>
       <Row label="Assignee">
-        <AssigneePicker value={item.assignee_id} onChange={(assignee_id) => set({ assignee_id })} disabled={d} />
+        <AssigneePicker value={item.assignee_id} onChange={(assignee_id) => set({ assignee_id })} disabled={d} pending={pf.has("assignee_id")} />
       </Row>
       <Row label="Priority">
-        <PriorityPicker value={item.priority} onChange={(priority) => set({ priority })} disabled={d} />
+        <PriorityPicker value={item.priority} onChange={(priority) => set({ priority })} disabled={d} pending={pf.has("priority")} />
       </Row>
       <Row label="Type">
-        <TypePicker meta={meta} value={item.type_id} onChange={(type_id) => set({ type_id })} disabled={d} />
+        <TypePicker meta={meta} value={item.type_id} onChange={(type_id) => set({ type_id })} disabled={d} pending={pf.has("type_id")} />
       </Row>
       <Row label="Labels">
-        <LabelsPicker meta={meta} projectKey={item.project_key} value={item.label_ids} onChange={(label_ids) => set({ label_ids })} disabled={d} />
+        <LabelsPicker meta={meta} projectKey={item.project_key} value={item.label_ids} onChange={(label_ids) => set({ label_ids })} disabled={d} pending={pf.has("label_ids")} />
       </Row>
       {points ? (
         <Row label="Estimate">
-          <PointsPicker meta={meta} value={item.story_points} onChange={(story_points) => set({ story_points })} disabled={d} />
+          <PointsPicker meta={meta} value={item.story_points} onChange={(story_points) => set({ story_points })} disabled={d} pending={pf.has("story_points")} />
         </Row>
       ) : null}
       {scrum ? (
         <Row label="Sprint">
-          <SprintPicker meta={meta} value={item.sprint_id} onChange={(sprint_id) => set({ sprint_id })} disabled={d} />
+          <SprintPicker meta={meta} value={item.sprint_id} onChange={(sprint_id) => set({ sprint_id })} disabled={d} pending={pf.has("sprint_id")} />
         </Row>
       ) : null}
       <Row label="Milestone">
-        <MilestonePicker meta={meta} value={item.milestone_id} onChange={(milestone_id) => set({ milestone_id })} disabled={d} />
+        <MilestonePicker meta={meta} value={item.milestone_id} onChange={(milestone_id) => set({ milestone_id })} disabled={d} pending={pf.has("milestone_id")} />
       </Row>
       <Row label="Start date">
-        <DatePicker label="Start date" icon={<CalendarClock className="size-4 text-muted-foreground" />} value={item.start_date} onChange={(start_date) => set({ start_date })} disabled={d} />
+        <DatePicker label="Start date" icon={<CalendarClock className="size-4 text-muted-foreground" />} value={item.start_date} onChange={(start_date) => set({ start_date })} disabled={d} pending={pf.has("start_date")} />
       </Row>
       <Row label="Due date">
-        <DatePicker label="Due date" value={item.due_date} done={item.status_category === "done"} onChange={(due_date) => set({ due_date })} disabled={d} />
+        <DatePicker label="Due date" value={item.due_date} done={item.status_category === "done"} onChange={(due_date) => set({ due_date })} disabled={d} pending={pf.has("due_date")} />
       </Row>
       <Row label="Parent">
         <div className="flex items-center gap-0.5">
@@ -439,6 +461,7 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
             current={detail.parent ? { key: detail.parent.key, title: detail.parent.title } : null}
             onChange={(parent_id) => set({ parent_id })}
             disabled={d}
+            pending={pf.has("parent_id")}
           />
           {detail.parent ? (
             <Button variant="ghost" size="icon-xs" aria-label="Open parent" onClick={() => onOpen(item.project_key, detail.parent!.number)}>
@@ -451,10 +474,16 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
         <label className={cn("flex h-8 items-center gap-2 px-2 text-sm", !d && "cursor-pointer")}>
           <Switch checked={item.is_blocked} onCheckedChange={(is_blocked) => set({ is_blocked })} disabled={d} />
           <span className={item.is_blocked ? "font-medium text-destructive" : "text-muted-foreground"}>{item.is_blocked ? "Blocked" : "Not blocked"}</span>
+          <PendingDot show={pf.has("is_blocked")} />
         </label>
       </Row>
       <Row label="Pull request">
-        <PrUrlField value={item.pr_url} disabled={d} onSave={(pr_url) => set({ pr_url })} />
+        <div className="flex items-center gap-1">
+          <div className="min-w-0 flex-1">
+            <PrUrlField value={item.pr_url} disabled={d} onSave={(pr_url) => set({ pr_url })} />
+          </div>
+          <PendingDot show={pf.has("pr_url")} className="mr-2" />
+        </div>
       </Row>
       <div className="my-2 border-t" />
       <Row label="Watchers">

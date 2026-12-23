@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { startActionToast } from "@/lib/client/action-toast";
+import { pendingClass, pendingProps } from "@/components/common/pending";
 import { CalendarDays, Flag, MoreHorizontal, Pencil, Plus, Trash2, TriangleAlert, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ViewHeader } from "@/components/common/page";
@@ -15,7 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   AlertDialog,
@@ -81,6 +83,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<MilestoneRow | null>(null);
   const remove = useDeleteMilestone(projectKey);
+  const isRemoving = (id: string) => remove.isPending && remove.variables === id;
   const data = q.data;
   const editable = canEdit(data?.project.my_role);
 
@@ -157,7 +160,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
               </thead>
               <tbody className="divide-y">
                 {rows.map((m) => (
-                  <tr key={m.id} className="cursor-pointer transition-colors hover:bg-accent/40" onClick={() => setOpenId(m.id)}>
+                  <tr key={m.id} {...pendingProps(isRemoving(m.id))} className={cn("cursor-pointer transition-colors hover:bg-accent/40", pendingClass(isRemoving(m.id)))} onClick={() => setOpenId(m.id)}>
                     <td className="max-w-72 px-4 py-3">
                       <button type="button" className="flex items-center gap-2 text-left font-medium outline-none focus-visible:underline" onClick={(e) => { e.stopPropagation(); setOpenId(m.id); }}>
                         <Flag className={cn("size-3.5 shrink-0", m.state === "done" ? "text-emerald-500" : "text-primary")} />
@@ -178,7 +181,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
           {/* Mobile cards */}
           <ul className="flex flex-col gap-2 md:hidden">
             {rows.map((m) => (
-              <li key={m.id}>
+              <li key={m.id} {...pendingProps(isRemoving(m.id))} className={pendingClass(isRemoving(m.id))}>
                 <div role="button" tabIndex={0} onClick={() => setOpenId(m.id)} onKeyDown={(e) => e.key === "Enter" && setOpenId(m.id)} className="flex flex-col gap-2.5 rounded-xl border bg-card p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
                   <div className="flex items-center gap-2">
                     <Flag className={cn("size-4 shrink-0", m.state === "done" ? "text-emerald-500" : "text-primary")} />
@@ -211,9 +214,10 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
               onClick={() => {
                 const m = deleting;
                 if (!m) return;
+                const t = startActionToast(`Moving ${m.name} to trash…`);
                 remove.mutate(m.id, {
-                  onSuccess: () => toast.success(`${m.name} moved to trash`),
-                  onError: (e) => toast.error("Couldn't delete the milestone", { description: errorText(e) }),
+                  onSuccess: () => t.success(`${m.name} moved to trash`),
+                  onError: (e) => t.fail(`Couldn't delete the milestone: ${errorText(e)}`),
                 });
               }}
             >
@@ -321,7 +325,7 @@ function MilestoneForm({ projectKey, milestone, onDone }: { projectKey: string; 
       </div>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-        <Button type="submit" disabled={save.isPending}>{save.isPending ? <Spinner /> : null}{milestone ? "Save" : "Create milestone"}</Button>
+        <Button type="submit" disabled={save.isPending}>{save.isPending ? <ButtonSpinner /> : null}{milestone ? "Save" : "Create milestone"}</Button>
       </DialogFooter>
     </form>
   );

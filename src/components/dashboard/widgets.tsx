@@ -8,6 +8,7 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarX2, CheckCircle2, Info, Minus, TrendingDown } from "lucide-react";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -19,11 +20,13 @@ import type { Health, Overdue, ProjectHealth, Throughput, WorkloadRow } from "./
 
 /* ------------------------------------------------------------------ frame */
 
-export function Widget({ title, description, actions, children, className, info }: {
+export function Widget({ title, description, actions, children, className, info, refreshing }: {
   title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; info?: ReactNode;
+  /** New data for changed filters is loading: dim the old data and show a small spinner on this widget only. */
+  refreshing?: boolean;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-xl border bg-card shadow-xs", className)}>
+    <section {...pendingProps(refreshing)} className={cn("min-w-0 rounded-xl border bg-card shadow-xs", className)}>
       <header className="flex items-start gap-2 px-4 pt-4 pb-3 md:px-5">
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold">
@@ -38,12 +41,13 @@ export function Widget({ title, description, actions, children, className, info 
                 <TooltipContent className="max-w-sm text-left leading-relaxed">{info}</TooltipContent>
               </Tooltip>
             ) : null}
+            <PendingDot show={refreshing} />
           </h2>
           {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
         </div>
         {actions}
       </header>
-      <div className="px-4 pb-4 md:px-5 md:pb-5">{children}</div>
+      <div className={cn("px-4 pb-4 md:px-5 md:pb-5", pendingClass(refreshing))}>{children}</div>
     </section>
   );
 }

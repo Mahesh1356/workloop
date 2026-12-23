@@ -3,12 +3,13 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { ButtonSpinner } from "@/components/common/pending-button";
+import { PendingDot } from "@/components/common/pending";
 import { BellOff, BellRing, CheckCircle2, Laptop, Monitor, Send, Smartphone, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Spinner } from "@/components/ui/spinner";
 import { Section, SettingsPage } from "@/components/settings/settings-nav";
 import { ApiClientError, del, post } from "@/lib/client/api";
 import { relativeTime } from "@/lib/shared/dates";
@@ -111,6 +112,7 @@ function BrowserSection() {
     setBusy(id);
     try {
       await del("/push/subscriptions", { id });
+      toast.success("Device removed");
       await refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't remove");
@@ -159,15 +161,15 @@ function BrowserSection() {
               {thisOne ? (
                 <>
                   <Button variant="outline" size="sm" onClick={test} disabled={!!busy}>
-                    {busy === "test" ? <Spinner /> : <Send />} Send a test
+                    {busy === "test" ? <ButtonSpinner /> : <Send />} Send a test
                   </Button>
                   <Button variant="ghost" size="sm" onClick={turnOff} disabled={!!busy}>
-                    {busy === "off" ? <Spinner /> : null} Turn off
+                    {busy === "off" ? <ButtonSpinner /> : null} Turn off
                   </Button>
                 </>
               ) : (
                 <Button size="sm" onClick={turnOn} disabled={!!busy}>
-                  {busy === "on" ? <Spinner /> : <BellRing />} Turn on for this browser
+                  {busy === "on" ? <ButtonSpinner /> : <BellRing />} Turn on for this browser
                 </Button>
               )}
             </div>
@@ -192,7 +194,7 @@ function BrowserSection() {
                     </div>
                   </div>
                   <Button variant="ghost" size="icon-sm" aria-label={`Remove ${d.label}`} onClick={() => remove(s.id)} disabled={!!busy}>
-                    {busy === s.id ? <Spinner /> : <Trash2 />}
+                    {busy === s.id ? <ButtonSpinner /> : <Trash2 />}
                   </Button>
                 </li>
               );
@@ -244,7 +246,14 @@ function SoundSection() {
     <Section title="Sounds and motion" description="Short, soft sounds and small animations make Workloop feel live. Both stay subtle.">
       <div className="divide-y">
         <Row icon={<Volume2 className="size-4" />} title="Play sounds" hint="A soft chime for new notifications and a light tick when you mark a ticket done. Only plays while Workloop is on screen.">
-          {prefs.isLoading ? <Skeleton className="h-5 w-8 rounded-full" /> : <Switch checked={on} onCheckedChange={toggle} aria-label="Play sounds" />}
+          {prefs.isLoading ? (
+            <Skeleton className="h-5 w-8 rounded-full" />
+          ) : (
+            <span className="flex items-center gap-2">
+              <PendingDot show={save.isPending} />
+              <Switch checked={on} onCheckedChange={toggle} aria-label="Play sounds" aria-busy={save.isPending || undefined} />
+            </span>
+          )}
         </Row>
         <div className="flex flex-wrap items-center gap-2 py-3 pl-7">
           <span className="text-xs text-muted-foreground">Preview:</span>
@@ -298,7 +307,10 @@ function KindsSection() {
             {prefs.isLoading ? (
               <Skeleton className="h-5 w-8 rounded-full" />
             ) : (
-              <Switch checked={prefs.data?.kinds[k] ?? true} onCheckedChange={(v) => save.mutate({ kinds: { [k]: v } })} aria-label={KIND_LABELS[k].label} />
+              <span className="flex items-center gap-2">
+                <PendingDot show={save.isPending && !!save.variables?.kinds && k in save.variables.kinds} />
+                <Switch checked={prefs.data?.kinds[k] ?? true} onCheckedChange={(v) => save.mutate({ kinds: { [k]: v } })} aria-label={KIND_LABELS[k].label} />
+              </span>
             )}
           </label>
         ))}

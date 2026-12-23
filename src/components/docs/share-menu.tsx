@@ -4,14 +4,16 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
+import { PendingDot } from "@/components/common/pending";
 import { Check, Copy, Globe, Link2, RefreshCw, Share2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { del, post } from "@/lib/client/api";
-import { docKeys, errorMessage } from "./hooks";
+import { docKeys } from "./hooks";
 import type { DocDetail } from "./types";
 
 const EXPIRY = [
@@ -83,7 +85,7 @@ export function ShareMenu({ detail }: { detail: DocDetail }) {
       void refresh();
       void qc.invalidateQueries({ queryKey: docKeys.space(detail.doc.space_id) });
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't turn on the public link")),
   });
   const disable = useMutation({
     mutationFn: () => del(`/docs/${docId}/public`),
@@ -94,7 +96,7 @@ export function ShareMenu({ detail }: { detail: DocDetail }) {
       void qc.invalidateQueries({ queryKey: docKeys.space(detail.doc.space_id) });
       toast.success("Public link turned off");
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't turn off the public link")),
   });
 
   const internal = typeof window !== "undefined" ? `${window.location.origin}/docs/${detail.doc.space_id}/${docId}` : "";
@@ -126,7 +128,9 @@ export function ShareMenu({ detail }: { detail: DocDetail }) {
                 {isAdmin ? "Anyone with the link can read this page, without signing in." : "Only space admins can publish a public link."}
               </p>
             </div>
+            <PendingDot show={busy} className="mt-1" />
             <Switch
+              aria-busy={busy || undefined}
               checked={on}
               disabled={!isAdmin || busy || !!detail.doc.deleted_at}
               onCheckedChange={(v) => (v ? enable.mutate({ expiry }) : disable.mutate())}
@@ -162,7 +166,7 @@ export function ShareMenu({ detail }: { detail: DocDetail }) {
                   </SelectContent>
                 </Select>
                 <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => enable.mutate({ expiry })} disabled={busy}>
-                  {enable.isPending ? <Spinner /> : <RefreshCw />} New link
+                  {enable.isPending ? <ButtonSpinner /> : <RefreshCw />} New link
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground">

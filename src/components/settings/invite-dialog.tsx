@@ -3,17 +3,17 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
 import { Check, Copy, Link2, ShieldCheck, User, UserRound } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Spinner } from "@/components/ui/spinner";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChoiceCards } from "@/components/projects/form-bits";
 import { ProjectIcon } from "@/components/common/item-meta";
-import { errorMessage } from "@/components/projects/hooks";
 import { post } from "@/lib/client/api";
 import { useProjects } from "@/lib/client/hooks";
 import { sk, type Invite } from "./hooks";
@@ -55,7 +55,7 @@ export function useCreateInvite() {
     mutationFn: (body: { role: Role; email?: string | null; project_ids?: string[]; project_role?: "viewer" | "member" }) =>
       post<{ invite: Invite; link: string }>("/invites", body),
     onSuccess: () => qc.invalidateQueries({ queryKey: sk.invites }),
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(errorText(e, "Couldn't create the invite")),
   });
 }
 
@@ -163,7 +163,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
       <DialogFooter className="border-t px-5 py-3">
         <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
         <Button type="submit" disabled={create.isPending || !emailOk || !guestOk}>
-          {create.isPending ? <Spinner /> : <Link2 />} Create invite link
+          {create.isPending ? <ButtonSpinner /> : <Link2 />} Create invite link
         </Button>
       </DialogFooter>
     </form>

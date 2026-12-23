@@ -1,5 +1,7 @@
 "use client";
 
+import { pendingClass, pendingProps } from "@/components/common/pending";
+import { cn } from "@/lib/utils";
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Gauge, HeartHandshake } from "lucide-react";
@@ -113,21 +115,28 @@ function AdminDashboard() {
       </Header>
       <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6">
 
-      {throughput.error ? <WidgetError error={throughput.error} /> : <KpiRow t={throughput.data} loading={throughput.isPending} />}
+      {throughput.error ? (
+        <WidgetError error={throughput.error} />
+      ) : (
+        <div {...pendingProps(throughput.isPlaceholderData)} className={pendingClass(throughput.isPlaceholderData)}>
+          <KpiRow t={throughput.data} loading={throughput.isPending} />
+        </div>
+      )}
 
       <Widget
         title="Project health"
         description={filters.person ? "Health covers the whole project, not one person." : "Milestone projections, or overdue share where there's no target date."}
         info={HEALTH_RULE}
+        refreshing={health.isPlaceholderData}
       >
         {health.error ? <WidgetError error={health.error} /> : <HealthGrid rows={health.data} loading={health.isPending} />}
       </Widget>
 
       <div className="grid gap-5 xl:grid-cols-5">
-        <Widget title="Throughput" description="Tickets finished and created per week" className="xl:col-span-3">
+        <Widget title="Throughput" description="Tickets finished and created per week" className="xl:col-span-3" refreshing={throughput.isPlaceholderData}>
           {throughput.error ? <WidgetError error={throughput.error} /> : <ThroughputChart t={throughput.data} loading={throughput.isPending} />}
         </Widget>
-        <Widget title="Overdue" description={overdue.data ? `${overdue.data.total} open past their due date` : "Open past their due date"} className="xl:col-span-2">
+        <Widget title="Overdue" description={overdue.data ? `${overdue.data.total} open past their due date` : "Open past their due date"} className="xl:col-span-2" refreshing={overdue.isPlaceholderData}>
           {overdue.error ? <WidgetError error={overdue.error} /> : <OverdueList data={overdue.data} loading={overdue.isPending} />}
         </Widget>
       </div>
@@ -139,6 +148,7 @@ function AdminDashboard() {
             <HeartHandshake className="size-3.5" /> Use this to balance work, not to score people. Sorted by name.
           </span>
         }
+        refreshing={workload.isPlaceholderData}
       >
         {workload.error ? <WidgetError error={workload.error} /> : <WorkloadTable rows={workload.data?.people} loading={workload.isPending} />}
       </Widget>
@@ -163,7 +173,7 @@ function PersonalDashboard() {
       </Header>
       <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 md:px-6 md:py-6">
       {mine.error ? <WidgetError error={mine.error} /> : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div {...pendingProps(mine.isPlaceholderData)} className={cn("grid grid-cols-2 gap-3 md:grid-cols-4", pendingClass(mine.isPlaceholderData))}>
           <Kpi label="Open" value={w?.open ?? 0} loading={loading} sub={<span>{w?.open_points ?? 0} points</span>} />
           <Kpi label="In progress / review" value={`${w?.in_progress ?? 0} / ${w?.in_review ?? 0}`} loading={loading} sub={w?.avg_days_in_review != null ? <span>{w.avg_days_in_review}d avg in review</span> : null} />
           <Kpi label="Overdue" value={w?.overdue ?? 0} loading={loading} />
@@ -171,10 +181,10 @@ function PersonalDashboard() {
         </div>
       )}
       <div className="grid gap-5 xl:grid-cols-5">
-        <Widget title="Your throughput" description="Your tickets finished, and new tickets assigned to you, per week" className="xl:col-span-3">
+        <Widget title="Your throughput" description="Your tickets finished, and new tickets assigned to you, per week" className="xl:col-span-3" refreshing={mine.isPlaceholderData}>
           <ThroughputChart t={t} loading={loading} />
         </Widget>
-        <Widget title="Your overdue tickets" className="xl:col-span-2">
+        <Widget title="Your overdue tickets" className="xl:col-span-2" refreshing={mine.isPlaceholderData}>
           <OverdueList data={mine.data?.overdue} loading={loading} showAssignee={false} />
         </Widget>
       </div>

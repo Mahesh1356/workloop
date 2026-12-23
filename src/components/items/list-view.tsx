@@ -1,7 +1,7 @@
 "use client";
 
 import { Chip, ItemKey } from "@/components/common/chips";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   createColumnHelper,
   rowSelectionFeature,
@@ -13,6 +13,9 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, Bookmark, ChevronDown, ChevronRight, ListTodo, Plus, SearchX, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { startActionToast } from "@/lib/client/action-toast";
+import { ButtonSpinner, PendingButton } from "@/components/common/pending-button";
+import { PendingDot } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,7 +31,7 @@ import { useMe, usePeople } from "@/lib/client/hooks";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { ALL_COLUMNS, DEFAULT_COLUMNS, FiltersBar, countFilters, type ColumnId, type GroupBy } from "./filters-bar";
-import { useBulkUpdate, useItems, useProjectMeta, useSavedViewMutations, useSavedViews, useUpdateItem } from "./hooks";
+import { useBulkUpdate, useItems, usePendingItemFields, useProjectMeta, useSavedViewMutations, useSavedViews, useUpdateItem } from "./hooks";
 import { useItemSheet } from "./item-sheet";
 import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, Picker, PointsPicker, PriorityPicker, PropButton, SprintPicker, StatusPicker, personName } from "./pickers";
 import type { ItemFilters, ItemRow, ProjectMeta, SavedView } from "./types";
@@ -80,6 +83,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
 
   const sheet = useItemSheet();
   const update = useUpdateItem();
+  const pendingMap = usePendingItemFields();
   const { data: people } = usePeople();
   const m = meta.data;
 
@@ -106,45 +110,45 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
       col.display({
         id: "status",
         header: "Status",
-        cell: ({ row }) => <StatusPicker meta={m} value={row.original.status_id} variant="cell" disabled={!canEdit} onChange={(status_id) => update.mutate({ item: row.original, patch: { status_id } })} />,
+        cell: ({ row }) => <PF id={row.original.id} f="status_id">{(p) => <StatusPicker meta={m} value={row.original.status_id} variant="cell" pending={p} disabled={!canEdit} onChange={(status_id) => update.mutate({ item: row.original, patch: { status_id } })} />}</PF>,
       }),
       col.display({
         id: "priority",
         header: "Priority",
-        cell: ({ row }) => <PriorityPicker value={row.original.priority} variant="cell" disabled={!canEdit} onChange={(priority) => update.mutate({ item: row.original, patch: { priority } })} />,
+        cell: ({ row }) => <PF id={row.original.id} f="priority">{(p) => <PriorityPicker value={row.original.priority} variant="cell" pending={p} disabled={!canEdit} onChange={(priority) => update.mutate({ item: row.original, patch: { priority } })} />}</PF>,
       }),
       col.display({
         id: "assignee",
         header: "Assignee",
-        cell: ({ row }) => <AssigneePicker value={row.original.assignee_id} variant="cell" disabled={!canEdit} onChange={(assignee_id) => update.mutate({ item: row.original, patch: { assignee_id } })} />,
+        cell: ({ row }) => <PF id={row.original.id} f="assignee_id">{(p) => <AssigneePicker value={row.original.assignee_id} variant="cell" pending={p} disabled={!canEdit} onChange={(assignee_id) => update.mutate({ item: row.original, patch: { assignee_id } })} />}</PF>,
       }),
       col.display({
         id: "labels",
         header: "Labels",
         cell: ({ row }) => (
-          <LabelsPicker meta={m} projectKey={projectKey} value={row.original.label_ids} variant="cell" disabled={!canEdit} onChange={(label_ids) => update.mutate({ item: row.original, patch: { label_ids } })} />
+          <PF id={row.original.id} f="label_ids">{(p) => <LabelsPicker meta={m} projectKey={projectKey} value={row.original.label_ids} variant="cell" pending={p} disabled={!canEdit} onChange={(label_ids) => update.mutate({ item: row.original, patch: { label_ids } })} />}</PF>
         ),
       }),
       col.display({
         id: "points",
         header: "Estimate",
-        cell: ({ row }) => <PointsPicker meta={m} value={row.original.story_points} variant="cell" disabled={!canEdit} onChange={(story_points) => update.mutate({ item: row.original, patch: { story_points } })} />,
+        cell: ({ row }) => <PF id={row.original.id} f="story_points">{(p) => <PointsPicker meta={m} value={row.original.story_points} variant="cell" pending={p} disabled={!canEdit} onChange={(story_points) => update.mutate({ item: row.original, patch: { story_points } })} />}</PF>,
       }),
       col.display({
         id: "sprint",
         header: "Sprint",
-        cell: ({ row }) => <SprintPicker meta={m} value={row.original.sprint_id} variant="cell" disabled={!canEdit} onChange={(sprint_id) => update.mutate({ item: row.original, patch: { sprint_id } })} />,
+        cell: ({ row }) => <PF id={row.original.id} f="sprint_id">{(p) => <SprintPicker meta={m} value={row.original.sprint_id} variant="cell" pending={p} disabled={!canEdit} onChange={(sprint_id) => update.mutate({ item: row.original, patch: { sprint_id } })} />}</PF>,
       }),
       col.display({
         id: "milestone",
         header: "Milestone",
-        cell: ({ row }) => <MilestonePicker meta={m} value={row.original.milestone_id} variant="cell" disabled={!canEdit} onChange={(milestone_id) => update.mutate({ item: row.original, patch: { milestone_id } })} />,
+        cell: ({ row }) => <PF id={row.original.id} f="milestone_id">{(p) => <MilestonePicker meta={m} value={row.original.milestone_id} variant="cell" pending={p} disabled={!canEdit} onChange={(milestone_id) => update.mutate({ item: row.original, patch: { milestone_id } })} />}</PF>,
       }),
       col.display({
         id: "due",
         header: "Due date",
         cell: ({ row }) => (
-          <DatePicker value={row.original.due_date} done={row.original.status_category === "done"} variant="cell" disabled={!canEdit} onChange={(due_date) => update.mutate({ item: row.original, patch: { due_date } })} />
+          <PF id={row.original.id} f="due_date">{(p) => <DatePicker value={row.original.due_date} done={row.original.status_category === "done"} variant="cell" pending={p} disabled={!canEdit} onChange={(due_date) => update.mutate({ item: row.original, patch: { due_date } })} />}</PF>
         ),
       }),
       col.display({
@@ -256,88 +260,91 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
             </Empty>
           )
         ) : (
-          <table className="w-full min-w-max border-separate border-spacing-0 text-[13px]">
-            <thead className="sticky top-0 z-20">
-              <tr>
-                {leafHeaders.map((h, i) => {
-                  const s = SORTABLE[h.column.id];
-                  const sorted = s && filters.sort === s;
-                  return (
-                    <th
-                      key={h.id}
-                      className={cn(
-                        "h-9 border-b bg-muted px-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground",
-                        i === 0 && "sticky left-0 z-10 w-[min(68vw,480px)] min-w-[min(68vw,480px)] pl-4 md:pl-6",
-                        i > 0 && "min-w-32",
-                      )}
-                    >
-                      {h.column.id === "ticket" && canEdit ? (
-                        <Checkbox
-                          aria-label="Select all"
-                          className="mr-3 align-middle"
-                          checked={table.getIsAllRowsSelected() ? true : table.getIsSomeRowsSelected() ? "indeterminate" : false}
-                          onCheckedChange={(c) => table.toggleAllRowsSelected(!!c)}
-                        />
-                      ) : null}
-                      <button
-                        type="button"
-                        disabled={!s}
-                        onClick={() => sortBy(h.column.id)}
-                        className={cn("inline-flex items-center gap-1", s && "hover:text-foreground", sorted && "text-foreground")}
-                      >
-                        <table.FlexRender header={h} />
-                        {sorted ? filters.dir === "asc" || (!filters.dir && s === "due") ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" /> : null}
-                      </button>
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map((g) => (
-                <GroupRows key={g.key} group={g} span={leafHeaders.length} collapsed={collapsed.has(g.key)} onToggle={() => setCollapsed((c) => toggleSet(c, g.key))} show={groupBy !== "none"}>
-                  {g.items.map((it) => {
-                    const row = rowById.get(it.id);
-                    if (!row) return null;
+          <PendingCtx.Provider value={pendingMap}>
+            <table className="w-full min-w-max border-separate border-spacing-0 text-[13px]">
+              <thead className="sticky top-0 z-20">
+                <tr>
+                  {leafHeaders.map((h, i) => {
+                    const s = SORTABLE[h.column.id];
+                    const sorted = s && filters.sort === s;
                     return (
-                      <tr
-                        key={row.id}
-                        ref={fxRef(it.id)}
-                        data-state={row.getIsSelected() ? "selected" : undefined}
-                        className="group cursor-pointer outline-none focus-visible:[&>td]:bg-accent/60"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.target !== e.currentTarget) return;
-                          if (e.key === "Enter") sheet.open(it.project_key, it.number);
-                          else if (e.key === "x" && canEdit) row.toggleSelected();
-                          else if (e.key === "ArrowDown" || e.key === "j") (e.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
-                          else if (e.key === "ArrowUp" || e.key === "k") (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
-                          else return;
-                          e.preventDefault();
-                        }}
-                        onClick={(e) => {
-                          if ((e.target as HTMLElement).closest("button,a,input,[role=checkbox]")) return;
-                          sheet.open(it.project_key, it.number);
-                        }}
+                      <th
+                        key={h.id}
+                        className={cn(
+                          "h-9 border-b bg-muted px-2 text-left text-xs font-medium whitespace-nowrap text-muted-foreground",
+                          i === 0 && "sticky left-0 z-10 w-[min(68vw,480px)] min-w-[min(68vw,480px)] pl-4 md:pl-6",
+                          i > 0 && "min-w-32",
+                        )}
                       >
-                        {row.getVisibleCells().map((cell, i) => (
-                          <td
-                            key={cell.id}
-                            className={cn(
-                              "h-10 border-b bg-background px-2 py-0 align-middle transition-colors group-hover:bg-accent group-data-[state=selected]:bg-[color-mix(in_oklch,var(--primary)_6%,var(--background))]",
-                              i === 0 && "sticky left-0 z-10 max-w-[min(68vw,480px)] pl-4 md:pl-6",
-                            )}
-                          >
-                            <table.FlexRender cell={cell} />
-                          </td>
-                        ))}
-                      </tr>
+                        {h.column.id === "ticket" && canEdit ? (
+                          <Checkbox
+                            aria-label="Select all"
+                            className="mr-3 align-middle"
+                            checked={table.getIsAllRowsSelected() ? true : table.getIsSomeRowsSelected() ? "indeterminate" : false}
+                            onCheckedChange={(c) => table.toggleAllRowsSelected(!!c)}
+                          />
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={!s}
+                          onClick={() => sortBy(h.column.id)}
+                          className={cn("inline-flex items-center gap-1", s && "hover:text-foreground", sorted && "text-foreground")}
+                        >
+                          <table.FlexRender header={h} />
+                          {sorted ? filters.dir === "asc" || (!filters.dir && s === "due") ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" /> : null}
+                        </button>
+                      </th>
                     );
                   })}
-                </GroupRows>
-              ))}
-            </tbody>
-          </table>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g) => (
+                  <GroupRows key={g.key} group={g} span={leafHeaders.length} collapsed={collapsed.has(g.key)} onToggle={() => setCollapsed((c) => toggleSet(c, g.key))} show={groupBy !== "none"}>
+                    {g.items.map((it) => {
+                      const row = rowById.get(it.id);
+                      if (!row) return null;
+                      return (
+                        <tr
+                          key={row.id}
+                          ref={fxRef(it.id)}
+                          data-state={row.getIsSelected() ? "selected" : undefined}
+                          aria-busy={pendingMap.has(it.id) || undefined}
+                          className="group cursor-pointer outline-none focus-visible:[&>td]:bg-accent/60"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.target !== e.currentTarget) return;
+                            if (e.key === "Enter") sheet.open(it.project_key, it.number);
+                            else if (e.key === "x" && canEdit) row.toggleSelected();
+                            else if (e.key === "ArrowDown" || e.key === "j") (e.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
+                            else if (e.key === "ArrowUp" || e.key === "k") (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
+                            else return;
+                            e.preventDefault();
+                          }}
+                          onClick={(e) => {
+                            if ((e.target as HTMLElement).closest("button,a,input,[role=checkbox]")) return;
+                            sheet.open(it.project_key, it.number);
+                          }}
+                        >
+                          {row.getVisibleCells().map((cell, i) => (
+                            <td
+                              key={cell.id}
+                              className={cn(
+                                "h-10 border-b bg-background px-2 py-0 align-middle transition-colors group-hover:bg-accent group-data-[state=selected]:bg-[color-mix(in_oklch,var(--primary)_6%,var(--background))]",
+                                i === 0 && "sticky left-0 z-10 max-w-[min(68vw,480px)] pl-4 md:pl-6",
+                              )}
+                            >
+                              <table.FlexRender cell={cell} />
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </GroupRows>
+                ))}
+              </tbody>
+            </table>
+          </PendingCtx.Provider>
         )}
         {list.data && list.data.total > items.length ? (
           <div className="flex items-center justify-center gap-3 py-4 text-sm text-muted-foreground">
@@ -445,23 +452,42 @@ function ListSkeleton() {
   );
 }
 
+/* ------------------------------------------------------------------ pending cells */
+
+/** Ticket id → fields still being saved (cells read it to show a small spinner). */
+const PendingCtx = createContext<Map<string, Set<string>>>(new Map());
+function PF({ id, f, children }: { id: string; f: string; children: (pending: boolean) => ReactNode }) {
+  const pending = !!useContext(PendingCtx).get(id)?.has(f);
+  return <>{children(pending)}</>;
+}
+
 /* ------------------------------------------------------------------ bulk actions */
 
 function BulkBar({ projectKey, meta, ids, scrum, onClear }: { projectKey: string; meta: ProjectMeta; ids: string[]; scrum: boolean; onClear: () => void }) {
   const bulk = useBulkUpdate(projectKey);
-  const run = (body: Parameters<typeof bulk.mutate>[0], msg: string) =>
+  const n = ids.length;
+  const run = (body: Parameters<typeof bulk.mutate>[0], msg: string) => {
+    const t = startActionToast(`Updating ${n} ticket${n === 1 ? "" : "s"}…`);
     bulk.mutate(body, {
       onSuccess: (r) => {
-        toast.success(`${msg} (${r.updated})`);
+        t.success(`${msg} (${r.updated})`);
         if (body.trash) onClear();
       },
+      // The hook rolls back and shows the error; just drop the loading toast.
+      onError: () => t.dismiss(),
     });
+  };
+  const busy = bulk.isPending;
+  const statusName = (id: string) => meta.statuses.find((s) => s.id === id)?.name;
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-3">
       <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border bg-popover p-1.5 shadow-xl">
-        <span className="shrink-0 px-2 text-sm font-medium tabular-nums">{ids.length} selected</span>
+        <span className="flex shrink-0 items-center gap-1.5 px-2 text-sm font-medium tabular-nums" aria-busy={busy || undefined}>
+          {ids.length} selected
+          <PendingDot show={busy} />
+        </span>
         <span className="h-5 w-px shrink-0 bg-border" />
-        <StatusPicker meta={meta} value={null} variant="chip" align="center" onChange={(status_id) => run({ ids, set: { status_id } }, "Status changed")} />
+        <StatusPicker meta={meta} value={null} variant="chip" align="center" onChange={(status_id) => run({ ids, set: { status_id } }, statusName(status_id) ? `Status changed to ${statusName(status_id)}` : "Status changed")} />
         <AssigneePicker value={null} variant="chip" align="center" onChange={(assignee_id) => run({ ids, set: { assignee_id } }, "Assignee changed")} />
         <PriorityPicker value={null} variant="chip" align="center" onChange={(priority) => run({ ids, set: { priority } }, "Priority changed")} />
         {scrum ? <SprintPicker meta={meta} value={null} variant="chip" align="center" onChange={(sprint_id) => run({ ids, set: { sprint_id } }, "Moved")} /> : null}
@@ -478,9 +504,16 @@ function BulkBar({ projectKey, meta, ids, scrum, onClear }: { projectKey: string
           options={meta.labels.map((l) => ({ value: l.id, label: l.name, icon: <span className="mx-1 size-2 rounded-full" style={{ background: l.color }} /> }))}
           trigger={<PropButton variant="chip" label="Add label" />}
         />
-        <Button variant="ghost" size="xs" aria-label="Delete" className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => run({ ids, trash: true }, "Moved to Trash")}>
+        <PendingButton
+          variant="ghost"
+          size="xs"
+          aria-label="Delete"
+          pending={busy && bulk.variables?.trash === true}
+          className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => run({ ids, trash: true }, "Moved to Trash")}
+        >
           <Trash2 /> <span className="hidden sm:inline">Delete</span>
-        </Button>
+        </PendingButton>
         <Button variant="ghost" size="icon-xs" className="shrink-0" aria-label="Clear selection" onClick={onClear}>
           <X />
         </Button>
@@ -511,8 +544,8 @@ function SavedViewsMenu({ projectKey, prefs, onApply }: { projectKey: string; pr
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="h-8 max-w-48">
-            <Bookmark className={cn(current && "fill-primary/20 text-primary")} />
+          <Button variant="outline" size="sm" className="h-8 max-w-48" aria-busy={m.update.isPending || m.remove.isPending || undefined}>
+            {m.update.isPending || m.remove.isPending ? <ButtonSpinner /> : <Bookmark className={cn(current && "fill-primary/20 text-primary")} />}
             <span className="truncate">{current?.name ?? "Views"}</span>
             <ChevronDown className="size-3.5 opacity-60" />
           </Button>
@@ -532,7 +565,12 @@ function SavedViewsMenu({ projectKey, prefs, onApply }: { projectKey: string; pr
           )}
           <DropdownMenuSeparator />
           {current && mine(current) ? (
-            <DropdownMenuItem onSelect={() => m.update.mutate({ id: current.id, version: current.version, ...payload }, { onSuccess: () => toast.success("View updated") })}>
+            <DropdownMenuItem
+              onSelect={() => {
+                const t = startActionToast("Updating view…");
+                m.update.mutate({ id: current.id, version: current.version, ...payload }, { onSuccess: () => t.success("View updated"), onError: () => t.dismiss() });
+              }}
+            >
               Update “{current.name}”
             </DropdownMenuItem>
           ) : null}
@@ -549,7 +587,10 @@ function SavedViewsMenu({ projectKey, prefs, onApply }: { projectKey: string; pr
           {current && mine(current) ? (
             <DropdownMenuItem
               variant="destructive"
-              onSelect={() => m.remove.mutate(current.id, { onSuccess: () => (onApply({ ...prefs, viewId: null }), toast.success("View deleted")) })}
+              onSelect={() => {
+                const t = startActionToast("Deleting view…");
+                m.remove.mutate(current.id, { onSuccess: () => (onApply({ ...prefs, viewId: null }), t.success("View deleted")), onError: () => t.dismiss() });
+              }}
             >
               <Trash2 /> Delete view
             </DropdownMenuItem>
@@ -591,9 +632,9 @@ function SavedViewsMenu({ projectKey, prefs, onApply }: { projectKey: string; pr
               <Button type="button" variant="ghost" onClick={() => setSaving(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={!name.trim() || m.create.isPending}>
+              <PendingButton type="submit" disabled={!name.trim()} pending={m.create.isPending}>
                 Save view
-              </Button>
+              </PendingButton>
             </DialogFooter>
           </form>
         </DialogContent>

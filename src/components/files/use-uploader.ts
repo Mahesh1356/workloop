@@ -31,6 +31,7 @@ export function useUploader(target: UploadTarget, onUploaded?: (f: UploadedFile)
     async (files: File[] | FileList) => {
       const list = Array.from(files);
       if (!list.length) return;
+      let uploaded = 0;
       await Promise.all(
         list.map(async (file) => {
           const key = `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 7)}`;
@@ -44,6 +45,7 @@ export function useUploader(target: UploadTarget, onUploaded?: (f: UploadedFile)
             onUploaded?.(f);
             await qc.invalidateQueries({ queryKey: mediaKeys.all });
             drop(key);
+            uploaded++;
           } catch (e) {
             if ((e as Error).name === "AbortError") {
               drop(key);
@@ -61,6 +63,7 @@ export function useUploader(target: UploadTarget, onUploaded?: (f: UploadedFile)
           }
         }),
       );
+      if (uploaded) toast.success(uploaded === 1 && list.length === 1 ? `Uploaded ${list[0]!.name}` : `${uploaded} ${uploaded === 1 ? "file" : "files"} uploaded`);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [target.workItemId, target.docId, onUploaded, qc],

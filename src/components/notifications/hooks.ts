@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { errorText } from "@/lib/client/action-toast";
 import { get, patch } from "@/lib/client/api";
 import { normalizePrefs, type NotificationKind, type NotificationPrefs } from "@/lib/shared/notification-prefs";
 import { setProfileSounds } from "@/components/feedback/sounds";
@@ -46,12 +47,13 @@ export function useSaveNotificationPrefs() {
         qc.setQueryData(notifKeys.prefs, ctx.prev);
         setProfileSounds(ctx.prev.sounds);
       }
-      toast.error(e instanceof Error ? e.message : "Couldn't save");
+      toast.error(errorText(e, "Couldn't save notification settings"));
     },
     onSuccess: (r) => {
       const p = normalizePrefs(r.prefs);
       qc.setQueryData(notifKeys.prefs, p);
       setProfileSounds(p.sounds);
+      toast.success("Notification settings saved", { id: "notification-prefs" });
     },
   });
 }

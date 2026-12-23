@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Spinner } from "@/components/ui/spinner";
+import { PendingButton } from "@/components/common/pending-button";
+import { PendingDot } from "@/components/common/pending";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -19,7 +19,7 @@ import { DynamicIcon } from "@/components/common/item-meta";
 import { post } from "@/lib/client/api";
 import type { Enum } from "@/lib/client/types";
 import { FIELD_KINDS, STATUS_COLORS } from "../constants";
-import { errorMessage, useInvalidateProject, useProjectMutation, type FieldOption, type ProjectDetail, type ProjectField } from "../hooks";
+import { useInvalidateProject, useProjectMutation, type FieldOption, type ProjectDetail, type ProjectField } from "../hooks";
 import { InlineText, ReadOnlyNote, SectionTitle, SortableList } from "./bits";
 
 type Kind = Enum<"field_kind">;
@@ -43,11 +43,13 @@ export function FieldsTab({ detail }: { detail: ProjectDetail }) {
 
   const reorder = useMutation({
     mutationFn: (ids: string[]) => post(`/projects/${p.key}/fields/reorder`, { ids }),
-    onError: (e) => toast.error(errorMessage(e)),
+    meta: { toast: { success: "Order saved", error: "Couldn't save the order" } },
     onSettled: async () => { await invalidate(p.key); setOrder(null); },
   });
   const update = useProjectMutation<{ f: ProjectField; patch: Record<string, unknown> }>(p.key, ({ f, patch }) => ({ method: "patch", path: `/fields/${f.id}`, body: { version: f.version, ...patch } }));
-  const remove = useProjectMutation<ProjectField>(p.key, (f) => ({ method: "del", path: `/fields/${f.id}` }), { success: (f) => `Deleted “${f.name}”` });
+  const remove = useProjectMutation<ProjectField>(p.key, (f) => ({ method: "del", path: `/fields/${f.id}` }), { success: (f) => `Deleted “${f.name}”`, loading: (f) => `Deleting “${f.name}”…`, error: "Couldn't delete the field" });
+  const rowSaving = (id: string) => remove.pendingVars.some((f) => f.id === id) || update.pendingVars.some((v) => v.f.id === id && !("name" in v.patch && Object.keys(v.patch).length === 1));
+  const nameSaving = (id: string) => update.pendingVars.some((v) => v.f.id === id && "name" in v.patch);
 
   return (
     <div className="space-y-4">
@@ -67,14 +69,15 @@ export function FieldsTab({ detail }: { detail: ProjectDetail }) {
           {admin ? <EmptyContent><Button size="sm" onClick={() => setAdding(true)}><Plus /> Add field</Button></EmptyContent> : null}
         </Empty>
       ) : (
-        <SortableList items={fields} disabled={!admin} onReorder={(ids) => { setOrder(ids); reorder.mutate(ids); }}>
+        <SortableList items={fields} disabled={!admin || reorder.isPending} onReorder={(ids) => { setOrder(ids); reorder.mutate(ids); }} isPending={(f) => rowSaving(f.id)}>
           {(f, handle) => (
             <div className="px-2 py-2 sm:px-3">
               <div className="flex items-center gap-2">
                 {handle}
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><DynamicIcon name={kindMeta(f.kind).icon} /></span>
-                <div className="min-w-0 flex-1">
-                  <InlineText value={f.name} disabled={!admin} ariaLabel={f.name} onSave={(name) => update.mutate({ f, patch: { name } })} />
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <InlineText value={f.name} disabled={!admin} ariaLabel={f.name} pending={nameSaving(f.id)} onSave={(name) => update.mutate({ f, patch: { name } })} />
+                  <PendingDot show={rowSaving(f.id) || (reorder.isPending && order?.includes(f.id))} />
                 </div>
                 <Badge variant="outline" className="hidden text-[11px] sm:inline-flex">{kindMeta(f.kind).label}</Badge>
                 {admin ? (
@@ -185,7 +188,7 @@ function AddFieldDialog({ projectKey, onClose }: { projectKey: string; onClose: 
           ) : null}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={!valid || create.isPending}>{create.isPending ? <Spinner /> : null} Add field</Button>
+            <PendingButton type="submit" disabled={!valid} pending={create.isPending}>Add field</PendingButton>
           </DialogFooter>
         </form>
       </DialogContent>
