@@ -36,7 +36,10 @@ function contentSecurityPolicy(): string {
     "form-action": ["'self'"],
   };
   const parts = Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`);
-  if (!isDev) parts.push("upgrade-insecure-requests");
+  // Upgrade http links to https in production, except when the site itself is served over
+  // plain http (APP_URL=http://…, as in CI against a local Supabase), where the upgrade would
+  // break every image from Supabase Storage.
+  if (!isDev && !(process.env.APP_URL ?? "").startsWith("http://")) parts.push("upgrade-insecure-requests");
   return parts.join("; ");
 }
 
