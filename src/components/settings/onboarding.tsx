@@ -16,7 +16,7 @@ import { ChoiceCards } from "@/components/projects/form-bits";
 import { METHOD_OPTIONS } from "@/components/projects/create-project-dialog";
 import { parsePointScale } from "@/components/projects/constants";
 import { WorkloopMark } from "@/components/app/shell/app-sidebar";
-import { patch, post } from "@/lib/client/api";
+import { ApiClientError, get, patch, post } from "@/lib/client/api";
 import { isAdmin, qk, useMe, useProjects } from "@/lib/client/hooks";
 import type { Me, Row } from "@/lib/client/types";
 import { projectKey, suggestKey } from "@/lib/shared/schemas";
@@ -55,7 +55,7 @@ export function Onboarding() {
     mutationFn: async () => {
       const s = qc.getQueryData<WorkspaceSettings>(sk.settings) ?? settings;
       if (!s) throw new Error("Settings are still loading");
-      return patch<{ settings: WorkspaceSettings }>("/settings", { version: s.version, onboarded: true });
+      return saveSettings(s.version, { onboarded: true });
     },
     onSuccess: ({ settings: s }) => {
       finishing.current = true;
@@ -140,11 +140,26 @@ function StepHeader({ icon: Icon, title, description }: { icon: typeof Building2
   );
 }
 
+/**
+ * Save onboarding fields. If something else saved the settings in between (a logo upload,
+ * another tab), fetch the newest version and try once more: onboarding only sets fields
+ * the other save didn't touch.
+ */
+async function saveSettings(version: number, fields: Partial<Pick<WorkspaceSettings, "name" | "onboarded">>) {
+  try {
+    return await patch<{ settings: WorkspaceSettings }>("/settings", { version, ...fields });
+  } catch (e) {
+    if (!(e instanceof ApiClientError) || e.code !== "version_conflict") throw e;
+    const fresh = await get<{ settings: WorkspaceSettings }>("/settings");
+    return patch<{ settings: WorkspaceSettings }>("/settings", { version: fresh.settings.version, ...fields });
+  }
+}
+
 function CompanyStep({ settings, onNext }: { settings: WorkspaceSettings; onNext: (name: string) => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState(settings.name === "Workloop" ? "" : settings.name);
   const save = useMutation({
-    mutationFn: () => patch<{ settings: WorkspaceSettings }>("/settings", { version: settings.version, name: name.trim() }),
+    mutationFn: () => saveSettings((qc.getQueryData<WorkspaceSettings>(sk.settings) ?? settings).version, { name: name.trim() }),
     onSuccess: ({ settings: s }) => {
       qc.setQueryData(sk.settings, s);
       void qc.invalidateQueries({ queryKey: qk.me });
