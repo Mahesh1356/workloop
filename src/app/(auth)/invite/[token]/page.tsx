@@ -1,5 +1,6 @@
 "use client";
 
+import { announceAccount, prepareForNewAccount } from "@/lib/client/account-sync";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -76,8 +77,13 @@ function AcceptForm({ token, invite }: { token: string; invite: Check }) {
     setBusy(true);
     setError(null);
     try {
+      await prepareForNewAccount();
       const r = await post<{ signedIn: boolean }>("/invites/accept", { token, displayName: name, email, password });
-      router.replace(r.signedIn ? "/my-work" : "/sign-in");
+      if (r.signedIn) {
+        // Other open tabs were signed in as someone else: they reload as the new person.
+        announceAccount("signed-in");
+        window.location.assign("/my-work");
+      } else router.replace("/sign-in");
     } catch (err) {
       const conflict = err instanceof ApiClientError && err.code === "conflict";
       setError({ message: (err as Error).message, signIn: conflict });

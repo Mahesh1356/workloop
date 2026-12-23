@@ -1,5 +1,6 @@
 "use client";
 
+import { announceAccount } from "@/lib/client/account-sync";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -37,6 +38,7 @@ function TwoStep() {
     setError(null);
     try {
       await post("/auth/mfa/verify", { factorId, code: value });
+      announceAccount("signed-in");
       window.location.href = next;
     } catch (e) {
       setError((e as Error).message);
@@ -72,7 +74,7 @@ function TwoStep() {
         <Button onClick={() => submit()} disabled={busy || code.length !== 6}>
           {busy ? <Loader2 className="animate-spin" /> : null} Verify
         </Button>
-        <Button variant="ghost" size="sm" onClick={async () => { await post("/auth/sign-out").catch(() => {}); router.replace("/sign-in"); }}>
+        <Button variant="ghost" size="sm" onClick={async () => { await post("/auth/sign-out").catch(() => {}); announceAccount("signed-out"); router.replace("/sign-in"); }}>
           Use a different account
         </Button>
       </CardContent>

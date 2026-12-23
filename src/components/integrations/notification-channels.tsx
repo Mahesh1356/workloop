@@ -20,6 +20,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { CopyField } from "./copy-field";
+import { BrandIcon } from "./brand-icons";
 import {
   KIND_NAME, useChannels, useCreateChannel, useDeleteChannel, useDeliveries, useRetryDelivery, useRotateChannelSecret, useTestChannel, useUpdateChannel,
   type Channel, type ChannelKind, type EventDef, type Scope,
@@ -124,6 +125,9 @@ function ChannelRow({ c, scope, events, onEdit, onLog, onSecret }: {
   const busy = update.isPending || test.isPending || remove.isPending || rotate.isPending;
   return (
     <li className={cn("flex flex-col gap-3 p-4 sm:flex-row sm:items-center md:px-5", pendingClass(busy))} {...pendingProps(busy)}>
+      <span className="flex size-8 shrink-0 items-center justify-center self-start rounded-md border bg-background sm:self-center">
+        <BrandIcon brand={c.kind} className="size-4" />
+      </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="truncate text-sm font-medium">{c.name}</span>
@@ -285,10 +289,16 @@ function AddDialog({ open, onOpenChange, scope, events, onSecret }: {
                 role="radio"
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
-                className={cn("rounded-lg border px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent/50", kind === k && "border-foreground bg-accent/40 font-medium")}
+                className={cn(
+                  "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent/50",
+                  kind === k && "border-foreground bg-accent/40 font-medium",
+                )}
               >
-                {KIND_NAME[k]}
-                <span className="block text-xs font-normal text-muted-foreground">{KIND_HINT[k]}</span>
+                <BrandIcon brand={k} className="mt-0.5 size-[18px]" />
+                <span className="min-w-0">
+                  {KIND_NAME[k]}
+                  <span className="block text-xs font-normal text-muted-foreground">{KIND_HINT[k]}</span>
+                </span>
               </button>
             ))}
           </div>

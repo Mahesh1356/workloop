@@ -1,5 +1,6 @@
 "use client";
 
+import { announceAccount } from "@/lib/client/account-sync";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -338,6 +339,7 @@ function SessionsSection() {
     meta: { toast: { loading: "Signing out everywhere…", success: "Signed out everywhere", error: "Couldn't sign out everywhere" } },
     onSettled: async () => {
       await clearCache().catch(() => {});
+      announceAccount("signed-out");
       // Full reload on purpose: drops every in-memory cache of the signed-out session.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = "/sign-in";
