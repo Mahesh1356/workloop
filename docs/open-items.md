@@ -3,8 +3,8 @@
 Written during the first build (Dec 22, 2026). Nothing here is built unless marked.
 
 ## Agreed, not built yet
-- **AI connection (MCP)**: last item, after the rest is tested. One `/api/mcp` route, personal access tokens (hash only, revocable, last used), same permission checks as the app, admin on/off for workspace/team/person plus read-only mode, ticket images returned as short-lived private links.
-- **Export and backups**: after the AI connection (whole workspace JSON, tickets CSV).
+- Done (Dec 23): AI connection (MCP) with personal tokens, admin switches, read-only mode and 13 tools.
+- **Export and backups**: to plan with Mahesh first (whole workspace JSON, tickets CSV).
 - **Email notifications** (Resend, company's own key, daily digest option): postponed.
 
 ## Found while building (small, worth doing)

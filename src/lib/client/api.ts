@@ -45,6 +45,7 @@ export async function api<T = unknown>(path: string, opts: { method?: Method; bo
 export const get = <T>(p: string, signal?: AbortSignal) => api<T>(p, { signal });
 export const post = <T>(p: string, body?: unknown) => api<T>(p, { method: "POST", body: body ?? {} });
 export const patch = <T>(p: string, body: unknown) => api<T>(p, { method: "PATCH", body });
+export const put = <T>(p: string, body: unknown) => api<T>(p, { method: "PUT", body });
 export const del = <T>(p: string, body?: unknown) => api<T>(p, { method: "DELETE", body });
 
 export function qs(params: Record<string, string | number | boolean | null | undefined | string[]>): string {

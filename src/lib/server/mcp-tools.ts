@@ -233,7 +233,7 @@ export const TOOLS: Tool[] = [
     run: async (ctx, a) => {
       const key = String(a.project).toUpperCase();
       const r = await ctx.api.call(sprintsRoute.GET, "GET", `/api/v1/projects/${key}/sprints`, { key });
-      return (r.sprints ?? []).map((s: any) => ({ name: s.name, state: s.state, goal: s.goal ?? null, start: s.start_date, end: s.end_date, tickets: s.items ?? s.item_count, points: s.points ?? s.points_total, points_done: s.points_done }));
+      return (r.sprints ?? []).map((s: any) => ({ name: s.name, state: s.state, goal: s.goal ?? null, start: s.start_at?.slice(0, 10) ?? null, end: s.end_at?.slice(0, 10) ?? null, tickets: s.count, tickets_done: s.done_count, points: s.points_total, points_done: s.points_done }));
     },
   },
   {

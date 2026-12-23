@@ -21,6 +21,7 @@
 - **Docs spaces** with live co-editing, version history and public links
 - **People and access:** Owner, Admin, Member and Guest roles, teams, private projects, invite links
 - **Security:** two-step sign-in (and an option to require it), rate limits, an append-only activity log, and every permission checked by the API *and* by the database (row level security)
+- **AI connection (MCP):** let Claude and other AI apps read and update tickets and docs as you, with personal tokens an admin can switch off or make read-only
 - **Works offline (read-only)** and installs like an app
 - **Updates on your terms:** a banner tells admins about new releases; one click runs the update in your own GitHub repo
 
@@ -31,6 +32,7 @@
 - [Manual setup (your own Supabase project)](#manual-setup-your-own-supabase-project)
 - [Local setup (run it on your computer)](#local-setup-run-it-on-your-computer)
 - [Where to find each value in Supabase](#where-to-find-each-value-in-supabase)
+- [AI connection (MCP)](#ai-connection-mcp)
 - [Troubleshooting](#troubleshooting)
 - [Updating](#updating)
 
@@ -322,6 +324,83 @@ Open your project in the [Supabase dashboard](https://supabase.com/dashboard):
 | Database password | Set when you created the project. Forgot it? **Project Settings → Database → Reset database password**. |
 
 Supabase moves things around from time to time. If a menu name differs, search the dashboard for the value's name.
+
+## AI connection (MCP)
+
+Workloop is a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI apps such as Claude can read and update your tickets and docs. The AI works **as the person who made the token**: it sees and changes only what that person can, every change shows in history under their name, and the same rate limits apply.
+
+**Needs:** `SUPABASE_JWT_SECRET` set on the server (Supabase → Project Settings → JWT Keys → Legacy JWT Secret).
+
+### 1. Turn it on (an admin)
+
+Settings → **AI connection** → switch on **Allow the AI connection**. There you can also:
+
+- make it **read-only** (AI apps can look things up but not create, change or comment),
+- turn it off for a **team**, or on or off for one **person** (a person's own setting wins over their team's),
+- see who has tokens. Turning the main switch off stops every token at once.
+
+### 2. Make a token (each person)
+
+Settings → **Profile** → **AI connection** → **New token**. Name it after the app, pick when it expires, and copy it right away: Workloop shows it only once and stores only a hash. Revoke it there at any time. Up to 10 tokens per person.
+
+### 3. Add Workloop to your AI app
+
+The server address is `https://YOUR-SITE/api/mcp` (Streamable HTTP). Send the token as `Authorization: Bearer wl_pat_…`. The same steps, with your address filled in and copy buttons, are in Settings → AI connection and on your Profile.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http workloop https://YOUR-SITE/api/mcp \
+  --header "Authorization: Bearer YOUR_WORKLOOP_TOKEN"
+```
+
+**Claude Desktop** (Settings → Developer → Edit Config, then restart Claude; needs Node.js)
+
+```json
+{
+  "mcpServers": {
+    "workloop": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://YOUR-SITE/api/mcp", "--header", "Authorization: Bearer ${WORKLOOP_TOKEN}"],
+      "env": { "WORKLOOP_TOKEN": "YOUR_WORKLOOP_TOKEN" }
+    }
+  }
+}
+```
+
+**Cursor** (`~/.cursor/mcp.json`)
+
+```json
+{ "mcpServers": { "workloop": { "url": "https://YOUR-SITE/api/mcp", "headers": { "Authorization": "Bearer YOUR_WORKLOOP_TOKEN" } } } }
+```
+
+**VS Code** (`.vscode/mcp.json`)
+
+```json
+{ "servers": { "workloop": { "type": "http", "url": "https://YOUR-SITE/api/mcp", "headers": { "Authorization": "Bearer YOUR_WORKLOOP_TOKEN" } } } }
+```
+
+Claude on the web and phone, and ChatGPT, add remote servers only through an OAuth sign-in, which Workloop doesn't offer yet.
+
+**Check it from a terminal**
+
+```bash
+curl -s https://YOUR-SITE/api/mcp \
+  -H "Authorization: Bearer YOUR_WORKLOOP_TOKEN" -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"whoami","arguments":{}}}'
+```
+
+### What the AI can do
+
+| Tool | What it does |
+| --- | --- |
+| `whoami` | Who the token acts as, and whether the connection is read-only |
+| `search` | Find tickets, docs and projects by words or key |
+| `list_projects`, `list_tickets`, `get_ticket`, `my_work`, `list_sprints` | Read projects, tickets (with comments, sub-tasks, links, linked docs), your open work and sprints. Image attachments come with a private link that works for one hour |
+| `list_doc_spaces`, `list_docs`, `get_doc` | Read docs as Markdown-like text |
+| `create_ticket`, `update_ticket`, `add_comment` | Create and change tickets and comment (not in read-only mode) |
+
+Nothing is deleted through the AI connection.
 
 ## Troubleshooting
 
