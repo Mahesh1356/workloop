@@ -7,7 +7,7 @@ import { version } from "@/lib/shared/schemas";
 const COLS = "mcp_enabled,mcp_read_only,version";
 
 /** AI connection settings: workspace switch, read-only mode and the team/person exceptions (admins). */
-export const GET = route({ auth: "admin" }, async ({ db }) => {
+export const GET = route({ auth: "admin", perm: "ai.manage" }, async ({ db }) => {
   const [settings, rules, tokens] = await Promise.all([
     db.from("workspace_settings").select(COLS).eq("id", 1).single(),
     db.from("mcp_access").select("id,allowed,created_at,team:teams(id,name),person:profiles(user_id,display_name,email,avatar_path)").order("created_at"),
@@ -20,7 +20,7 @@ export const GET = route({ auth: "admin" }, async ({ db }) => {
 const patchBody = z.object({ version, mcp_enabled: z.boolean().optional(), mcp_read_only: z.boolean().optional() })
   .refine((b) => b.mcp_enabled !== undefined || b.mcp_read_only !== undefined, "Nothing to change");
 
-export const PATCH = route({ auth: "admin", body: patchBody }, async ({ db, body }) => {
+export const PATCH = route({ auth: "admin", body: patchBody, perm: "ai.manage" }, async ({ db, body }) => {
   const { version: v, ...patch } = body;
   const { data, error } = await db.from("workspace_settings").update(patch).eq("id", 1).eq("version", v).select(COLS).maybeSingle();
   if (error) throw error;
@@ -36,7 +36,7 @@ const ruleBody = z
   .refine((b) => !!b.team_id !== !!b.user_id, "Pick a team or a person");
 
 /** Add or change an exception for a team or a person. */
-export const PUT = route({ auth: "admin", body: ruleBody }, async ({ db, body }) => {
+export const PUT = route({ auth: "admin", body: ruleBody, perm: "ai.manage" }, async ({ db, body }) => {
   const match = body.team_id ? { team_id: body.team_id } : { user_id: body.user_id! };
   let q = db.from("mcp_access").select("id");
   q = body.team_id ? q.eq("team_id", body.team_id) : q.eq("user_id", body.user_id!);

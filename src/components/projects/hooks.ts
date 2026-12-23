@@ -19,6 +19,7 @@ export type ProjectField = Omit<Row<"custom_fields">, "options"> & { options: Fi
 export type ProjectMember = {
   id: string;
   role: ProjectRole;
+  role_id: string | null;
   version: number;
   created_at: string;
   user_id: string | null;
@@ -38,6 +39,8 @@ export type ProjectMember = {
 export type ProjectDetail = {
   project: Row<"projects">;
   my_role: ProjectRole;
+  /** What the caller's project role allows (see src/lib/shared/permissions.ts). */
+  my_permissions: string[];
   via_alias: boolean;
   lead: { user_id: string; display_name: string; avatar_path: string | null } | null;
   statuses: ProjectStatus[];

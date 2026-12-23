@@ -49,6 +49,8 @@ export function fromDbError(e: { code?: string; message?: string; details?: stri
   const code = e.code ?? "";
   const msg = e.message ?? "Database error";
   switch (code) {
+    case "WL403": // a role permission check in the database, with a readable message
+      return new ApiError("forbidden", msg);
     case "42501": // insufficient privilege / RLS
     case "PGRST301":
       return new ApiError("forbidden", "You don't have access to this");

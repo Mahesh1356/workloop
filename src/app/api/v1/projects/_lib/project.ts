@@ -44,4 +44,4 @@ export const pointScale = z
   .refine((a) => new Set(a).size === a.length, "Values must be different");
 
 export const MEMBER_SELECT =
-  "id,role,version,created_at,user_id,team_id,user:profiles(user_id,display_name,email,avatar_path,workspace_role),team:teams(id,name)";
+  "id,role_id,role,version,created_at,user_id,team_id,user:profiles(user_id,display_name,email,avatar_path,workspace_role),team:teams(id,name)";

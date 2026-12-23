@@ -373,17 +373,29 @@ isOneToOne: false
                   ]
                 },"invites": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"created_by": string,"email": string | null,"expires_at": string,"id": string,"project_ids": (string)[],"project_role": Database["public"]['Enums']["project_role"],"revoked_at": string | null,"role": Database["public"]['Enums']["workspace_role"],"token_hash": string,"updated_at": string,"version": number
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"created_by": string,"email": string | null,"expires_at": string,"id": string,"project_ids": (string)[],"project_role": Database["public"]['Enums']["project_role"],"project_role_id": string | null,"revoked_at": string | null,"role": Database["public"]['Enums']["workspace_role"],"role_id": string | null,"token_hash": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"created_by": string,"email"?: string | null,"expires_at"?: string,"id"?: string,"project_ids"?: (string)[],"project_role"?: Database["public"]['Enums']["project_role"],"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"token_hash": string,"updated_at"?: string,"version"?: number
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"created_by": string,"email"?: string | null,"expires_at"?: string,"id"?: string,"project_ids"?: (string)[],"project_role"?: Database["public"]['Enums']["project_role"],"project_role_id"?: string | null,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"role_id"?: string | null,"token_hash": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"created_by"?: string,"email"?: string | null,"expires_at"?: string,"id"?: string,"project_ids"?: (string)[],"project_role"?: Database["public"]['Enums']["project_role"],"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"token_hash"?: string,"updated_at"?: string,"version"?: number
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"created_by"?: string,"email"?: string | null,"expires_at"?: string,"id"?: string,"project_ids"?: (string)[],"project_role"?: Database["public"]['Enums']["project_role"],"project_role_id"?: string | null,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["workspace_role"],"role_id"?: string | null,"token_hash"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "invites_project_role_id_fkey"
+      columns: ["project_role_id"]
+isOneToOne: false
+      referencedRelation: "roles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invites_role_id_fkey"
+      columns: ["role_id"]
+isOneToOne: false
+      referencedRelation: "roles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"item_git_refs": {
                   Row: {
@@ -537,17 +549,23 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"date_format": string | null,"deactivated_at": string | null,"display_name": string,"email": string,"notification_prefs": NonNullable<Json>,"time_zone": string,"updated_at": string,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
+                    "avatar_path": string | null,"created_at": string,"date_format": string | null,"deactivated_at": string | null,"display_name": string,"email": string,"notification_prefs": NonNullable<Json>,"role_id": string | null,"time_zone": string,"updated_at": string,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name": string,"email": string,"notification_prefs"?: NonNullable<Json>,"time_zone"?: string,"updated_at"?: string,"user_id": string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
+                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name": string,"email": string,"notification_prefs"?: NonNullable<Json>,"role_id"?: string | null,"time_zone"?: string,"updated_at"?: string,"user_id": string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name"?: string,"email"?: string,"notification_prefs"?: NonNullable<Json>,"time_zone"?: string,"updated_at"?: string,"user_id"?: string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
+                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name"?: string,"email"?: string,"notification_prefs"?: NonNullable<Json>,"role_id"?: string | null,"time_zone"?: string,"updated_at"?: string,"user_id"?: string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "profiles_role_id_fkey"
+      columns: ["role_id"]
+isOneToOne: false
+      referencedRelation: "roles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"project_counters": {
                   Row: {
@@ -591,14 +609,14 @@ isOneToOne: false
                   ]
                 },"project_members": {
                   Row: {
-                    "created_at": string,"id": string,"project_id": string,"role": Database["public"]['Enums']["project_role"],"team_id": string | null,"updated_at": string,"user_id": string | null,"version": number
+                    "created_at": string,"id": string,"project_id": string,"role": Database["public"]['Enums']["project_role"],"role_id": string | null,"team_id": string | null,"updated_at": string,"user_id": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"project_id": string,"role"?: Database["public"]['Enums']["project_role"],"team_id"?: string | null,"updated_at"?: string,"user_id"?: string | null,"version"?: number
+                    "created_at"?: string,"id"?: string,"project_id": string,"role"?: Database["public"]['Enums']["project_role"],"role_id"?: string | null,"team_id"?: string | null,"updated_at"?: string,"user_id"?: string | null,"version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"project_id"?: string,"role"?: Database["public"]['Enums']["project_role"],"team_id"?: string | null,"updated_at"?: string,"user_id"?: string | null,"version"?: number
+                    "created_at"?: string,"id"?: string,"project_id"?: string,"role"?: Database["public"]['Enums']["project_role"],"role_id"?: string | null,"team_id"?: string | null,"updated_at"?: string,"user_id"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -606,6 +624,12 @@ isOneToOne: false
       columns: ["project_id"]
 isOneToOne: false
       referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_members_role_id_fkey"
+      columns: ["role_id"]
+isOneToOne: false
+      referencedRelation: "roles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "project_members_team_id_fkey"
@@ -671,6 +695,20 @@ isOneToOne: false
                   }
                   Update: {
                     "count"?: number,"key"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"roles": {
+                  Row: {
+                    "base": string,"created_at": string,"description": string,"id": string,"is_system": boolean,"key": string | null,"name": string,"permissions": (string)[],"position": number,"scope": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base": string,"created_at"?: string,"description"?: string,"id"?: string,"is_system"?: boolean,"key"?: string | null,"name": string,"permissions"?: (string)[],"position"?: number,"scope": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "base"?: string,"created_at"?: string,"description"?: string,"id"?: string,"is_system"?: boolean,"key"?: string | null,"name"?: string,"permissions"?: (string)[],"position"?: number,"scope"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     
@@ -1485,6 +1523,9 @@ isOneToOne: false
 "delete_item_type":
 { Args: { "p_target"?: string,"p_type": string }; Returns: number
                            },
+"delete_role":
+{ Args: { "p_replace"?: string,"p_role": string }; Returns: undefined
+                           },
 "delete_status":
 { Args: { "p_status": string,"p_target"?: string }; Returns: number
                            },
@@ -1544,6 +1585,12 @@ isOneToOne: false
                            },
 "media_list":
 { Args: { "p"?: Json }; Returns: Json
+                           },
+"my_permissions":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"my_project_permissions":
+{ Args: { "p_project": string }; Returns: (string)[]
                            },
 "my_project_role":
 { Args: { "p_project": string }; Returns: Database["public"]['Enums']["project_role"]
@@ -1719,6 +1766,11 @@ isOneToOne: false
                            },
 "reorder_project_config":
 { Args: { "p_ids": (string)[],"p_kind": string,"p_project": string }; Returns: number
+                           },
+"roles_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "invites": number,"members": number,"people": number,"role_id": string
+            }[]
                            },
 "save_doc":
 { Args: { "p_content": Json,"p_doc": string,"p_restored_from"?: string,"p_snapshot"?: string,"p_state": string,"p_text": string,"p_title": string,"p_version": number }; Returns: Json

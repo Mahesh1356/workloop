@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { BASE_HINT } from "@/lib/shared/permissions";
+import { rolesOf, useRoles } from "./roles-hooks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorText } from "@/lib/client/action-toast";
@@ -19,6 +21,8 @@ import { useProjects } from "@/lib/client/hooks";
 import { sk, type Invite } from "./hooks";
 
 type Role = "member" | "admin" | "guest";
+
+const ROLE_ICON: Record<string, React.ReactNode> = { member: <User />, admin: <ShieldCheck />, guest: <UserRound /> };
 
 export const INVITE_ROLE_OPTIONS = [
   { value: "member" as const, title: "Member", description: "Creates projects and works in any workspace project.", icon: <User /> },
@@ -52,7 +56,7 @@ export function CopyLink({ link }: { link: string }) {
 export function useCreateInvite() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { role: Role; email?: string | null; project_ids?: string[]; project_role?: "viewer" | "member" }) =>
+    mutationFn: (body: { role: Role; role_id?: string; email?: string | null; project_ids?: string[]; project_role?: "viewer" | "member"; project_role_id?: string }) =>
       post<{ invite: Invite; link: string }>("/invites", body),
     onSuccess: () => qc.invalidateQueries({ queryKey: sk.invites }),
     onError: (e) => toast.error(errorText(e, "Couldn't create the invite")),
@@ -72,10 +76,16 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 function InviteForm({ onDone }: { onDone: () => void }) {
   const create = useCreateInvite();
   const { data: projects = [] } = useProjects();
-  const [role, setRole] = useState<Role>("member");
+  const { data: roleData } = useRoles();
+  const wsRoles = rolesOf(roleData, "workspace").filter((r) => r.base !== "owner");
+  const guestProjectRoles = rolesOf(roleData, "project").filter((r) => r.base !== "admin");
+  const [roleId, setRoleId] = useState<string>("");
+  const picked = wsRoles.find((r) => r.id === roleId) ?? wsRoles.find((r) => r.key === "member");
+  const role: Role = (picked?.base as Role) ?? "member";
+  const [projectRoleId, setProjectRoleId] = useState<string>("");
+  const pickedProjectRole = guestProjectRoles.find((r) => r.id === projectRoleId) ?? guestProjectRoles.find((r) => r.key === "viewer");
   const [email, setEmail] = useState("");
   const [projectIds, setProjectIds] = useState<string[]>([]);
-  const [projectRole, setProjectRole] = useState<"viewer" | "member">("viewer");
   const [link, setLink] = useState<string | null>(null);
 
   const emailOk = !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -108,7 +118,14 @@ function InviteForm({ onDone }: { onDone: () => void }) {
         e.preventDefault();
         if (!emailOk || !guestOk) return;
         create.mutate(
-          { role, email: email.trim() || null, project_ids: role === "guest" ? projectIds : [], project_role: projectRole },
+          {
+            role,
+            role_id: picked?.id,
+            email: email.trim() || null,
+            project_ids: role === "guest" ? projectIds : [],
+            project_role: pickedProjectRole?.base === "member" ? "member" : "viewer",
+            project_role_id: role === "guest" ? pickedProjectRole?.id : undefined,
+          },
           { onSuccess: (r) => setLink(r.link) },
         );
       }}
@@ -120,7 +137,17 @@ function InviteForm({ onDone }: { onDone: () => void }) {
       <div className="space-y-5 px-5 py-5">
         <div className="space-y-2">
           <Label>Role</Label>
-          <ChoiceCards name="Role" value={role} onChange={setRole} options={INVITE_ROLE_OPTIONS} className="sm:grid-cols-1" />
+          {wsRoles.length ? (
+            <ChoiceCards
+              name="Role"
+              value={picked?.id ?? ""}
+              onChange={setRoleId}
+              options={wsRoles.map((r) => ({ value: r.id, title: r.name, description: r.description || BASE_HINT.workspace[r.base] || "", icon: ROLE_ICON[r.base] ?? <User /> }))}
+              className="sm:grid-cols-1"
+            />
+          ) : (
+            <ChoiceCards name="Role" value={role} onChange={() => {}} options={INVITE_ROLE_OPTIONS} className="sm:grid-cols-1" disabled />
+          )}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="inv-email">Email <span className="font-normal text-muted-foreground">(optional)</span></Label>
@@ -131,11 +158,10 @@ function InviteForm({ onDone }: { onDone: () => void }) {
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <Label>Projects they can open</Label>
-              <Select value={projectRole} onValueChange={(v) => setProjectRole(v as typeof projectRole)}>
-                <SelectTrigger size="sm" className="h-8 w-36"><SelectValue /></SelectTrigger>
+              <Select value={pickedProjectRole?.id ?? ""} onValueChange={setProjectRoleId}>
+                <SelectTrigger size="sm" className="h-8 w-40"><SelectValue placeholder="Project role" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="viewer">As viewer</SelectItem>
-                  <SelectItem value="member">As member</SelectItem>
+                  {guestProjectRoles.map((r) => <SelectItem key={r.id} value={r.id}>As {r.name.toLowerCase()}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

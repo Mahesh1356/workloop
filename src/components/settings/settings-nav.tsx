@@ -3,21 +3,24 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Activity, Bell, Bot, CircleUser, Download, Images, Info, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
-import { isAdmin, useMe } from "@/lib/client/hooks";
+import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
+import { useMe } from "@/lib/client/hooks";
+import { can } from "./roles-hooks";
 import { cn } from "@/lib/utils";
 
-type NavItem = { href: string; label: string; icon: typeof Settings2; admin?: boolean; group: "workspace" | "account" };
+/** `perm`: the workspace permission that shows the item (see src/lib/shared/permissions.ts). */
+type NavItem = { href: string; label: string; icon: typeof Settings2; perm?: string; group: "workspace" | "account" };
 
 export const SETTINGS_NAV: NavItem[] = [
-  { href: "/settings", label: "General", icon: Settings2, admin: true, group: "workspace" },
-  { href: "/settings/people", label: "People", icon: Users, admin: true, group: "workspace" },
-  { href: "/settings/teams", label: "Teams", icon: UsersRound, admin: true, group: "workspace" },
-  { href: "/settings/security", label: "Security", icon: ShieldCheck, admin: true, group: "workspace" },
-  { href: "/settings/activity", label: "Activity", icon: Activity, admin: true, group: "workspace" },
-  { href: "/settings/media", label: "Media library", icon: Images, admin: true, group: "workspace" },
-  { href: "/settings/ai", label: "AI connection", icon: Bot, admin: true, group: "workspace" },
-  { href: "/settings/updates", label: "Updates", icon: Download, admin: true, group: "workspace" },
+  { href: "/settings", label: "General", icon: Settings2, perm: "settings.manage", group: "workspace" },
+  { href: "/settings/people", label: "People", icon: Users, perm: "people.manage", group: "workspace" },
+  { href: "/settings/roles", label: "Roles", icon: KeyRound, perm: "people.manage", group: "workspace" },
+  { href: "/settings/teams", label: "Teams", icon: UsersRound, perm: "teams.manage", group: "workspace" },
+  { href: "/settings/security", label: "Security", icon: ShieldCheck, perm: "settings.manage", group: "workspace" },
+  { href: "/settings/activity", label: "Activity", icon: Activity, perm: "activity.view", group: "workspace" },
+  { href: "/settings/media", label: "Media library", icon: Images, perm: "media.manage", group: "workspace" },
+  { href: "/settings/ai", label: "AI connection", icon: Bot, perm: "ai.manage", group: "workspace" },
+  { href: "/settings/updates", label: "Updates", icon: Download, perm: "settings.manage", group: "workspace" },
   { href: "/settings/profile", label: "Profile", icon: CircleUser, group: "account" },
   { href: "/settings/notifications", label: "Notifications", icon: Bell, group: "account" },
   { href: "/settings/about", label: "About", icon: Info, group: "account" },
@@ -31,8 +34,7 @@ function isActive(pathname: string, href: string) {
 export function SettingsFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: me } = useMe();
-  const admin = isAdmin(me);
-  const items = SETTINGS_NAV.filter((i) => admin || !i.admin);
+  const items = SETTINGS_NAV.filter((i) => !i.perm || can(me, i.perm));
   const groups = [
     { id: "workspace", label: "Workspace", items: items.filter((i) => i.group === "workspace") },
     { id: "account", label: "My account", items: items.filter((i) => i.group === "account") },

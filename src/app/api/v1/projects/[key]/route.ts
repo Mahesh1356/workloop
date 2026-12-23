@@ -9,7 +9,14 @@ import { hexColor, iconName, keyParams, pointScale, resolveProject } from "../_l
 export const GET = route({ params: keyParams }, async ({ db, params }) => {
   const detail = must(await db.rpc("project_detail", { p_key: params.key }), "Project not found") as { my_role: string | null } | null;
   if (!detail || !detail.my_role) throw notFound("Project not found");
-  return detail;
+  const d = detail as unknown as { project: { id: string }; members?: { id: string }[] };
+  const [{ data: perms }, { data: roleRows }] = await Promise.all([
+    db.rpc("my_project_permissions", { p_project: d.project.id }),
+    db.from("project_members").select("id,role_id").eq("project_id", d.project.id),
+  ]);
+  const roleOf = new Map((roleRows ?? []).map((r) => [r.id, r.role_id]));
+  const members = (d.members ?? []).map((m) => ({ ...m, role_id: roleOf.get(m.id) ?? null }));
+  return { ...detail, members, my_permissions: perms ?? [] };
 });
 
 const patchBody = z

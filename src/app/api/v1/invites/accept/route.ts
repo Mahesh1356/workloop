@@ -46,7 +46,7 @@ export const POST = route({ auth: "public", body, limit: "invite" }, async ({ bo
     throw badRequest(created.error?.message ?? "Could not create the account");
   }
   const userId = created.data.user.id;
-  const { error: pErr } = await svc.from("profiles").insert({ user_id: userId, email: body.email, display_name: body.displayName, workspace_role: invite.role });
+  const { error: pErr } = await svc.from("profiles").insert({ user_id: userId, email: body.email, display_name: body.displayName, workspace_role: invite.role, ...(invite.role_id ? { role_id: invite.role_id } : {}) });
   if (pErr) {
     await svc.auth.admin.deleteUser(userId);
     await release();
@@ -54,7 +54,8 @@ export const POST = route({ auth: "public", body, limit: "invite" }, async ({ bo
   }
   if (invite.role === "guest" && invite.project_ids.length) {
     const { data: projects } = await svc.from("projects").select("id").in("id", invite.project_ids).is("deleted_at", null);
-    const rows = (projects ?? []).map((p) => ({ project_id: p.id, user_id: userId, role: invite.project_role === "member" ? ("member" as const) : ("viewer" as const) }));
+    const rows = (projects ?? []).map((p) => ({ project_id: p.id, user_id: userId, role: invite.project_role === "member" ? ("member" as const) : ("viewer" as const),
+      ...(invite.project_role_id ? { role_id: invite.project_role_id } : {}) }));
     if (rows.length) await svc.from("project_members").insert(rows);
   }
   await svc.from("invites").update({ accepted_by: userId }).eq("id", invite.id);

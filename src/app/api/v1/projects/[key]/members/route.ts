@@ -16,6 +16,8 @@ const addBody = z
     user_id: z.uuid().optional(),
     team_id: z.uuid().optional(),
     role: z.enum(["admin", "member", "viewer"]).default("member"),
+    /** A project role (default or custom); wins over `role`. */
+    role_id: z.uuid().optional(),
   })
   .refine((b) => !!b.user_id !== !!b.team_id, "Give a user_id or a team_id");
 
@@ -24,7 +26,7 @@ export const POST = route({ params: keyParams, body: addBody }, async ({ db, par
   const ref = await resolveProject(db, params.key, "admin");
   const { data, error } = await db
     .from("project_members")
-    .insert({ project_id: ref.id, user_id: body.user_id ?? null, team_id: body.team_id ?? null, role: body.role })
+    .insert({ project_id: ref.id, user_id: body.user_id ?? null, team_id: body.team_id ?? null, role: body.role, ...(body.role_id ? { role_id: body.role_id } : {}) })
     .select(MEMBER_SELECT)
     .single();
   if (error) {

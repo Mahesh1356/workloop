@@ -13,7 +13,7 @@ const query = z.object({
 });
 
 /** The workspace activity log, newest first, filtered and paged in Postgres (admins). */
-export const GET = route({ auth: "admin", query }, async ({ db, query }) => {
+export const GET = route({ auth: "admin", query, perm: "activity.view" }, async ({ db, query }) => {
   const res = must(
     await db.rpc("admin_activity", {
       p_actor: query.actor,

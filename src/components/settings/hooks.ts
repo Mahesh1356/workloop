@@ -41,6 +41,7 @@ export type AdminPerson = {
   display_name: string;
   avatar_path: string | null;
   workspace_role: Enum<"workspace_role">;
+  role_id: string | null;
   deactivated_at: string | null;
   created_at: string;
   last_sign_in_at: string | null;

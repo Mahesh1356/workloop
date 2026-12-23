@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mark";
+import { can } from "@/components/settings/roles-hooks";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
@@ -81,7 +82,7 @@ export function AppSidebar() {
                   <Link href="/my-work" onClick={close}><Target /><span>My work</span></Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              {me && me.user.workspace_role !== "guest" ? (
+              {can(me, "dashboard.view") ? (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={active("/dashboard")} tooltip="Dashboard">
                     <Link href="/dashboard" onClick={close}><Gauge /><span>Dashboard</span></Link>
@@ -104,7 +105,7 @@ export function AppSidebar() {
           <SidebarGroupLabel asChild>
             <Link href="/projects" onClick={close}>Projects</Link>
           </SidebarGroupLabel>
-          {me && me.user.workspace_role !== "guest" ? (
+          {can(me, "projects.create") ? (
             <SidebarGroupAction title="New project" onClick={() => create.open("project")}>
               <Plus /><span className="sr-only">New project</span>
             </SidebarGroupAction>
@@ -160,7 +161,7 @@ export function AppSidebar() {
           <SidebarGroupLabel asChild>
             <Link href="/docs" onClick={close}>Docs</Link>
           </SidebarGroupLabel>
-          {me && me.user.workspace_role !== "guest" ? (
+          {can(me, "spaces.create") ? (
             <SidebarGroupAction title="New space" onClick={() => create.open("space")}>
               <Plus /><span className="sr-only">New space</span>
             </SidebarGroupAction>

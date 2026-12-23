@@ -217,6 +217,16 @@ describe("AI connection: every action, by token permission", () => {
     expect((await tool(full, "api_request", { method: "GET", path: "/auth/mfa" })).isError).toBe(true);
   });
 
+  it("never does more than the token owner's role allows", async () => {
+    // A Viewer on someone else's project: the full token still can't create tickets there.
+    const other = (await r.admin.api.post("/projects", { key: uniqueKey("V"), name: "Viewer here", visibility: "private" })).body.project;
+    const viewerRole = (await r.admin.api.get("/roles")).body.roles.find((x: any) => x.scope === "project" && x.key === "viewer");
+    expect((await r.admin.api.post(`/projects/${other.key}/members`, { user_id: r.member.id, role_id: viewerRole.id })).status).toBe(201);
+    const made = await tool(full, "create_ticket", { project: other.key, title: "Should not exist" });
+    expect(made.isError).toBe(true);
+    expect(made.text).toMatch(/access|role/);
+  });
+
   it("creates, edits, reads and trashes docs and tickets", async () => {
     const space = (await r.member.api.post("/spaces", { name: "AI space" })).body.space;
     const made = await tool(full, "create_doc", { space_id: space.id, title: "Plan", text: "# Goals\n\n- ship\n- [ ] test" });

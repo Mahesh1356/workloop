@@ -14,18 +14,16 @@ import { ROLE_META } from "../constants";
 import { PersonPicker, TeamAvatar } from "../form-bits";
 import { useProjectMutation, useTeamsOptional, type ProjectDetail, type ProjectMember, type ProjectRole } from "../hooks";
 import { ReadOnlyNote, SectionTitle } from "./bits";
+import { rolesOf, useRoles } from "@/components/settings/roles-hooks";
+import type { Role } from "@/lib/shared/permissions";
 
-function RoleSelect({ value, onChange, disabled }: { value: ProjectRole; onChange: (r: ProjectRole) => void; disabled?: boolean }) {
+function RoleSelect({ value, onChange, disabled, roles }: { value: string; onChange: (id: string) => void; disabled?: boolean; roles: Role[] }) {
   return (
-    <Select value={value} onValueChange={(v) => onChange(v as ProjectRole)} disabled={disabled}>
-      <SelectTrigger size="sm" className="w-28"><SelectValue /></SelectTrigger>
+    <Select value={value} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger size="sm" className="w-36"><SelectValue placeholder="Role" /></SelectTrigger>
       <SelectContent align="end">
-        {(Object.keys(ROLE_META) as ProjectRole[]).map((r) => (
-          <SelectItem key={r} value={r}>
-            <span className="flex flex-col">
-              <span>{ROLE_META[r].label}</span>
-            </span>
-          </SelectItem>
+        {roles.map((r) => (
+          <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
         ))}
       </SelectContent>
     </Select>
@@ -34,13 +32,17 @@ function RoleSelect({ value, onChange, disabled }: { value: ProjectRole; onChang
 
 export function MembersTab({ detail }: { detail: ProjectDetail }) {
   const p = detail.project;
-  const admin = detail.my_role === "admin";
+  const admin = detail.my_role === "admin" && (detail.my_permissions ?? []).includes("project.members");
+  const { data: roleData } = useRoles();
+  const projectRoles = rolesOf(roleData, "project");
+  const roleById = (id: string | null) => projectRoles.find((r) => r.id === id);
   const { data: me } = useMe();
   const { data: people = [] } = usePeople();
   const { data: teams = [] } = useTeamsOptional();
   const [mode, setMode] = useState<"person" | "team">("person");
   const [pick, setPick] = useState<string | null>(null);
-  const [role, setRole] = useState<ProjectRole>("member");
+  const [roleId, setRoleId] = useState<string>("");
+  const newRole = roleById(roleId) ?? projectRoles.find((r) => r.key === "developer");
 
   const memberUserIds = useMemo(() => new Set(detail.members.map((m) => m.user_id).filter(Boolean)), [detail.members]);
   const memberTeamIds = useMemo(() => new Set(detail.members.map((m) => m.team_id).filter(Boolean)), [detail.members]);
@@ -48,13 +50,14 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
   const teamCandidates = teams.filter((t) => !memberTeamIds.has(t.id));
   const adminCount = detail.members.filter((m) => m.role === "admin").length;
 
-  const add = useProjectMutation<{ user_id?: string; team_id?: string; role: ProjectRole }>(p.key, (b) => ({ method: "post", path: "/members", body: b }), { success: "Added to the project" });
-  const update = useProjectMutation<{ m: ProjectMember; role: ProjectRole }>(p.key, ({ m, role }) => ({ method: "patch", path: `/members/${m.id}`, body: { version: m.version, role } }), { success: "Role updated" });
+  const add = useProjectMutation<{ user_id?: string; team_id?: string; role_id?: string }>(p.key, (b) => ({ method: "post", path: "/members", body: b }), { success: "Added to the project" });
+  const update = useProjectMutation<{ m: ProjectMember; role_id: string }>(p.key, ({ m, role_id }) => ({ method: "patch", path: `/members/${m.id}`, body: { version: m.version, role_id } }), { success: "Role updated" });
   const remove = useProjectMutation<ProjectMember>(p.key, (m) => ({ method: "del", path: `/members/${m.id}` }), { success: "Removed from the project" });
 
   const submit = () => {
     if (!pick) return;
-    add.mutate(mode === "person" ? { user_id: pick, role } : { team_id: pick, role }, { onSuccess: () => setPick(null) });
+    const role_id = newRole?.id;
+    add.mutate(mode === "person" ? { user_id: pick, role_id } : { team_id: pick, role_id }, { onSuccess: () => setPick(null) });
   };
 
   return (
@@ -96,13 +99,13 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
               )}
             </div>
             <div className="flex gap-2">
-              <RoleSelect value={role} onChange={setRole} />
+              <RoleSelect value={newRole?.id ?? ""} onChange={setRoleId} roles={projectRoles} />
               <PendingButton onClick={submit} disabled={!pick} pending={add.isPending} className="flex-1 sm:flex-none">
                 Add
               </PendingButton>
             </div>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">{ROLE_META[role].label}: {ROLE_META[role].hint}.</p>
+          {newRole ? <p className="mt-2 text-xs text-muted-foreground">{newRole.name}: {newRole.description || ROLE_META[newRole.base as ProjectRole]?.hint}</p> : null}
         </section>
       ) : null}
 
@@ -131,7 +134,12 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
                 {admin ? (
                   <>
                     <PendingDot show={roleSaving} />
-                    <RoleSelect value={roleSaving ? update.pendingVars.find((v) => v.m.id === m.id)!.role : m.role} disabled={lastAdmin || roleSaving || removing} onChange={(r) => update.mutate({ m, role: r })} />
+                    <RoleSelect
+                      roles={lastAdmin ? projectRoles.filter((r) => r.base === "admin") : projectRoles}
+                      value={roleSaving ? update.pendingVars.find((v) => v.m.id === m.id)!.role_id : (m.role_id ?? "")}
+                      disabled={roleSaving || removing}
+                      onChange={(id) => id !== m.role_id && update.mutate({ m, role_id: id })}
+                    />
                     <PendingButton
                       variant="ghost"
                       size="icon-sm"
@@ -146,7 +154,7 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
                     </PendingButton>
                   </>
                 ) : (
-                  <Badge variant="secondary" className="capitalize">{m.role}</Badge>
+                  <Badge variant="secondary">{roleById(m.role_id)?.name ?? ROLE_META[m.role].label}</Badge>
                 )}
               </li>
             );

@@ -11,13 +11,15 @@ async function memberOf(db: Parameters<typeof resolveProject>[0], projectId: str
   return row;
 }
 
-const patchBody = z.object({ version, role: z.enum(["admin", "member", "viewer"]) });
+const patchBody = z
+  .object({ version, role: z.enum(["admin", "member", "viewer"]).optional(), role_id: z.uuid().optional() })
+  .refine((b) => !!b.role || !!b.role_id, "Give a role_id");
 
 /** Change a member's role (project admins). The last admin can't be demoted. */
 export const PATCH = route({ params: keyIdParams, body: patchBody }, async ({ db, params, body }) => {
   const ref = await resolveProject(db, params.key, "admin");
   await memberOf(db, ref.id, params.id);
-  const member = await updateVersioned(db, "project_members", params.id, body.version, { role: body.role }, MEMBER_SELECT);
+  const member = await updateVersioned(db, "project_members", params.id, body.version, body.role_id ? { role_id: body.role_id } : { role: body.role }, MEMBER_SELECT);
   return { member };
 });
 

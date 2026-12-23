@@ -13,11 +13,15 @@ export type Me = {
     time_zone: string;
     date_format: string | null;
     workspace_role: Enum<"workspace_role">;
+    role_id: string | null;
+    role: { name: string } | null;
     aal: "aal1" | "aal2";
     hasMfa: boolean;
   };
   workspace: Pick<Row<"workspace_settings">, "name" | "logo_path" | "week_start" | "date_format" | "require_mfa" | "onboarded" | "installed_version" | "skipped_version" | "default_sprint_days" | "default_point_scale">;
   unreadNotifications: number;
+  /** Workspace permissions from the person's role. */
+  permissions: string[];
 };
 
 /** Project as returned by GET /api/v1/projects (with the caller's effective role). */

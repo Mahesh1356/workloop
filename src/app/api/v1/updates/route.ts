@@ -7,7 +7,7 @@ import { CURRENT_VERSION, deployRepo, isNewer, latestRelease, releasesRepo } fro
  * Is a newer Workloop release out? (admins). Checked at most twice a day.
  * If GitHub can't be reached or the repo is private (404), there is simply no update.
  */
-export const GET = route({ auth: "admin", query: z.object({ refresh: z.enum(["1"]).optional() }) }, async ({ db, query }) => {
+export const GET = route({ auth: "admin", perm: "settings.manage", query: z.object({ refresh: z.enum(["1"]).optional() }) }, async ({ db, query }) => {
   const ws = got(
     await db.from("workspace_settings").select("skipped_version,latest_version,latest_checked_at,latest_notes,latest_url,latest_security").eq("id", 1).single(),
   );

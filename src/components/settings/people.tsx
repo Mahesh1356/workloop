@@ -24,6 +24,7 @@ import { del, patch, post } from "@/lib/client/api";
 import { qk, useMe, usePeople, useProjects } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
 import { ROLE_HINT, ROLE_LABEL, sk, useAdminPeople, useInvites, type AdminPerson, type Invite } from "./hooks";
+import { rolesKey, rolesOf, useRoles } from "./roles-hooks";
 import { InviteDialog } from "./invite-dialog";
 import { Section, SettingsPage } from "./settings-nav";
 import { timeAgo } from "./format";
@@ -46,14 +47,14 @@ export function PeopleSettings() {
   );
 }
 
-function roleBadge(role: Role) {
+function roleBadge(role: Role, name?: string) {
   const cls = {
     owner: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
     admin: "border-primary/30 bg-primary/5 text-primary",
     member: "",
     guest: "border-dashed text-muted-foreground",
   }[role];
-  return <Badge variant="outline" className={cn("font-normal", cls)}>{role === "owner" ? <Crown /> : null}{ROLE_LABEL[role]}</Badge>;
+  return <Badge variant="outline" className={cn("font-normal", cls)}>{role === "owner" ? <Crown /> : null}{name ?? ROLE_LABEL[role]}</Badge>;
 }
 
 function PeopleList() {
@@ -62,14 +63,18 @@ function PeopleList() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"active" | "deactivated">("active");
   const qc = useQueryClient();
+  const { data: roleData } = useRoles();
+  const wsRoles = rolesOf(roleData, "workspace");
+  const roleName = (id: string | null) => wsRoles.find((r) => r.id === id)?.name;
   const [transferTo, setTransferTo] = useState<AdminPerson | null>(null);
   const [deactivate, setDeactivate] = useState<AdminPerson | null>(null);
 
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: sk.people }), qc.invalidateQueries({ queryKey: qk.people }), qc.invalidateQueries({ queryKey: qk.me })]);
   const update = useMutation({
-    mutationFn: ({ p, body }: { p: AdminPerson; body: { role?: Role; deactivated?: boolean } }) => patch(`/admin/people/${p.user_id}`, { version: p.version, ...body }),
+    mutationFn: ({ p, body }: { p: AdminPerson; body: { role_id?: string; deactivated?: boolean } }) => patch(`/admin/people/${p.user_id}`, { version: p.version, ...body }),
     onSuccess: (_d, { p, body }) => {
-      toast.success(body.role ? `${p.display_name} is now ${ROLE_LABEL[body.role].toLowerCase()}` : body.deactivated ? `${p.display_name} was deactivated` : `${p.display_name} can sign in again`);
+      toast.success(body.role_id ? `${p.display_name} is now ${roleName(body.role_id) ?? "on a new role"}` : body.deactivated ? `${p.display_name} was deactivated` : `${p.display_name} can sign in again`);
+      void qc.invalidateQueries({ queryKey: rolesKey });
     },
     onError: (e) => toast.error(errorText(e, "Couldn't update this person")),
     onSettled: refresh,
@@ -155,8 +160,8 @@ function PeopleList() {
                       </td>
                       <td className="px-3 py-2.5">
                         <Tooltip>
-                          <TooltipTrigger asChild><span>{roleBadge(p.workspace_role)}</span></TooltipTrigger>
-                          <TooltipContent>{ROLE_HINT[p.workspace_role]}</TooltipContent>
+                          <TooltipTrigger asChild><span>{roleBadge(p.workspace_role, roleName(p.role_id))}</span></TooltipTrigger>
+                          <TooltipContent>{wsRoles.find((r) => r.id === p.role_id)?.description || ROLE_HINT[p.workspace_role]}</TooltipContent>
                         </Tooltip>
                       </td>
                       <td className="hidden px-3 py-2.5 sm:table-cell">
@@ -179,9 +184,9 @@ function PeopleList() {
                               {!p.deactivated_at ? (
                                 <>
                                   <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Workspace role</DropdownMenuLabel>
-                                  <DropdownMenuRadioGroup value={p.workspace_role} onValueChange={(v) => v !== p.workspace_role && update.mutate({ p, body: { role: v as Role } })}>
-                                    {(["admin", "member", "guest"] as const).map((r) => (
-                                      <DropdownMenuRadioItem key={r} value={r} disabled={p.workspace_role === "owner" && !iAmOwner}>{ROLE_LABEL[r]}</DropdownMenuRadioItem>
+                                  <DropdownMenuRadioGroup value={p.role_id ?? ""} onValueChange={(v) => v !== p.role_id && update.mutate({ p, body: { role_id: v } })}>
+                                    {wsRoles.filter((r) => r.base !== "owner").map((r) => (
+                                      <DropdownMenuRadioItem key={r.id} value={r.id} disabled={p.workspace_role === "owner" && !iAmOwner}>{r.name}</DropdownMenuRadioItem>
                                     ))}
                                   </DropdownMenuRadioGroup>
                                   {iAmOwner && p.workspace_role !== "guest" && p.workspace_role !== "owner" ? (

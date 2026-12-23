@@ -48,6 +48,8 @@ type Opts<P, Q, B> = {
   allowAal1?: boolean;
   /** Max JSON body size in bytes (default 1 MB). */
   maxBody?: number;
+  /** A workspace permission the caller's role must hold (see src/lib/shared/permissions.ts). */
+  perm?: string;
 };
 
 type Handler<P, Q, B, A extends Auth> = (
@@ -98,6 +100,10 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
           if (auth === "member" && user.role === "guest") throw forbidden();
           if (auth === "admin" && !(user.role === "owner" || user.role === "admin")) throw forbidden("Admins only");
           if (auth === "owner" && user.role !== "owner") throw forbidden("Only the workspace owner can do this");
+          if (opts.perm) {
+            const { data: perms } = await db.rpc("my_permissions");
+            if (!(perms ?? []).includes(opts.perm)) throw forbidden("Your role doesn't allow this");
+          }
           // General limit on writes (reads stay one query each to keep the free plan light).
           if (WRITE.has(req.method)) await checkRateLimit(db, "api", user.id);
         }

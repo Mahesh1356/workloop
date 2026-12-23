@@ -7,6 +7,8 @@ export type InviteRow = {
   id: string;
   email: string | null;
   role: "owner" | "admin" | "member" | "guest";
+  role_id: string | null;
+  project_role_id: string | null;
   project_ids: string[];
   project_role: "admin" | "member" | "viewer";
   expires_at: string;
@@ -18,7 +20,7 @@ export type InviteRow = {
 export async function usableInvite(svc: Db, token: string): Promise<InviteRow> {
   const { data } = await svc
     .from("invites")
-    .select("id,email,role,project_ids,project_role,expires_at,accepted_at,revoked_at")
+    .select("id,email,role,role_id,project_ids,project_role,project_role_id,expires_at,accepted_at,revoked_at")
     .eq("token_hash", hashToken(token))
     .maybeSingle();
   if (!data) throw new ApiError("not_found", "This invite link isn't valid. Ask a workspace admin for a new one.");
