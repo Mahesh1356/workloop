@@ -1,5 +1,6 @@
 "use client";
 
+import { announceAccount, prepareForNewAccount } from "@/lib/client/account-sync";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
@@ -31,7 +32,9 @@ export default function SetupPage() {
     setBusy(true);
     setError(null);
     try {
+      await prepareForNewAccount();
       await post("/setup/owner", form);
+      announceAccount("signed-in");
       window.location.href = "/onboarding";
     } catch (err) {
       setError((err as Error).message);

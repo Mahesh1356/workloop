@@ -1,5 +1,6 @@
 "use client";
 
+import { announceAccount, useAccountSync } from "@/lib/client/account-sync";
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -17,6 +18,7 @@ import { usePortalList } from "./hooks";
 /** Minimal signed-in frame for the client portal: no sidebar, just the workspace and the person. */
 export function PortalShell({ children }: { children: ReactNode }) {
   const me = useMe();
+  useAccountSync(me.data?.user.user_id);
   const router = useRouter();
   const pathname = usePathname();
   const list = usePortalList();
@@ -44,6 +46,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       await post("/auth/sign-out");
     } finally {
       await clearCache().catch(() => {});
+      announceAccount("signed-out");
       // Full reload on purpose: drops every cached query of the signed-out person.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = "/sign-in";
