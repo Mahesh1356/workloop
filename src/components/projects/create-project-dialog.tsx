@@ -54,7 +54,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaults }: CreateDial
   const [name, setName] = useState(typeof defaults?.name === "string" ? defaults.name : "");
   const [keyInput, setKeyInput] = useState<string | null>(null); // null = follow the name
   const [description, setDescription] = useState("");
-  const [look, setLook] = useState<{ icon: string | null; color: string | null }>({ icon: "rocket", color: PROJECT_COLORS[1] });
+  const [look, setLook] = useState<{ icon: string | null; color: string | null }>({ icon: "rocket", color: PROJECT_COLORS[0] });
   const [method, setMethod] = useState<"scrum" | "kanban">(defaults?.method === "kanban" ? "kanban" : "scrum");
   const [visibility, setVisibility] = useState<"workspace" | "private">("workspace");
   const [leadId, setLeadId] = useState<string | null>(null);

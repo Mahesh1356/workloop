@@ -71,7 +71,7 @@ export function TypesTab({ detail }: { detail: ProjectDetail }) {
     onSettled: async () => { await invalidate(p.key); setOrder(null); },
   });
   const update = useProjectMutation<{ t: ProjectType; patch: Record<string, unknown> }>(p.key, ({ t, patch }) => ({ method: "patch", path: `/types/${t.id}`, body: { version: t.version, ...patch } }));
-  const create = useProjectMutation<{ name: string }>(p.key, (b) => ({ method: "post", path: "/types", body: { ...b, icon: "square-check", color: "#3b82f6" } }), { success: (b) => `Added “${b.name}”` });
+  const create = useProjectMutation<{ name: string }>(p.key, (b) => ({ method: "post", path: "/types", body: { ...b, icon: "square-check", color: "#64748b" } }), { success: (b) => `Added “${b.name}”` });
   const rowSaving = (id: string) => update.pendingVars.some((v) => v.t.id === id && !("name" in v.patch && Object.keys(v.patch).length === 1));
   const nameSaving = (id: string) => update.pendingVars.some((v) => v.t.id === id && "name" in v.patch);
   const hiding = (id: string) => update.pendingVars.some((v) => v.t.id === id && "hidden" in v.patch);

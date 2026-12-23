@@ -113,7 +113,7 @@
   --sidebar-accent-foreground: #fafafa;
   --sidebar-hover: #222225;
   --sidebar-border: #2a2a2e;
-  --sidebar-ring: #d4d4d8;
+  --sidebar-ring: #6e6e78;
 
   /* Meaningful but muted */
   --status-todo: oklch(0.62 0.01 286);
@@ -171,7 +171,7 @@
   --sidebar-accent-foreground: #fafafa;
   --sidebar-hover: #222226;
   --sidebar-border: #26262a;
-  --sidebar-ring: #d4d4d8;
+  --sidebar-ring: #6e6e78;
 
   --status-todo: oklch(0.62 0.01 286);
   --status-progress: oklch(0.78 0.11 75);

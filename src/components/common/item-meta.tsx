@@ -61,15 +61,19 @@ export function TypeIcon({ icon, color, className, title }: { icon?: string | nu
   );
 }
 
+/** Colours that mean "no colour picked": shown as the neutral tile. */
+const NEUTRAL_PROJECT_COLORS = new Set(["#18181b", "#64748b"]);
+
 export function ProjectIcon({ project, className }: { project: { icon?: string | null; color?: string | null; key: string }; className?: string }) {
+  const color = project.color && !NEUTRAL_PROJECT_COLORS.has(project.color.toLowerCase()) ? project.color : null;
   return (
     <span
       className={cn(
         "inline-flex size-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold",
-        project.color ? "text-white" : "bg-foreground/[0.08] text-foreground ring-1 ring-foreground/10 ring-inset",
+        color ? "text-white ring-1 ring-inset ring-white/15" : "bg-foreground/[0.08] text-foreground ring-1 ring-foreground/10 ring-inset",
         className,
       )}
-      style={project.color ? { background: project.color } : undefined}
+      style={color ? { background: color } : undefined}
       aria-hidden
     >
       {project.icon ? <DynamicIcon name={project.icon} className="size-3" /> : project.key.slice(0, 2)}

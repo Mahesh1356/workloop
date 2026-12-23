@@ -14,27 +14,14 @@ export const SPACE_ICONS = [
   "calendar", "shield", "wrench", "sparkles", "heart", "star",
 ] as const;
 
-const TINTS = [
-  "bg-sky-500/12 text-sky-700 dark:text-sky-300",
-  "bg-violet-500/12 text-violet-700 dark:text-violet-300",
-  "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-  "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  "bg-rose-500/12 text-rose-700 dark:text-rose-300",
-  "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300",
-  "bg-teal-500/12 text-teal-700 dark:text-teal-300",
-];
-
-export function tintFor(id: string) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return TINTS[h % TINTS.length]!;
-}
+/** Spaces use one quiet neutral tile, in keeping with the near-black, grey and white look. */
+const SPACE_TILE = "bg-foreground/[0.06] text-foreground/80 ring-1 ring-inset ring-foreground/[0.06]";
 
 /** Space badge: a lucide icon on a soft tint picked from the space id. */
-export function SpaceIcon({ id, icon, size = "md", className }: { id: string; icon: string | null | undefined; size?: "sm" | "md" | "lg"; className?: string }) {
+export function SpaceIcon({ icon, size = "md", className }: { id?: string; icon: string | null | undefined; size?: "sm" | "md" | "lg"; className?: string }) {
   const box = { sm: "size-5 rounded [&_svg]:size-3", md: "size-7 rounded-md [&_svg]:size-4", lg: "size-10 rounded-lg [&_svg]:size-5" }[size];
   return (
-    <span className={cn("inline-flex shrink-0 items-center justify-center", box, tintFor(id), className)} aria-hidden>
+    <span className={cn("inline-flex shrink-0 items-center justify-center", box, SPACE_TILE, className)} aria-hidden>
       <DynamicIcon name={icon || "book-open"} className="size-auto" />
     </span>
   );
