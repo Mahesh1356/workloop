@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Download, Hash, MessagesSquare, Headset, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Download, TriangleAlert } from "lucide-react";
+import { BrandIcon } from "@/components/integrations/brand-icons";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -83,7 +84,7 @@ function Card({ icon, title, blurb, app, children }: { icon: ReactNode; title: s
     <section className="rounded-xl border bg-card">
       <header className="flex items-start justify-between gap-3 border-b p-4 md:p-5">
         <div className="flex min-w-0 gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">{icon}</span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">{icon}</span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-[15px] font-semibold">{title}</h2>
@@ -156,7 +157,7 @@ function SlackCard({ app }: { app: AppView }) {
   const [f, setF] = useState({ signing_secret: "", bot_token: "", default_project: app.config.default_project ?? "" });
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
-    <Card icon={<Hash className="size-5" />} title="Slack app" blurb="/workloop command, a Create Workloop ticket shortcut on messages, and previews of ticket links." app={app}>
+    <Card icon={<BrandIcon brand="slack" />} title="Slack app" blurb="/workloop command, a Create Workloop ticket shortcut on messages, and previews of ticket links." app={app}>
       <Steps
         items={[
           <>Go to <b>api.slack.com/apps</b> → <b>Create New App</b> → <b>From an app manifest</b>, pick your workspace, and paste this manifest (JSON). It sets up the command, shortcuts, link previews and scopes for you.
@@ -198,7 +199,7 @@ function TeamsCard({ app }: { app: AppView }) {
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
     <Card
-      icon={<MessagesSquare className="size-5" />}
+      icon={<BrandIcon brand="teams" />}
       title="Microsoft Teams bot"
       blurb="Optional, for teams that can register an Azure bot: create tickets from messages or by mentioning the bot, and preview ticket links. Plain notifications don't need this."
       app={app}
@@ -256,7 +257,7 @@ function IntercomCard({ app }: { app: AppView }) {
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
     <Card
-      icon={<Headset className="size-5" />}
+      icon={<BrandIcon brand="intercom" />}
       title="Intercom"
       blurb="Teammates turn a conversation into a ticket, or link it to one, with a note. Workloop then notes each status change in the conversation."
       app={app}
