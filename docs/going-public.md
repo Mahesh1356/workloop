@@ -68,8 +68,10 @@ once the repo is public (some of them only exist for public repos on the free pl
    - Press **Create**. The "Your main branch isn't protected" banner on the repo page goes away.
 2. **Secret scanning and push protection** (Settings → Code security): turn on *Secret scanning*
    and *Push protection*, so a key pushed by mistake is blocked before it lands.
-3. **Dependabot** (Settings → Code security): turn on *Dependabot alerts* and *Dependabot security
-   updates*. Version updates are already configured in `.github/dependabot.yml`.
+3. **Dependency graph and Dependabot** (Settings → Code security): turn on *Dependency graph*
+   first (the "Dependency review" check fails with "Forbidden" until it's on), then
+   *Dependabot alerts* and *Dependabot security updates*. Version updates are already
+   configured in `.github/dependabot.yml`.
 4. **Private vulnerability reporting** (Settings → Code security): turn it on, so the
    "Report a vulnerability" button in SECURITY.md works.
 5. **Code scanning:** nothing to turn on. CI already runs CodeQL on every pull request and weekly
