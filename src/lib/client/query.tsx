@@ -59,7 +59,8 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         },
       }}
       // Cached data shows at once after a reload, then everything on screen refreshes.
-      onSuccess={() => void client.invalidateQueries()}
+      // cancelRefetch: false leaves requests that are already running alone (no aborted fetches).
+      onSuccess={() => void client.invalidateQueries(undefined, { cancelRefetch: false })}
     >
       {children}
     </PersistQueryClientProvider>

@@ -35,7 +35,7 @@ const STEPS = [
 export function Onboarding() {
   const router = useRouter();
   const qc = useQueryClient();
-  const { data: me } = useMe();
+  const { data: me, isFetchedAfterMount: meFresh } = useMe();
   const admin = isAdmin(me);
   const { data: settings } = useWorkspaceSettings(admin);
   const { data: projects = [] } = useProjects();
@@ -45,9 +45,11 @@ export function Onboarding() {
 
   const finishing = useRef(false);
   useEffect(() => {
-    if (!me || finishing.current) return;
+    // Decide only on fresh data: a cached copy from an earlier visit can be out of date,
+    // and two quick redirects cancel each other's page loads.
+    if (!me || !meFresh || finishing.current) return;
     if (!admin || me.workspace.onboarded) router.replace("/my-work");
-  }, [me, admin, router]);
+  }, [me, meFresh, admin, router]);
 
   const finish = useMutation({
     mutationFn: async () => {

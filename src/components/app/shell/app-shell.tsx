@@ -80,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [me.data?.user.workspace_role, router]);
 
   useEffect(() => {
-    if (me.data && !me.data.workspace.onboarded && (me.data.user.workspace_role === "owner" || me.data.user.workspace_role === "admin") && pathname !== "/onboarding") {
+    if (me.data && me.isFetchedAfterMount && !me.data.workspace.onboarded && (me.data.user.workspace_role === "owner" || me.data.user.workspace_role === "admin") && pathname !== "/onboarding") {
       router.replace("/onboarding");
     }
   }, [me.data, pathname, router]);

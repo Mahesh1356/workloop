@@ -53,6 +53,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  experimental: {
+    // The signed-in app renders in the browser on purpose (static shell, data from the API),
+    // so it can't be "instant" by Next.js's server-side check. Only validate segments that opt in
+    // with `export const instant = true`, instead of warning on every page in development.
+    instantInsights: { validationLevel: "manual-warning" },
+  },
   partialPrefetching: true,
   env: {
     NEXT_PUBLIC_WORKLOOP_VERSION: pkg.version,
