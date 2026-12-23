@@ -33,6 +33,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { ProjectIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
+import { uploadFile } from "@/lib/client/upload";
 import { ApiClientError } from "@/lib/client/api";
 import { usePeople } from "@/lib/client/hooks";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
@@ -367,7 +368,15 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
       <RichTextEditor
         value={detail.item.description}
         readOnly={disabled}
-        placeholder={disabled ? "No description" : "Add a description… Markdown shortcuts, @ to mention, # to link a ticket"}
+        placeholder={disabled ? "No description" : "Add a description… Markdown shortcuts, @ to mention, # to link a ticket, paste images"}
+        onUploadImage={
+          disabled
+            ? undefined
+            : async (file) => {
+                const up = await uploadFile(file, { workItemId: detail.item.id });
+                return { src: up.url, fileId: up.id };
+              }
+        }
         className="-mx-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-accent/25 focus-within:bg-transparent"
         contentClassName="min-h-24"
         onItemMentionClick={openByLabel}

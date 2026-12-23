@@ -9,6 +9,8 @@ import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Mention from "@tiptap/extension-mention";
 import { PluginKey } from "@tiptap/pm/state";
+import Image from "@tiptap/extension-image";
+import { toast } from "sonner";
 import type { SuggestionOptions, SuggestionProps } from "@tiptap/suggestion";
 import {
   Bold,
@@ -37,6 +39,7 @@ import { MentionList, type MentionItem, type MentionListHandle } from "./mention
  */
 export const RICH_TEXT_CLASS = cn(
   "text-sm leading-relaxed text-foreground break-words",
+  "[&_img]:my-2 [&_img]:max-h-[480px] [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-ring/40",
   "[&_.ProseMirror]:outline-none [&_.ProseMirror]:min-h-[inherit]",
   "[&_p]:my-1.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0",
   "[&_h1]:mt-5 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold [&_h1]:tracking-tight",
@@ -133,6 +136,20 @@ type BuildOpts = { placeholder: string; readOnly: boolean };
 let mentionPeople: PersonLite[] = [];
 
 /** Extensions are built once per editor instance (they read live values through getters). */
+/** Image with the stored file's id, so pasted screenshots stay linked to the ticket's attachment. */
+const TicketImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      fileId: {
+        default: null,
+        parseHTML: (el: HTMLElement) => el.getAttribute("data-file-id"),
+        renderHTML: (attrs: { fileId?: string | null }) => (attrs.fileId ? { "data-file-id": attrs.fileId } : {}),
+      },
+    };
+  },
+});
+
 function buildExtensions({ placeholder, readOnly }: BuildOpts) {
   const userSuggestion: Omit<SuggestionOptions<MentionItem>, "editor"> = {
     char: "@",
@@ -173,6 +190,7 @@ function buildExtensions({ placeholder, readOnly }: BuildOpts) {
       },
     }),
     Placeholder.configure({ placeholder }),
+    TicketImage.configure({ inline: false, allowBase64: false, HTMLAttributes: { loading: "lazy" } }),
     TaskList,
     TaskItem.configure({ nested: true }),
     WlMention.configure({
@@ -205,6 +223,8 @@ export type RichTextEditorProps = {
   editorRef?: Ref<Editor | null>;
   /** Called when a #ticket mention is clicked in read-only mode. */
   onItemMentionClick?: (label: string) => void;
+  /** Upload a pasted or dropped image and return its address; turns on image paste. */
+  onUploadImage?: (file: File) => Promise<{ src: string; fileId?: string }>;
 };
 
 /**
@@ -225,15 +245,41 @@ export function RichTextEditor({
   contentClassName,
   editorRef,
   onItemMentionClick,
+  onUploadImage,
 }: RichTextEditorProps) {
   const { data: people } = usePeople();
   const changeRef = useRef(onChange);
   const baselineRef = useRef<string | null>(null);
   const blurRef = useRef(onBlur);
+  const uploadRef = useRef(onUploadImage);
+  const editorInstance = useRef<Editor | null>(null);
   useEffect(() => {
     changeRef.current = onChange;
     blurRef.current = onBlur;
+    uploadRef.current = onUploadImage;
   });
+
+  /** Upload images one by one and put each where it was pasted or dropped. */
+  const insertImages = useRef(async (files: File[], pos?: number) => {
+    const upload = uploadRef.current;
+    const images = files.filter((f) => f.type.startsWith("image/") && f.type !== "image/svg+xml");
+    if (!upload || !images.length) return false;
+    for (const file of images) {
+      const t = toast.loading(`Uploading ${file.name || "image"}…`);
+      try {
+        const up = await upload(file);
+        const ed = editorInstance.current;
+        if (!ed || ed.isDestroyed) break;
+        const node = { type: "image", attrs: { src: up.src, alt: file.name || null, fileId: up.fileId ?? null } };
+        if (typeof pos === "number") ed.chain().focus().insertContentAt(pos, node).run();
+        else ed.chain().focus().insertContent(node).run();
+        toast.success("Image added", { id: t });
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Couldn't upload the image", { id: t });
+      }
+    }
+    return true;
+  }).current;
   useEffect(() => {
     if (people?.length) mentionPeople = people;
   }, [people]);
@@ -253,6 +299,22 @@ export function RichTextEditor({
         spellcheck: readOnly ? "false" : "true",
         "aria-label": ariaLabel ?? (readOnly ? "Content" : (placeholder ?? "Text editor")),
         ...(readOnly ? {} : { "aria-multiline": "true", role: "textbox" }),
+      },
+      handlePaste: (_view, event) => {
+        if (!uploadRef.current) return false;
+        const files = Array.from(event.clipboardData?.files ?? []);
+        if (!files.some((f) => f.type.startsWith("image/"))) return false;
+        void insertImages(files);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved || !uploadRef.current) return false;
+        const files = Array.from(event.dataTransfer?.files ?? []);
+        if (!files.some((f) => f.type.startsWith("image/"))) return false;
+        event.preventDefault();
+        const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+        void insertImages(files, pos);
+        return true;
       },
     },
     // Tiptap normalises loaded content and can fire an update without a real edit;
@@ -274,6 +336,9 @@ export function RichTextEditor({
 
   // Expose the instance (e.g. to clear a comment box after sending).
   useImperativeHandle<Editor | null, Editor | null>(editorRef, () => editor, [editor]);
+  useEffect(() => {
+    editorInstance.current = editor;
+  }, [editor]);
 
   useEffect(() => {
     editor?.setEditable(!readOnly);

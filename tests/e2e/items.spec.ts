@@ -176,3 +176,33 @@ test("opening and closing a ticket without editing writes no activity", async ({
   const { activity } = await api(page).get<{ activity: { action: string }[] }>(`/items/${item.id}/activity`);
   expect(activity.filter((a) => a.action === "update")).toEqual([]);
 });
+
+test("pasting a screenshot into the description shows it there and keeps it after reload", async ({ page }) => {
+  await signIn(page, alice);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  await createItemViaApi(page, key, { title: "Paste a screenshot" });
+  await page.goto(`/p/${key}/items/1`);
+  const box = page.getByRole("textbox", { name: /Add a description/ });
+  await box.click();
+  // A small PNG made in the page, pasted like Cmd+V would.
+  await box.evaluate(async (el) => {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 40;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#18181b";
+    g.fillRect(0, 0, 64, 40);
+    const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/png"));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], "screenshot.png", { type: "image/png" }));
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(box.locator("img")).toHaveCount(1, { timeout: 20000 });
+  await expect(page.getByText("Image added")).toBeVisible();
+  // Saved with the description (autosave), still there after a reload.
+  await page.waitForTimeout(2500);
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(page.locator(".ProseMirror img").first()).toBeVisible({ timeout: 20000 });
+});
