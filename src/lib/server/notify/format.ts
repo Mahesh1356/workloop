@@ -49,7 +49,14 @@ const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` 
 /** Plain words for one event, shared by every chat app. */
 export function describe(p: EventPayload, appUrl: string): Message {
   const who = p.actor ?? "Someone";
-  const link = (path?: string) => (path ? new URL(path, appUrl).toString() : null);
+  const link = (path?: string) => {
+    if (!path) return null;
+    try {
+      return new URL(path, appUrl).toString();
+    } catch {
+      return null; // a bad app address must not stop the message itself
+    }
+  };
   const t = p.ticket;
   const where = p.project ? ` in ${p.project.name}` : "";
   switch (p.event) {

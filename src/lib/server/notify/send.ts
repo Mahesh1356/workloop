@@ -101,6 +101,12 @@ export function signWebhook(secret: string, timestamp: string, body: string): st
   return createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 }
 
+/** A short, readable reason for an unexpected error, for the delivery log. */
+function errorText(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  return (msg || "unknown error").replace(/\s+/g, " ").slice(0, 200);
+}
+
 let running: Promise<number> | null = null;
 
 /**
@@ -129,7 +135,7 @@ export function flushNotifications(limit = 25): Promise<number> {
         await svc.rpc("notification_result", { p_id: row.id, p_ok: true, p_status: status, p_error: "", p_give_up: false });
         sent++;
       } catch (e) {
-        const se = e instanceof SendError ? e : new SendError("Unexpected error while sending.", null);
+        const se = e instanceof SendError ? e : new SendError(`Workloop couldn't send this: ${errorText(e)}`, null);
         if (!(e instanceof SendError)) console.error("[notify] send failed:", e);
         await svc.rpc("notification_result", { p_id: row.id, p_ok: false, p_status: se.status ?? 0, p_error: se.message, p_give_up: se.permanent });
       }
