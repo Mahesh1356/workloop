@@ -27,6 +27,7 @@ export type WorkspaceSettings = {
   default_sprint_days: number;
   default_point_scale: number[];
   record_history: boolean;
+  site_url: string | null;
   latest_version: string | null;
   latest_checked_at: string | null;
   latest_url: string | null;

@@ -94,7 +94,7 @@ Workloop refuses webhook addresses that point to private or local networks in pr
 
 ## Chat apps: Slack, Microsoft Teams and Intercom (two-way)
 
-These let people create tickets from where they talk, and see ticket previews there. Each uses an app that your workspace owns, so its secrets stay with you. Set them up in **Settings → Chat apps** (people whose role has **Manage workspace settings**). Workloop must be on a public https address (`APP_URL`), and the server needs `SUPABASE_JWT_SECRET`, because tickets are created as the person who asked, with their own permissions.
+These let people create tickets from where they talk, and see ticket previews there. Each uses an app that your workspace owns, so its secrets stay with you. Set them up in **Settings → Chat apps** (people whose role has **Manage workspace settings**). Workloop must be on a public https address (its site address, see Settings → General), and the server needs `SUPABASE_JWT_SECRET`, because tickets are created as the person who asked, with their own permissions.
 
 People are matched to Workloop by **email address**. Someone whose chat email isn't a Workloop account gets a reply saying so, and nothing is created. All secrets are encrypted with a key made from `WORKLOOP_SECRET`; the settings page shows only whether each one is saved.
 

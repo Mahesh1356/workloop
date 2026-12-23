@@ -7,10 +7,11 @@ import { payloadUrl, publicOrigin } from "../../../../_lib/github";
 export const GET = route({ params: keyParams }, async ({ req, db, params }) => {
   const project = await resolveProject(db, params.key, "admin");
   const connections = must(await db.rpc("github_connections_list", { p_project: project.id })) as { id: string; provider?: string }[];
+  const origin = await publicOrigin(req);
   return {
     project: { id: project.id, key: project.key },
-    webhook_base: `${publicOrigin(req)}/api/v1/integrations/github/webhook/`,
-    connections: connections.map((c) => ({ ...c, payload_url: payloadUrl(req, c.id, c.provider) })),
+    webhook_base: `${origin}/api/v1/integrations/github/webhook/`,
+    connections: connections.map((c) => ({ ...c, payload_url: payloadUrl(origin, c.id, c.provider) })),
   };
 });
 
@@ -34,7 +35,7 @@ export const POST = route({ params: keyParams, body }, async ({ req, db, params,
     }),
   ) as { connection: { id: string }; secret: string };
   return Response.json(
-    { connection: res.connection, secret: res.secret, payload_url: payloadUrl(req, res.connection.id, b.provider) },
+    { connection: res.connection, secret: res.secret, payload_url: payloadUrl(await publicOrigin(req), res.connection.id, b.provider) },
     { status: 201 },
   );
 });

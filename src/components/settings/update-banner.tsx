@@ -15,6 +15,7 @@ import { FeedbackDialogHost } from "@/components/support/feedback-dialog";
 import { sk, useUpdates, type UpdateInfo } from "./hooks";
 import { ReleaseNotes } from "./release-notes";
 import { UpdateStepsDialog, useStartUpdate } from "./updates";
+import { SiteAddressNotice } from "./site-address";
 
 /**
  * Banners under the top bar: the update notice (owners and admins) and the
@@ -26,6 +27,7 @@ export function UpdateBanner() {
   return (
     <>
       {admin ? <UpdateNotice /> : null}
+      {admin ? <SiteAddressNotice /> : null}
       <SupportBanner />
       <FeedbackDialogHost />
     </>

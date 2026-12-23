@@ -53,6 +53,14 @@ export const env = {
   get appUrl() {
     return normalizeAppUrl(first("APP_URL", "NEXT_PUBLIC_APP_URL", "VERCEL_PROJECT_PRODUCTION_URL"));
   },
+  /** APP_URL (or NEXT_PUBLIC_APP_URL) when the host set one. */
+  get explicitAppUrl() {
+    return normalizeAppUrl(first("APP_URL", "NEXT_PUBLIC_APP_URL"));
+  },
+  /** On Vercel: the project's production domain (its shortest custom domain, else the vercel.app one). */
+  get vercelProductionUrl() {
+    return normalizeAppUrl(first("VERCEL_PROJECT_PRODUCTION_URL"));
+  },
   get githubRepo() {
     return first("WORKLOOP_RELEASES_REPO") ?? "Mahesh1356/workloop";
   },

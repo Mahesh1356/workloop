@@ -10,8 +10,8 @@ import { zip } from "@/lib/server/zip";
 export const GET = route({ perm: "settings.manage" }, async ({ req }) => {
   const app = await loadApp("teams");
   if (!app.config.app_id) throw badRequest("Save the Microsoft App ID first.");
-  const origin = publicOrigin(req);
-  if (!origin.startsWith("https://")) throw badRequest("Teams needs Workloop on a public https address. Set APP_URL to it.");
+  const origin = await publicOrigin(req);
+  if (!origin.startsWith("https://")) throw badRequest("Teams needs Workloop on a public https address. Open Workloop at its https address, or set APP_URL.");
   const manifest = teamsManifest(app.config.app_id, origin, app.config.default_project ?? null);
   const file = zip([
     { name: "manifest.json", data: JSON.stringify(manifest, null, 2) },

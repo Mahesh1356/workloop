@@ -22,6 +22,8 @@ export type Me = {
   unreadNotifications: number;
   /** Workspace permissions from the person's role. */
   permissions: string[];
+  /** Admins only: where Workloop's links point, and what set it. */
+  site?: { url?: string; source: "env" | "vercel" | "saved" | "none" };
 };
 
 /** Project as returned by GET /api/v1/projects (with the caller's effective role). */
