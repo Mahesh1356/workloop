@@ -69,7 +69,7 @@ async function handle(app: ChatApp<"intercom">, conversationId: string, conv: an
     const { data: w } = p ? await userDb.from("work_items").select("id,title").eq("project_id", p.id).eq("number", ref.number).is("deleted_at", null).maybeSingle() : { data: null };
     if (!w) throw new ChatError(`${ref.key}-${ref.number} doesn't exist, or you can't see it in Workloop.`);
     await svc.from("intercom_links").upsert({ work_item_id: w.id, conversation_id: conversationId, title: (conv.title ?? null)?.slice(0, 300) ?? null, created_by: person.user_id }, { onConflict: "work_item_id,conversation_id" });
-    await say(`<p>Linked to Workloop ticket ${link(ticketUrl(ref.key, ref.number), `${ref.key}-${ref.number} ${w.title}`)}. Status changes will be noted here.</p>`);
+    await say(`<p>Linked to Workloop ticket ${link(await ticketUrl(ref.key, ref.number), `${ref.key}-${ref.number} ${w.title}`)}. Status changes will be noted here.</p>`);
   } catch (e) {
     await say(`<p>Workloop couldn't do that: ${escHtml(e instanceof ChatError ? e.message : "something went wrong. Try again in a moment.")}</p>`).catch(() => {});
     if (!(e instanceof ChatError)) throw e;

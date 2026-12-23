@@ -25,12 +25,14 @@ import { Section, SettingsPage } from "./settings-nav";
 import { StorageHint } from "@/components/media/storage-meter";
 import { putImage, shrinkImage } from "./image-upload";
 import { formatSample } from "./format";
+import { SiteAddressSection } from "./site-address";
 
 export function GeneralSettings() {
   const { data } = useWorkspaceSettings();
   return (
     <SettingsPage title="General" description="Your workspace's name, look and defaults for new projects.">
       {data ? <GeneralForm key={data.version} s={data} /> : <FormSkeleton />}
+      {data ? <SiteAddressSection key={`site-${data.version}`} s={data} /> : null}
       {data ? <HistorySection s={data} /> : null}
     </SettingsPage>
   );

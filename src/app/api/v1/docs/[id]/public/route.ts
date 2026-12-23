@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { appUrl } from "@/lib/server/app-url";
 import { route, must } from "@/lib/api/route";
 import { ApiError } from "@/lib/api/errors";
 import { env } from "@/lib/server/env";
@@ -11,10 +12,8 @@ const body = z.object({
   keep_token: z.boolean().optional(),
 });
 
-function baseUrl(fallback: string) {
-  const u = env.appUrl;
-  if (!u) return fallback;
-  return (u.startsWith("http") ? u : `https://${u}`).replace(/\/$/, "");
+async function baseUrl(fallback: string) {
+  return (await appUrl()) ?? fallback;
 }
 
 /**
@@ -49,7 +48,7 @@ export const POST = route({ params: idParam, body }, async ({ db, params, body, 
       .select("id")
       .single(),
   );
-  return { url: `${baseUrl(req.nextUrl.origin)}/share/${token}`, expires_at: expires };
+  return { url: `${await baseUrl(req.nextUrl.origin)}/share/${token}`, expires_at: expires };
 });
 
 /** Turn the public link off; the old URL stops working at once. */

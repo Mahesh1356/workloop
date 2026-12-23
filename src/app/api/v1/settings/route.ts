@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clearSiteUrlCache, siteInfo, toSiteOrigin } from "@/lib/server/app-url";
 import { route, must, clearMfaCache } from "@/lib/api/route";
 import { ApiError, forbidden } from "@/lib/api/errors";
 import { version } from "@/lib/shared/schemas";
@@ -7,7 +8,7 @@ import { SETTINGS_SELECT, saveSettings } from "../admin/_lib/save";
 /** Full workspace settings (admins). Everyone else gets the basics from /me. */
 export const GET = route({ auth: "admin" }, async ({ db }) => {
   const settings = must(await db.from("workspace_settings").select(SETTINGS_SELECT).eq("id", 1).single());
-  return { settings };
+  return { settings, site: await siteInfo() };
 });
 
 const DATE_FORMATS = ["MMM d, yyyy", "d MMM yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"] as const;
@@ -27,6 +28,22 @@ const body = z.object({
   record_history: z.boolean().optional(),
   require_mfa: z.boolean().optional(),
   onboarded: z.boolean().optional(),
+  /** The address links point to when APP_URL isn't set and the app isn't on Vercel. Origin only. */
+  site_url: z
+    .string()
+    .trim()
+    .max(200)
+    .nullable()
+    .optional()
+    .transform((v, ctx) => {
+      if (v == null || v === "") return v === "" ? null : v;
+      const o = toSiteOrigin(v);
+      if (!o) {
+        ctx.addIssue({ code: "custom", message: "Enter an address like https://work.example.com" });
+        return z.NEVER;
+      }
+      return o;
+    }),
 });
 
 /**
@@ -45,5 +62,6 @@ export const PATCH = route({ auth: "admin", body }, async ({ db, body, user }) =
   if (patch.default_point_scale) patch.default_point_scale = [...patch.default_point_scale].sort((a, b) => a - b);
   const settings = await saveSettings(db, v, patch);
   if (patch.require_mfa !== undefined) clearMfaCache();
-  return { settings };
+  if (patch.site_url !== undefined) clearSiteUrlCache();
+  return { settings, site: await siteInfo() };
 });

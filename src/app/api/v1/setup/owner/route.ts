@@ -1,3 +1,4 @@
+import { clearSiteUrlCache, requestOrigin, toSiteOrigin } from "@/lib/server/app-url";
 import { route } from "@/lib/api/route";
 import { ApiError, forbidden } from "@/lib/api/errors";
 import { setupOwnerSchema } from "@/lib/shared/schemas";
@@ -8,7 +9,7 @@ import { safeEqual } from "@/lib/server/tokens";
  * Create the Owner account on first run. Whoever deployed Workloop holds
  * WORKLOOP_SECRET, so asking for it stops a stranger from claiming a fresh deploy.
  */
-export const POST = route({ auth: "public", body: setupOwnerSchema, limit: "setup" }, async ({ body, service, db }) => {
+export const POST = route({ auth: "public", body: setupOwnerSchema, limit: "setup" }, async ({ body, service, db, req }) => {
   const svc = service();
   const { count } = await svc.from("profiles").select("user_id", { head: true, count: "exact" }).eq("workspace_role", "owner");
   if ((count ?? 0) > 0) throw forbidden("This workspace already has an owner. Please sign in.");
@@ -31,7 +32,14 @@ export const POST = route({ auth: "public", body: setupOwnerSchema, limit: "setu
     await svc.auth.admin.deleteUser(created.data.user.id);
     throw new ApiError("internal", "Could not create the owner profile");
   }
-  await svc.from("workspace_settings").update({ installed_version: process.env.NEXT_PUBLIC_WORKLOOP_VERSION ?? "0.1.0" }).eq("id", 1);
+  // Remember the address the owner set Workloop up on, for links in invites and notifications.
+  // APP_URL or Vercel's production domain still come first; an admin confirms later changes.
+  const site = toSiteOrigin(req.headers.get("origin")) ?? toSiteOrigin(requestOrigin(req));
+  await svc
+    .from("workspace_settings")
+    .update({ installed_version: process.env.NEXT_PUBLIC_WORKLOOP_VERSION ?? "0.1.0", ...(site ? { site_url: site } : {}) })
+    .eq("id", 1);
+  clearSiteUrlCache();
   const signIn = await db.auth.signInWithPassword({ email: body.email, password: body.password });
   if (signIn.error) throw new ApiError("internal", "Account created, but sign-in failed. Please sign in.");
   return { ok: true };

@@ -1,4 +1,5 @@
 import "server-only";
+import { appUrl } from "@/lib/server/app-url";
 import { createHmac, randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
@@ -53,8 +54,8 @@ export class SendError extends Error {
 export type Target = { kind: ChannelKind; url: string; signingSecret?: string | null };
 
 /** Sends one event to one channel. Throws SendError with a short readable reason. */
-export async function deliver(target: Target, deliveryId: string, p: EventPayload): Promise<number> {
-  const appUrl = env.appUrl ?? "http://localhost:3000";
+export async function deliver(target: Target, deliveryId: string, p: EventPayload, base?: string): Promise<number> {
+  const appUrl = base ?? (await siteBase());
   const checked = checkUrl(target.kind, target.url);
   if (!checked.ok) throw new SendError(checked.message, null, true);
   const url = checked.url;
@@ -101,6 +102,17 @@ export function signWebhook(secret: string, timestamp: string, body: string): st
   return createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 }
 
+/** The address links point to (see app-url.ts). */
+async function siteBase(): Promise<string> {
+  return (await appUrl()) ?? "http://localhost:3000";
+}
+
+/** A short, readable reason for an unexpected error, for the delivery log. */
+function errorText(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  return (msg || "unknown error").replace(/\s+/g, " ").slice(0, 200);
+}
+
 let running: Promise<number> | null = null;
 
 /**
@@ -114,6 +126,7 @@ export function flushNotifications(limit = 25): Promise<number> {
     const { data, error } = await svc.rpc("notification_claim", { p_limit: limit });
     if (error) throw error;
     let sent = 0;
+    const base = await siteBase();
     for (const row of data ?? []) {
       try {
         if (!row.url_sealed) throw new SendError("This channel has no address saved. Edit it and paste the address again.", null, true);
@@ -125,11 +138,11 @@ export function flushNotifications(limit = 25): Promise<number> {
         } catch {
           throw new SendError("The saved address can't be read (WORKLOOP_SECRET changed?). Edit the channel and paste it again.", null, true);
         }
-        const status = await deliver({ kind: row.kind as ChannelKind, url, signingSecret: secret }, row.id, row.payload as EventPayload);
+        const status = await deliver({ kind: row.kind as ChannelKind, url, signingSecret: secret }, row.id, row.payload as EventPayload, base);
         await svc.rpc("notification_result", { p_id: row.id, p_ok: true, p_status: status, p_error: "", p_give_up: false });
         sent++;
       } catch (e) {
-        const se = e instanceof SendError ? e : new SendError("Unexpected error while sending.", null);
+        const se = e instanceof SendError ? e : new SendError(`Workloop couldn't send this: ${errorText(e)}`, null);
         if (!(e instanceof SendError)) console.error("[notify] send failed:", e);
         await svc.rpc("notification_result", { p_id: row.id, p_ok: false, p_status: se.status ?? 0, p_error: se.message, p_give_up: se.permanent });
       }
@@ -143,8 +156,8 @@ export function flushNotifications(limit = 25): Promise<number> {
 }
 
 /** Queue-free send used by the "Send test" button. */
-export async function sendTest(target: Target): Promise<number> {
-  return deliver(target, randomUUID(), { event: "test", test: true, actor: "Workloop", at: new Date().toISOString() });
+export async function sendTest(target: Target, base?: string): Promise<number> {
+  return deliver(target, randomUUID(), { event: "test", test: true, actor: "Workloop", at: new Date().toISOString() }, base);
 }
 
 /** Sends queued work for the two-way chat apps (today: Intercom notes on linked tickets' status changes). */
@@ -161,7 +174,7 @@ async function flushAppOutbox(svc: ReturnType<typeof createServiceClient>, limit
       const p = row.payload as { conversation_id: string; actor?: string; from_status?: string | null; ticket?: { key: string; title: string; status?: string | null; path: string } };
       if (row.provider !== "intercom" || row.kind !== "note" || !p.ticket) throw Object.assign(new Error("Unknown work"), { permanent: true });
       if (!intercom.enabled) throw Object.assign(new Error("Intercom is turned off in Workloop"), { permanent: true });
-      const url = new URL(p.ticket.path, env.appUrl ?? "http://localhost:3000").toString();
+      const url = new URL(p.ticket.path, await siteBase()).toString();
       await addNote(
         intercom.secrets.access_token,
         intercom.config.region,

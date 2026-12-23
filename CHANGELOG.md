@@ -5,7 +5,30 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
+- **Chat and webhook notifications** for each project and docs space: Slack, Microsoft Teams, Discord, Google Chat, or your own https webhook (signed with HMAC-SHA256). Pick the updates to send (ticket created, status changed, assigned, new comment, sprint started or completed, new doc), send a test, and see a delivery log with "Send again". Failed sends are retried 5 times over about 15 hours. Webhook addresses are stored encrypted.
+- **Slack app** (your own Slack app, set up in Settings › Chat apps): `/workloop` command and a message shortcut to create tickets, and previews of Workloop ticket links.
+- **Microsoft Teams bot** (optional, your own Azure bot): create tickets from Teams, with a downloadable app package. Plain Teams webhook notifications stay the simple default.
+- **Intercom**: create or link a Workloop ticket from a conversation note, see the linked conversation on the ticket, and get a note back in Intercom when the ticket's status changes.
+- **Open tabs follow the signed-in account**: when someone signs in as another person in one tab (for example by accepting an invite), or signs out, the other open tabs reload as that account or go to the sign-in page, and the previous person's cached pages are cleared.
+- **Site address sets itself:** links in invites, notifications and chat apps no longer need `APP_URL`. On Vercel, Workloop uses the project's production domain, which follows a custom domain after the next deploy. Elsewhere, it saves the address Workloop was set up on; if an admin later opens it at a new address, Workloop offers "Use this address". Admins can see and change it in **Settings → General → Site address**. `APP_URL` still wins when set.
+- **Brand logos** for Slack, Discord and Intercom in the notification channel picker and Settings › Chat apps (Teams, Google Chat and webhooks use plain icons).
+- Every pull request now runs typecheck, lint, unit, database and API tests, the production build and the browser journeys, with one required result, "All checks passed".
+
+### Fixed
+- On Vercel without `APP_URL` set, ticket notifications (status change, new ticket, comments) failed with "Unexpected error while sending", because Vercel's own address has no `https://`. Workloop now adds it. The delivery log also shows the real reason when a send fails unexpectedly.
+
+### Database
+- Three new migrations (notifications, chat apps, site address). They only add tables and run during the Vercel build.
+
+### Updating from 0.1.0
+- This release changes `.github/workflows/ci.yml`. If your copy of Workloop was made before this file changed, GitHub's built-in token can't apply that change, so the "Update Workloop" action needs the `WORKLOOP_UPDATE_TOKEN` secret once (see docs/updating.md). Copies made from the newest main already have it and update without the secret.
+- No new environment values are needed. Slack, Teams and Intercom are set up in Settings › Chat apps.
+
+## [0.1.0] - 2026-12-22
+
 - First-run setup and onboarding: company name and logo, first project (ticket key suggested from the company name), invite links.
 - Invite links with roles (member, admin, guest with chosen projects); single use, 7-day expiry, only the hash stored.
 - Settings: general, people (roles, deactivate, ownership transfer), teams, security (require two-step sign-in), activity log, media library, notifications, updates, profile and about.
@@ -13,7 +36,3 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Update banner and the "Update Workloop" GitHub Action; CI workflow.
 - Security headers (CSP, HSTS, frame blocking), service worker for offline reading, build-time database migrations.
 - "Support Workloop" note (once a day) and "Suggest a feature" form.
-
-## [0.1.0] - 2026-12-22
-
-- Initial development version.

@@ -9,7 +9,7 @@ export const PROVIDERS: Provider[] = ["slack", "teams", "intercom"];
 /** What the settings page sees: never the secrets themselves, only whether each is saved. */
 export async function publicView(req: NextRequest, provider: Provider) {
   const app = await loadApp(provider);
-  const origin = publicOrigin(req);
+  const origin = await publicOrigin(req);
   const request_url = `${origin}/api/v1/integrations/${provider}`;
   const has = Object.fromEntries(Object.entries(app.secrets).map(([k, v]) => [k, !!v]));
   return {

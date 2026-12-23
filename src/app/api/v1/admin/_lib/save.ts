@@ -6,7 +6,7 @@ import { ApiError, fromDbError } from "@/lib/api/errors";
 type Tables = Database["public"]["Tables"];
 
 export const SETTINGS_SELECT =
-  "name,logo_path,week_start,date_format,require_mfa,onboarded,installed_version,skipped_version,default_sprint_days,default_point_scale,record_history,latest_version,latest_checked_at,latest_url,latest_security,version,updated_at";
+  "name,logo_path,week_start,date_format,require_mfa,onboarded,installed_version,skipped_version,default_sprint_days,default_point_scale,record_history,site_url,latest_version,latest_checked_at,latest_url,latest_security,version,updated_at";
 
 export const PROFILE_SELECT = "user_id,email,display_name,avatar_path,time_zone,date_format,workspace_role,deactivated_at,version,updated_at";
 

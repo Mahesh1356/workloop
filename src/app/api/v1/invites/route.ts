@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { appUrl, requestOrigin } from "@/lib/server/app-url";
 import { NextResponse } from "next/server";
 import { route, must } from "@/lib/api/route";
 import { badRequest } from "@/lib/api/errors";
@@ -24,9 +25,9 @@ const createBody = z
     path: ["project_ids"],
   });
 
-function inviteLink(req: Request, token: string) {
-  const base = env.appUrl ? (env.appUrl.startsWith("http") ? env.appUrl : `https://${env.appUrl}`) : new URL(req.url).origin;
-  return `${base.replace(/\/$/, "")}/invite/${token}`;
+async function inviteLink(req: Request, token: string) {
+  const base = (await appUrl()) ?? requestOrigin(req) ?? new URL(req.url).origin;
+  return `${base}/invite/${token}`;
 }
 
 /**
@@ -53,7 +54,7 @@ export const POST = route({ auth: "admin", body: createBody, limit: "invite", pe
       .select(INVITE_SELECT)
       .single(),
   );
-  return NextResponse.json({ invite, link: inviteLink(req, token) }, { status: 201 });
+  return NextResponse.json({ invite, link: await inviteLink(req, token) }, { status: 201 });
 });
 
 /** Invites, newest first, with a computed status (admins). */

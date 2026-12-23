@@ -104,3 +104,32 @@ describe("signing and safety", () => {
     expect(() => unseal(parts.join("."))).toThrow();
   });
 });
+
+describe("app address on Vercel (no APP_URL set)", () => {
+  it("adds https to Vercel's own address and drops a trailing slash", async () => {
+    const { normalizeAppUrl } = await import("@/lib/server/env");
+    expect(normalizeAppUrl("workloop-abc.vercel.app")).toBe("https://workloop-abc.vercel.app");
+    expect(normalizeAppUrl("https://work.example.com/")).toBe("https://work.example.com");
+    expect(normalizeAppUrl("localhost:3000")).toBe("http://localhost:3000");
+    expect(normalizeAppUrl("http://localhost:3000")).toBe("http://localhost:3000");
+    expect(normalizeAppUrl("ftp://x.com")).toBeUndefined();
+    expect(normalizeAppUrl(undefined)).toBeUndefined();
+  });
+
+  it("builds a status-change message with a working link from Vercel's address", async () => {
+    const { normalizeAppUrl } = await import("@/lib/server/env");
+    const p: EventPayload = { ...created, event: "ticket.status_changed", from_status: "To do", ticket: { ...created.ticket!, status: "Done" } };
+    const m = describeEvent(p, normalizeAppUrl("workloop-abc.vercel.app")!);
+    expect(m.url).toBe("https://workloop-abc.vercel.app/p/WL/items/12");
+    expect(m.body).toContain("from To do to Done");
+    const slack = JSON.parse(build("slack", m).body);
+    expect(slack.text).toContain("<https://workloop-abc.vercel.app/p/WL/items/12|");
+  });
+
+  it("still sends the message when the app address can't be read", () => {
+    const p: EventPayload = { ...created, event: "ticket.status_changed", from_status: "To do" };
+    const m = describeEvent(p, "not a url");
+    expect(m.url).toBeNull();
+    expect(m.title).toContain("WL-12");
+  });
+});

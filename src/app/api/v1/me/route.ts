@@ -1,3 +1,4 @@
+import { siteInfo } from "@/lib/server/app-url";
 import { route } from "@/lib/api/route";
 
 /** Who am I, plus workspace basics the app shell needs. */
@@ -14,5 +15,7 @@ export const GET = route({ allowAal1: true }, async ({ db, user }) => {
     unreadNotifications: unread ?? 0,
     /** Workspace permissions from the person's role (see src/lib/shared/permissions.ts). */
     permissions: permissions ?? [],
+    /** Admins only: where links point, so the app can offer to update it after a move to a new address. */
+    ...(user.role === "owner" || user.role === "admin" ? { site: await siteInfo() } : {}),
   };
 });

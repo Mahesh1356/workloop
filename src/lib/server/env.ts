@@ -14,6 +14,19 @@ function first(...names: string[]): string | undefined {
   return undefined;
 }
 
+/** "workloop.vercel.app" or "https://x.com/" → "https://workloop.vercel.app", "https://x.com". Invalid → undefined. */
+export function normalizeAppUrl(v: string | undefined): string | undefined {
+  if (!v) return undefined;
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : `${/^(localhost|127\.0\.0\.1)(:|$)/.test(v) ? "http" : "https"}://${v}`;
+  try {
+    const u = new URL(withScheme);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return undefined;
+    return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return undefined;
+  }
+}
+
 export const env = {
   get supabaseUrl() {
     return first("SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL");
@@ -36,8 +49,17 @@ export const env = {
   get workloopSecret() {
     return first("WORKLOOP_SECRET");
   },
+  /** The app's public address with its scheme and no trailing slash. Vercel's own variable has no scheme, so https is added. */
   get appUrl() {
-    return first("APP_URL", "NEXT_PUBLIC_APP_URL", "VERCEL_PROJECT_PRODUCTION_URL");
+    return normalizeAppUrl(first("APP_URL", "NEXT_PUBLIC_APP_URL", "VERCEL_PROJECT_PRODUCTION_URL"));
+  },
+  /** APP_URL (or NEXT_PUBLIC_APP_URL) when the host set one. */
+  get explicitAppUrl() {
+    return normalizeAppUrl(first("APP_URL", "NEXT_PUBLIC_APP_URL"));
+  },
+  /** On Vercel: the project's production domain (its shortest custom domain, else the vercel.app one). */
+  get vercelProductionUrl() {
+    return normalizeAppUrl(first("VERCEL_PROJECT_PRODUCTION_URL"));
   },
   get githubRepo() {
     return first("WORKLOOP_RELEASES_REPO") ?? "Mahesh1356/workloop";

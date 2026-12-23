@@ -1,4 +1,5 @@
 import "server-only";
+import { appUrl } from "@/lib/server/app-url";
 import { NextRequest } from "next/server";
 import { createServiceClient } from "@/lib/server/supabase";
 import { attachMcpAuth, dbAs, type McpAuth } from "@/lib/server/mcp-auth";
@@ -42,7 +43,7 @@ export async function asPerson(p: Person, via: string) {
     db: await dbAs(p.user_id),
     user: { id: p.user_id, email: p.email, role: p.workspace_role as any, displayName: p.display_name, aal: "aal2", hasMfa: false },
   };
-  const origin = env.appUrl ?? "http://localhost:3000";
+  const origin = (await appUrl()) ?? "http://localhost:3000";
   async function call<T = any>(handler: unknown, method: string, path: string, params: Record<string, string> = {}, body?: unknown): Promise<T> {
     const req = new NextRequest(new URL(path, origin), {
       method,
@@ -68,13 +69,13 @@ export async function asPerson(p: Person, via: string) {
       const body: Record<string, unknown> = { title: title.trim().slice(0, 200) || "Untitled" };
       if (description?.trim()) body.description = textToTiptap(description.trim().slice(0, 20_000));
       const r = await call<{ item: { id: string; number: number; title: string } }>(itemsRoute.POST, "POST", `/api/v1/projects/${key}/items`, { key }, body);
-      return { id: r.item.id, key: `${key}-${r.item.number}`, title: r.item.title, url: ticketUrl(key, r.item.number) };
+      return { id: r.item.id, key: `${key}-${r.item.number}`, title: r.item.title, url: await ticketUrl(key, r.item.number) };
     },
   };
 }
 
-export function ticketUrl(projectKey: string, number: number) {
-  return new URL(`/p/${projectKey}/items/${number}`, env.appUrl ?? "http://localhost:3000").toString();
+export async function ticketUrl(projectKey: string, number: number) {
+  return new URL(`/p/${projectKey}/items/${number}`, (await appUrl()) ?? "http://localhost:3000").toString();
 }
 
 /** "WL-12" from a Workloop ticket link or a bare key. */
@@ -95,7 +96,7 @@ export async function ticketPreview(key: string, number: number) {
     .eq("number", number)
     .maybeSingle();
   if (!w || w.deleted_at) return null;
-  const url = ticketUrl(p.key, number);
+  const url = await ticketUrl(p.key, number);
   if (p.visibility !== "workspace") return { key: `${p.key}-${number}`, url, private: true as const };
   const status = (w as any).status?.name ?? null;
   const assignee = (w as any).assignee?.display_name ?? null;
