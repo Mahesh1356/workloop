@@ -11,31 +11,27 @@ import {
   type RowSelectionState,
   type ColumnVisibilityState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, Bookmark, ChevronDown, ChevronRight, ListTodo, Plus, SearchX, Trash2, X } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ListTodo, Plus, SearchX, Trash2, X } from "lucide-react";
 import { startActionToast } from "@/lib/client/action-toast";
-import { ButtonSpinner, PendingButton } from "@/components/common/pending-button";
+import { PendingButton } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
-import { useMe, usePeople } from "@/lib/client/hooks";
+import { usePeople } from "@/lib/client/hooks";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { ALL_COLUMNS, DEFAULT_COLUMNS, FiltersBar, countFilters, type ColumnId, type GroupBy } from "./filters-bar";
-import { useBulkUpdate, useItems, usePendingItemFields, useProjectMeta, useSavedViewMutations, useSavedViews, useUpdateItem } from "./hooks";
+import { useBulkUpdate, useItems, usePendingItemFields, useProjectMeta, useUpdateItem } from "./hooks";
 import { useItemSheet } from "./item-sheet";
 import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, Picker, PointsPicker, PriorityPicker, PropButton, SprintPicker, StatusPicker, personName } from "./pickers";
 import type { ItemFilters, ItemRow, ProjectMeta, SavedView } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
+import { SavedViewsMenu } from "./saved-views-menu";
 
 const features = tableFeatures({ rowSelectionFeature, columnVisibilityFeature });
 const col = createColumnHelper<typeof features, ItemRow>();
@@ -50,6 +46,16 @@ function loadPrefs(k: string): Prefs {
     /* ignore */
   }
   return { filters: {}, groupBy: "none", columns: DEFAULT_COLUMNS };
+}
+
+const LIST_GROUPS: GroupBy[] = ["none", "status", "assignee", "priority"];
+/** A saved view as list prefs; settings only another view understands (like the Timeline's) are dropped. */
+function prefsFromView(v: SavedView): Prefs {
+  const { groupBy, timeline: _timeline, ...filters } = (v.filters ?? {}) as ItemFilters & { groupBy?: GroupBy; timeline?: unknown };
+  void _timeline;
+  const ids = new Set(ALL_COLUMNS.map((c) => c.id));
+  const cols = ((v.columns as string[]) ?? []).filter((c): c is ColumnId => ids.has(c as ColumnId));
+  return { filters, groupBy: groupBy && LIST_GROUPS.includes(groupBy) ? groupBy : "none", columns: cols.length ? cols : DEFAULT_COLUMNS, viewId: v.id };
 }
 
 const SORTABLE: Partial<Record<string, NonNullable<ItemFilters["sort"]>>> = { ticket: "number", priority: "priority", due: "due", created: "created", updated: "updated" };
@@ -215,7 +221,12 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
           scrum={scrum}
           right={
             <>
-              <SavedViewsMenu projectKey={projectKey} prefs={prefs} onApply={(p) => setPrefs(p)} />
+              <SavedViewsMenu
+                projectKey={projectKey}
+                viewId={prefs.viewId}
+                payload={{ filters: { ...prefs.filters, groupBy: prefs.groupBy } as Record<string, unknown>, columns: prefs.columns, view_type: "list" }}
+                onApply={(v) => setPrefs(v ? prefsFromView(v) : { ...prefs, viewId: null })}
+              />
               <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">{list.data ? `${list.data.total} ticket${list.data.total === 1 ? "" : "s"}` : ""}</span>
             </>
           }
@@ -523,124 +534,3 @@ function BulkBar({ projectKey, meta, ids, scrum, onClear }: { projectKey: string
 }
 
 /* ------------------------------------------------------------------ saved views */
-
-function SavedViewsMenu({ projectKey, prefs, onApply }: { projectKey: string; prefs: Prefs; onApply: (p: Prefs) => void }) {
-  const { data: views } = useSavedViews(projectKey);
-  const { data: me } = useMe();
-  const m = useSavedViewMutations(projectKey);
-  const [saving, setSaving] = useState(false);
-  const [name, setName] = useState("");
-  const [shared, setShared] = useState(false);
-  const current = views?.find((v) => v.id === prefs.viewId);
-  const mine = (v: SavedView) => v.owner_id === me?.user.user_id;
-  const payload = { filters: { ...prefs.filters, groupBy: prefs.groupBy } as Record<string, unknown>, columns: prefs.columns };
-
-  const apply = (v: SavedView) => {
-    const { groupBy, ...filters } = (v.filters ?? {}) as ItemFilters & { groupBy?: GroupBy };
-    onApply({ filters, groupBy: groupBy ?? "none", columns: (v.columns as ColumnId[])?.length ? (v.columns as ColumnId[]) : DEFAULT_COLUMNS, viewId: v.id });
-  };
-
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="h-8 max-w-48" aria-busy={m.update.isPending || m.remove.isPending || undefined}>
-            {m.update.isPending || m.remove.isPending ? <ButtonSpinner /> : <Bookmark className={cn(current && "fill-primary/20 text-primary")} />}
-            <span className="truncate">{current?.name ?? "Views"}</span>
-            <ChevronDown className="size-3.5 opacity-60" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Saved views</DropdownMenuLabel>
-          {views?.length ? (
-            views.map((v) => (
-              <DropdownMenuItem key={v.id} onSelect={() => apply(v)} className="gap-2">
-                <Bookmark className={cn(v.id === prefs.viewId && "text-primary")} />
-                <span className="truncate">{v.name}</span>
-                <span className="ml-auto text-[10px] text-muted-foreground uppercase">{v.shared ? "Shared" : "Personal"}</span>
-              </DropdownMenuItem>
-            ))
-          ) : (
-            <div className="px-2 py-1.5 text-sm text-muted-foreground">No saved views yet</div>
-          )}
-          <DropdownMenuSeparator />
-          {current && mine(current) ? (
-            <DropdownMenuItem
-              onSelect={() => {
-                const t = startActionToast("Updating view…");
-                m.update.mutate({ id: current.id, version: current.version, ...payload }, { onSuccess: () => t.success("View updated"), onError: () => t.dismiss() });
-              }}
-            >
-              Update “{current.name}”
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuItem
-            onSelect={() => {
-              setName("");
-              setShared(false);
-              setSaving(true);
-            }}
-          >
-            <Plus /> Save current view…
-          </DropdownMenuItem>
-          {current ? <DropdownMenuItem onSelect={() => onApply({ ...prefs, viewId: null })}>Stop using this view</DropdownMenuItem> : null}
-          {current && mine(current) ? (
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={() => {
-                const t = startActionToast("Deleting view…");
-                m.remove.mutate(current.id, { onSuccess: () => (onApply({ ...prefs, viewId: null }), t.success("View deleted")), onError: () => t.dismiss() });
-              }}
-            >
-              <Trash2 /> Delete view
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Dialog open={saving} onOpenChange={setSaving}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Save view</DialogTitle>
-            <DialogDescription>Keeps the current filters, grouping and columns.</DialogDescription>
-          </DialogHeader>
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!name.trim()) return;
-              m.create.mutate(
-                { name: name.trim(), shared, ...payload },
-                {
-                  onSuccess: (r) => {
-                    setSaving(false);
-                    onApply({ ...prefs, viewId: r.view.id });
-                    toast.success("View saved");
-                  },
-                },
-              );
-            }}
-          >
-            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. My open bugs" maxLength={80} />
-            <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
-              <span>
-                Share with the project
-                <span className="block text-xs text-muted-foreground">Everyone in the project can use it; only you can change it.</span>
-              </span>
-              <Switch checked={shared} onCheckedChange={setShared} />
-            </label>
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setSaving(false)}>
-                Cancel
-              </Button>
-              <PendingButton type="submit" disabled={!name.trim()} pending={m.create.isPending}>
-                Save view
-              </PendingButton>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
-
-

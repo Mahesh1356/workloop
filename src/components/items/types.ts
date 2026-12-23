@@ -187,7 +187,7 @@ export type SavedView = {
   owner_id: string;
   name: string;
   shared: boolean;
-  view_type: "list" | "board";
+  view_type: "list" | "board" | "timeline";
   filters: Record<string, unknown>;
   columns: unknown[];
   version: number;

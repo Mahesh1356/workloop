@@ -117,6 +117,7 @@ export function FiltersBar({
   onColumns,
   scrum,
   right,
+  display,
 }: {
   meta: ProjectMeta | undefined;
   filters: ItemFilters;
@@ -127,6 +128,8 @@ export function FiltersBar({
   onColumns: (c: ColumnId[]) => void;
   scrum: boolean;
   right?: ReactNode;
+  /** Replaces the list's Display menu (the Timeline has its own). */
+  display?: ReactNode;
 }) {
   const dims = useDimOptions(meta);
   const [q, setQ] = useState(filters.q ?? "");
@@ -226,7 +229,7 @@ export function FiltersBar({
             ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
-        <DisplayMenu filters={filters} onChange={onChange} groupBy={groupBy} onGroupBy={onGroupBy} columns={columns} onColumns={onColumns} scrum={scrum} />
+        {display ?? <DisplayMenu filters={filters} onChange={onChange} groupBy={groupBy} onGroupBy={onGroupBy} columns={columns} onColumns={onColumns} scrum={scrum} />}
         <div className="ml-auto flex items-center gap-2">{right}</div>
       </div>
       {active.length || due ? (

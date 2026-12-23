@@ -5,7 +5,7 @@ import { keyParam, resolveProject } from "../../../items/_lib/items";
 const viewBody = z.object({
   name: z.string().trim().min(1).max(80),
   shared: z.boolean().default(false),
-  view_type: z.enum(["list", "board"]).default("list"),
+  view_type: z.enum(["list", "board", "timeline"]).default("list"),
   filters: z.record(z.string(), z.unknown()).default({}),
   columns: z.array(z.unknown()).max(50).default([]),
 });

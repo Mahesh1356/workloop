@@ -505,6 +505,16 @@ export function useMarkRead() {
   });
 }
 
+/** "Blocks" links between this project's tickets (Timeline dependency arrows). */
+export function useProjectLinks(key: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["items", key ?? "", "links"],
+    queryFn: ({ signal }) => get<{ links: { id: string; from_id: string; to_id: string; kind: "blocks" }[] }>(`/projects/${key}/links`, signal).then((r) => r.links),
+    enabled: !!key && enabled,
+    refetchInterval: 60_000,
+  });
+}
+
 export function useSavedViews(key: string | undefined) {
   return useQuery({
     queryKey: itemKeys.views(key ?? ""),
@@ -517,7 +527,7 @@ export function useSavedViewMutations(key: string) {
   const qc = useQueryClient();
   const done = () => qc.invalidateQueries({ queryKey: itemKeys.views(key) });
   const create = useMutation({
-    mutationFn: (body: Pick<SavedView, "name" | "shared" | "filters" | "columns">) => post<{ view: SavedView }>(`/projects/${key}/views`, body),
+    mutationFn: (body: Pick<SavedView, "name" | "shared" | "filters" | "columns"> & { view_type?: SavedView["view_type"] }) => post<{ view: SavedView }>(`/projects/${key}/views`, body),
     onSuccess: done,
     onError: (e) => toast.error(errorText(e, "Couldn't save view")),
   });
