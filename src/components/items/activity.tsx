@@ -166,12 +166,12 @@ export function ActivityRow({ line, people }: { line: ActivityLine; people: Pers
             <UserAvatar user={actor} size="xs" className="size-4 text-[8px]" />
             <B>{actor.display_name}</B>
           </span>
-        ) : line.actorLabel === "github" ? (
+        ) : line.actorLabel === "github" || line.actorLabel === "bitbucket" ? (
           <span className="mr-1 inline-flex items-center gap-1 align-middle">
             <span className="flex size-4 items-center justify-center rounded-full bg-foreground text-background [&_svg]:size-2.5" aria-hidden>
               <GitBranch />
             </span>
-            <B>GitHub</B>
+            <B>{line.actorLabel === "bitbucket" ? "Bitbucket" : "GitHub"}</B>
           </span>
         ) : (
           <B>Someone </B>

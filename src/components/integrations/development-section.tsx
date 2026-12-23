@@ -20,7 +20,7 @@ const STATE = {
 } as const;
 
 /**
- * Ticket "Development" section: linked pull requests, branches and commits from GitHub
+ * Ticket "Development" section: linked pull requests, branches and commits from GitHub or Bitbucket
  * webhooks, the manually pasted PR link, and a suggested branch name to copy.
  */
 export function DevelopmentSection({ itemId, itemKey, title, prUrl, canEdit }: { itemId: string; itemKey: string; title: string; prUrl: string | null; canEdit: boolean }) {

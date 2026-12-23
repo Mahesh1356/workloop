@@ -134,7 +134,7 @@ function Row({ e }: { e: ActivityEntry }) {
   const href = e.item && e.project ? `/p/${e.project.key}/items/${e.item.number}` : e.entity_type === "projects" && e.project ? `/p/${e.project.key}` : null;
   const time = new Date(e.created_at);
   // Rows written by server jobs (setup, accepting an invite) have no actor; a new profile "joins" by itself.
-  const actorName = e.actor?.display_name ?? (e.actor_label === "github" ? "GitHub" : null) ?? (e.entity_type === "profiles" && e.action === "insert" && e.label ? e.label : "Workloop");
+  const actorName = e.actor?.display_name ?? (e.actor_label === "github" ? "GitHub" : e.actor_label === "bitbucket" ? "Bitbucket" : null) ?? (e.entity_type === "profiles" && e.action === "insert" && e.label ? e.label : "Workloop");
   return (
     <li className="flex items-start gap-3 px-4 py-2 text-sm">
       <UserAvatar user={e.actor ?? { display_name: actorName, user_id: e.entity_id ?? "system" }} size="sm" className="mt-0.5" />

@@ -13,6 +13,6 @@ export function publicOrigin(req: NextRequest): string {
   return `${proto}://${host}`;
 }
 
-export function payloadUrl(req: NextRequest, connectionId: string): string {
-  return `${publicOrigin(req)}/api/v1/integrations/github/webhook/${connectionId}`;
+export function payloadUrl(req: NextRequest, connectionId: string, provider: string = "github"): string {
+  return `${publicOrigin(req)}/api/v1/integrations/${provider === "bitbucket" ? "bitbucket" : "github"}/webhook/${connectionId}`;
 }

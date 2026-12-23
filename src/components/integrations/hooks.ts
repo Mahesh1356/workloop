@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorText } from "@/lib/client/action-toast";
 import { api, del, get, patch, post } from "@/lib/client/api";
-import type { Connection, ConnectionsResponse, CreatedConnection, GitRef } from "./types";
+import type { Provider, Connection, ConnectionsResponse, CreatedConnection, GitRef } from "./types";
 
 export const ik = {
   connections: (key: string) => ["github-connections", key] as const,
@@ -25,7 +25,7 @@ export function useConnections(projectKey: string, enabled = true) {
 export function useCreateConnection(projectKey: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (b: { name?: string | null; move_to_done_on_merge?: boolean; done_on_fixes_commit?: boolean }) =>
+    mutationFn: (b: { name?: string | null; move_to_done_on_merge?: boolean; done_on_fixes_commit?: boolean; provider?: Provider }) =>
       post<CreatedConnection>(`/integrations/github/projects/${projectKey}/connections`, b),
     onSuccess: () => {
       toast.success("Repository connection created");

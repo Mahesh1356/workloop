@@ -10,8 +10,12 @@ export type Delivery = {
   created_at: string;
 };
 
+export type Provider = "github" | "bitbucket";
+export const PROVIDER_NAME: Record<Provider, string> = { github: "GitHub", bitbucket: "Bitbucket" };
+
 export type Connection = {
   id: string;
+  provider?: Provider;
   name: string | null;
   repo_full_name: string | null;
   move_to_done_on_merge: boolean;
@@ -38,6 +42,7 @@ export type GitRef = {
   author: string | null;
   branch: string | null;
   repo: string | null;
+  provider?: Provider;
   created_at: string;
   updated_at: string;
 };

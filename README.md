@@ -21,6 +21,7 @@
 - **Docs spaces** with live co-editing, version history and public links
 - **People and access:** Owner, Admin, Member and Guest roles, teams, private projects, invite links
 - **Security:** two-step sign-in (and an option to require it), rate limits, an append-only activity log, and every permission checked by the API *and* by the database (row level security)
+- **GitHub and Bitbucket:** commits, branches and pull requests that mention a ticket key show on the ticket, and merged pull requests can move tickets to Done
 - **AI connection (MCP):** let Claude and other AI apps read and update tickets and docs as you, with personal tokens an admin can switch off or make read-only
 - **Works offline (read-only)** and installs like an app
 - **Updates on your terms:** a banner tells admins about new releases; one click runs the update in your own GitHub repo
@@ -32,6 +33,7 @@
 - [Manual setup (your own Supabase project)](#manual-setup-your-own-supabase-project)
 - [Local setup (run it on your computer)](#local-setup-run-it-on-your-computer)
 - [Where to find each value in Supabase](#where-to-find-each-value-in-supabase)
+- [GitHub and Bitbucket](#github-and-bitbucket)
 - [AI connection (MCP)](#ai-connection-mcp)
 - [Troubleshooting](#troubleshooting)
 - [Updating](#updating)
@@ -324,6 +326,23 @@ Open your project in the [Supabase dashboard](https://supabase.com/dashboard):
 | Database password | Set when you created the project. Forgot it? **Project Settings → Database → Reset database password**. |
 
 Supabase moves things around from time to time. If a menu name differs, search the dashboard for the value's name.
+
+## GitHub and Bitbucket
+
+Link commits, branches and pull requests to tickets. Mention a ticket key such as `WL-12` in a branch name, a commit message or a pull request title, and it shows in the ticket's **Development** section. Each repository sends a webhook to Workloop; there's no app to install. Works with **GitHub** and **Bitbucket Cloud** (Bitbucket Data Center isn't supported).
+
+In a project, open **Integrations** → **Connect a repository** (project admins), pick GitHub or Bitbucket, and copy the address and secret it shows. The secret is shown once; generate a new one from the connection's menu if you lose it.
+
+**GitHub:** repository **Settings → Webhooks → Add webhook**. Paste the **Payload URL**, set **Content type** to `application/json`, paste the **Secret**, choose **Let me select individual events**, tick **Pull requests** and **Pushes**, then **Add webhook**.
+
+**Bitbucket Cloud:** repository **Repository settings → Webhooks → Add webhook**. Give it a title, paste the **URL** and the **Secret**, choose **Choose from a full list of triggers**, tick **Repository → Push** and **Pull Request → Created, Updated, Merged, Declined**, then **Save**.
+
+Options per connection:
+
+- **Move tickets to Done when the pull request merges** (on by default).
+- **Also on "fixes WL-12" commits** pushed to the main branch.
+
+History shows these changes as made by GitHub or Bitbucket, and follows the history on/off switch. Each connection lists its recent deliveries so you can see what arrived and why something was ignored.
 
 ## AI connection (MCP)
 

@@ -21,11 +21,11 @@ import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { CopyField } from "./copy-field";
 import { useConnections, useCreateConnection, useDeleteConnection, useRotateSecret, useUpdateConnection } from "./hooks";
-import type { Connection, Delivery } from "./types";
+import { PROVIDER_NAME, type Connection, type Delivery, type Provider } from "./types";
 
-type Reveal = { title: string; payloadUrl: string; secret: string };
+type Reveal = { title: string; payloadUrl: string; secret: string; provider: Provider };
 
-/** Project integrations: GitHub webhook connections (project admins). */
+/** Project integrations: GitHub and Bitbucket Cloud webhook connections (project admins). */
 export function GithubConnections({ projectKey, canManage }: { projectKey: string; canManage: boolean }) {
   const q = useConnections(projectKey, canManage);
   const create = useCreateConnection(projectKey);
@@ -40,10 +40,10 @@ export function GithubConnections({ projectKey, canManage }: { projectKey: strin
             <GitPullRequest className="size-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold">GitHub</h2>
+            <h2 className="text-[15px] font-semibold">GitHub and Bitbucket</h2>
             <p className="text-sm text-muted-foreground">
               Link commits, branches and pull requests to tickets when they mention a key like <code className="rounded bg-muted px-1 font-mono text-[12px]">{projectKey}-12</code>. Each repo
-              sends a webhook to Workloop; no GitHub App needed.
+              sends a webhook to Workloop; no app to install. Works with GitHub and Bitbucket Cloud.
             </p>
           </div>
         </div>
@@ -68,7 +68,7 @@ export function GithubConnections({ projectKey, canManage }: { projectKey: strin
           <EmptyHeader>
             <EmptyMedia variant="icon"><Webhook /></EmptyMedia>
             <EmptyTitle>No repositories connected</EmptyTitle>
-            <EmptyDescription>Create a webhook connection, then paste its address and secret into your repo&apos;s settings on GitHub.</EmptyDescription>
+            <EmptyDescription>Create a webhook connection, then paste its address and secret into your repo&apos;s settings on GitHub or Bitbucket.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button size="sm" onClick={() => setAdding(true)}><Plus /> Connect a repository</Button>
@@ -90,7 +90,7 @@ export function GithubConnections({ projectKey, canManage }: { projectKey: strin
           const res = await create.mutateAsync(b).catch(() => null); // the hook shows the error
           if (!res) return;
           setAdding(false);
-          setReveal({ title: "Repository connection created", payloadUrl: res.payload_url, secret: res.secret });
+          setReveal({ title: "Repository connection created", payloadUrl: res.payload_url, secret: res.secret, provider: b.provider });
         }}
       />
       <RevealDialog reveal={reveal} onClose={() => setReveal(null)} />
@@ -100,9 +100,10 @@ export function GithubConnections({ projectKey, canManage }: { projectKey: strin
 
 function AddDialog({ open, onOpenChange, pending, onCreate }: {
   open: boolean; onOpenChange: (o: boolean) => void; pending: boolean;
-  onCreate: (b: { name: string | null; move_to_done_on_merge: boolean; done_on_fixes_commit: boolean }) => Promise<void>;
+  onCreate: (b: { name: string | null; move_to_done_on_merge: boolean; done_on_fixes_commit: boolean; provider: Provider }) => Promise<void>;
 }) {
   const [name, setName] = useState("");
+  const [provider, setProvider] = useState<Provider>("github");
   const [move, setMove] = useState(true);
   const [fixes, setFixes] = useState(false);
   return (
@@ -110,18 +111,39 @@ function AddDialog({ open, onOpenChange, pending, onCreate }: {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Connect a repository</DialogTitle>
-          <DialogDescription>We&apos;ll create a webhook address and a secret for one GitHub repository.</DialogDescription>
+          <DialogDescription>We&apos;ll create a webhook address and a secret for one repository.</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void onCreate({ name: name.trim() || null, move_to_done_on_merge: move, done_on_fixes_commit: fixes }).then(() => setName(""));
+            void onCreate({ name: name.trim() || null, move_to_done_on_merge: move, done_on_fixes_commit: fixes, provider }).then(() => setName(""));
           }}
         >
           <div className="space-y-1.5">
+            <Label>Where is the repository?</Label>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Code host">
+              {(["github", "bitbucket"] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="radio"
+                  aria-checked={provider === p}
+                  onClick={() => setProvider(p)}
+                  className={cn(
+                    "rounded-lg border px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent/50",
+                    provider === p && "border-foreground bg-accent/40 font-medium",
+                  )}
+                >
+                  {PROVIDER_NAME[p]}
+                  <span className="block text-xs font-normal text-muted-foreground">{p === "github" ? "github.com" : "Bitbucket Cloud"}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-1.5">
             <Label htmlFor="gh-name">Label <span className="font-normal text-muted-foreground">(optional)</span></Label>
-            <Input id="gh-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="acme/web" maxLength={120} autoFocus />
+            <Input id="gh-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="acme/web" maxLength={120} />
             <p className="text-xs text-muted-foreground">The repository name is filled in from the first delivery.</p>
           </div>
           <ToggleRow id="gh-move" checked={move} onChange={setMove} title="Move tickets to Done when the PR merges" hint="Uses the project's first Done status." />
@@ -154,10 +176,25 @@ function RevealDialog({ reveal, onClose }: { reveal: Reveal | null; onClose: () 
       <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{reveal?.title}</DialogTitle>
-          <DialogDescription>Add this webhook to your repository on GitHub. The secret is shown only once.</DialogDescription>
+          <DialogDescription>Add this webhook to your repository on {reveal ? PROVIDER_NAME[reveal.provider] : "GitHub"}. The secret is shown only once.</DialogDescription>
         </DialogHeader>
         {reveal ? (
           <div className="space-y-4">
+            {reveal.provider === "bitbucket" ? (
+              <ol className="space-y-3 text-[13px]">
+                <Step n={1}>In Bitbucket, open the repository, then <b>Repository settings → Webhooks → Add webhook</b>. Give it a title such as Workloop.</Step>
+                <Step n={2}>
+                  <span className="mb-1.5 block"><b>URL</b></span>
+                  <CopyField value={reveal.payloadUrl} label="URL" />
+                </Step>
+                <Step n={3}>
+                  <span className="mb-1.5 block"><b>Secret</b></span>
+                  <CopyField value={reveal.secret} label="Secret" secret />
+                </Step>
+                <Step n={4}>Under <b>Triggers</b>, choose <b>Choose from a full list of triggers</b> and tick <b>Repository → Push</b> and <b>Pull Request → Created, Updated, Merged, Declined</b>. Then <b>Save</b>.</Step>
+                <Step n={5}>Put the ticket key in branch names, commit messages or pull request titles, for example <code className="rounded bg-muted px-1 font-mono text-[12px]">WL-12-fix-login</code>.</Step>
+              </ol>
+            ) : (
             <ol className="space-y-3 text-[13px]">
               <Step n={1}>In GitHub, open the repository, then <b>Settings → Webhooks → Add webhook</b>.</Step>
               <Step n={2}>
@@ -171,6 +208,7 @@ function RevealDialog({ reveal, onClose }: { reveal: Reveal | null; onClose: () 
               </Step>
               <Step n={5}>Choose <b>Let me select individual events</b>, tick <b>Pull requests</b> and <b>Pushes</b>, then <b>Add webhook</b>.</Step>
             </ol>
+            )}
             <div className="flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300">
               <KeyRound className="mt-px size-3.5 shrink-0" />
               Copy the secret now. You won&apos;t see it again; if you lose it, generate a new one from the connection&apos;s menu.
@@ -202,6 +240,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
   const [confirm, setConfirm] = useState<"delete" | "rotate" | null>(null);
   const [showAll, setShowAll] = useState(false);
   const title = c.repo_full_name ?? c.name ?? "Repository";
+  const host = PROVIDER_NAME[c.provider ?? "github"];
   const last = c.deliveries[0];
   const deliveries = showAll ? c.deliveries : c.deliveries.slice(0, 5);
 
@@ -211,6 +250,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate text-sm font-semibold">{title}</span>
+            <Badge variant="outline" className="font-normal">{host}</Badge>
             {c.name && c.repo_full_name && c.name !== c.repo_full_name ? <span className="text-xs text-muted-foreground">{c.name}</span> : null}
             {!last ? (
               <Badge variant="outline" className="gap-1 font-normal text-muted-foreground"><CircleSlash className="size-3" /> Waiting for first delivery</Badge>
@@ -265,8 +305,9 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
           <p className="mb-1 text-xs font-medium text-muted-foreground">Recent deliveries</p>
           {c.deliveries.length === 0 ? (
             <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-              Nothing yet. After you add the webhook, GitHub sends a ping that shows up here. Deliveries with a wrong secret are rejected and only appear in GitHub&apos;s own
-              “Recent Deliveries” tab.
+              {c.provider === "bitbucket"
+                ? "Nothing yet. Push a commit or open a pull request with a ticket key and it shows up here. Deliveries with a wrong secret are rejected and only appear in Bitbucket's “View requests” for the webhook."
+                : "Nothing yet. After you add the webhook, GitHub sends a ping that shows up here. Deliveries with a wrong secret are rejected and only appear in GitHub's own “Recent Deliveries” tab."}
             </div>
           ) : (
             <ul className="divide-y rounded-lg border">
@@ -289,8 +330,8 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
             <AlertDialogTitle>{confirm === "delete" ? `Remove ${title}?` : "Generate a new secret?"}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirm === "delete"
-                ? "New deliveries from this repository will be refused. Links already on tickets stay. Remember to delete the webhook on GitHub too."
-                : "The current secret stops working right away. You'll need to paste the new one into the webhook on GitHub."}
+                ? `New deliveries from this repository will be refused. Links already on tickets stay. Remember to delete the webhook on ${host} too.`
+                : `The current secret stops working right away. You'll need to paste the new one into the webhook on ${host}.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -301,7 +342,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
                 if (confirm === "delete") remove.mutate(c.id);
                 else {
                   const r = await rotate.mutateAsync(c.id).catch(() => null); // the hook shows the error
-                  if (r) onReveal({ title: "New webhook secret", payloadUrl: c.payload_url, secret: r.secret });
+                  if (r) onReveal({ title: "New webhook secret", payloadUrl: c.payload_url, secret: r.secret, provider: c.provider ?? "github" });
                 }
               }}
             >
@@ -324,7 +365,7 @@ function DeliveryRow({ d }: { d: Delivery }) {
           d.status === "ok" ? "text-emerald-600 dark:text-emerald-400" : d.status === "error" ? "text-red-600 dark:text-red-400" : "text-muted-foreground",
         )}
       />
-      <span className="shrink-0 font-medium">{d.event.replace("_", " ")}{d.action ? ` · ${d.action}` : ""}</span>
+      <span className="shrink-0 font-medium">{d.event.replace("_", " ").replace("pullrequest", "pull request").replace("repo", "push")}{d.action && d.action !== "push" ? ` · ${d.action}` : ""}</span>
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="min-w-0 flex-1 truncate text-muted-foreground">{d.message}</span>

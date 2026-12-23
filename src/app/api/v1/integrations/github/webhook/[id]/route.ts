@@ -34,7 +34,7 @@ export const POST = route(
     const { data: rows, error } = await svc.rpc("github_webhook_secret", { p_connection: params.id });
     if (error) throw fromDbError(error);
     const conn = rows?.[0];
-    if (!conn) throw notFound("Unknown webhook");
+    if (!conn || conn.provider !== "github") throw notFound("Unknown webhook");
 
     if (!verifySignature(conn.secret, raw, req.headers.get("x-hub-signature-256"))) {
       throw unauthorized("Signature does not match. Check the secret in your GitHub webhook settings.");

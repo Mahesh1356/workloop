@@ -333,14 +333,14 @@ isOneToOne: true
                   ]
                 },"github_connections": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"done_on_fixes_commit": boolean,"id": string,"move_to_done_on_merge": boolean,"name": string | null,"project_id": string,"repo_full_name": string | null,"updated_at": string,"version": number
+                    "created_at": string,"created_by": string | null,"done_on_fixes_commit": boolean,"id": string,"move_to_done_on_merge": boolean,"name": string | null,"project_id": string,"provider": string,"repo_full_name": string | null,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"done_on_fixes_commit"?: boolean,"id"?: string,"move_to_done_on_merge"?: boolean,"name"?: string | null,"project_id": string,"repo_full_name"?: string | null,"updated_at"?: string,"version"?: number
+                    "created_at"?: string,"created_by"?: string | null,"done_on_fixes_commit"?: boolean,"id"?: string,"move_to_done_on_merge"?: boolean,"name"?: string | null,"project_id": string,"provider"?: string,"repo_full_name"?: string | null,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"done_on_fixes_commit"?: boolean,"id"?: string,"move_to_done_on_merge"?: boolean,"name"?: string | null,"project_id"?: string,"repo_full_name"?: string | null,"updated_at"?: string,"version"?: number
+                    "created_at"?: string,"created_by"?: string | null,"done_on_fixes_commit"?: boolean,"id"?: string,"move_to_done_on_merge"?: boolean,"name"?: string | null,"project_id"?: string,"provider"?: string,"repo_full_name"?: string | null,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -1500,7 +1500,7 @@ isOneToOne: false
 { Args: { "p_project": string }; Returns: Json
                            },
 "github_create_connection":
-{ Args: { "p_done_on_fixes"?: boolean,"p_move_to_done"?: boolean,"p_name"?: string,"p_project": string }; Returns: Json
+{ Args: { "p_done_on_fixes"?: boolean,"p_move_to_done"?: boolean,"p_name"?: string,"p_project": string,"p_provider"?: string }; Returns: Json
                            },
 "github_ingest":
 { Args: { "p_action": string,"p_connection": string,"p_delivery": string,"p_event": string,"p_message"?: string,"p_refs": Json,"p_repo": string }; Returns: Json
@@ -1513,7 +1513,7 @@ isOneToOne: false
                            },
 "github_webhook_secret":
 { Args: { "p_connection": string }; Returns: {
-              "project_id": string,"secret": string
+              "project_id": string,"provider": string,"secret": string
             }[]
                            },
 "hit_rate_limit":
