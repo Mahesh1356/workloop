@@ -5,6 +5,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Added
+- **Project access for members.** When you invite a member, choose **All projects** (every workspace project, including ones created later) or **Selected projects** (only the ones you tick, with a project role). Change it any time in Settings › People › Project access. New projects stay hidden from members on selected projects until someone adds them. It's enforced in the database, and changes are always recorded in the activity log.
+
 ### Changed
 - **Slack app icon.** The Slack manifest now sets Workloop's background colour, and Settings › Chat apps has a **Download icon** button next to Copy manifest with the one upload step, because Slack doesn't let a manifest set the icon.
 

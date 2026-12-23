@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PendingButton } from "@/components/common/pending-button";
 import { CopyField, copyText } from "@/components/integrations/copy-field";
 import { SettingsPage } from "@/components/settings/settings-nav";
@@ -290,11 +291,16 @@ function IntercomCard({ app }: { app: AppView }) {
         <SecretInput id="ic-secret" label="Client secret" saved={!!app.has.client_secret} value={f.client_secret} onChange={set("client_secret")} />
         <div className="space-y-1.5">
           <Label htmlFor="ic-region">Data region</Label>
-          <select id="ic-region" value={f.region} onChange={(e) => set("region")(e.target.value)} className="h-9 w-full max-w-48 rounded-md border bg-background px-2 text-sm">
-            <option value="us">United States</option>
-            <option value="eu">Europe</option>
-            <option value="au">Australia</option>
-          </select>
+          <Select value={f.region} onValueChange={set("region")}>
+            <SelectTrigger id="ic-region" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="us">United States</SelectItem>
+              <SelectItem value="eu">Europe</SelectItem>
+              <SelectItem value="au">Australia</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <ProjectInput id="ic-proj" value={f.default_project} onChange={set("default_project")} />
         <div className="flex items-end justify-between gap-2 sm:col-span-2">

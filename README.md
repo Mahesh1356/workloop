@@ -50,7 +50,7 @@ Runs on your own Vercel and Supabase in about ten minutes, and your data stays i
 - **Board, list and backlog** views, saved filters, keyboard shortcuts and a command menu
 - **Milestones and releases** with progress that updates as tickets close
 - **Docs spaces** with live co-editing, version history and public links
-- **People and access:** Jira-style default roles plus your own custom roles, teams, private projects and invite links ([roles](docs/roles.md))
+- **People and access:** Jira-style default roles plus your own custom roles, teams, private projects, members limited to selected projects, and invite links ([roles](docs/roles.md))
 - **Security:** two-step sign-in (and an option to require it), rate limits, an append-only activity log, and every permission checked by the API *and* by the database (row level security)
 - **GitHub and Bitbucket:** commits, branches and pull requests that mention a ticket key show on the ticket, and merged pull requests can move tickets to Done ([integrations](docs/integrations.md))
 - **Chat notifications:** ticket, sprint and doc updates in Slack, Microsoft Teams, Discord or Google Chat, or signed JSON to your own webhook, with retries and a delivery log ([notifications](docs/integrations.md#chat-and-webhook-notifications))
