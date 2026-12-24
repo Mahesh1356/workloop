@@ -7,11 +7,16 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [0.3.1] - 2026-12-24
 
+### Added
+- **Fill forms from Slack and Microsoft Teams.** On a form's Sharing tab, **Send to Slack** or **Send to Teams** posts the form in a channel with a **Fill form** button. In Slack the button opens a window with the form's questions; in Teams it opens a dialog. When someone sends it, Workloop saves the response as the Workloop person with the same email, makes the ticket if the form's ticket setting is on, and replies under the post with who sent it, the ticket key and its status (only the key for private projects). In Slack, `/workloop form` lists the forms you can fill (`/workloop form bug` finds one by name); in Teams, mention the bot with **form**. People without a Workloop account can fill public forms only, and their Slack or Teams name shows on the response. Forms with file questions or more than 20 questions show an **Open in browser** button instead. Responses and the ticket's **From form** block show where each one was filled.
+
 ### Fixed
 - **Updates for copies deployed between releases.** Vercel's Deploy button copies `main` as it is that day, which can already include changes made after the last release. The "Update Workloop" action compared such a copy with the last release, so files changed since then (like the CHANGELOG) came up as conflicts and the update opened a pull request instead of finishing. The action now starts from the exact Workloop commit the copy was deployed from, or, for a copy that was updated before, from the release it installed last. The run log says which starting point it used.
 
 ### Updating from 0.3.0 or earlier
 - This release changes `.github/workflows/update-workloop.yml`. Copies deployed from 0.3.1 on have the fix already. For an existing copy, replace that file in your repository with [the new version](https://github.com/Mahesh1356/workloop/blob/v0.3.1/.github/workflows/update-workloop.yml) before your next update (or add the `WORKLOOP_UPDATE_TOKEN` secret, and the action updates the file itself). Until then, updates still work, but a copy deployed between releases may get a pull request with conflicts.
+- **Slack and Teams admins:** to use forms in chat, update your chat apps once. Slack: in your Slack app, open **App Manifest**, paste the new manifest from Settings › Chat apps (it adds the `chat:write.public`, `channels:read` and `groups:read` permissions and the `/workloop form` hint), save, and choose **Reinstall to Workspace**. The request URL, signing secret and bot token stay the same. Teams: in Settings › Chat apps, **Download the Teams app** again and upload it in Teams as an update (it adds the **form** command). Workloop learns a team's channels when the bot is added to the team, and learns other channels when someone mentions the bot there.
+- One database change (a list of the Teams channels the bot is in). It runs by itself on Vercel; on other hosts run `npm run db:migrate` as usual.
 
 ## [0.3.0] - 2026-12-24
 
