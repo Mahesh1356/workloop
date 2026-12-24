@@ -130,6 +130,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   const connected = INTEGRATIONS.filter(isOn).length;
   const openApp = open ? INTEGRATIONS.find((a) => a.id === open.id) ?? null : null;
   const show = (a: App, add = false) => {
+    console.warn(`[panel] show ${a.id} add=${add}`);
     setOpen({ id: a.id, add: false });
     // A shortcut's "add" window opens just after the panel, so it lands on top of the panel.
     if (add) window.setTimeout(() => setOpen((o) => (o && o.id === a.id ? { ...o, add: true } : o)), 250);
@@ -254,7 +255,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
         app={openApp}
         startAdding={!!open?.add}
         onAddClosed={() => setOpen((o) => (o ? { ...o, add: false } : o))}
-        onClose={() => setOpen(null)}
+        onClose={() => { console.warn(`[panel] close ${new Error().stack?.split("\n").slice(1, 4).join(" < ")}`); setOpen(null); }}
         state={openApp ? state.get(openApp.id)! : null}
         projectKey={projectKey}
         canManage={canManage}
@@ -278,6 +279,7 @@ function IntegrationPanel({ app, state, startAdding, onAddClosed, onClose, proje
   canManage: boolean;
   isSettingsAdmin: boolean;
 }) {
+  console.warn(`[panel] render ${app?.id ?? "none"} adding=${startAdding}`);
   if (!app || !state) return <AppPanel open={false} onClose={onClose} name="" status={{ label: "", tone: "off" }} text="">{null}</AppPanel>;
   const adding = startAdding;
   return (
