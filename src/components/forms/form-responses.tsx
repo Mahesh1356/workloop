@@ -105,6 +105,12 @@ function Sender({ r, compact }: { r: Pick<FormResponse, "submitted_by" | "source
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <UserAvatar user={p ?? null} size="xs" />
       <span className="truncate">{p?.display_name ?? "Former member"}</span>
+      {r.source === "slack" || r.source === "teams" ? (
+        <span title={`Sent from ${SOURCE_LABEL[r.source]}`} className="inline-flex shrink-0">
+          <BrandIcon brand={r.source} className="size-3.5" />
+          <span className="sr-only">from {SOURCE_LABEL[r.source]}</span>
+        </span>
+      ) : null}
     </span>
   );
 }
