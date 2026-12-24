@@ -103,11 +103,27 @@ test("the Integrations tab lists every supported app with its state and setup st
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Connect Antigravity to Workloop")).toBeVisible();
   await expect(dialog.getByText("Press Authenticate next to Workloop", { exact: false })).toBeVisible();
-  await dialog.getByRole("tab", { name: "Claude", exact: true }).click();
+  // The window shows only the app you picked, with no list of the other apps.
+  await expect(dialog.getByRole("tab")).toHaveCount(0);
+  await expect(dialog.getByText("Add custom connector")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  // Copy command opens Claude Code's steps alone: just its command, no other app's.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+  await page.getByTestId("integration-claude_code").getByRole("button", { name: "Copy command" }).click();
+  await expect(dialog.getByText("Connect Claude Code to Workloop")).toBeVisible();
+  await expect(dialog.getByRole("tab")).toHaveCount(0);
+  await expect(dialog.getByText("claude mcp add --transport http --scope user workloop", { exact: false }).first()).toBeVisible();
+  await expect(dialog.getByText("Server address")).toHaveCount(0);
+  for (const other of ["one-click-claude", "one-click-chatgpt", "one-click-cursor", "one-click-vscode", "one-click-antigravity"]) {
+    await expect(dialog.getByTestId(other)).toHaveCount(0);
+  }
+  await page.keyboard.press("Escape");
+
+  // Steps on Claude opens Claude's steps alone.
+  await page.getByTestId("integration-claude").getByRole("button", { name: "Steps" }).click();
   await expect(dialog.getByText("Add custom connector")).toBeVisible();
   await expect(dialog.getByTestId("one-click-claude")).toHaveText(/Open Claude/);
-  await dialog.getByRole("tab", { name: "VS Code" }).click();
-  await expect(dialog.getByTestId("one-click-vscode")).toHaveText(/Add to VS Code/);
-  await dialog.getByRole("tab", { name: "ChatGPT" }).click();
-  await expect(dialog.getByText("Add custom MCP server")).toBeVisible();
+  await expect(dialog.getByTestId("one-click-vscode")).toHaveCount(0);
 });

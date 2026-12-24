@@ -208,7 +208,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
               {setup?.name} asks you to sign in with Workloop in your browser, and you choose what it may do. No token needed.
             </DialogDescription>
           </DialogHeader>
-          {setup?.ai ? <div className="min-w-0"><SetupGuide app={setup.ai} /></div> : null}
+          {setup?.ai ? <div className="min-w-0"><SetupGuide app={setup.ai} only /></div> : null}
         </DialogContent>
       </Dialog>
     </section>
