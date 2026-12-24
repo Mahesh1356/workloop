@@ -2110,7 +2110,7 @@ isOneToOne: false
 "mcp_my_access":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"mcp_resolve_oauth":
+"mcp_resolve_app_token":
 { Args: { "p_hash": string }; Returns: Json
                            },
 "mcp_resolve_token":

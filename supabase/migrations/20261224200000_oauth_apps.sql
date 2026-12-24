@@ -184,7 +184,7 @@ create trigger profiles_oauth_grants_deactivate after update of deactivated_at o
 
 -- Access-token lookup for /api/mcp (service role only): who an app's token acts as.
 -- Same answer shape as mcp_resolve_token, so both paths share every later check.
-create or replace function public.mcp_resolve_oauth(p_hash text) returns jsonb
+create or replace function public.mcp_resolve_app_token(p_hash text) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'token_id', g.id, 'grant_id', g.id, 'user_id', p.user_id, 'email', p.email, 'display_name', p.display_name,
@@ -247,8 +247,8 @@ revoke execute on function public.oauth_grant_revoke(uuid) from public, anon;
 grant execute on function public.oauth_grant_revoke(uuid) to authenticated;
 revoke execute on function public.oauth_grants_revoke_mine(text) from public, anon;
 grant execute on function public.oauth_grants_revoke_mine(text) to authenticated;
-revoke execute on function public.mcp_resolve_oauth(text) from public, anon, authenticated;
-grant execute on function public.mcp_resolve_oauth(text) to service_role;
+revoke execute on function public.mcp_resolve_app_token(text) from public, anon, authenticated;
+grant execute on function public.mcp_resolve_app_token(text) to service_role;
 revoke execute on function public.oauth_purge_expired() from public, anon, authenticated;
 grant execute on function public.oauth_purge_expired() to service_role;
 revoke execute on function app.log_oauth_grant(public.oauth_grants, text) from public, anon, authenticated;

@@ -99,7 +99,7 @@ export async function resolvePat(authorization: string | null): Promise<McpAuth>
  */
 export async function resolveAppToken(token: string, resource: string): Promise<McpAuth> {
   const svc = createServiceClient();
-  const { data, error } = await svc.rpc("mcp_resolve_oauth", { p_hash: hashToken(token) });
+  const { data, error } = await svc.rpc("mcp_resolve_app_token", { p_hash: hashToken(token) });
   if (error) throw new McpAuthError(500, "Couldn't check the access token");
   const r = data as (Resolved & { resource: string }) | null;
   if (!r) throw new McpAuthError(401, "This access token is not valid or has expired. The app should refresh it or sign in again.");
