@@ -18,7 +18,7 @@ test("chat apps are cards that open a side panel with the setup", async ({ page 
   await expect(slack).toHaveCount(0);
 
   // The card's own button opens the same panel.
-  await page.getByTestId("chat-app-teams").getByRole("button", { name: /Set up|Details/ }).click();
+  await page.getByTestId("chat-app-teams").getByRole("button", { name: /Set up|Manage/ }).click();
   const teams = page.getByTestId("chat-app-panel-teams");
   await expect(teams.getByText("Messaging endpoint", { exact: true }).first()).toBeVisible();
   await expect(teams.getByLabel("Microsoft App ID")).toBeVisible();

@@ -7,6 +7,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ### Changed
 - **Pages open at once, with a shimmer while they load.** A click on a page, a project tab or a Settings item switches straight away, even on a slow connection: the menu and tabs highlight the new page and a shimmer shaped like it shows until the page and its data arrive. Project, Settings and Docs frames stay in place and only the part that changes shimmers. A ticket's side panel, project settings tabs, form tabs and dashboard filters switch without asking the server first. The first load of the app shows the menu, top bar and page as placeholders instead of a logo. The Integrations tab, Settings › AI connection and Settings › Chat apps show card-shaped placeholders, and cards no longer show "Not connected" for a moment before their status has loaded. Every loading placeholder now has a soft moving shine, in light and dark mode, and stays still for people who turn motion off.
+- **Connected shows in green.** On the Integrations tab, Settings › AI connection and Settings › Chat apps, a connected app's card and side panel show its status with a green dot and green text, in light and dark mode; apps that aren't connected stay grey. A connected AI app's button says **Manage** and opens your connections in the side panel, and a Chat apps card that's set up says **Manage** in place of **Details**.
 
 ## [0.3.1] - 2026-12-24
 

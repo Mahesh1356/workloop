@@ -448,7 +448,9 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {AI_APPS.map((a) => {
           const st = statusOf(a);
-          const shortcut = a.id === "claude" || a.id === "chatgpt" || a.id === "other" ? (
+          const shortcut = st.tone === "on" ? (
+            <Button size="sm" variant="outline" onClick={() => setOpen(a.id)}>Manage</Button>
+          ) : a.id === "claude" || a.id === "chatgpt" || a.id === "other" ? (
             <Button size="sm" variant="outline" onClick={() => setOpen(a.id)}>{a.id === "other" ? "Steps" : "Connect"}</Button>
           ) : (
             <Button size="sm" variant="outline" onClick={() => { void go(a.id); if (a.id === "claude-code" || a.id === "antigravity") setOpen(a.id); }}>{ONE_CLICK_LABEL[a.id]}</Button>

@@ -16,8 +16,8 @@ export type CardStatus = { label: string; tone: "on" | "off" | "muted" };
 
 export function StatusDot({ s }: { s: CardStatus }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs", s.tone === "on" ? "font-medium text-foreground" : "text-muted-foreground")}>
-      <span aria-hidden className={cn("size-1.5 rounded-full", s.tone === "on" ? "bg-foreground" : s.tone === "off" ? "border border-muted-foreground/60" : "bg-muted-foreground/40")} />
+    <span className={cn("inline-flex items-center gap-1.5 text-xs", s.tone === "on" ? "font-medium text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")}>
+      <span aria-hidden className={cn("size-1.5 rounded-full", s.tone === "on" ? "bg-emerald-600 dark:bg-emerald-400" : s.tone === "off" ? "border border-muted-foreground/60" : "bg-muted-foreground/40")} />
       {s.label}
     </span>
   );
