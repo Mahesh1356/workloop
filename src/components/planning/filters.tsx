@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ListFilter, OctagonAlert, Search, X } from "lucide-react";
+import { ClipboardList, ListFilter, OctagonAlert, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,6 +20,7 @@ import { PRIORITY_META, PriorityIcon, TypeIcon } from "@/components/common/item-
 import { UserAvatar } from "@/components/common/user-avatar";
 import { cn } from "@/lib/utils";
 import type { Enum } from "@/lib/client/types";
+import { FORM_TINT } from "@/components/forms/fill-fields";
 import { emptyFilters, type BoardFilters, type LabelMeta, type PersonMini, type TypeMeta } from "./types";
 
 const PRIORITIES: Enum<"priority">[] = ["urgent", "high", "medium", "low", "none"];
@@ -29,7 +30,7 @@ function toggle<T>(list: T[], v: T): T[] {
 }
 
 export function activeFilterCount(f: BoardFilters) {
-  return f.assignees.length + f.labels.length + f.priorities.length + f.types.length + (f.blocked ? 1 : 0) + (f.q.trim() ? 1 : 0);
+  return f.assignees.length + f.labels.length + f.priorities.length + f.types.length + (f.blocked ? 1 : 0) + (f.fromForm ? 1 : 0) + (f.q.trim() ? 1 : 0);
 }
 
 /** Quick filters: search, assignee avatars, type/priority/label menu, only blocked. */
@@ -205,6 +206,17 @@ export function QuickFilters({
         >
           <OctagonAlert className="size-3.5" />
           Only blocked
+        </Button>
+
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={!!value.fromForm}
+          onClick={() => onChange({ ...value, fromForm: !value.fromForm })}
+          className={cn("h-8 shrink-0 gap-1.5", value.fromForm && `tint ${FORM_TINT}`)}
+        >
+          <ClipboardList className="size-3.5" />
+          From forms
         </Button>
 
         {any ? (

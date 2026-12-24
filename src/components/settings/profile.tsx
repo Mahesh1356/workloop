@@ -4,7 +4,7 @@ import { announceAccount } from "@/lib/client/account-sync";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronsUpDown, ImagePlus, KeyRound, LogOut, MonitorSmartphone, ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
+import { Check, ChevronsUpDown, ImagePlus, KeyRound, LogOut, MonitorSmartphone, ShieldCheck, ShieldOff, Smartphone, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +33,7 @@ import { Section, SettingsPage } from "./settings-nav";
 import { AiTokensSection } from "./ai-connection";
 import { putImage, shrinkImage } from "./image-upload";
 import { formatSample } from "./format";
+import { relativeTime } from "@/lib/shared/dates";
 
 export function ProfileSettings() {
   const { data: profile } = useProfile();
@@ -42,6 +43,7 @@ export function ProfileSettings() {
       <PasswordSection />
       <TwoStepSection />
       <AiTokensSection />
+      <PhonesSection />
       <SessionsSection />
     </SettingsPage>
   );
@@ -329,6 +331,66 @@ function EnrollDialog({ data, onClose, onDone }: { data: { factorId: string; qrC
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type Phone = { id: string; device_name: string; platform: "ios" | "android" | "other"; app_version: string | null; created_at: string; last_used_at: string; current: boolean };
+const phonesKey = ["profile", "devices"] as const;
+const PLATFORM: Record<Phone["platform"], string> = { ios: "iPhone or iPad", android: "Android", other: "Phone" };
+
+/** Phones signed in with the Workloop app, each with Remove. */
+function PhonesSection() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: phonesKey, queryFn: ({ signal }) => get<{ devices: Phone[] }>("/profile/devices", signal) });
+  const [confirm, setConfirm] = useState<Phone | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => del(`/profile/devices/${id}`),
+    onMutate: (id) => setRemoving(id),
+    onSuccess: () => toast.success("Phone removed. It's signed out now."),
+    onError: (e) => toast.error(errorText(e, "Couldn't remove the phone")),
+    onSettled: () => { setRemoving(null); void qc.invalidateQueries({ queryKey: phonesKey }); },
+  });
+  const phones = q.data?.devices ?? [];
+  return (
+    <Section title="Signed-in phones" description="Phones where you're signed in to the Workloop app. Remove one you no longer use, or one that was lost.">
+      {q.isPending ? (
+        <Skeleton className="my-4 h-14 rounded-lg" />
+      ) : (
+        <ul className="divide-y" aria-label="Signed-in phones">
+          {phones.map((p) => (
+            <li key={p.id} className={cn("flex items-center gap-3 py-3", removing === p.id && "opacity-60")}>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Smartphone className="size-4" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1.5 truncate text-[13px] font-medium">
+                  {p.device_name}
+                  {p.current ? <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">This phone</Badge> : null}
+                </p>
+                <p className="text-xs text-muted-foreground sm:truncate">
+                  {PLATFORM[p.platform] ?? "Phone"}{p.app_version ? ` · app ${p.app_version}` : ""} · signed in {relativeTime(p.created_at)} · last used {relativeTime(p.last_used_at)}
+                </p>
+              </div>
+              <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={removing === p.id} onClick={() => setConfirm(p)} aria-label={`Remove ${p.device_name}`}>
+                {removing === p.id ? <ButtonSpinner /> : <Trash2 />} Remove
+              </Button>
+            </li>
+          ))}
+          {!phones.length ? <li className="py-4 text-[13px] text-muted-foreground">No phones yet. Sign in to the Workloop app on your phone and it shows up here.</li> : null}
+        </ul>
+      )}
+      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {confirm?.device_name}?</AlertDialogTitle>
+            <AlertDialogDescription>The Workloop app on this phone is signed out right away. You can sign in on it again later.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => confirm && remove.mutate(confirm.id)}>Remove</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Section>
   );
 }
 

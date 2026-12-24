@@ -31,6 +31,8 @@ const listQuery = z.object({
   type: z.string().max(4000).optional(),
   sprint: z.string().max(4000).optional(),
   milestone: z.string().max(4000).optional(),
+  /** "any" (from any form), "none" (not from a form) or form ids. */
+  form: z.string().max(4000).optional(),
   parent: z.string().max(100).optional(),
   due_before: plainDate.optional(),
   due_after: plainDate.optional(),
@@ -122,6 +124,16 @@ export const GET = route({ params: keyParam, query: listQuery }, async ({ db, pa
     const vals = csv(query.milestone);
     const mids = ids(vals.filter((v) => v !== "none"), "milestone");
     const parts = [...(mids.length ? [`milestone_id.in.(${mids.join(",")})`] : []), ...(vals.includes("none") ? ["milestone_id.is.null"] : [])];
+    if (parts.length) orGroups.push(parts.join(","));
+  }
+  if (query.form) {
+    const vals = csv(query.form);
+    const fids = ids(vals.filter((v) => v !== "any" && v !== "none"), "form");
+    const parts = [
+      ...(fids.length ? [`form_id.in.(${fids.join(",")})`] : []),
+      ...(vals.includes("any") ? ["form_id.not.is.null"] : []),
+      ...(vals.includes("none") ? ["form_id.is.null"] : []),
+    ];
     if (parts.length) orGroups.push(parts.join(","));
   }
   if (query.parent) {

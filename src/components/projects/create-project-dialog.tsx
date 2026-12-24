@@ -95,7 +95,10 @@ export function CreateProjectDialog({ open, onOpenChange, defaults }: CreateDial
       await qc.invalidateQueries({ queryKey: qk.projects });
       toast.success(`${project.name} is ready`, { description: `Tickets will be numbered ${project.key}-1, ${project.key}-2…` });
       onOpenChange(false);
-      router.push(`/p/${project.key}/board`);
+      // Opened from another screen (for example a form's ticket settings): hand the project back instead of leaving.
+      const onCreated = defaults?.onCreated as ((p: { id: string; key: string; name: string }) => void) | undefined;
+      if (onCreated) onCreated(project);
+      else router.push(`/p/${project.key}/board`);
     },
     onError: (e) => toast.error(errorText(e, "Couldn't create the project")),
   });

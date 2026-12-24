@@ -25,6 +25,7 @@ import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
 import { usePeople } from "@/lib/client/hooks";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
+import { FormBadge } from "@/components/forms/fill-fields";
 import { ALL_COLUMNS, DEFAULT_COLUMNS, FiltersBar, countFilters, type ColumnId, type GroupBy } from "./filters-bar";
 import { useBulkUpdate, useItems, usePendingItemFields, useProjectMeta, useUpdateItem } from "./hooks";
 import { useItemSheet } from "./item-sheet";
@@ -109,6 +110,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
               <ItemKey className="md:w-14">{it.key}</ItemKey>
               <span data-fx-title className={cn("truncate font-medium", it.status_category === "done" && "text-muted-foreground")}>{it.title}</span>
               {it.is_blocked ? <Chip tone="danger">Blocked</Chip> : null}
+              {it.form_id ? <FormBadge /> : null}
             </div>
           );
         },

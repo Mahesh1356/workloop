@@ -56,6 +56,10 @@ export function fromDbError(e: { code?: string; message?: string; details?: stri
       return new ApiError("forbidden", "You don't have access to this");
     case "PGRST116":
       return new ApiError("not_found", "Not found");
+    case "P0002": // raised by functions for a missing row, with a readable message
+      return new ApiError("not_found", msg);
+    case "WL409": // a readable "can't do that now" from a database function
+      return new ApiError("conflict", msg);
     case "23505":
       return new ApiError("conflict", humanUnique(e.details ?? msg));
     case "23503":

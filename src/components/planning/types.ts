@@ -50,6 +50,8 @@ export type Card = {
   completed_at: string | null;
   children: number;
   children_done: number;
+  /** Set when a form made the ticket. */
+  form_id?: string | null;
 };
 
 export type SprintRow = {
@@ -149,9 +151,11 @@ export type BoardFilters = {
   types: string[];
   q: string;
   blocked: boolean;
+  /** Only tickets a form made (filtered in the browser). */
+  fromForm?: boolean;
 };
 
-export const emptyFilters: BoardFilters = { assignees: [], labels: [], priorities: [], types: [], q: "", blocked: false };
+export const emptyFilters: BoardFilters = { assignees: [], labels: [], priorities: [], types: [], q: "", blocked: false, fromForm: false };
 
 export function canEdit(role: Role | undefined) {
   return role === "admin" || role === "member";

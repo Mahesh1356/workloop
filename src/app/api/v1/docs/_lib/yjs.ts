@@ -103,3 +103,26 @@ export function restoreState(stored: Uint8Array | null, content: unknown): { sta
   ydoc.destroy();
   return { state, update };
 }
+
+/**
+ * A save from a client without Yjs (the phone app): a new Yjs edit that turns
+ * the stored document into `content` (and sets the live title when given).
+ * Like a restore, it is an ordinary edit that live editors merge.
+ */
+export function contentState(stored: Uint8Array | null, content: unknown, title?: string | null): { state: Uint8Array; update: Uint8Array } {
+  const ydoc = new Y.Doc({ gc: false });
+  if (stored && stored.byteLength) Y.applyUpdate(ydoc, stored);
+  const before = Y.encodeStateVector(ydoc);
+  const node = PMNode.fromJSON(docSchema(), content ?? { type: "doc", content: [] });
+  ydoc.transact(() => {
+    updateYFragment(ydoc, ydoc.getXmlFragment(YDOC_FIELD), node, { mapping: new Map(), isOMark: new Map() });
+    if (typeof title === "string" && title.length) {
+      const meta = ydoc.getMap<string>("meta");
+      if (meta.get("title") !== title) meta.set("title", title);
+    }
+  });
+  const state = Y.encodeStateAsUpdate(ydoc);
+  const update = Y.encodeStateAsUpdate(ydoc, before);
+  ydoc.destroy();
+  return { state, update };
+}

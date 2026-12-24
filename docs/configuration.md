@@ -29,6 +29,7 @@ Everything else (workspace name, logo, week start, date format, defaults for new
 | `WORKLOOP_RELEASES_REPO` | Where update checks look for releases. Default `Mahesh1356/workloop`. |
 | `GITHUB_TOKEN` | Only if the releases repository is private: a read-only token for the update check. |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Key pair for browser push notifications. Generate with `npx web-push generate-vapid-keys`. |
+| `MOBILE_MIN_APP_VERSION` | Optional. The oldest Workloop phone app version this server works with, like `0.2.0` (default `0.1.0`). Older apps ask people to update. See [mobile-app.md](mobile-app.md). |
 | `WORKLOOP_DISABLE_RATE_LIMITS` | `1` turns rate limits off. For local testing only; never in production. |
 
 ## Security headers

@@ -11,12 +11,12 @@ import { assertDocSize, mentionedUserIds, toPlainText } from "@/lib/shared/tipta
 export const ITEM_LIST_COLS =
   "id,project_id,project_key,number,key,title,type_id,status_id,status_category,priority,assignee_id,reporter_id,parent_id," +
   "sprint_id,milestone_id,story_points,start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at," +
-  "deleted_at,label_ids,children,children_done,estimate_hours";
+  "deleted_at,label_ids,children,children_done,estimate_hours,form_id";
 
 /** Columns of public.work_items (no description, no search vector). */
 export const ITEM_TABLE_COLS =
   "id,project_id,number,title,type_id,status_id,priority,assignee_id,reporter_id,parent_id,sprint_id,milestone_id,story_points," +
-  "start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at,deleted_at,estimate_hours";
+  "start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at,deleted_at,estimate_hours,form_id,form_response_id";
 
 export const ACTIVITY_COLS = "id,actor_id,actor_label,action,entity_type,entity_id,summary,before,after,created_at";
 

@@ -1,0 +1,67 @@
+import type { FormAccess, FormField, FormSource, TicketMap, Answers } from "@/lib/shared/forms";
+
+export type FormSummaryRow = {
+  id: string;
+  title: string;
+  description: string;
+  access: FormAccess;
+  access_project_id: string | null;
+  slug: string;
+  accepting: boolean;
+  ticket_enabled: boolean;
+  ticket_project_id: string | null;
+  response_count: number;
+  last_response_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+export type Form = FormSummaryRow & {
+  fields: FormField[];
+  thank_you: string;
+  ticket_status_id: string | null;
+  ticket_type_id: string | null;
+  ticket_map: Partial<TicketMap>;
+  version: number;
+};
+
+export type FormResponse = {
+  id: string;
+  form_id: string;
+  number: number;
+  answers: Answers;
+  submitted_by: string | null;
+  source: FormSource;
+  created_at: string;
+  work_item_id: string | null;
+  ticket_created_by: string | null;
+  ticket_created_at: string | null;
+  ticket: { id: string; number: number; title: string; deleted_at: string | null; project: { key: string; name: string } | null } | null;
+};
+
+export type FieldSummary = {
+  id: string;
+  type: FormField["type"];
+  label: string;
+  answered: number;
+  counts?: { value: string; count: number }[];
+  average?: number | null;
+  recent?: string[];
+};
+export type FormSummary = { total: number; tickets: number; fields: FieldSummary[] };
+
+export type FormSource_ = {
+  form_id: string;
+  form_title: string;
+  form_deleted: boolean;
+  response_id: string | null;
+  response_number: number | null;
+  source: FormSource;
+  submitted_at: string | null;
+  submitted_by: { user_id: string; display_name: string; avatar_path: string | null } | null;
+  public_visitor: boolean;
+  automatic: boolean;
+  can_open: boolean;
+};

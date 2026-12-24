@@ -24,6 +24,7 @@ const NOUN: Record<string, string> = {
   custom_fields: "custom field",
   work_item_links: "ticket link",
   attachments: "file",
+  app_sessions: "phone",
 };
 
 export const ENTITY_FILTERS = [
@@ -40,6 +41,7 @@ export const ENTITY_FILTERS = [
   { value: "invites", label: "Invites" },
   { value: "teams", label: "Teams" },
   { value: "team_members", label: "Team membership" },
+  { value: "app_sessions", label: "Phones" },
   { value: "workspace_settings", label: "Workspace settings" },
 ];
 
@@ -105,6 +107,18 @@ export function describeActivity(e: ActivityEntry): { verb: string; target: stri
     if (e.action === "insert") return { verb: `added ${e.subject} to ${where}`, target: null };
     if (e.action === "delete") return { verb: `removed ${e.subject} from ${where}`, target: null };
     if ("role" in after) return { verb: `made ${e.subject} ${String(after.role)} in ${where}`, target: null };
+  }
+  if (e.entity_type === "app_sessions") {
+    if (e.action === "insert") return { verb: "signed in on a phone", target: e.label };
+    const why: Record<string, string> = {
+      removed: "removed a phone",
+      signed_out: "signed out on a phone",
+      sign_out_everywhere: "signed out everywhere, including a phone",
+      password_changed: "changed their password, which signed out a phone",
+      deactivated: "turned off an account, which signed out its phone",
+      replaced: "signed in on too many phones, so the oldest one was signed out",
+    };
+    return { verb: why[String(after.reason ?? "")] ?? "signed out a phone", target: e.label };
   }
   if (e.entity_type === "comments") {
     if (e.action === "insert") return { verb: "commented on", target };

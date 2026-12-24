@@ -1,0 +1,98 @@
+import { test, expect, createUser, signIn, api, createProjectViaApi, type E2EUser } from "./fixtures";
+
+let owner: E2EUser;
+test.beforeAll(async () => {
+  owner = await createUser("member", "formowner");
+});
+
+test("forms: build, share publicly, fill without signing in, ticket with Form badge, create ticket by hand", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  await signIn(page, owner);
+  const project = await createProjectViaApi(page, { method: "kanban" });
+
+  // Build a form from the sidebar's Forms page.
+  await page.goto("/forms");
+  await page.getByRole("button", { name: "New form" }).first().click();
+  await expect(page).toHaveURL(/\/forms\/[0-9a-f-]{36}/);
+  const formId = page.url().split("/forms/")[1]!.split("?")[0]!;
+  await page.getByLabel("Form title").fill("Bug report");
+  await page.getByLabel("Question 1").fill("What's wrong?");
+  await page.getByRole("button", { name: "Add question" }).click();
+  await page.getByRole("menuitem", { name: "Dropdown" }).click();
+  await page.getByLabel("Question 2").fill("How urgent?");
+  await page.getByRole("textbox", { name: "Option 1", exact: true }).fill("Low");
+  await page.getByRole("button", { name: "Add option" }).click();
+  await page.getByRole("textbox", { name: "Option 2", exact: true }).fill("Urgent");
+  await expect(page.getByTestId("save-state")).toHaveText("All changes saved", { timeout: 10_000 });
+
+  // Public link.
+  await page.getByRole("tab", { name: "Sharing" }).click();
+  await page.getByRole("radio", { name: /Anyone with the link/ }).click();
+  await expect(page.getByText("Anyone with the link can fill this form")).toBeVisible();
+  const link = await page.getByLabel("Form link").inputValue();
+
+  // Tickets for every response, in the project.
+  await page.getByRole("tab", { name: "Tickets" }).click();
+  await page.getByRole("checkbox", { name: "Create a ticket for every response" }).click();
+  await page.getByLabel("Ticket project").click();
+  await page.getByRole("option", { name: project.name }).click();
+  await page.getByLabel("Title comes from").click();
+  await page.getByRole("option", { name: "What's wrong?" }).click();
+  await page.getByLabel("Priority comes from").click();
+  await page.getByRole("option", { name: "How urgent?" }).click();
+  await page.getByRole("button", { name: "Save ticket settings" }).click();
+  await expect(page.getByText(/Every new response becomes a ticket/)).toBeVisible();
+
+  // A visitor with no account fills it.
+  const visitor = await browser.newContext();
+  const vp = await visitor.newPage();
+  await vp.goto(link);
+  await expect(vp.getByRole("heading", { name: "Bug report" })).toBeVisible();
+  await vp.getByRole("button", { name: "Send" }).click();
+  await expect(vp.getByText("This question is required")).toBeVisible();
+  await vp.getByLabel(/What's wrong/).fill("Checkout button missing");
+  await vp.getByLabel(/How urgent/).click();
+  await vp.getByRole("option", { name: "Urgent" }).click();
+  await vp.getByRole("button", { name: "Send" }).click();
+  await expect(vp.getByTestId("form-thank-you")).toBeVisible();
+  await visitor.close();
+
+  // The ticket shows the Form badge and where it came from.
+  await page.goto(`/p/${project.key}/list`);
+  const row = page.getByText("Checkout button missing");
+  await expect(row).toBeVisible();
+  await expect(page.getByTestId("form-badge").first()).toBeVisible();
+  await row.click();
+  const block = page.getByTestId("from-form");
+  await expect(block).toContainText("Bug report");
+  await expect(block).toContainText("Public visitor");
+  await expect(block).toContainText("Web form");
+  await expect(page.getByText("Urgent").first()).toBeVisible();
+
+  // Form filter.
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Filter/ }).click();
+  await page.getByRole("menuitem", { name: "Form" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Not from a form" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Checkout button missing")).toHaveCount(0);
+
+  // Turn the ticket checkbox off, send another one, and make its ticket by hand.
+  const form = await api(page).get<{ form: { version: number; slug: string } }>(`/forms/${formId}`);
+  await api(page).patch(`/forms/${formId}`, { version: form.form.version, ticket_enabled: false });
+  await page.goto(link);
+  await page.getByLabel(/What's wrong/).fill("Search is slow");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("form-thank-you")).toBeVisible();
+
+  await page.goto(`/forms/${formId}?tab=responses`);
+  await expect(page.getByTestId("response-row")).toHaveCount(2);
+  await page.getByTestId("create-ticket").first().click();
+  await page.getByTestId("confirm-create-ticket").click();
+  await expect(page.getByText(/Ticket .* created/)).toBeVisible();
+  await expect(page.getByTestId("create-ticket")).toHaveCount(0);
+
+  // Summary.
+  await page.getByRole("radio", { name: "Summary" }).click();
+  await expect(page.getByTestId("form-summary")).toContainText("Became tickets");
+});

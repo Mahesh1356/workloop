@@ -39,6 +39,7 @@ export function filtersToQuery(f: ItemFilters): string {
     type: f.type,
     sprint: f.sprint,
     milestone: f.milestone,
+    form: f.form,
     parent: f.parent,
     due_before: f.due_before,
     due_after: f.due_after,

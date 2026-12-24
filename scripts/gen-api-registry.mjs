@@ -8,9 +8,9 @@ const ROOT = "src/app/api/v1";
 /** Never reachable through the AI connection: sign-in and secrets, binary uploads, server jobs, its own settings. */
 export const EXCLUDE = [
   /^\/auth(\/|$)/, /^\/setup(\/|$)/, /^\/cron(\/|$)/, /^\/public(\/|$)/, /^\/push(\/|$)/, /^\/uploads(\/|$)/,
-  /^\/profile\/(tokens|password|sign-out-all|avatar)(\/|$)/, /^\/admin\/mcp$/, /^\/admin\/people\/\[id\]\/transfer-ownership$/,
+  /^\/profile\/(tokens|password|sign-out-all|avatar|devices)(\/|$)/, /^\/admin\/mcp$/, /^\/admin\/people\/\[id\]\/transfer-ownership$/,
   /^\/docs\/\[id\]\/(live-token|save)$/, /^\/notifications\/live-token$/, /^\/files\/avatar$/, /^\/workspace\/logo$/,
-  /^\/integrations\/(github|bitbucket)\/webhook\//, /^\/integrations\/github\/connections\/\[id\]\/secret$/, /^\/channels\/\[id\]\/secret$/, /^\/integrations\/(slack|teams|intercom)$/, /^\/admin\/chat-apps/, /^\/invites\/(accept|check)$/, /^\/updates\/(github|install)$/,
+  /^\/integrations\/(github|bitbucket)\/webhook\//, /^\/integrations\/github\/connections\/\[id\]\/secret$/, /^\/channels\/\[id\]\/secret$/, /^\/integrations\/(slack|teams|intercom)$/, /^\/admin\/chat-apps/, /^\/invites\/(accept|check)$/, /^\/updates\/(github|install)$/, /^\/forms\/\[id\]\/responses\/\[rid\]\/files$/,
 ];
 
 function walk(dir) {
