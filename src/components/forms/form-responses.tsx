@@ -86,7 +86,7 @@ function Sender({ r, compact }: { r: Pick<FormResponse, "submitted_by" | "source
   const p = r.submitted_by ? people?.find((x) => x.user_id === r.submitted_by) : null;
   if (!r.submitted_by) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
         <span className="flex size-5 items-center justify-center rounded-full bg-muted"><Globe className="size-3" /></span>
         {compact ? "Public" : "Public visitor"}
       </span>

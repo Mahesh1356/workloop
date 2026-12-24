@@ -527,7 +527,7 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
       <Row label="Reporter">
         <div className="flex h-8 items-center gap-2 px-2 text-sm">
           <UserAvatar user={reporter} size="xs" />
-          <span className="truncate">{reporter?.display_name ?? "Unknown"}</span>
+          <span className="truncate">{reporter?.display_name ?? (item.form_id && !item.reporter_id ? "Public visitor (form)" : "Unknown")}</span>
         </div>
       </Row>
       <Row label="Created">
