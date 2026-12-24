@@ -36,6 +36,17 @@ test("cards open a side panel, set up inside it, and show what's connected", asy
   await expect(windows).toHaveCount(1);
   // Create one: the webhook address and secret show in the panel.
   await repoForm.getByLabel(/Label/).fill("acme/web");
+  // TEMPORARY: what sits on top of the panel's button in CI's browser.
+  const btn = repoForm.getByRole("button", { name: "Create connection" });
+  for (const wait of [0, 800, 2000]) {
+    await page.waitForTimeout(wait);
+    const box = await btn.boundingBox();
+    console.log(`[diag ${wait}ms] button box`, JSON.stringify(box), "layers:", JSON.stringify(await page.evaluate(({ x, y }) => {
+      const top = document.elementFromPoint(x, y) as HTMLElement | null;
+      const desc = (e: Element) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return `${e.getAttribute("data-slot")}#${e.getAttribute("data-state")} parent=${[...document.body.children].indexOf(e.closest("body > *")!)} rect=${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)} z=${cs.zIndex} transform=${cs.transform} anim=${cs.animationName}/${cs.animationPlayState} opacity=${cs.opacity}`; };
+      return { top: top ? `${top.tagName}.${top.getAttribute("data-slot")}` : null, layers: [...document.querySelectorAll("[data-slot=sheet-overlay],[data-slot=sheet-content],[data-slot=dialog-overlay]")].map(desc), bodyKids: [...document.body.children].map((e) => `${e.tagName}:${e.getAttribute("data-slot") ?? e.id ?? ""}`).join(",") };
+    }, { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 })));
+  }
   await repoForm.getByRole("button", { name: "Create connection" }).click();
   const reveal = panel.getByRole("region", { name: "Repository connection created" });
   await expect(reveal.getByRole("button", { name: "Copy URL" })).toBeVisible();
