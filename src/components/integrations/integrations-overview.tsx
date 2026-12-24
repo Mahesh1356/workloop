@@ -112,10 +112,17 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
       const ai = a.ai;
       return (
         <span className="flex shrink-0 gap-1">
-          <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setSetup(a)}>Steps</Button>
-          <Button size="sm" variant="outline" onClick={() => { void oneClick(ai); if (ai === "claude" || ai === "chatgpt" || ai === "antigravity" || ai === "claude-code") setSetup(a); }}>
-            {ONE_CLICK_LABEL[ai]}
-          </Button>
+          {ai === "claude" || ai === "chatgpt" ? null : (
+            <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setSetup(a)}>Steps</Button>
+          )}
+          {ai === "claude" || ai === "chatgpt" ? (
+            // Claude and ChatGPT need a few steps on their side, so Connect shows them first, with a button to open the app.
+            <Button size="sm" variant="outline" onClick={() => setSetup(a)} data-testid={`connect-${ai}`}>Connect</Button>
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => { void oneClick(ai); if (ai === "antigravity" || ai === "claude-code") setSetup(a); }}>
+              {ONE_CLICK_LABEL[ai]}
+            </Button>
+          )}
         </span>
       );
     }

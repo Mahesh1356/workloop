@@ -112,9 +112,9 @@ export function useOneClick() {
     }
     if (app === "claude" || app === "chatgpt") {
       window.open(CONNECTOR_PAGES[app], "_blank", "noopener,noreferrer");
-      const where = app === "claude" ? "Claude: + Add › Add custom connector" : "ChatGPT: + › Add custom MCP server";
-      if (copied) toast.success(`Address copied. In ${where}, paste it, then sign in with Workloop.`);
-      else toast.message(`Copy the server address, then in ${where}, paste it.`);
+      const where = app === "claude" ? "In Claude, press Add, then Add custom connector" : "In ChatGPT, press +, then Add custom MCP server";
+      if (copied) toast.success(`Address copied. ${where}, and paste it.`);
+      else toast.message(`Copy your Workloop address first. ${where}, and paste it.`);
     } else if (app === "claude-code") {
       if (copied) toast.success("Command copied. Run it, then type /mcp in Claude Code to sign in.");
       else toast.error("Couldn't copy. Select the command and copy it yourself.");
@@ -125,7 +125,7 @@ export function useOneClick() {
 }
 
 /** Apps whose steps already hold the address (in the command or the install link), so a one-app guide skips the separate field. */
-const ADDRESS_IN_STEPS = new Set<AiAppId>(["claude-code", "cursor", "vscode"]);
+const ADDRESS_IN_STEPS = new Set<AiAppId>(["claude", "chatgpt", "claude-code", "cursor", "vscode"]);
 
 /** The main button for each app, with words that say what one press does. */
 export const ONE_CLICK_LABEL: Record<AiAppId, string> = {
@@ -216,24 +216,40 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
           </TabsList>
         )}
         <TabsContent value="claude" className="space-y-3 pt-2">
-          <OneClick app="claude" />
           <Steps
             items={[
-              <>The button copies the address and opens Claude&apos;s <B>Connectors</B>. Press <B>+ Add › Add custom connector</B>, paste, and press <B>Add</B>.</>,
-              <>Press <B>Connect</B>. {allow}</>,
+              <>
+                Copy your Workloop address:
+                <div className="mt-1.5"><CopyField value={url} label="Workloop address" /></div>
+              </>,
+              <>
+                Open Claude&apos;s connectors page in a new tab:
+                <div className="mt-1.5"><OneClick app="claude" /></div>
+              </>,
+              <>In Claude, press <B>Add</B> at the top right and choose <B>Add custom connector</B>. Paste the address and press <B>Continue</B>.</>,
+              <>Keep the name <B>Workloop</B>, check that sign-in is set to <B>OAuth</B>, and press <B>Add</B>.</>,
+              <>Find <B>Workloop</B> in your list and press <B>Connect</B>. {allow}</>,
             ]}
           />
-          <p className="text-xs text-muted-foreground">Works in Claude on the web, Claude Desktop and the phone app. On Team and Enterprise plans an Owner adds it once in <B>Organization settings › Connectors</B>, then each person presses Connect.</p>
+          <p className="text-xs text-muted-foreground">Works in Claude on the web, Claude Desktop and the phone app. On Team and Enterprise plans an Owner adds it once in <B>Organization settings › Connectors</B> (<B>Add › Custom › Web</B>), then each person finds Workloop in their list and presses <B>Connect</B>.</p>
         </TabsContent>
         <TabsContent value="chatgpt" className="space-y-3 pt-2">
-          <OneClick app="chatgpt" />
           <Steps
             items={[
-              <>The button copies the address and opens ChatGPT&apos;s <B>Plugins</B>. Press <B>+ › Add custom MCP server</B>, name it Workloop, paste the address and pick <B>OAuth</B>.</>,
-              <>Accept the warning, choose <B>Create as a plugin</B> and install it. {allow}</>,
+              <>
+                Copy your Workloop address:
+                <div className="mt-1.5"><CopyField value={url} label="Workloop address" /></div>
+              </>,
+              <>
+                Open ChatGPT&apos;s plugins page in a new tab:
+                <div className="mt-1.5"><OneClick app="chatgpt" /></div>
+              </>,
+              <>In ChatGPT, press <B>+</B> and choose <B>Add custom MCP server</B>. Name it <B>Workloop</B> and paste the address under <B>Connection</B>.</>,
+              <>Choose <B>OAuth</B> for sign-in, tick <B>I understand and want to continue</B>, and press <B>Create as a plugin</B>.</>,
+              <>When ChatGPT asks, sign in to Workloop, choose what ChatGPT may do and press <B>Allow</B>.</>,
             ]}
           />
-          <p className="text-xs text-muted-foreground">If ChatGPT doesn&apos;t offer custom servers, turn on developer mode in its settings or ask your ChatGPT workspace admin.</p>
+          <p className="text-xs text-muted-foreground">Works in ChatGPT on the web. On Business, Enterprise and Edu plans, an admin or owner adds it. On other plans ChatGPT may let the app only read.</p>
         </TabsContent>
         <TabsContent value="claude-code" className="space-y-3 pt-2">
           <OneClick app="claude-code" />

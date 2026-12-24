@@ -121,9 +121,23 @@ test("the Integrations tab lists every supported app with its state and setup st
   }
   await page.keyboard.press("Escape");
 
-  // Steps on Claude opens Claude's steps alone.
-  await page.getByTestId("integration-claude").getByRole("button", { name: "Steps" }).click();
+  // Connect on Claude shows the steps in Workloop first; Claude opens only from the button inside.
+  await page.evaluate(() => { (window as unknown as { opened: string[] }).opened = []; window.open = ((u: string) => { (window as unknown as { opened: string[] }).opened.push(String(u)); return null; }) as typeof window.open; });
+  await expect(page.getByTestId("integration-claude").getByRole("button", { name: "Steps" })).toHaveCount(0);
+  await page.getByTestId("connect-claude").click();
+  await expect(dialog.getByText("Connect Claude to Workloop")).toBeVisible();
   await expect(dialog.getByText("Add custom connector")).toBeVisible();
-  await expect(dialog.getByTestId("one-click-claude")).toHaveText(/Open Claude/);
+  await expect(dialog.getByText("Copy your Workloop address")).toBeVisible();
   await expect(dialog.getByTestId("one-click-vscode")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([]);
+  await dialog.getByTestId("one-click-claude").click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual(["https://claude.ai/customize/connectors"]);
+  await page.keyboard.press("Escape");
+
+  // ChatGPT works the same way, with its own steps.
+  await page.getByTestId("connect-chatgpt").click();
+  await expect(dialog.getByText("Connect ChatGPT to Workloop")).toBeVisible();
+  await expect(dialog.getByText("Add custom MCP server")).toBeVisible();
+  await expect(dialog.getByText("Create as a plugin")).toBeVisible();
+  await expect(dialog.getByTestId("one-click-chatgpt")).toHaveText(/Open ChatGPT/);
 });
