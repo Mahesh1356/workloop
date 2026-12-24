@@ -1,5 +1,16 @@
 # Integrations
 
+Each project's **Integrations** tab lists every app Workloop works with (14 today), whether each is connected and how to set it up:
+
+| Kind | Apps | Where it's set up |
+| --- | --- | --- |
+| AI apps | Claude, ChatGPT, Claude Code, Grok Build (Cursor), VS Code, Antigravity | Workspace-wide: see [AI connection](ai-connection.md) |
+| Code | GitHub, Bitbucket Cloud | Per project (below) |
+| Chat and support | Slack, Microsoft Teams, Discord, Google Chat, Intercom | Channel updates per project (below); the Slack, Teams and Intercom apps in Settings › Chat apps |
+| Developers | Webhooks (signed JSON) | Per project (below) |
+
+Logos come from each company's own files or Simple Icons and are listed with their sources in `public/brands/README.md`. OpenAI, Microsoft and Google ask for permission before others use their logos, so ChatGPT, Teams, VS Code, Google Chat and Antigravity show a plain icon and their name. Cursor became Grok Build on 30 November 2026, so it shows a plain icon too.
+
 ## GitHub and Bitbucket
 
 Link commits, branches and pull requests to tickets. Mention a ticket key such as `WL-12` in a branch name, a commit message or a pull request title, and it shows in the ticket's **Development** section. Each repository sends a webhook to Workloop; there's no app to install. Works with **GitHub** and **Bitbucket Cloud** (Bitbucket Data Center isn't supported).

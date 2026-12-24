@@ -1,0 +1,113 @@
+import { createHash, randomBytes } from "node:crypto";
+import { test, expect, createUser, signIn, api, createProjectViaApi, clearSignInLimits, fillSignInForm, BASE_URL } from "./fixtures";
+
+/**
+ * "Sign in with Workloop" from an AI app's side: the app sends the browser to
+ * /oauth/authorize, the person signs in, reviews what the app may do, allows it
+ * and lands back at the app with a code. Then the app shows in Profile and on
+ * the Integrations tab, which lists every supported app.
+ */
+
+const CALLBACK = "https://app.example.test/oauth/callback";
+
+test("an AI app signs in with Workloop: sign-in, consent, back to the app, then listed in Profile", async ({ page, browser }) => {
+  const adminUser = await createUser("admin", "oauth-admin");
+  const member = await createUser("member", "oauth-member");
+
+  // An admin turns the AI connection on.
+  await signIn(page, adminUser);
+  const s = await api(page).get<{ settings: { version: number; mcp_enabled: boolean } }>("/admin/mcp");
+  if (!s.settings.mcp_enabled) await api(page).patch("/admin/mcp", { version: s.settings.version, mcp_enabled: true });
+
+  // The app registers itself and sends the person's browser to Workloop.
+  const reg = await page.request.post("/api/oauth/register", { data: { client_name: "Claude", redirect_uris: [CALLBACK], token_endpoint_auth_method: "none" } });
+  const { client_id } = await reg.json();
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const q = new URLSearchParams({ response_type: "code", client_id, redirect_uri: CALLBACK, code_challenge: challenge, code_challenge_method: "S256", scope: "read write delete", state: "xyz", resource: `${BASE_URL}/api/mcp` });
+
+  const ctx = await browser.newContext();
+  const mp = await ctx.newPage();
+  await mp.route("https://app.example.test/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>Back in the app</p>" }));
+  await mp.goto(`/oauth/authorize?${q}`);
+  // Not signed in yet: the sign-in page comes first and returns to the consent screen.
+  await expect(mp).toHaveURL(/\/sign-in\?next=%2Foauth%2Fauthorize/);
+  await clearSignInLimits();
+  await fillSignInForm(mp, member.email, member.password);
+  await mp.getByRole("button", { name: "Sign in" }).click();
+
+  const consent = mp.getByTestId("oauth-consent");
+  await expect(consent.getByText("Connect Claude to Workloop")).toBeVisible();
+  await expect(consent.getByText("app.example.test")).toBeVisible();
+  await expect(mp.getByRole("checkbox", { name: /Read/ })).toBeDisabled();
+  await expect(mp.getByRole("checkbox", { name: /Write/ })).toBeChecked();
+  // Delete starts unticked even though the app asked for it.
+  await expect(mp.getByRole("checkbox", { name: /Delete/ })).not.toBeChecked();
+  await mp.getByRole("button", { name: "Allow" }).click();
+  await expect(mp).toHaveURL(/^https:\/\/app\.example\.test\/oauth\/callback\?/);
+  const back = new URL(mp.url());
+  expect(back.searchParams.get("state")).toBe("xyz");
+  expect(back.searchParams.get("iss")).toBe(BASE_URL);
+
+  // The app trades the code for tokens; the token works on /api/mcp.
+  const tok = await mp.request.post("/api/oauth/token", {
+    form: { grant_type: "authorization_code", client_id, code: back.searchParams.get("code")!, code_verifier: verifier, redirect_uri: CALLBACK },
+  });
+  expect(tok.status()).toBe(200);
+  const { access_token, scope } = await tok.json();
+  expect(scope).toBe("read write");
+  const who = await mp.request.post("/api/mcp", {
+    headers: { authorization: `Bearer ${access_token}`, "content-type": "application/json" },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "whoami", arguments: {} } },
+  });
+  expect(JSON.stringify(await who.json())).toContain(member.email);
+
+  // Profile › Connected apps lists it, and Remove stops it.
+  await mp.goto("/settings/profile");
+  const section = mp.locator("#connected-apps");
+  await expect(section.getByText("Claude", { exact: true })).toBeVisible();
+  await expect(section.getByText("app.example.test", { exact: false })).toBeVisible();
+  await section.getByRole("button", { name: "Remove Claude" }).click();
+  await mp.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await expect(mp.getByText("App removed")).toBeVisible();
+  await expect(section.getByText("No apps yet")).toBeVisible();
+  const after = await mp.request.post("/api/mcp", {
+    headers: { authorization: `Bearer ${access_token}`, "content-type": "application/json" },
+    data: { jsonrpc: "2.0", id: 2, method: "tools/list" },
+  });
+  expect(after.status()).toBe(401);
+  await ctx.close();
+
+  const s2 = await api(page).get<{ settings: { version: number } }>("/admin/mcp");
+  await api(page).patch("/admin/mcp", { version: s2.settings.version, mcp_enabled: false });
+});
+
+test("the Integrations tab lists every supported app with its state and setup steps", async ({ page }) => {
+  const owner = await createUser("admin", "int-owner");
+  await signIn(page, owner);
+  const p = await createProjectViaApi(page);
+  await page.goto(`/p/${p.key}/integrations`);
+  await expect(page.getByRole("heading", { name: "Integrations", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("integrations-count")).toContainText("14");
+  for (const id of ["claude", "chatgpt", "claude_code", "cursor", "antigravity", "vscode", "github", "bitbucket", "slack", "teams", "discord", "google_chat", "intercom", "webhook"]) {
+    await expect(page.getByTestId(`integration-${id}`)).toBeVisible();
+  }
+  // Logos load from public/brands.
+  const logo = page.getByTestId("integration-github").locator("img");
+  await expect(logo).toHaveAttribute("src", "/brands/github.svg");
+  await expect.poll(() => logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+
+  await page.getByRole("tab", { name: /AI apps/ }).click();
+  await expect(page.getByTestId("integration-github")).toHaveCount(0);
+  await page.getByTestId("integration-antigravity").getByRole("button", { name: "Steps" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Connect Antigravity to Workloop")).toBeVisible();
+  await expect(dialog.getByText("Press Authenticate next to Workloop", { exact: false })).toBeVisible();
+  await dialog.getByRole("tab", { name: "Claude", exact: true }).click();
+  await expect(dialog.getByText("Add custom connector")).toBeVisible();
+  await expect(dialog.getByTestId("one-click-claude")).toHaveText(/Open Claude/);
+  await dialog.getByRole("tab", { name: "VS Code" }).click();
+  await expect(dialog.getByTestId("one-click-vscode")).toHaveText(/Add to VS Code/);
+  await dialog.getByRole("tab", { name: "ChatGPT" }).click();
+  await expect(dialog.getByText("Add custom MCP server")).toBeVisible();
+});

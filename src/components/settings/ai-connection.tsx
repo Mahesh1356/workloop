@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, Check, Copy, KeyRound, Plus, Trash2, X } from "lucide-react";
+import { Bot, Check, Copy, ExternalLink, KeyRound, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,8 @@ import { errorText } from "@/lib/client/action-toast";
 import { del, get, patch, post, put } from "@/lib/client/api";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
+import { CONNECTOR_PAGES, claudeCodeCommand, installLink } from "@/lib/shared/ai-apps";
+import { BrandLogo, BrandTile, type Brand } from "@/components/integrations/brand-logo";
 import { useAdminPeople, useTeams } from "./hooks";
 import { Section, SettingsPage } from "./settings-nav";
 
@@ -74,65 +76,304 @@ function CodeBlock({ code, label }: { code: string; label: string }) {
   );
 }
 
-/** Step-by-step setup for the common AI apps, with the token filled in when we have it. */
-export function SetupGuide({ token }: { token?: string | null }) {
+/** The AI apps with setup steps, in the order they're shown. */
+export const AI_APPS = [
+  { id: "claude", name: "Claude", brand: "claude" },
+  { id: "chatgpt", name: "ChatGPT", brand: "chatgpt" },
+  { id: "claude-code", name: "Claude Code", brand: "claude_code" },
+  { id: "cursor", name: "Grok Build (Cursor)", brand: "cursor" },
+  { id: "vscode", name: "VS Code", brand: "vscode" },
+  { id: "antigravity", name: "Antigravity", brand: "antigravity" },
+  { id: "other", name: "Other apps", brand: "mcp" },
+] as const satisfies readonly { id: string; name: string; brand: Brand }[];
+export type AiAppId = (typeof AI_APPS)[number]["id"];
+
+export { CONNECTOR_PAGES, installLink, claudeCodeCommand };
+
+/**
+ * The fastest way to start connecting each app: an install link where the app
+ * has one, otherwise copy the address and open the app's connector page.
+ * Returns what to tell the person, or null when the link speaks for itself.
+ */
+export function useOneClick() {
+  return async (app: AiAppId) => {
+    const url = serverUrl();
+    if (app === "cursor" || app === "vscode") {
+      window.location.href = installLink(app, url);
+      return;
+    }
+    const text = app === "claude-code" ? claudeCodeCommand(url) : url;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+    if (app === "claude" || app === "chatgpt") {
+      window.open(CONNECTOR_PAGES[app], "_blank", "noopener,noreferrer");
+      const where = app === "claude" ? "Claude: + Add › Add custom connector" : "ChatGPT: + › Add custom MCP server";
+      if (copied) toast.success(`Address copied. In ${where}, paste it, then sign in with Workloop.`);
+      else toast.message(`Copy the server address, then in ${where}, paste it.`);
+    } else if (app === "claude-code") {
+      if (copied) toast.success("Command copied. Run it, then type /mcp in Claude Code to sign in.");
+      else toast.error("Couldn't copy. Select the command and copy it yourself.");
+    } else if (copied) {
+      toast.success("Address copied.");
+    }
+  };
+}
+
+/** The main button for each app, with words that say what one press does. */
+export const ONE_CLICK_LABEL: Record<AiAppId, string> = {
+  claude: "Open Claude",
+  chatgpt: "Open ChatGPT",
+  "claude-code": "Copy command",
+  cursor: "Add to Grok Build",
+  vscode: "Add to VS Code",
+  antigravity: "Copy address",
+  other: "Copy address",
+};
+
+function Steps({ items }: { items: React.ReactNode[] }) {
+  return (
+    <ol className="grid min-w-0 gap-1.5 text-muted-foreground">
+      {items.map((it, i) => (
+        <li key={i} className="flex min-w-0 gap-2">
+          <span className="w-4 shrink-0 font-medium text-foreground tabular-nums">{i + 1}.</span>
+          <span className="min-w-0">{it}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const B = ({ children }: { children: React.ReactNode }) => <span className="font-medium text-foreground">{children}</span>;
+
+function OneClick({ app }: { app: AiAppId }) {
+  const go = useOneClick();
+  const external = app === "claude" || app === "chatgpt";
+  const install = app === "cursor" || app === "vscode";
+  return (
+    <Button type="button" size="sm" onClick={() => void go(app)} data-testid={`one-click-${app}`}>
+      {install ? <Plus /> : external ? null : <Copy />}
+      {ONE_CLICK_LABEL[app]}
+      {external ? <ExternalLink className="opacity-70" /> : null}
+    </Button>
+  );
+}
+
+/** A token instead of signing in, for apps or networks where the browser sign-in doesn't work. */
+function TokenFallback({ token, children }: { token?: string | null; children: React.ReactNode }) {
+  return (
+    <details className="rounded-lg border px-3 py-2" open={!!token}>
+      <summary className="cursor-pointer text-[13px] font-medium select-none">Use an access token instead</summary>
+      <div className="space-y-2 pt-2">
+        {!token ? <p className="text-muted-foreground">Make a token in <B>Settings › Profile › AI connection</B>, then replace {TOKEN_PLACEHOLDER} below with it.</p> : null}
+        {children}
+      </div>
+    </details>
+  );
+}
+
+/**
+ * Setup for each AI app. Every app listed signs in with Workloop in the
+ * browser, so no token is needed; a token stays as the fallback for editors.
+ */
+export function SetupGuide({ token, app = "claude" }: { token?: string | null; app?: AiAppId }) {
   const url = serverUrl();
   const t = token || TOKEN_PLACEHOLDER;
-  const claudeCode = `claude mcp add --transport http workloop ${url} \\\n  --header "Authorization: Bearer ${t}"`;
-  const claudeDesktop = JSON.stringify(
-    { mcpServers: { workloop: { command: "npx", args: ["-y", "mcp-remote", url, "--header", "Authorization: Bearer ${WORKLOOP_TOKEN}"], env: { WORKLOOP_TOKEN: t } } } },
-    null,
-    2,
-  );
+  const claudeCodeToken = `claude mcp add --transport http --scope user workloop ${url} \\\n  --header "Authorization: Bearer ${t}"`;
   const cursor = JSON.stringify({ mcpServers: { workloop: { url, headers: { Authorization: `Bearer ${t}` } } } }, null, 2);
   const vscode = JSON.stringify({ servers: { workloop: { type: "http", url, headers: { Authorization: `Bearer ${t}` } } } }, null, 2);
+  const antigravity = JSON.stringify({ mcpServers: { workloop: { serverUrl: url, headers: { Authorization: `Bearer ${t}` } } } }, null, 2);
+  const allow = <>Workloop opens in your browser: sign in if asked, choose what the app may do and press <B>Allow</B>.</>;
+  const local = typeof window !== "undefined" && /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
   return (
-    <div className="space-y-4 py-4 text-[13px]">
-      <ol className="grid gap-2 text-muted-foreground">
-        <li><span className="font-medium text-foreground">1.</span> Make an access token in Settings › Profile › AI connection. Copy it right away: Workloop shows it only once.</li>
-        <li><span className="font-medium text-foreground">2.</span> Add Workloop to your AI app with the steps for that app. The AI then works as you and sees only what you can see.</li>
-        <li><span className="font-medium text-foreground">3.</span> Ask it things like &ldquo;What&apos;s on my plate this week?&rdquo;, &ldquo;Create a bug in WL for the login crash&rdquo; or &ldquo;Add Priya to the Mobile project&rdquo;.</li>
-      </ol>
-      <p className="text-xs text-muted-foreground">
-        The AI can do anything you can do in Workloop, within the token&apos;s permissions (read, write, delete) and the admin&apos;s switches. If it says a tool is missing, reconnect Workloop in your AI app so it loads the latest list.
-      </p>
+    <div className="min-w-0 space-y-4 py-4 text-[13px]">
       <div className="space-y-1.5">
         <Label>Server address</Label>
         <CopyField value={url} label="server address" />
       </div>
-      {!token ? <p className="text-xs text-muted-foreground">Replace {TOKEN_PLACEHOLDER} with your token in the examples.</p> : null}
-      <Tabs defaultValue="claude-code">
-        <TabsList className="flex h-auto flex-wrap justify-start">
-          <TabsTrigger value="claude-code">Claude Code</TabsTrigger>
-          <TabsTrigger value="claude-desktop">Claude Desktop</TabsTrigger>
-          <TabsTrigger value="cursor">Cursor</TabsTrigger>
-          <TabsTrigger value="vscode">VS Code</TabsTrigger>
-          <TabsTrigger value="other">Other apps</TabsTrigger>
+      <Tabs defaultValue={app} className="min-w-0">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-0.5">
+          {AI_APPS.map((a) => (
+            <TabsTrigger key={a.id} value={a.id} className="gap-1.5">
+              <BrandLogo brand={a.brand} className="size-3.5" />
+              {a.name}
+            </TabsTrigger>
+          ))}
         </TabsList>
-        <TabsContent value="claude-code" className="space-y-2 pt-2">
-          <p className="text-muted-foreground">Run this in a terminal:</p>
-          <CodeBlock code={claudeCode} label="Claude Code command" />
+        <TabsContent value="claude" className="space-y-3 pt-2">
+          <OneClick app="claude" />
+          <Steps
+            items={[
+              <>The button copies the address and opens Claude&apos;s <B>Connectors</B>. Press <B>+ Add › Add custom connector</B>, paste, and press <B>Add</B>.</>,
+              <>Press <B>Connect</B>. {allow}</>,
+            ]}
+          />
+          <p className="text-xs text-muted-foreground">Works in Claude on the web, Claude Desktop and the phone app. On Team and Enterprise plans an Owner adds it once in <B>Organization settings › Connectors</B>, then each person presses Connect.</p>
         </TabsContent>
-        <TabsContent value="claude-desktop" className="space-y-2 pt-2">
-          <p className="text-muted-foreground">
-            In Claude Desktop open Settings › Developer › Edit Config, add this to <code>claude_desktop_config.json</code> and restart Claude. It needs Node.js on your computer.
-          </p>
-          <CodeBlock code={claudeDesktop} label="Claude Desktop config" />
+        <TabsContent value="chatgpt" className="space-y-3 pt-2">
+          <OneClick app="chatgpt" />
+          <Steps
+            items={[
+              <>The button copies the address and opens ChatGPT&apos;s <B>Plugins</B>. Press <B>+ › Add custom MCP server</B>, name it Workloop, paste the address and pick <B>OAuth</B>.</>,
+              <>Accept the warning, choose <B>Create as a plugin</B> and install it. {allow}</>,
+            ]}
+          />
+          <p className="text-xs text-muted-foreground">If ChatGPT doesn&apos;t offer custom servers, turn on developer mode in its settings or ask your ChatGPT workspace admin.</p>
         </TabsContent>
-        <TabsContent value="cursor" className="space-y-2 pt-2">
-          <p className="text-muted-foreground">Add this to <code>~/.cursor/mcp.json</code> (or the project&apos;s <code>.cursor/mcp.json</code>):</p>
-          <CodeBlock code={cursor} label="Cursor config" />
+        <TabsContent value="claude-code" className="space-y-3 pt-2">
+          <OneClick app="claude-code" />
+          <Steps
+            items={[
+              <>
+                Run the copied command in a terminal:
+                <CodeBlock code={claudeCodeCommand(url)} label="Claude Code command" />
+              </>,
+              <>In Claude Code, type <code>/mcp</code>, pick <B>workloop</B> and choose <B>Authenticate</B>. {allow}</>,
+            ]}
+          />
+          <TokenFallback token={token}>
+            <CodeBlock code={claudeCodeToken} label="Claude Code command with a token" />
+          </TokenFallback>
         </TabsContent>
-        <TabsContent value="vscode" className="space-y-2 pt-2">
-          <p className="text-muted-foreground">Add this to <code>.vscode/mcp.json</code> in your project:</p>
-          <CodeBlock code={vscode} label="VS Code config" />
+        <TabsContent value="cursor" className="space-y-3 pt-2">
+          <OneClick app="cursor" />
+          <Steps
+            items={[
+              <>The button opens Grok Build (formerly Cursor) and asks to install Workloop. Press <B>Install</B>.</>,
+              <>When Workloop shows as needing a sign-in, press it. {allow}</>,
+            ]}
+          />
+          <TokenFallback token={token}>
+            <p className="text-muted-foreground">Add this to <code>~/.cursor/mcp.json</code>:</p>
+            <CodeBlock code={cursor} label="Grok Build config" />
+          </TokenFallback>
+        </TabsContent>
+        <TabsContent value="vscode" className="space-y-3 pt-2">
+          <OneClick app="vscode" />
+          <Steps
+            items={[
+              <>The button opens VS Code and asks to install Workloop. Press <B>Install</B>.</>,
+              <>VS Code asks to sign in the first time it uses Workloop. {allow}</>,
+            ]}
+          />
+          <TokenFallback token={token}>
+            <p className="text-muted-foreground">Add this to <code>.vscode/mcp.json</code> in your project:</p>
+            <CodeBlock code={vscode} label="VS Code config" />
+          </TokenFallback>
+        </TabsContent>
+        <TabsContent value="antigravity" className="space-y-3 pt-2">
+          <OneClick app="antigravity" />
+          <Steps
+            items={[
+              <>Antigravity has no install link yet. In the Antigravity app open <B>Plugins › Installed › MCP Servers</B>, press <B>+</B>, then <B>+ Custom</B>.</>,
+              <>Paste the address as the <B>Server URL</B>, press <B>Continue</B> and <B>Add</B>.</>,
+              <>Press <B>Authenticate</B> next to Workloop. {allow} Then copy the code Antigravity shows into its <B>Enter authorization code</B> box.</>,
+            ]}
+          />
+          <TokenFallback token={token}>
+            <p className="text-muted-foreground">Add this to <code>~/.gemini/config/mcp_config.json</code> (agent panel <B>… › MCP Servers › Manage MCP Servers › View raw config</B>):</p>
+            <CodeBlock code={antigravity} label="Antigravity config" />
+          </TokenFallback>
         </TabsContent>
         <TabsContent value="other" className="space-y-2 pt-2 text-muted-foreground">
-          <p>Any MCP app that supports remote servers over HTTP works: give it the server address and the header <code>Authorization: Bearer &lt;token&gt;</code>.</p>
-          <p>Claude on the web and phone, and ChatGPT, only add remote servers that sign in with OAuth, which Workloop doesn&apos;t offer yet. Use one of the apps above for now.</p>
+          <OneClick app="other" />
+          <p>Any MCP app that supports remote servers over HTTP (Streamable HTTP) works. Apps that support OAuth sign-in need only the address; others take the header <code>Authorization: Bearer &lt;token&gt;</code> with a token from your profile.</p>
         </TabsContent>
       </Tabs>
+      {local ? <p className="text-xs text-muted-foreground">Claude and ChatGPT reach Workloop from the internet, so they can&apos;t connect to a copy running on this computer (localhost). Use your deployed site&apos;s address.</p> : null}
+      <p className="text-xs text-muted-foreground">
+        The AI works as you, sees only what you can see, and stays within what you allowed (read, write, delete) and the admin&apos;s switches. Remove an app any time in Settings › Profile › Connected apps.
+      </p>
     </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Profile: apps that signed in with Workloop
+ * ------------------------------------------------------------------------- */
+
+type ConnectedApp = { id: string; app_name: string; redirect_host: string; scopes: ("read" | "write" | "delete")[]; created_at: string; last_used_at: string | null };
+export const appsKey = ["profile", "apps"] as const;
+
+export function useConnectedApps() {
+  return useQuery({ queryKey: appsKey, queryFn: ({ signal }) => get<{ apps: ConnectedApp[] }>("/profile/apps", signal) });
+}
+
+/** Which logo goes with an app that signed in, from the name it gave. */
+export function brandForApp(name: string): Brand {
+  const n = name.toLowerCase();
+  if (n.includes("claude code")) return "claude_code";
+  if (n.includes("claude")) return "claude";
+  if (n.includes("chatgpt") || n.includes("openai")) return "chatgpt";
+  if (n.includes("cursor") || n.includes("grok")) return "cursor";
+  if (n.includes("antigravity")) return "antigravity";
+  if (n.includes("visual studio code") || n.includes("vs code") || n.includes("vscode")) return "vscode";
+  return "mcp";
+}
+
+/** Profile › Connected apps: AI apps that signed in with Workloop, each with Remove. */
+export function ConnectedAppsSection() {
+  const qc = useQueryClient();
+  const q = useConnectedApps();
+  const [confirm, setConfirm] = useState<ConnectedApp | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => del(`/profile/apps/${id}`),
+    onMutate: (id) => setRemoving(id),
+    onSuccess: () => toast.success("App removed. It can't reach Workloop any more."),
+    onError: (e) => toast.error(errorText(e, "Couldn't remove the app")),
+    onSettled: () => { setRemoving(null); void qc.invalidateQueries({ queryKey: appsKey }); },
+  });
+  const apps = q.data?.apps ?? [];
+  return (
+    <Section
+      id="connected-apps"
+      title="Connected apps"
+      description="AI apps such as Claude and ChatGPT that you allowed with “Sign in with Workloop”. Remove one and it stops at once."
+    >
+      {q.isPending ? (
+        <Skeleton className="my-4 h-14 rounded-lg" />
+      ) : (
+        <ul className="divide-y" aria-label="Connected apps">
+          {apps.map((a) => (
+            <li key={a.id} className={cn("flex items-center gap-3 py-3", removing === a.id && "opacity-60")}>
+              <BrandTile brand={brandForApp(a.app_name)} className="size-9" />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium">
+                  <span className="truncate">{a.app_name}</span>
+                  {a.scopes.map((s) => (
+                    <Badge key={s} variant="outline" className="h-4 px-1.5 text-[10px] font-normal capitalize">{s}</Badge>
+                  ))}
+                </p>
+                <p className="text-xs text-muted-foreground sm:truncate">
+                  {a.redirect_host} · connected {relativeTime(a.created_at)} · {a.last_used_at ? `used ${relativeTime(a.last_used_at)}` : "not used yet"}
+                </p>
+              </div>
+              <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={removing === a.id} onClick={() => setConfirm(a)} aria-label={`Remove ${a.app_name}`}>
+                {removing === a.id ? <ButtonSpinner /> : <Trash2 />} Remove
+              </Button>
+            </li>
+          ))}
+          {!apps.length ? <li className="py-4 text-[13px] text-muted-foreground">No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here.</li> : null}
+        </ul>
+      )}
+      <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Remove {confirm?.app_name}?</DialogTitle>
+            <DialogDescription>It stops working in Workloop right away. To use it again, connect Workloop in the app and sign in.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => { if (confirm) remove.mutate(confirm.id); setConfirm(null); }}>Remove</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Section>
   );
 }
 
@@ -163,7 +404,7 @@ export function AiTokensSection() {
     <Section
       title="AI connection"
       badge={access ? <Badge variant="outline" className="font-normal">{!access.allowed ? "Off for you" : access.read_only ? "Read-only" : "On"}</Badge> : null}
-      description="Let an AI app such as Claude work in Workloop as you, with your access. Tokens are personal: don't share them."
+      description="Code editors such as Claude Code, Cursor and Antigravity connect with a token. Claude and ChatGPT sign in with Workloop instead (see Connected apps). Tokens are personal: don't share them."
       footer={
         access?.allowed ? (
           <Button size="sm" onClick={() => setOpen(true)}>
@@ -211,7 +452,7 @@ export function AiTokensSection() {
           </ul>
           <details className="group border-t" open={!!secret || !active.length}>
             <summary className="cursor-pointer py-3 text-[13px] font-medium select-none">How to connect an AI app</summary>
-            <SetupGuide token={secret} />
+            <SetupGuide key={secret ? "with-token" : "no-token"} token={secret} app={secret ? "claude-code" : "claude"} />
           </details>
         </>
       )}
@@ -297,7 +538,7 @@ type Rule = {
 type AdminData = {
   settings: { mcp_enabled: boolean; mcp_read_only: boolean; version: number };
   rules: Rule[];
-  tokens: { user_id: string; display_name: string; tokens: number; last_used_at: string | null; can_write?: boolean; can_delete?: boolean }[];
+  tokens: { user_id: string; display_name: string; tokens: number; apps?: number; last_used_at: string | null; can_write?: boolean; can_delete?: boolean }[];
 };
 const ak = ["admin", "mcp"] as const;
 
@@ -318,7 +559,7 @@ export function AiConnectionAdmin() {
   });
 
   return (
-    <SettingsPage title="AI connection" description="Let people connect AI apps such as Claude to Workloop through MCP. The AI works as the person who made the token, with their access.">
+    <SettingsPage title="AI connection" description="Let people connect AI apps such as Claude, ChatGPT, Cursor and Antigravity to Workloop through MCP. The AI works as the person who connected it, with their access.">
       {!s ? (
         <Skeleton className="h-48 rounded-xl" />
       ) : (
@@ -328,7 +569,7 @@ export function AiConnectionAdmin() {
               <label className="flex items-start justify-between gap-4 py-4">
                 <span>
                   <span className="block text-[13px] font-medium">Allow the AI connection</span>
-                  <span className="block text-xs text-muted-foreground">People can make access tokens in their profile. Turning this off stops every token at once.</span>
+                  <span className="block text-xs text-muted-foreground">People can connect AI apps: Claude and ChatGPT sign in with Workloop, editors use a token from the person&apos;s profile. Turning this off stops every app and token at once.</span>
                 </span>
                 <span className="flex items-center gap-2">
                   {busy === "mcp_enabled" ? <ButtonSpinner className="size-3.5" /> : null}
@@ -350,22 +591,22 @@ export function AiConnectionAdmin() {
 
           <RulesSection data={q.data!} />
 
-          <Section title="Set up" description="Share these steps with your team. Each person makes their own token in Settings › Profile.">
+          <Section title="Set up" description="Share these steps with your team. Each person connects their own app: Claude and ChatGPT ask them to sign in, editors need a token from Settings › Profile.">
             <SetupGuide />
           </Section>
 
-          <Section title="People with tokens" description="Who has working tokens. People revoke their own in their profile; turning someone off above stops theirs at once.">
+          <Section title="People with AI apps" description="Who has working tokens or connected apps. People remove their own in their profile; turning someone off above stops theirs at once.">
             <ul className="divide-y">
               {q.data!.tokens.map((t) => (
                 <li key={t.user_id} className="flex items-center gap-3 py-3 text-[13px]">
                   <UserAvatar user={{ user_id: t.user_id, display_name: t.display_name }} size="sm" />
                   <span className="min-w-0 flex-1 truncate font-medium">{t.display_name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {t.tokens} token{t.tokens === 1 ? "" : "s"} · {t.can_delete ? "read, write, delete" : t.can_write ? "read, write" : "read only"} · {t.last_used_at ? `used ${relativeTime(t.last_used_at)}` : "never used"}
+                    {[t.tokens ? `${t.tokens} token${t.tokens === 1 ? "" : "s"}` : null, t.apps ? `${t.apps} app${t.apps === 1 ? "" : "s"}` : null].filter(Boolean).join(", ")} · {t.can_delete ? "read, write, delete" : t.can_write ? "read, write" : "read only"} · {t.last_used_at ? `used ${relativeTime(t.last_used_at)}` : "never used"}
                   </span>
                 </li>
               ))}
-              {!q.data!.tokens.length ? <li className="py-4 text-[13px] text-muted-foreground">Nobody has a token yet.</li> : null}
+              {!q.data!.tokens.length ? <li className="py-4 text-[13px] text-muted-foreground">Nobody has connected an AI app yet.</li> : null}
             </ul>
           </Section>
         </>

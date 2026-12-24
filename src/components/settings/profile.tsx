@@ -30,7 +30,7 @@ import { qk, useMe } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
 import { DATE_FORMATS, ROLE_LABEL, sk, useProfile, type Profile } from "./hooks";
 import { Section, SettingsPage } from "./settings-nav";
-import { AiTokensSection } from "./ai-connection";
+import { AiTokensSection, ConnectedAppsSection } from "./ai-connection";
 import { putImage, shrinkImage } from "./image-upload";
 import { formatSample } from "./format";
 import { relativeTime } from "@/lib/shared/dates";
@@ -42,6 +42,7 @@ export function ProfileSettings() {
       {profile ? <ProfileForm key={profile.version} p={profile} /> : <Skeleton className="h-72 rounded-xl" />}
       <PasswordSection />
       <TwoStepSection />
+      <ConnectedAppsSection />
       <AiTokensSection />
       <PhonesSection />
       <SessionsSection />

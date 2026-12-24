@@ -25,6 +25,7 @@ const NOUN: Record<string, string> = {
   work_item_links: "ticket link",
   attachments: "file",
   app_sessions: "phone",
+  oauth_grants: "connected app",
 };
 
 export const ENTITY_FILTERS = [
@@ -42,6 +43,7 @@ export const ENTITY_FILTERS = [
   { value: "teams", label: "Teams" },
   { value: "team_members", label: "Team membership" },
   { value: "app_sessions", label: "Phones" },
+  { value: "oauth_grants", label: "Connected AI apps" },
   { value: "workspace_settings", label: "Workspace settings" },
 ];
 
@@ -120,6 +122,17 @@ export function describeActivity(e: ActivityEntry): { verb: string; target: stri
       replaced: "signed in on too many phones, so the oldest one was signed out",
     };
     return { verb: why[String(after.reason ?? "")] ?? "signed out a phone", target: e.label };
+  }
+  if (e.entity_type === "oauth_grants") {
+    if (e.action === "insert") return { verb: "connected an AI app", target: e.label };
+    const why: Record<string, string> = {
+      removed: "removed an AI app",
+      app_revoked: "disconnected an AI app from the app itself",
+      sign_out_everywhere: "signed out everywhere, which disconnected an AI app",
+      password_changed: "changed their password, which disconnected an AI app",
+      deactivated: "turned off an account, which disconnected its AI app",
+    };
+    return { verb: why[String(after.reason ?? "")] ?? "disconnected an AI app", target: e.label };
   }
   if (e.entity_type === "comments") {
     if (e.action === "insert") return { verb: "commented on", target };

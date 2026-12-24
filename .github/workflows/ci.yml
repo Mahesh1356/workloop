@@ -30,6 +30,8 @@ env:
   WORKLOOP_TEST_SLACK_API: http://127.0.0.1:4555/api
   WORKLOOP_TEST_INTERCOM_API: http://127.0.0.1:4556
   WORKLOOP_TEST_TEAMS_API: http://127.0.0.1:4558
+  # The AI-app sign-in tests serve a fake app's metadata from this machine (test builds only).
+  WORKLOOP_OAUTH_ALLOW_LOCAL_CLIENTS: "1"
 
 jobs:
   checks:

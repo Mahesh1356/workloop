@@ -903,6 +903,86 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"oauth_clients": {
+                  Row: {
+                    "client_id": string,"client_name": string,"client_uri": string | null,"created_at": string,"id": string,"kind": string,"last_used_at": string | null,"metadata_fetched_at": string | null,"redirect_uris": (string)[],"secret_hash": string | null,"token_endpoint_auth_method": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"client_name": string,"client_uri"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"last_used_at"?: string | null,"metadata_fetched_at"?: string | null,"redirect_uris": (string)[],"secret_hash"?: string | null,"token_endpoint_auth_method"?: string
+                  }
+                  Update: {
+                    "client_id"?: string,"client_name"?: string,"client_uri"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"last_used_at"?: string | null,"metadata_fetched_at"?: string | null,"redirect_uris"?: (string)[],"secret_hash"?: string | null,"token_endpoint_auth_method"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"oauth_codes": {
+                  Row: {
+                    "code_challenge": string,"code_hash": string,"created_at": string,"expires_at": string,"grant_id": string,"redirect_uri": string,"resource": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code_challenge": string,"code_hash": string,"created_at"?: string,"expires_at": string,"grant_id": string,"redirect_uri": string,"resource": string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "code_challenge"?: string,"code_hash"?: string,"created_at"?: string,"expires_at"?: string,"grant_id"?: string,"redirect_uri"?: string,"resource"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "oauth_codes_grant_id_fkey"
+      columns: ["grant_id"]
+isOneToOne: false
+      referencedRelation: "oauth_grants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"oauth_grants": {
+                  Row: {
+                    "app_name": string,"client_id": string,"created_at": string,"id": string,"last_used_at": string | null,"redirect_host": string,"resource": string,"revoked_at": string | null,"revoked_reason": string | null,"scopes": (string)[],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_name": string,"client_id": string,"created_at"?: string,"id"?: string,"last_used_at"?: string | null,"redirect_host": string,"resource": string,"revoked_at"?: string | null,"revoked_reason"?: string | null,"scopes": (string)[],"user_id": string
+                  }
+                  Update: {
+                    "app_name"?: string,"client_id"?: string,"created_at"?: string,"id"?: string,"last_used_at"?: string | null,"redirect_host"?: string,"resource"?: string,"revoked_at"?: string | null,"revoked_reason"?: string | null,"scopes"?: (string)[],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "oauth_grants_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "oauth_clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "oauth_grants_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"oauth_tokens": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"grant_id": string,"kind": string,"token_hash": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at": string,"grant_id": string,"kind": string,"token_hash": string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"grant_id"?: string,"kind"?: string,"token_hash"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "oauth_tokens_grant_id_fkey"
+      columns: ["grant_id"]
+isOneToOne: false
+      referencedRelation: "oauth_grants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"personal_access_tokens": {
                   Row: {
                     "created_at": string,"expires_at": string | null,"id": string,"last_used_at": string | null,"name": string,"prefix": string,"revoked_at": string | null,"scopes": (string)[],"token_hash": string,"user_id": string
@@ -2105,6 +2185,9 @@ isOneToOne: false
 "mcp_my_access":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"mcp_resolve_app_token":
+{ Args: { "p_hash": string }; Returns: Json
+                           },
 "mcp_resolve_token":
 { Args: { "p_hash": string }; Returns: Json
                            },
@@ -2157,6 +2240,21 @@ isOneToOne: false
                            },
 "notify_mentions":
 { Args: { "p_entity_id": string,"p_entity_type": string,"p_user_ids": (string)[] }; Returns: number
+                           },
+"oauth_grant_create":
+{ Args: { "p_app_name": string,"p_client": string,"p_code_challenge": string,"p_code_hash": string,"p_redirect_host": string,"p_redirect_uri": string,"p_resource": string,"p_scopes": (string)[],"p_user": string }; Returns: string
+                           },
+"oauth_grant_revoke":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
+"oauth_grant_revoke_internal":
+{ Args: { "p_id": string,"p_reason": string }; Returns: boolean
+                           },
+"oauth_grants_revoke_mine":
+{ Args: { "p_reason": string }; Returns: number
+                           },
+"oauth_purge_expired":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "planning_backlog":
 { Args: { "p_key": string }; Returns: Json

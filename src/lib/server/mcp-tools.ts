@@ -486,7 +486,7 @@ export const TOOLS: Tool[] = [
       const method = String(a.method).toUpperCase();
       const why = scopeFor(method) === "read" ? null : refusal(ctx.auth, method);
       if (why) throw new ToolError(why);
-      if (!ctx.auth.scopes.includes(scopeFor(method))) throw new ToolError(`This token doesn't have the ${scopeFor(method)} permission.`);
+      if (!ctx.auth.scopes.includes(scopeFor(method))) throw new ToolError(refusal(ctx.auth, method) ?? `This token doesn't have the ${scopeFor(method)} permission.`);
       const path = String(a.path).replace(/^\/?api\/v1/, "").replace(/\?.*$/, "");
       const found = matchRoute(path.startsWith("/") ? path : `/${path}`);
       if (!found) throw new ToolError(`No action at ${path}. Use api_reference to find the right path.`);
@@ -561,6 +561,6 @@ export async function callTool(auth: McpAuth, origin: string, name: string, args
   if (!tool) throw new ToolError(`Unknown tool "${name}"`);
   const why = tool.scope === "read" ? null : refusal(auth, tool.scope === "delete" ? "DELETE" : "POST");
   if (why) throw new ToolError(why);
-  if (!auth.scopes.includes(tool.scope)) throw new ToolError(`This token doesn't have the ${tool.scope} permission.`);
+  if (!auth.scopes.includes(tool.scope)) throw new ToolError(refusal(auth, tool.scope === "read" ? "GET" : tool.scope === "delete" ? "DELETE" : "POST") ?? `This token doesn't have the ${tool.scope} permission.`);
   return tool.run(new Ctx(auth, origin), (args ?? {}) as Record<string, unknown>);
 }

@@ -6,6 +6,7 @@ import { useProject } from "@/components/projects/hooks";
 import { GithubConnections } from "@/components/integrations/github-connections";
 import { PortalSettings } from "@/components/integrations/portal-settings";
 import { NotificationChannels } from "@/components/integrations/notification-channels";
+import { IntegrationsOverview } from "@/components/integrations/integrations-overview";
 
 export default function ProjectIntegrationsPage() {
   const params = useParams<{ key: string }>();
@@ -15,21 +16,27 @@ export default function ProjectIntegrationsPage() {
     return (
       <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6 md:px-6">
         <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-48 w-full rounded-xl" />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
+        </div>
       </div>
     );
   }
   const canManage = detail.my_role === "admin";
   const projectKey = detail.project.key;
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 md:px-6">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight">Integrations</h1>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">Connect code to tickets, post updates to chat apps and share progress with clients.</p>
+    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 md:px-6">
+      <IntegrationsOverview projectKey={projectKey} canManage={canManage} />
+      <div className="space-y-5">
+        <h2 className="text-sm font-semibold tracking-tight text-muted-foreground">Set up in this project</h2>
+        <div id="repositories" className="scroll-mt-20">
+          <GithubConnections projectKey={projectKey} canManage={canManage} />
+        </div>
+        <div id="notifications" className="scroll-mt-20">
+          <NotificationChannels scope={{ project: projectKey }} />
+        </div>
+        <PortalSettings projectKey={projectKey} canManage={canManage} />
       </div>
-      <GithubConnections projectKey={projectKey} canManage={canManage} />
-      <NotificationChannels scope={{ project: projectKey }} />
-      <PortalSettings projectKey={projectKey} canManage={canManage} />
     </div>
   );
 }

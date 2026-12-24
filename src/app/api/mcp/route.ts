@@ -1,5 +1,6 @@
 import { NextResponse, connection, type NextRequest } from "next/server";
-import { resolvePat, McpAuthError, type McpAuth } from "@/lib/server/mcp-auth";
+import { resolveBearer, McpAuthError, type McpAuth } from "@/lib/server/mcp-auth";
+import { mcpChallenge, resourceFor, OAUTH_CORS } from "@/lib/server/oauth";
 import { callTool, listTools, ToolError } from "@/lib/server/mcp-tools";
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { ApiError } from "@/lib/api/errors";
@@ -10,10 +11,12 @@ import pkg from "../../../../package.json";
 /**
  * Workloop's AI connection: a Model Context Protocol server over Streamable
  * HTTP, stateless, JSON answers only (no event stream). An AI app sends a
- * personal access token as a Bearer token and acts as that person.
+ * personal access token, or the token it got by signing in with Workloop
+ * (OAuth, see src/lib/server/oauth.ts), and acts as that person. A request
+ * without a valid token gets a 401 that points to the sign-in.
  */
 
-const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 type Msg = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
 
@@ -68,13 +71,14 @@ export async function POST(req: NextRequest) {
 
   let auth: McpAuth;
   try {
-    auth = await resolvePat(req.headers.get("authorization"));
+    auth = await resolveBearer(req.headers.get("authorization"), resourceFor(req));
   } catch (e) {
     const status = e instanceof McpAuthError ? e.status : 500;
     const message = e instanceof Error ? e.message : "Not allowed";
+    const sent = !!req.headers.get("authorization");
     return NextResponse.json(rpcError(null, -32001, message), {
       status,
-      headers: status === 401 ? { "WWW-Authenticate": 'Bearer realm="workloop", error="invalid_token"' } : undefined,
+      headers: status === 401 ? { "WWW-Authenticate": mcpChallenge(req, sent ? "invalid_token" : undefined), ...OAUTH_CORS, "Access-Control-Expose-Headers": "WWW-Authenticate" } : undefined,
     });
   }
 

@@ -40,6 +40,7 @@ export async function asPerson(p: Person, via: string) {
     tokenId: via,
     readOnly: false,
     scopes: ["read", "write"],
+    via: "token",
     db: await dbAs(p.user_id),
     user: { id: p.user_id, email: p.email, role: p.workspace_role as any, displayName: p.display_name, aal: "aal2", hasMfa: false },
   };

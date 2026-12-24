@@ -19,6 +19,9 @@ export const LIMITS = {
   form_submit: { limit: 10, window: 10 * 60 },
   /** AI connection: every tool call, per access token. */
   mcp: { limit: 120, window: 60 },
+  /** AI apps signing in with Workloop: app registrations and token requests, per address. */
+  oauth_register: { limit: 20, window: 60 * 60 },
+  oauth_token: { limit: 60, window: 60 },
 } as const;
 export type LimitName = keyof typeof LIMITS;
 
