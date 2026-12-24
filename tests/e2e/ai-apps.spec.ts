@@ -68,7 +68,9 @@ test("an AI app signs in with Workloop: sign-in, consent, back to the app, then 
   await expect(section.getByText("Claude", { exact: true })).toBeVisible();
   await expect(section.getByText("app.example.test", { exact: false })).toBeVisible();
   await section.getByRole("button", { name: "Remove Claude" }).click();
-  await mp.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  // The confirm shows in the row itself, not in a window on top.
+  await expect(mp.getByRole("dialog")).toHaveCount(0);
+  await section.getByRole("button", { name: "Yes, remove Claude" }).click();
   await expect(mp.getByText("App removed")).toBeVisible();
   await expect(section.getByText("No apps yet")).toBeVisible();
   const after = await mp.request.post("/api/mcp", {

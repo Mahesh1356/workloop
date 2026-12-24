@@ -2,11 +2,12 @@ import { test, expect, createUser, signIn, createProjectViaApi } from "./fixture
 
 /**
  * A project's Integrations tab is one place: each card opens a side panel with
- * that app's setup or, once connected, its connections. Card buttons are
- * shortcuts that open the "add" window straight away. Filters cover kind and
- * whether an app is connected.
+ * that app's setup or, once connected, its connections. Everything happens inside
+ * the panel, with no window on top of it: the add form, "Add another", the
+ * webhook secret, edit, the delivery log and remove. Card buttons are shortcuts
+ * that open the panel on the form. Filters cover kind and whether an app is connected.
  */
-test("cards open a side panel, set up there, and show what's connected", async ({ page }) => {
+test("cards open a side panel, set up inside it, and show what's connected", async ({ page }) => {
   const owner = await createUser("admin", "panel-owner");
   await signIn(page, owner);
   const p = await createProjectViaApi(page);
@@ -17,51 +18,66 @@ test("cards open a side panel, set up there, and show what's connected", async (
   await expect(page.getByRole("heading", { name: "GitHub and Bitbucket" })).toHaveCount(0);
 
   const panel = page.getByTestId("integration-panel");
-  const dialog = page.getByRole("dialog", { name: /Add a notification channel|Connect a repository/ });
+  // The side panel is the only window: nothing opens on top of it.
+  const windows = page.locator("[role=dialog], [role=alertdialog]");
 
-  // Clicking a card that isn't connected opens its panel with the setup.
+  // Clicking a card that isn't connected opens its panel with the form in it.
   await page.getByTestId("integration-discord").getByRole("heading", { name: "Discord" }).click();
   await expect(panel.getByRole("heading", { name: "Discord" })).toBeVisible();
-  await expect(panel.getByText("No Discord channels yet")).toBeVisible();
+  await expect(panel.getByRole("form", { name: "Add a Discord channel" })).toBeVisible();
+  await expect(windows).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
 
-  // Bitbucket's Set up opens the panel and "Connect a repository" with Bitbucket picked.
-  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log("page", m.type(), m.text().slice(0, 300)); });
-  page.on("pageerror", (e) => console.log("pageerror", e.message.slice(0, 300)));
-  const windows = () => page.evaluate(() => [...document.querySelectorAll("[role=dialog]")].map((d) => `${d.getAttribute("data-state")}:${d.getAttribute("aria-labelledby") ? document.getElementById(d.getAttribute("aria-labelledby")!)?.textContent : "?"}`).join(" | ") + ` body-pe=${getComputedStyle(document.body).pointerEvents}`);
-  await page.evaluate(() => {
-    (window as unknown as { clicks: string[] }).clicks = [];
-    for (const t of ["pointerdown", "mousedown", "pointerup", "click"]) {
-      document.addEventListener(t, (e) => (window as unknown as { clicks: string[] }).clicks.push(`${t}:${(e.target as HTMLElement)?.tagName}:${(e.target as HTMLElement)?.getAttribute?.("data-testid") ?? ""}:${(e.target as HTMLElement)?.textContent?.slice(0, 20)}`), true);
-    }
-  });
-  console.log("setup buttons:", await page.locator("[data-testid=setup-bitbucket]").evaluateAll((els) => els.map((e) => e.outerHTML.slice(0, 200))));
+  // Bitbucket's Set up opens just the panel, on the Bitbucket form.
   await page.getByTestId("setup-bitbucket").click();
-  console.log("events:", await page.evaluate(() => (window as unknown as { clicks: string[] }).clicks.join(" ; ")));
-  // Logged for CI, where this step has behaved differently: every open window and its state.
-  console.log("windows at 0ms:", await windows());
-  await page.waitForTimeout(400);
-  console.log("windows at 400ms:", await windows());
-  await page.waitForTimeout(1000);
-  console.log("windows at 1400ms:", await windows());
-  await expect(dialog.getByRole("radio", { name: /Bitbucket/ })).toHaveAttribute("aria-checked", "true");
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(panel.getByText("No Bitbucket repositories connected")).toBeVisible();
+  const repoForm = panel.getByRole("form", { name: "Connect a repository" });
+  await expect(repoForm).toContainText("Connect a Bitbucket repository");
+  await expect(windows).toHaveCount(1);
+  // Create one: the webhook address and secret show in the panel.
+  await repoForm.getByLabel(/Label/).fill("acme/web");
+  await repoForm.getByRole("button", { name: "Create connection" }).click();
+  const reveal = panel.getByRole("region", { name: "Repository connection created" });
+  await expect(reveal.getByRole("button", { name: "Copy URL" })).toBeVisible();
+  await expect(reveal.getByRole("button", { name: "Copy Secret" })).toBeVisible();
+  await expect(windows).toHaveCount(1);
+  await reveal.getByRole("button", { name: "I've added the webhook" }).click();
+  await expect(panel.getByText("1 Bitbucket repository")).toBeVisible();
+  // Remove asks in the row, not in a window.
+  await panel.getByRole("button", { name: "Connection actions" }).click();
+  await page.getByRole("menuitem", { name: "Remove connection" }).click();
+  await expect(panel.getByRole("alert")).toContainText("Remove acme/web?");
+  await expect(windows).toHaveCount(1);
+  await panel.getByRole("alert").getByRole("button", { name: "Cancel" }).click();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
 
-  // Discord's Add channel: add one, and it lists in the panel.
+  // Discord's Add channel: add one in the panel, and it lists there.
   await page.getByTestId("setup-discord").click();
-  await expect(dialog.getByRole("radio", { name: /Discord/ })).toHaveAttribute("aria-checked", "true");
-  await dialog.getByLabel("Webhook address").fill("https://discord.com/api/webhooks/123456/abc-DEF_1");
-  await dialog.getByLabel("Name").fill("#releases");
-  await dialog.getByRole("button", { name: "Add channel" }).click();
-  await expect(dialog).toHaveCount(0);
+  const channelForm = panel.getByRole("form", { name: "Add a Discord channel" });
+  await channelForm.getByLabel("Webhook address").fill("https://discord.com/api/webhooks/123456/abc-DEF_1");
+  await channelForm.getByLabel("Name").fill("#releases");
+  await channelForm.getByRole("button", { name: "Add channel" }).click();
   await expect(panel.getByText("#releases")).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Add another" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Send test" })).toBeVisible();
+  // Add another opens the form in the panel; Cancel goes back to the list.
+  await panel.getByRole("button", { name: "Add another" }).click();
+  await expect(channelForm).toBeVisible();
+  await expect(windows).toHaveCount(1);
+  await channelForm.getByRole("button", { name: "Cancel" }).click();
+  await expect(panel.getByText("#releases")).toBeVisible();
+  // Edit and the delivery log open in the panel too.
+  await panel.getByRole("button", { name: "More for #releases" }).click();
+  await page.getByRole("menuitem", { name: "Delivery log" }).click();
+  await expect(panel.getByRole("region", { name: "Delivery log: #releases" })).toBeVisible();
+  await expect(windows).toHaveCount(1);
+  await panel.getByRole("button", { name: "Back" }).click();
+  await panel.getByRole("button", { name: "More for #releases" }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(panel.getByRole("form", { name: "Edit #releases" })).toBeVisible();
+  await expect(windows).toHaveCount(1);
+  await panel.getByRole("button", { name: "Cancel" }).click();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
 
@@ -84,10 +100,17 @@ test("cards open a side panel, set up there, and show what's connected", async (
   await discord.getByRole("heading", { name: "Discord" }).click();
   await expect(panel.getByText("1 Discord channel")).toBeVisible();
   await expect(panel.getByText("#releases")).toBeVisible();
-
-  // Webhooks open the same window with Webhook picked.
+  // Its shortcut on the card opens the panel on the form, even with one connected.
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
+
+  // A webhook: after adding it, the signing secret shows in the panel.
   await page.getByTestId("setup-webhook").click();
-  await expect(dialog.getByRole("radio", { name: /Webhook/ })).toHaveAttribute("aria-checked", "true");
+  const hookForm = panel.getByRole("form", { name: "Add a webhook" });
+  await hookForm.getByLabel("Webhook address").fill("https://example.com/workloop-events");
+  await hookForm.getByRole("button", { name: "Add webhook" }).click();
+  await expect(panel.getByRole("region", { name: "Signing secret" }).getByRole("button", { name: "Copy Signing secret" })).toBeVisible();
+  await expect(windows).toHaveCount(1);
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(panel.getByText("1 webhook")).toBeVisible();
 });

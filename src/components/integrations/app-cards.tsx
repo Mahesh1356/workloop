@@ -106,7 +106,6 @@ export function AppPanel({ open, onClose, brand, icon, name, status, text, note,
         // taking focus, as a click outside it and close at once. Ignore those for a moment.
         onInteractOutside={(e) => {
           if (Date.now() - openedAt.current < 400) {
-            console.warn(`[panel] ignored ${e.type} just after opening`);
             e.preventDefault();
           }
         }}

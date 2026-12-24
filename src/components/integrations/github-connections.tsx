@@ -1,8 +1,7 @@
 "use client";
 
-import { BrandTile } from "./brand-logo";
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, CircleSlash, GitMerge, KeyRound, MoreHorizontal, Plus, RefreshCw, Trash2, Webhook, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleSlash, GitMerge, KeyRound, MoreHorizontal, Plus, RefreshCw, Trash2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PendingButton } from "@/components/common/pending-button";
 import { pendingClass, pendingProps } from "@/components/common/pending";
@@ -11,12 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
@@ -27,178 +21,92 @@ import { PROVIDER_NAME, type Connection, type Delivery, type Provider } from "./
 type Reveal = { title: string; payloadUrl: string; secret: string; provider: Provider };
 
 /**
- * Project integrations: GitHub and Bitbucket Cloud webhook connections (project admins).
- * With `provider`, it lists only that host's repositories, as in the Integrations side panel
- * (`embedded` drops the card frame and header there).
+ * A project's GitHub or Bitbucket Cloud webhook connections (project admins), shown in
+ * the Integrations side panel. Everything happens inside the panel: with nothing
+ * connected it shows the form; "Add another" opens the form in place; after creating
+ * one (or a new secret) the webhook's address and secret show in place too.
  */
-export function GithubConnections({ projectKey, canManage, provider, embedded = false, startAdding = false, onAddClosed }: {
+export function GithubConnections({ projectKey, canManage, provider, startAdding = false }: {
   projectKey: string;
   canManage: boolean;
-  provider?: Provider;
-  embedded?: boolean;
-  /** Opens "Connect a repository" straight away (a card's Set up button). */
+  provider: Provider;
+  /** Show the form first (a card's shortcut). */
   startAdding?: boolean;
-  onAddClosed?: () => void;
 }) {
   const q = useConnections(projectKey, canManage);
   const create = useCreateConnection(projectKey);
-  const [addingHere, setAddingHere] = useState(false);
-  const adding = addingHere || (canManage && startAdding);
-  const setAdding = (o: boolean) => {
-    setAddingHere(o);
-    if (!o) onAddClosed?.();
-  };
-  const [reveal, setReveal] = useState<Reveal | null>(null);
-  const host = provider ? PROVIDER_NAME[provider] : "GitHub or Bitbucket";
-  const list = (q.data?.connections ?? []).filter((c) => !provider || (c.provider ?? "github") === provider);
+  const [view, setView] = useState<"list" | "add" | Reveal>(startAdding ? "add" : "list");
+  const host = PROVIDER_NAME[provider];
+  const list = (q.data?.connections ?? []).filter((c) => (c.provider ?? "github") === provider);
 
-  const body = !canManage ? (
-    <p className={cn("text-sm text-muted-foreground", !embedded && "p-5")}>Only project admins can connect repositories. Ask an admin of this project to set it up.</p>
-  ) : q.isPending ? (
-    <div className={cn("space-y-3", !embedded && "p-5")}>
-      <Skeleton className="h-5 w-56" />
-      <Skeleton className="h-24 w-full" />
-    </div>
-  ) : q.error ? (
-    <p className={cn("text-sm text-destructive", !embedded && "p-5")}>{q.error.message}</p>
-  ) : list.length === 0 ? (
-    <Empty className={cn("py-10", embedded ? "rounded-lg border" : "border-0")}>
-      <EmptyHeader>
-        <EmptyMedia variant="icon"><Webhook /></EmptyMedia>
-        <EmptyTitle>No {provider ? `${host} repositories` : "repositories"} connected</EmptyTitle>
-        <EmptyDescription>Create a webhook connection, then paste its address and secret into your repo&apos;s settings on {host}.</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button size="sm" onClick={() => setAdding(true)}><Plus /> Connect a repository</Button>
-      </EmptyContent>
-    </Empty>
-  ) : (
-    <ul className={cn("divide-y @container", embedded && "rounded-lg border")}>
-      {list.map((c) => (
-        <ConnectionRow key={c.id} c={c} projectKey={projectKey} onReveal={setReveal} />
-      ))}
-    </ul>
-  );
+  if (!canManage) return <p className="text-sm text-muted-foreground">Only project admins can connect repositories. Ask an admin of this project to set it up.</p>;
+  if (q.isPending) return <div className="space-y-3"><Skeleton className="h-5 w-56" /><Skeleton className="h-24 w-full" /></div>;
+  if (q.error) return <p className="text-sm text-destructive">{q.error.message}</p>;
 
-  const dialogs = (
-    <>
-      <AddDialog
-        key={provider ?? "github"}
-        initialProvider={provider ?? "github"}
-        open={adding}
-        onOpenChange={setAdding}
+  if (typeof view === "object") return <RevealView reveal={view} onDone={() => setView("list")} />;
+  if (view === "add" || list.length === 0) {
+    return (
+      <AddForm
+        provider={provider}
         pending={create.isPending}
+        onCancel={list.length ? () => setView("list") : undefined}
         onCreate={async (b) => {
           const res = await create.mutateAsync(b).catch(() => null); // the hook shows the error
-          if (!res) return;
-          setAdding(false);
-          setReveal({ title: "Repository connection created", payloadUrl: res.payload_url, secret: res.secret, provider: b.provider });
+          if (res) setView({ title: "Repository connection created", payloadUrl: res.payload_url, secret: res.secret, provider: b.provider });
         }}
       />
-      <RevealDialog reveal={reveal} onClose={() => setReveal(null)} />
-    </>
-  );
-
-  if (embedded) {
-    return (
-      <div className="space-y-3">
-        {canManage && list.length > 0 ? (
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] font-medium">{list.length} {list.length === 1 ? "repository" : "repositories"}</p>
-            <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> Add another</Button>
-          </div>
-        ) : null}
-        {body}
-        {dialogs}
-      </div>
     );
   }
-
   return (
-    <section className="rounded-xl border bg-card">
-      <header className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-start sm:justify-between md:p-5">
-        <div className="flex min-w-0 gap-3">
-          <span className="flex shrink-0 -space-x-2">
-            <BrandTile brand="github" className="size-9" />
-            <BrandTile brand="bitbucket" className="size-9" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold">GitHub and Bitbucket</h2>
-            <p className="text-sm text-muted-foreground">
-              Link commits, branches and pull requests to tickets when they mention a key like <code className="rounded bg-muted px-1 font-mono text-[12px]">{projectKey}-12</code>. Each repo
-              sends a webhook to Workloop; no app to install. Works with GitHub and Bitbucket Cloud.
-            </p>
-          </div>
-        </div>
-        {canManage && list.length > 0 ? (
-          <Button size="sm" onClick={() => setAdding(true)} className="shrink-0">
-            <Plus /> Add repository
-          </Button>
-        ) : null}
-      </header>
-      {body}
-      {dialogs}
-    </section>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[13px] font-medium">{list.length} {host} {list.length === 1 ? "repository" : "repositories"}</p>
+        <Button size="sm" variant="outline" onClick={() => setView("add")}><Plus /> Add another</Button>
+      </div>
+      <ul className="divide-y rounded-lg border @container">
+        {list.map((c) => (
+          <ConnectionRow key={c.id} c={c} projectKey={projectKey} onReveal={setView} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
-function AddDialog({ open, onOpenChange, pending, onCreate, initialProvider }: {
-  open: boolean; onOpenChange: (o: boolean) => void; pending: boolean; initialProvider: Provider;
+/** Connect a repository: one webhook address and secret, made for this project. */
+function AddForm({ provider, pending, onCreate, onCancel }: {
+  provider: Provider;
+  pending: boolean;
   onCreate: (b: { name: string | null; move_to_done_on_merge: boolean; done_on_fixes_commit: boolean; provider: Provider }) => Promise<void>;
+  onCancel?: () => void;
 }) {
   const [name, setName] = useState("");
-  const [provider, setProvider] = useState<Provider>(initialProvider);
   const [move, setMove] = useState(true);
   const [fixes, setFixes] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Connect a repository</DialogTitle>
-          <DialogDescription>We&apos;ll create a webhook address and a secret for one repository.</DialogDescription>
-        </DialogHeader>
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void onCreate({ name: name.trim() || null, move_to_done_on_merge: move, done_on_fixes_commit: fixes, provider }).then(() => setName(""));
-          }}
-        >
-          <div className="space-y-1.5">
-            <Label>Where is the repository?</Label>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Code host">
-              {(["github", "bitbucket"] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  role="radio"
-                  aria-checked={provider === p}
-                  onClick={() => setProvider(p)}
-                  className={cn(
-                    "rounded-lg border px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent/50",
-                    provider === p && "border-foreground bg-accent/40 font-medium",
-                  )}
-                >
-                  {PROVIDER_NAME[p]}
-                  <span className="block text-xs font-normal text-muted-foreground">{p === "github" ? "github.com" : "Bitbucket Cloud"}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="gh-name">Label <span className="font-normal text-muted-foreground">(optional)</span></Label>
-            <Input id="gh-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="acme/web" maxLength={120} />
-            <p className="text-xs text-muted-foreground">The repository name is filled in from the first delivery.</p>
-          </div>
-          <ToggleRow id="gh-move" checked={move} onChange={setMove} title="Move tickets to Done when the PR merges" hint="Uses the project's first Done status." />
-          <ToggleRow id="gh-fixes" checked={fixes} onChange={setFixes} title={`Also on “fixes KEY-12” commits`} hint="Only commits pushed to the default branch." />
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <PendingButton type="submit" pending={pending}>{pending ? "Creating…" : "Create connection"}</PendingButton>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <form
+      aria-label="Connect a repository"
+      className="space-y-4 rounded-lg border p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void onCreate({ name: name.trim() || null, move_to_done_on_merge: move, done_on_fixes_commit: fixes, provider });
+      }}
+    >
+      <div>
+        <p className="text-[13px] font-semibold">Connect a {PROVIDER_NAME[provider]} repository</p>
+        <p className="text-xs text-muted-foreground">Workloop makes a webhook address and a secret for one repository. You paste both into the repository&apos;s settings on {PROVIDER_NAME[provider]} next.</p>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="gh-name">Label <span className="font-normal text-muted-foreground">(optional)</span></Label>
+        <Input id="gh-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="acme/web" maxLength={120} />
+        <p className="text-xs text-muted-foreground">The repository name is filled in from the first delivery.</p>
+      </div>
+      <ToggleRow id="gh-move" checked={move} onChange={setMove} title="Move tickets to Done when the PR merges" hint="Uses the project's first Done status." />
+      <ToggleRow id="gh-fixes" checked={fixes} onChange={setFixes} title={`Also on “fixes KEY-12” commits`} hint="Only commits pushed to the default branch." />
+      <div className="flex justify-end gap-2">
+        {onCancel ? <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button> : null}
+        <PendingButton type="submit" pending={pending}>{pending ? "Creating…" : "Create connection"}</PendingButton>
+      </div>
+    </form>
   );
 }
 
@@ -214,15 +122,13 @@ function ToggleRow({ id, checked, onChange, title, hint, disabled }: { id: strin
   );
 }
 
-function RevealDialog({ reveal, onClose }: { reveal: Reveal | null; onClose: () => void }) {
+function RevealView({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) {
   return (
-    <Dialog open={!!reveal} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
-        <DialogHeader>
-          <DialogTitle>{reveal?.title}</DialogTitle>
-          <DialogDescription>Add this webhook to your repository on {reveal ? PROVIDER_NAME[reveal.provider] : "GitHub"}. The secret is shown only once.</DialogDescription>
-        </DialogHeader>
-        {reveal ? (
+    <section aria-label={reveal.title} className="space-y-4 rounded-lg border p-4">
+      <div>
+        <p className="text-[13px] font-semibold">{reveal.title}</p>
+        <p className="text-xs text-muted-foreground">Add this webhook to your repository on {PROVIDER_NAME[reveal.provider]}. The secret is shown only once.</p>
+      </div>
           <div className="space-y-4">
             {reveal.provider === "bitbucket" ? (
               <ol className="space-y-3 text-[13px]">
@@ -259,12 +165,10 @@ function RevealDialog({ reveal, onClose }: { reveal: Reveal | null; onClose: () 
               Copy the secret now. You won&apos;t see it again; if you lose it, generate a new one from the connection&apos;s menu.
             </div>
           </div>
-        ) : null}
-        <DialogFooter>
-          <Button onClick={onClose}>I&apos;ve added the webhook</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <div className="flex justify-end">
+        <Button onClick={onDone}>I&apos;ve added the webhook</Button>
+      </div>
+    </section>
   );
 }
 
@@ -369,22 +273,25 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
         </div>
       </div>
 
-      <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{confirm === "delete" ? `Remove ${title}?` : "Generate a new secret?"}</AlertDialogTitle>
-            <AlertDialogDescription>
+      {confirm ? (
+        <div role="alert" className="mt-3 flex flex-col gap-3 rounded-lg border border-dashed p-3 text-[13px] @lg:flex-row @lg:items-center">
+          <p className="min-w-0 flex-1">
+            <b>{confirm === "delete" ? `Remove ${title}?` : "Generate a new secret?"}</b>{" "}
+            <span className="text-muted-foreground">
               {confirm === "delete"
                 ? `New deliveries from this repository will be refused. Links already on tickets stay. Remember to delete the webhook on ${host} too.`
-                : `The current secret stops working right away. You'll need to paste the new one into the webhook on ${host}.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className={confirm === "delete" ? "bg-destructive text-white hover:bg-destructive/90" : undefined}
+                : `The current secret stops working right away. You'll paste the new one into the webhook on ${host}.`}
+            </span>
+          </p>
+          <div className="flex shrink-0 justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button
+              size="sm"
+              variant={confirm === "delete" ? "destructive" : "default"}
               onClick={async () => {
-                if (confirm === "delete") remove.mutate(c.id);
+                const what = confirm;
+                setConfirm(null);
+                if (what === "delete") remove.mutate(c.id);
                 else {
                   const r = await rotate.mutateAsync(c.id).catch(() => null); // the hook shows the error
                   if (r) onReveal({ title: "New webhook secret", payloadUrl: c.payload_url, secret: r.secret, provider: c.provider ?? "github" });
@@ -392,10 +299,10 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
               }}
             >
               {confirm === "delete" ? "Remove" : "Generate"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </li>
   );
 }

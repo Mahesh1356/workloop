@@ -360,7 +360,7 @@ export function ConnectedAppsSection() {
 export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: React.ReactNode }) {
   const qc = useQueryClient();
   const q = useConnectedApps();
-  const [confirm, setConfirm] = useState<ConnectedApp | null>(null);
+  const [confirm, setConfirm] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const remove = useMutation({
     mutationFn: (id: string) => del(`/profile/apps/${id}`),
@@ -390,26 +390,22 @@ export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: Rea
                   {a.redirect_host} · connected {relativeTime(a.created_at)} · {a.last_used_at ? `used ${relativeTime(a.last_used_at)}` : "not used yet"}
                 </p>
               </div>
-              <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={removing === a.id} onClick={() => setConfirm(a)} aria-label={`Remove ${a.app_name}`}>
-                {removing === a.id ? <ButtonSpinner /> : <Trash2 />} Remove
-              </Button>
+              {confirm === a.id ? (
+                <div role="alert" className="flex shrink-0 items-center gap-1.5">
+                  <span className="hidden text-xs text-muted-foreground sm:inline">Stops at once.</span>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
+                  <Button size="sm" variant="destructive" onClick={() => { setConfirm(null); remove.mutate(a.id); }} aria-label={`Yes, remove ${a.app_name}`}>Remove</Button>
+                </div>
+              ) : (
+                <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={removing === a.id} onClick={() => setConfirm(a.id)} aria-label={`Remove ${a.app_name}`}>
+                  {removing === a.id ? <ButtonSpinner /> : <Trash2 />} Remove
+                </Button>
+              )}
             </li>
           ))}
           {!apps.length ? <li className="py-4 text-[13px] text-muted-foreground">{empty ?? "No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here."}</li> : null}
         </ul>
       )}
-      <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Remove {confirm?.app_name}?</DialogTitle>
-            <DialogDescription>It stops working in Workloop right away. To use it again, connect Workloop in the app and sign in.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => { if (confirm) remove.mutate(confirm.id); setConfirm(null); }}>Remove</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
