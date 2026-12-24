@@ -94,7 +94,14 @@ export function AppPanel({ open, onClose, brand, icon, name, status, text, note,
 }) {
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid={testId}>
+      <SheetContent
+        side="right"
+        className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl"
+        data-testid={testId}
+        // Opened from a button on a card: when that button takes focus a moment after the
+        // click, the panel would read it as "focus moved outside" and close at once.
+        onFocusOutside={(e) => e.preventDefault()}
+      >
         <div className="flex items-start gap-3 border-b p-5 pr-12">
           <Tile brand={brand} icon={icon} className="size-10" />
           <div className="min-w-0 flex-1">
