@@ -62,6 +62,16 @@ test("an AI app signs in with Workloop: sign-in, consent, back to the app, then 
   });
   expect(JSON.stringify(await who.json())).toContain(member.email);
 
+  // On the Integrations tab, Claude's card now says Connected (in green) and its button says Manage.
+  const proj = await createProjectViaApi(page);
+  await mp.goto(`/p/${proj.key}/integrations`);
+  const claudeCard = mp.getByTestId("integration-claude");
+  await expect(claudeCard.getByText("Connected", { exact: true })).toHaveClass(/emerald/);
+  await expect(mp.getByTestId("connect-claude")).toHaveCount(0);
+  await mp.getByTestId("manage-claude").click();
+  await expect(mp.getByTestId("integration-panel").getByText("Your connections")).toBeVisible();
+  await mp.keyboard.press("Escape");
+
   // Profile › Connected apps lists it, and Remove stops it.
   await mp.goto("/settings/profile");
   const section = mp.locator("#connected-apps");

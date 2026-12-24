@@ -140,6 +140,8 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   const action = (a: App) => {
     if (a.ai) {
       const ai = a.ai;
+      // Once you've connected it, the card's button opens your connections and the steps for another device.
+      if (isOn(a)) return <Button size="sm" variant="outline" onClick={() => show(a)} data-testid={`manage-${ai}`}>Manage</Button>;
       if (ai === "claude" || ai === "chatgpt") {
         // Claude and ChatGPT need a few steps on their side, so Connect shows them first, with a button to open the app.
         return <Button size="sm" variant="outline" onClick={() => show(a)} data-testid={`connect-${ai}`}>Connect</Button>;

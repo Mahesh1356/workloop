@@ -115,7 +115,7 @@ function Card({ brand, title, blurb, app, children }: { brand: Brand; title: str
         summary={facts.length ? <span className="text-foreground">{facts.join(" · ")}</span> : null}
         action={
           <span className="flex items-center gap-2">
-            <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setOpen(true)}>{ready ? "Details" : "Set up"}</Button>
+            <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setOpen(true)}>{ready || app.enabled ? "Manage" : "Set up"}</Button>
             {toggle}
           </span>
         }
