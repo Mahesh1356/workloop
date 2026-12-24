@@ -28,6 +28,11 @@ function SheetPortal({
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
 }
 
+/**
+ * One layer below the panel (z-[49] under z-50). Closed and opened again quickly, the
+ * background can be added to the page after the panel, and must still stay under it;
+ * menus and tooltips opened from the panel (z-50, added later) stay above it.
+ */
 function SheetOverlay({
   className,
   ...props
@@ -36,7 +41,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] dark:bg-black/60",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-[49] bg-black/40 backdrop-blur-[1px] dark:bg-black/60",
         className
       )}
       {...props}

@@ -83,7 +83,8 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   const [group, setGroup] = useState<Group | "all">("all");
   const [status, setStatus] = useState<StatusFilter>("all");
   // The side panel: which app, and whether to open its "add" window straight away (a card's shortcut).
-  const [open, setOpen] = useState<{ id: string; add: boolean } | null>(null);
+  // `n` counts openings, so each one starts the panel fresh (on the form for a shortcut).
+  const [open, setOpen] = useState<{ id: string; add: boolean; n: number } | null>(null);
   const oneClick = useOneClick();
 
   const state = useMemo(() => {
@@ -132,7 +133,8 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   const shown = inGroup.filter((a) => status === "all" || (status === "connected" ? isOn(a) : !isOn(a)));
   const connected = INTEGRATIONS.filter(isOn).length;
   const openApp = open ? INTEGRATIONS.find((a) => a.id === open.id) ?? null : null;
-  const show = (a: App, add = false) => setOpen({ id: a.id, add });
+  /** Open the app's side panel; a shortcut (`add`) opens it on the add form. */
+  const show = (a: App, add = false) => setOpen((o) => ({ id: a.id, add, n: (o?.n ?? 0) + 1 }));
 
   /** A card's shortcut button. The whole card opens the side panel too. */
   const action = (a: App) => {
@@ -257,7 +259,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
       <IntegrationPanel
         app={openApp}
         startAdding={!!open?.add}
-        onAddClosed={() => setOpen((o) => (o ? { ...o, add: false } : o))}
+        opening={open?.n ?? 0}
         onClose={() => setOpen(null)}
         state={openApp ? state.get(openApp.id)! : null}
         projectKey={projectKey}
@@ -272,26 +274,21 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
  * The side panel for one app, like a ticket's details: its setup when it isn't
  * connected, and its connections (with edit, test, remove and add another) when it is.
  */
-function IntegrationPanel({ app, state, startAdding, onAddClosed, onClose, projectKey, canManage, isSettingsAdmin }: {
+function IntegrationPanel({ app, state, startAdding, opening, onClose, projectKey, canManage, isSettingsAdmin }: {
   app: App | null;
   state: State | null;
   startAdding: boolean;
-  onAddClosed: () => void;
+  opening: number;
   onClose: () => void;
   projectKey: string;
   canManage: boolean;
   isSettingsAdmin: boolean;
 }) {
-  // A card's shortcut opens the "add" window only once the panel is open, so the window
-  // lands on top of the panel and not underneath it.
-  const [openedFor, setOpenedFor] = useState<string | null>(null);
   if (!app || !state) return <AppPanel open={false} onClose={onClose} name="" status={{ label: "", tone: "off" }} text="">{null}</AppPanel>;
-  const adding = startAdding && openedFor === app.id;
   return (
     <AppPanel
       open
-      onClose={() => { setOpenedFor(null); onClose(); }}
-      onOpened={() => setOpenedFor(app.id)}
+      onClose={onClose}
       brand={app.brand}
       name={app.name}
       status={state}
@@ -305,24 +302,17 @@ function IntegrationPanel({ app, state, startAdding, onAddClosed, onClose, proje
       {app.group === "code" ? (
         <PanelSection title="Repositories in this project">
           <GithubConnections
+            key={opening}
             projectKey={projectKey}
             canManage={canManage}
             provider={app.id === "bitbucket" ? "bitbucket" : "github"}
-            embedded
-            startAdding={adding}
-            onAddClosed={onAddClosed}
+            startAdding={startAdding}
           />
         </PanelSection>
       ) : null}
       {app.channel ? (
         <PanelSection title={app.channel === "webhook" ? "Webhooks in this project" : "Channel updates in this project"}>
-          <NotificationChannels
-            scope={{ project: projectKey }}
-            embedded
-            kind={app.channel}
-            addKind={adding ? app.channel : null}
-            onAddClosed={onAddClosed}
-          />
+          <NotificationChannels key={opening} scope={{ project: projectKey }} kind={app.channel} startAdding={startAdding} />
         </PanelSection>
       ) : null}
       {app.chatApp ? <ChatAppBlock app={app} state={state} isSettingsAdmin={isSettingsAdmin} /> : null}

@@ -81,11 +81,9 @@ export function AppCard({ brand, icon, name, status, text, summary, badges, acti
   );
 }
 
-export function AppPanel({ open, onClose, onOpened, brand, icon, name, status, text, note, aside, children, testId = "app-panel" }: {
+export function AppPanel({ open, onClose, brand, icon, name, status, text, note, aside, children, testId = "app-panel" }: {
   open: boolean;
   onClose: () => void;
-  /** Called once the panel is open, so a window opened from it stacks on top of it. */
-  onOpened?: () => void;
   brand?: Brand;
   icon?: ReactNode;
   name: string;
@@ -98,10 +96,24 @@ export function AppPanel({ open, onClose, onOpened, brand, icon, name, status, t
   children: ReactNode;
   testId?: string;
 }) {
+  const openedAt = useRef(0);
+  useEffect(() => {
+    if (open) openedAt.current = Date.now();
+  }, [open]);
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid={testId}>
-        {open ? <AfterMount run={onOpened} /> : null}
+      <SheetContent
+        side="right"
+        className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl"
+        data-testid={testId}
+        // Opened from a button on a card, the panel can see that same press, or the button
+        // taking focus, as a click outside it and close at once. Ignore those for a moment.
+        onInteractOutside={(e) => {
+          if (Date.now() - openedAt.current < 400) {
+            e.preventDefault();
+          }
+        }}
+      >
         <div className="flex items-start gap-3 border-b p-5 pr-12">
           <Tile brand={brand} icon={icon} className="size-10" />
           <div className="min-w-0 flex-1">
@@ -116,19 +128,6 @@ export function AppPanel({ open, onClose, onOpened, brand, icon, name, status, t
       </SheetContent>
     </Sheet>
   );
-}
-
-/** Runs `run` once, a frame after the panel's content is on the page. */
-function AfterMount({ run }: { run?: () => void }) {
-  const ref = useRef(run);
-  useEffect(() => {
-    ref.current = run;
-  });
-  useEffect(() => {
-    const id = requestAnimationFrame(() => ref.current?.());
-    return () => cancelAnimationFrame(id);
-  }, []);
-  return null;
 }
 
 export function PanelSection({ title, children }: { title: string; children: ReactNode }) {
