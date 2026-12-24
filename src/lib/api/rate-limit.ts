@@ -15,6 +15,8 @@ export const LIMITS = {
   setup: { limit: 10, window: 15 * 60 },
   /** GitHub webhooks: per caller IP before the signature check, then per connection. */
   webhook: { limit: 300, window: 60 },
+  /** Form responses: per form, per signed-in person or per address for public visitors. */
+  form_submit: { limit: 10, window: 10 * 60 },
   /** AI connection: every tool call, per access token. */
   mcp: { limit: 120, window: 60 },
 } as const;

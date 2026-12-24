@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
-import { BookOpen, FileText, FolderKanban, Inbox, Moon, Plus, Settings, Sun, Target } from "lucide-react";
+import { BookOpen, ClipboardList, FileText, FolderKanban, Inbox, Moon, Plus, Settings, Sun, Target } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
 import { get, qs } from "@/lib/client/api";
 import { useProjects, useSpaces } from "@/lib/client/hooks";
@@ -105,6 +105,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
               <CommandGroup heading="Go to">
                 <CommandItem onSelect={() => go("/my-work")}><Target /> My work</CommandItem>
                 <CommandItem onSelect={() => go("/inbox")}><Inbox /> Inbox</CommandItem>
+                <CommandItem onSelect={() => go("/forms")}><ClipboardList /> Forms</CommandItem>
                 <CommandItem onSelect={() => go("/settings")}><Settings /> Settings</CommandItem>
                 {(projects ?? []).map((p) => (
                   <CommandItem key={p.id} value={`project ${p.key} ${p.name}`} onSelect={() => go(`/p/${p.key}/board`)}>

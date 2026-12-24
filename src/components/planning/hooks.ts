@@ -54,6 +54,7 @@ export function useBoard(key: string, sprint: string, filters: BoardFilters, pau
       ),
     refetchInterval: paused ? false : LIVE,
     placeholderData: (prev) => prev,
+    select: filters.fromForm ? (d: BoardData) => ({ ...d, items: d.items.filter((c) => c.form_id) }) : undefined,
   });
 }
 

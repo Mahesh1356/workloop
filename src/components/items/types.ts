@@ -24,6 +24,8 @@ export type ItemRow = {
   story_points: number | null;
   /** Hours estimate (Workload can count by hours). */
   estimate_hours?: number | null;
+  /** Set when a form made the ticket (Form badge, "From form" block). */
+  form_id?: string | null;
   start_date: string | null;
   due_date: string | null;
   rank: string;
@@ -133,6 +135,8 @@ export type ItemFilters = {
   type?: string[];
   sprint?: string[];
   milestone?: string[];
+  /** "any", "none" or form ids. */
+  form?: string[];
   parent?: string;
   due_before?: string;
   due_after?: string;

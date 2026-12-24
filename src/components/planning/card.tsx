@@ -7,6 +7,7 @@ import { DueChip, ItemKey, LabelChipList, PointsChip, PriorityChip, SubtaskRing 
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { FormBadge } from "@/components/forms/fill-fields";
 import { PendingDot, pendingProps } from "@/components/common/pending";
 import { fxRef } from "@/components/feedback/celebrate";
 import type { Card, LabelMeta, PersonMini, StatusMeta, TypeMeta } from "./types";
@@ -80,6 +81,7 @@ export const BoardCard = memo(function BoardCard({
             </span>
           </Tip>
         ) : null}
+        {card.form_id ? <FormBadge className="h-4 px-1 text-[10px]" /> : null}
         <span className="ml-auto">
           {person ? (
             <Tip label={person.display_name}>

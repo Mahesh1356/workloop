@@ -56,6 +56,7 @@ import {
 } from "./pickers";
 import { DocsSection, LinksSection, Section, SubtasksSection } from "./relations";
 import { FileAttachments } from "@/components/files/file-attachments";
+import { FormBadge, FromFormBlock } from "@/components/forms/form-source";
 import { IntercomSection } from "@/components/integrations/intercom-section";
 import { DevelopmentSection } from "@/components/integrations/development-section";
 import type { Activity, Comment, ItemDetail, ItemPatch, ProjectMeta } from "./types";
@@ -129,6 +130,7 @@ function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; m
             <div className="@3xl:hidden">
               <div className="rounded-xl border bg-muted/20 p-2">{props}</div>
             </div>
+            <FromFormBlock itemId={item.id} formId={item.form_id} />
             <SubtasksSection detail={detail} meta={meta} canEdit={canEdit} onOpen={onOpen} />
             <LinksSection detail={detail} canEdit={canEdit} onOpen={onOpen} />
             <FileAttachments target={{ workItemId: item.id }} canEdit={canEdit} />
@@ -179,6 +181,7 @@ function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDet
         <button type="button" className="shrink-0 rounded px-1 py-0.5 font-medium text-foreground tabular-nums hover:bg-accent" onClick={() => copy(item.key, "Key")} title="Copy key">
           {item.key}
         </button>
+        {item.form_id ? <FormBadge className="ml-1" /> : null}
       </nav>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -524,7 +527,7 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
       <Row label="Reporter">
         <div className="flex h-8 items-center gap-2 px-2 text-sm">
           <UserAvatar user={reporter} size="xs" />
-          <span className="truncate">{reporter?.display_name ?? "Unknown"}</span>
+          <span className="truncate">{reporter?.display_name ?? (item.form_id && !item.reporter_id ? "Public visitor (form)" : "Unknown")}</span>
         </div>
       </Row>
       <Row label="Created">

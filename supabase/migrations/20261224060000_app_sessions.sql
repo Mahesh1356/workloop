@@ -204,4 +204,4 @@ $$;
 revoke execute on function public.my_work_etag() from public, anon;
 grant execute on function public.my_work_etag() to authenticated;
 
-insert into public.schema_migrations (version) values ('20261222270000') on conflict do nothing;
+insert into public.schema_migrations (version) values ('20261224060000') on conflict do nothing;
