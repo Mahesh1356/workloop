@@ -7,8 +7,12 @@ import { password } from "@/lib/shared/schemas";
 
 const body = z.object({ current: z.string().min(1).max(128), password });
 
-/** Change my password. The current password is checked first (same limits as sign-in). */
-export const POST = route({ body }, async ({ db, body, user }) => {
+/**
+ * Change my password. The current password is checked first (same limits as
+ * sign-in). Phones signed in with the old password are signed out (all but the
+ * phone making the change, when it comes from the app).
+ */
+export const POST = route({ body }, async ({ db, body, user, appSession }) => {
   await checkRateLimit(db, "signin", `password:${user.id}`);
   if (body.current === body.password) throw new ApiError("bad_request", "Choose a new password that is different from the current one");
   const check = createAnonClient();
@@ -17,5 +21,6 @@ export const POST = route({ body }, async ({ db, body, user }) => {
   await check.auth.signOut({ scope: "local" }).catch(() => {});
   const { error } = await db.auth.updateUser({ password: body.password });
   if (error) throw new ApiError("bad_request", error.message);
-  return { ok: true };
+  const { data: phones } = await db.rpc("app_sessions_revoke_mine", { p_reason: "password_changed", p_except: appSession?.id });
+  return { ok: true, phonesSignedOut: phones ?? 0 };
 });

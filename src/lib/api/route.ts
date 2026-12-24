@@ -3,7 +3,8 @@ import { after, connection, NextResponse, type NextRequest } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { z, type ZodType } from "zod";
 import { createUserClient, createServiceClient, type CookieToSet, type Db } from "@/lib/server/supabase";
-import { mcpAuthFor, refusal as mcpRefusal } from "@/lib/server/mcp-auth";
+import { mcpAuthFor, refusal as mcpRefusal, PAT_PREFIX } from "@/lib/server/mcp-auth";
+import { bearerToken, createBearerClient, looksLikeAppToken } from "@/lib/server/app-auth";
 import { env, missingEnv } from "@/lib/server/env";
 import { ApiError, fromDbError, forbidden, unauthorized } from "./errors";
 import { checkRateLimit, clientIp, type LimitName } from "./rate-limit";
@@ -31,7 +32,12 @@ export type Ctx<P, Q, B> = {
   /** Service client; use only where the spec allows (setup, invites, public docs, notifications). */
   service: () => Db;
   setCookie: (c: CookieToSet) => void;
+  /** Set when the call came from the phone app with its access token (see src/lib/server/app-auth.ts). */
+  appSession: AppSession | null;
 };
+
+/** The phone a bearer-token call came from. */
+export type AppSession = { id: string; device_name: string; platform: string };
 
 export type PublicCtx<P, Q, B> = Omit<Ctx<P, Q, B>, "user"> & { user: SessionUser | null };
 
@@ -80,17 +86,39 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
 
       // Requests made inside /api/mcp already carry a checked access token (see mcp-auth.ts).
       const mcp = mcpAuthFor(req);
-      if (WRITE.has(req.method) && !mcp) checkOrigin(req);
+      const auth: Auth = opts.auth ?? "user";
+      // The phone app sends its access token instead of cookies. Public routes
+      // (sign-in, refresh, server info) ignore it, so an expired token never gets in their way.
+      const bearer = !mcp && auth !== "public" ? bearerToken(req) : null;
+      if (bearer && bearer.startsWith(PAT_PREFIX)) {
+        throw unauthorized("Personal access tokens only work with the AI connection (/api/mcp). The app signs in with /api/v1/auth/app/sign-in.");
+      }
+      if (bearer && !looksLikeAppToken(bearer)) throw unauthorized("This access token is not valid. Sign in again.");
+      // Cookie calls must come from our own pages. Token calls carry no cookies, so they can't be forged cross-site.
+      if (WRITE.has(req.method) && !mcp && !bearer) checkOrigin(req);
       const refused = mcp ? mcpRefusal(mcp, req.method) : null;
       if (refused) throw forbidden(refused);
 
       const ip = clientIp(req);
-      const db = mcp ? mcp.db : createUserClient(req, pending);
-      const auth: Auth = opts.auth ?? "user";
+      const db = mcp ? mcp.db : bearer ? createBearerClient(bearer) : createUserClient(req, pending);
 
       let user: SessionUser | null = null;
+      let appSession: AppSession | null = null;
       if (auth !== "public") {
         user = mcp ? mcp.user : await loadUser(db);
+        if (bearer && !user) throw unauthorized("Your sign-in has expired. Refresh the token or sign in again.");
+        if (bearer && user) {
+          const { data } = await db.rpc("app_session_check");
+          const phone = (data as (AppSession & { has_mfa: boolean | null }) | null) ?? null;
+          if (!phone) throw unauthorized("This phone was signed out. Sign in again.");
+          appSession = { id: phone.id, device_name: phone.device_name, platform: phone.platform };
+          // A token carries no list of two-step factors, so take it from the database.
+          if (phone.has_mfa !== null) user.hasMfa = phone.has_mfa;
+          else {
+            const { data: f } = await db.auth.mfa.listFactors();
+            user.hasMfa = (f?.totp ?? []).some((x) => x.status === "verified");
+          }
+        }
         if (!user && auth !== "optional") throw unauthorized();
         if (user && !opts.allowAal1 && user.aal !== "aal2") {
           const needs = user.hasMfa || (await workspaceRequiresMfa(db));
@@ -138,6 +166,7 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
         ip,
         service: createServiceClient,
         setCookie: (c: CookieToSet) => pending.push(c),
+        appSession,
       };
       const out = await (handler as (c: typeof ctx) => Promise<unknown>)(ctx);
       res = out instanceof Response ? out : NextResponse.json(out ?? { ok: true });

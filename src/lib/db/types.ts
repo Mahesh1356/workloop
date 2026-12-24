@@ -33,6 +33,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"app_sessions": {
+                  Row: {
+                    "app_version": string | null,"auth_session_id": string,"created_at": string,"device_name": string,"id": string,"last_used_at": string,"platform": string,"push_token": string | null,"push_token_updated_at": string | null,"revoked_at": string | null,"revoked_reason": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version"?: string | null,"auth_session_id": string,"created_at"?: string,"device_name": string,"id"?: string,"last_used_at"?: string,"platform": string,"push_token"?: string | null,"push_token_updated_at"?: string | null,"revoked_at"?: string | null,"revoked_reason"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "app_version"?: string | null,"auth_session_id"?: string,"created_at"?: string,"device_name"?: string,"id"?: string,"last_used_at"?: string,"platform"?: string,"push_token"?: string | null,"push_token_updated_at"?: string | null,"revoked_at"?: string | null,"revoked_reason"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_sessions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"attachment_links": {
                   Row: {
                     "attachment_id": string,"created_at": string,"created_by": string | null,"doc_id": string | null,"id": string,"work_item_id": string | null
@@ -1625,6 +1645,39 @@ isOneToOne: false
 "app_outbox_result":
 { Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean }; Returns: undefined
                            },
+"app_session_check":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"app_session_revoke":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
+"app_session_revoke_internal":
+{ Args: { "p_id": string,"p_reason": string }; Returns: boolean
+                           },
+"app_session_start":
+{ Args: { "p_app_version": string,"p_auth_session": string,"p_device_name": string,"p_platform": string,"p_user": string }; Returns: {
+              "app_version": string | null,
+"auth_session_id": string,
+"created_at": string,
+"device_name": string,
+"id": string,
+"last_used_at": string,
+"platform": string,
+"push_token": string | null,
+"push_token_updated_at": string | null,
+"revoked_at": string | null,
+"revoked_reason": string | null,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "app_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"app_sessions_revoke_mine":
+{ Args: { "p_except"?: string,"p_reason": string }; Returns: number
+                           },
 "attachment_complete":
 { Args: { "p_content_type": string,"p_id": string }; Returns: Json
                            },
@@ -1872,6 +1925,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "description": string,"icon": string,"id": string,"my_role": Database["public"]['Enums']["project_role"],"name": string,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
             }[]
+                           },
+"my_work_etag":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "notification_claim":
 { Args: { "p_limit"?: number }; Returns: {

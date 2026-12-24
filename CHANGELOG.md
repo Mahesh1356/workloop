@@ -6,6 +6,11 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [Unreleased]
 
 ### Added
+- **Phone app sign-in.** The Workloop app signs in with email and password (and the two-step code) and gets its own short access token and a refresh token, instead of browser cookies. Refresh tokens work once each; reusing an old one ends the phone's sign-in. See [docs/mobile-app.md](docs/mobile-app.md).
+- **Signed-in phones in Profile.** Settings › Profile lists the phones signed in to the app, with Remove. Removing a phone, **Sign out everywhere**, changing your password and turning an account off sign phones out at once, and each sign-in and removal is recorded in the activity log.
+- **Server info for the app** at `/api/v1/public/server`: product, version, the oldest app version this server works with, workspace name and logo, and which features are on.
+- **Saving page text from the app.** `POST /api/v1/docs/{id}/content` takes a page as Tiptap JSON and merges it into the live page, so people with the page open see the change within a second or two.
+- **My work refresh:** `/api/v1/my-work` answers an ETag, and 304 with no body when nothing changed. `/api/v1/me` now has `user.role_name` and a `dates` block that the app can rely on.
 - **Workload view.** One row per person and one column per sprint (or per week in projects without sprints), counted by story points, hours or tickets. Each person has a capacity per sprint, set in Project settings › Members and changeable for a single sprint from the cell; cells turn amber near it and red over it. Drag a ticket to another person or sprint to reassign it. Time off ("away from / until") lowers capacity for those days in every project.
 - **Hours estimate on tickets**, next to story points, for counting work in hours.
 - **Timeline view.** A third view next to Board and List: each ticket is a bar from its start date to its due date, with the same filters and saved views. Group by epic (folded into a roadmap at first), assignee, status or sprint; zoom between days, weeks and months; choose the columns on the left in Display. Drag a bar to move it, drag its ends to change the dates, and drag along an undated ticket's row to give it dates. Sprints show as shaded bands, milestones as flags, and "blocks" links as arrows (red when a ticket starts before the one blocking it ends).
