@@ -24,6 +24,22 @@ const INSTRUCTIONS =
   "Workloop is a project tracker with tickets (keys like WL-12), projects, sprints and docs. " +
   "Use search or list_projects first to find keys. You act as the person who made the access token and can see only what they can see.";
 
+/**
+ * Workloop's logo and site for apps that show a server's icon (MCP 2025-11-25,
+ * serverInfo.icons). The files are on this site's own address, as the spec asks
+ * apps to check, and are plain https links rather than inline data.
+ */
+function brandInfo(origin: string) {
+  return {
+    websiteUrl: origin,
+    icons: [
+      { src: `${origin}/icon.svg`, mimeType: "image/svg+xml", sizes: ["any"] },
+      { src: `${origin}/icon-192.png`, mimeType: "image/png", sizes: ["192x192"] },
+      { src: `${origin}/icon-512.png`, mimeType: "image/png", sizes: ["512x512"] },
+    ],
+  };
+}
+
 function rpcError(id: Msg["id"], code: number, message: string) {
   return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
 }
@@ -33,13 +49,14 @@ async function handle(msg: Msg, auth: McpAuth, origin: string) {
   switch (msg.method) {
     case "initialize": {
       const asked = String(msg.params?.protocolVersion ?? "");
+      const version = SUPPORTED.includes(asked) ? asked : SUPPORTED[0];
       return {
         jsonrpc: "2.0",
         id,
         result: {
-          protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0],
+          protocolVersion: version,
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "workloop", title: "Workloop", version: pkg.version },
+          serverInfo: { name: "workloop", title: "Workloop", version: pkg.version, ...(version === "2025-11-25" ? brandInfo(origin) : {}) },
           instructions: INSTRUCTIONS,
         },
       };

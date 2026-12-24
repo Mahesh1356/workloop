@@ -43,64 +43,92 @@ const PLACEHOLDER: Record<ChannelKind, string> = {
 };
 const DEFAULT_PROJECT_EVENTS = ["ticket.created", "ticket.status_changed", "sprint.started", "sprint.completed"];
 
-/** Chat and webhook notifications for a project or a docs space. */
-export function NotificationChannels({ scope, embedded = false }: { scope: Scope; embedded?: boolean }) {
+/**
+ * Chat and webhook notifications for a project or a docs space. With `kind`, it lists only
+ * that app's channels, as in the Integrations side panel, without its own header.
+ */
+export function NotificationChannels({ scope, embedded = false, kind, addKind = null, onAddClosed }: {
+  scope: Scope;
+  embedded?: boolean;
+  /** Only this app's channels (the Integrations side panel). */
+  kind?: ChannelKind;
+  /** Opens "Add a notification channel" with this app picked (a card's Add channel button). */
+  addKind?: ChannelKind | null;
+  onAddClosed?: () => void;
+}) {
   const q = useChannels(scope);
-  const [adding, setAdding] = useState(false);
+  const [addingHere, setAddingHere] = useState(false);
+  const adding = addingHere || addKind != null;
+  const setAdding = (o: boolean) => {
+    setAddingHere(o);
+    if (!o) onAddClosed?.();
+  };
   const [secret, setSecret] = useState<string | null>(null);
   const [editing, setEditing] = useState<Channel | null>(null);
   const [log, setLog] = useState<Channel | null>(null);
   const canManage = q.data?.can_manage ?? false;
   const events = q.data?.events ?? [];
   const where = scope.project ? "project" : "space";
+  const list = (q.data?.channels ?? []).filter((c) => !kind || c.kind === kind);
+  const what = kind ? (kind === "webhook" ? "webhooks" : `${KIND_NAME[kind]} channels`) : "channels";
+  const panel = !!kind;
 
   return (
-    <section className={cn(!embedded && "rounded-xl border bg-card")}>
-      <header className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", embedded ? "pb-3" : "border-b p-4 md:p-5")}>
-        <div className="flex min-w-0 gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
-            <Bell className="size-5" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold">Chat and webhook notifications</h2>
-            <p className="text-sm text-muted-foreground">
-              Post {where === "project" ? "ticket and sprint" : "new doc"} updates to Slack, Microsoft Teams, Discord or Google Chat, or send them to your own webhook. No app to install.
-            </p>
+    <section className={cn(!embedded && "rounded-xl border bg-card", panel && "space-y-3")}>
+      {panel ? (
+        canManage && list.length > 0 ? (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-medium">{list.length} {list.length === 1 ? what.replace(/s$/, "") : what}</p>
+            <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> Add another</Button>
           </div>
-        </div>
-        {canManage && (q.data?.channels.length ?? 0) > 0 ? (
-          <Button size="sm" onClick={() => setAdding(true)} className="shrink-0">
-            <Plus /> Add channel
-          </Button>
-        ) : null}
-      </header>
+        ) : null
+      ) : (
+        <header className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", embedded ? "pb-3" : "border-b p-4 md:p-5")}>
+          <div className="flex min-w-0 gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
+              <Bell className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold">Chat and webhook notifications</h2>
+              <p className="text-sm text-muted-foreground">
+                Post {where === "project" ? "ticket and sprint" : "new doc"} updates to Slack, Microsoft Teams, Discord or Google Chat, or send them to your own webhook. No app to install.
+              </p>
+            </div>
+          </div>
+          {canManage && list.length > 0 ? (
+            <Button size="sm" onClick={() => setAdding(true)} className="shrink-0">
+              <Plus /> Add channel
+            </Button>
+          ) : null}
+        </header>
+      )}
 
       {q.isPending ? (
-        <div className="space-y-3 p-5"><Skeleton className="h-5 w-56" /><Skeleton className="h-16 w-full" /></div>
+        <div className={cn("space-y-3", !embedded && "p-5")}><Skeleton className="h-5 w-56" /><Skeleton className="h-16 w-full" /></div>
       ) : q.error ? (
-        <p className="p-5 text-sm text-destructive">{q.error.message}</p>
+        <p className={cn("text-sm text-destructive", !embedded && "p-5")}>{q.error.message}</p>
       ) : !canManage ? (
         <p className={cn("text-sm text-muted-foreground", !embedded && "p-5")}>
           Only {where === "project" ? "people whose role can manage this project's integrations" : "admins of this space"} can set up notifications.
         </p>
-      ) : q.data.channels.length === 0 ? (
-        <Empty className="border-0 py-10">
+      ) : list.length === 0 ? (
+        <Empty className={cn("py-10", panel ? "rounded-lg border" : "border-0")}>
           <EmptyHeader>
             <EmptyMedia variant="icon"><Bell /></EmptyMedia>
-            <EmptyTitle>No channels yet</EmptyTitle>
-            <EmptyDescription>Paste a webhook address from your chat app and pick which updates it gets.</EmptyDescription>
+            <EmptyTitle>No {what} yet</EmptyTitle>
+            <EmptyDescription>{kind === "webhook" ? "Add your server's address and pick which updates it gets." : "Paste a webhook address from your chat app and pick which updates it gets."}</EmptyDescription>
           </EmptyHeader>
-          <EmptyContent><Button size="sm" onClick={() => setAdding(true)}><Plus /> Add a channel</Button></EmptyContent>
+          <EmptyContent><Button size="sm" onClick={() => setAdding(true)}><Plus /> {kind === "webhook" ? "Add a webhook" : "Add a channel"}</Button></EmptyContent>
         </Empty>
       ) : (
-        <ul className={cn("divide-y", embedded && "rounded-lg border")}>
-          {q.data.channels.map((c) => (
+        <ul className={cn("divide-y", (embedded || panel) && "rounded-lg border")}>
+          {list.map((c) => (
             <ChannelRow key={c.id} c={c} scope={scope} events={events} onEdit={setEditing} onLog={setLog} onSecret={setSecret} />
           ))}
         </ul>
       )}
 
-      <AddDialog open={adding} onOpenChange={setAdding} scope={scope} events={events} onSecret={setSecret} />
+      <AddDialog key={addKind ?? kind ?? "slack"} initialKind={addKind ?? kind ?? "slack"} open={adding} onOpenChange={setAdding} scope={scope} events={events} onSecret={setSecret} />
       <EditDialog channel={editing} onClose={() => setEditing(null)} scope={scope} events={events} />
       <LogDialog channel={log} onClose={() => setLog(null)} events={events} />
       <SecretDialog secret={secret} onClose={() => setSecret(null)} />
@@ -247,17 +275,17 @@ function EventPicker({ events, value, onChange }: { events: EventDef[]; value: s
   );
 }
 
-function AddDialog({ open, onOpenChange, scope, events, onSecret }: {
-  open: boolean; onOpenChange: (o: boolean) => void; scope: Scope; events: EventDef[]; onSecret: (s: string) => void;
+function AddDialog({ open, onOpenChange, scope, events, onSecret, initialKind }: {
+  open: boolean; onOpenChange: (o: boolean) => void; scope: Scope; events: EventDef[]; onSecret: (s: string) => void; initialKind: ChannelKind;
 }) {
   const create = useCreateChannel(scope);
-  const [kind, setKind] = useState<ChannelKind>("slack");
+  const [kind, setKind] = useState<ChannelKind>(initialKind);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [picked, setPicked] = useState<string[] | null>(null);
   const defaults = scope.project ? DEFAULT_PROJECT_EVENTS : events.map((e) => e.key);
   const value = picked ?? defaults;
-  const reset = () => { setName(""); setUrl(""); setPicked(null); setKind("slack"); };
+  const reset = () => { setName(""); setUrl(""); setPicked(null); setKind(initialKind); };
   return (
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-lg">

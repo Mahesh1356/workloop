@@ -12,6 +12,17 @@ test("an admin turns on the AI connection, a person makes a token and sees setup
     await expect(page.getByText("AI connection turned on")).toBeVisible();
   }
   await expect(page.getByText("Server address", { exact: true })).toBeVisible();
+  // Each AI app is a card; clicking one opens its setup in a side panel.
+  for (const id of ["claude", "chatgpt", "claude-code", "cursor", "vscode", "antigravity", "other"]) {
+    await expect(page.getByTestId(`ai-app-${id}`)).toBeVisible();
+  }
+  await page.getByTestId("ai-app-claude").getByRole("heading", { name: "Claude" }).click();
+  const aiPanel = page.getByTestId("ai-app-panel");
+  await expect(aiPanel.getByText("Add custom connector")).toBeVisible();
+  await expect(aiPanel.getByTestId("one-click-claude")).toBeVisible();
+  await expect(aiPanel.getByRole("tab")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(aiPanel).toHaveCount(0);
 
   const ctx = await browser.newContext();
   const mp = await ctx.newPage();

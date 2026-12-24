@@ -442,15 +442,52 @@ export function ProjectOverviewSkeleton() {
   );
 }
 
+/** App cards (Integrations tab, Settings › AI connection and Chat apps): logo, name, status, text, badges, button. */
+export function AppCardGridSkeleton({ count = 6, className }: { count?: number; className?: string }) {
+  return (
+    <div className={cn("grid gap-3 sm:grid-cols-2 lg:grid-cols-3", className)} role="status" aria-label="Loading" aria-busy="true" data-loading-skeleton="">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex flex-col rounded-xl border bg-card p-4">
+          <div className="flex items-start gap-3">
+            <Skeleton className="size-9 shrink-0 rounded-lg" />
+            <div className="flex-1 space-y-1.5 pt-0.5">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-3 w-16" />
+            </div>
+          </div>
+          <div className="mt-3 space-y-1.5">
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-4/5" />
+          </div>
+          <div className="mt-3 flex gap-1">
+            <Skeleton className="h-5 w-14 rounded-md" />
+            <Skeleton className="h-5 w-16 rounded-md" />
+          </div>
+          <Skeleton className="mt-3 ml-auto h-8 w-20 rounded-md" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function IntegrationsSkeleton() {
   return (
     <LoadingRegion>
       <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6 md:px-6">
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-4 w-80 max-w-full" />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
+        <div className="flex items-end justify-between gap-3">
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-4 w-80 max-w-[60vw]" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-12 w-24 rounded-lg" />
+            <Skeleton className="h-12 w-24 rounded-lg" />
+          </div>
         </div>
+        <div className="flex flex-wrap gap-1.5">
+          {[48, 72, 56, 52, 72, 84, 96].map((w, i) => <Skeleton key={i} className="h-7 rounded-full" style={{ width: w }} />)}
+        </div>
+        <AppCardGridSkeleton />
       </div>
     </LoadingRegion>
   );

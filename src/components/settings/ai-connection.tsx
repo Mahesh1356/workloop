@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppCardGridSkeleton, SectionCardSkeleton } from "@/components/app/skeletons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,6 +23,7 @@ import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { CONNECTOR_PAGES, claudeCodeCommand, installLink } from "@/lib/shared/ai-apps";
 import { BrandLogo, BrandTile, type Brand } from "@/components/integrations/brand-logo";
+import { AppCard, AppPanel, PanelSection, type CardStatus } from "@/components/integrations/app-cards";
 import { useAdminPeople, useTeams } from "./hooks";
 import { Section, SettingsPage } from "./settings-nav";
 
@@ -112,9 +114,9 @@ export function useOneClick() {
     }
     if (app === "claude" || app === "chatgpt") {
       window.open(CONNECTOR_PAGES[app], "_blank", "noopener,noreferrer");
-      const where = app === "claude" ? "Claude: + Add › Add custom connector" : "ChatGPT: + › Add custom MCP server";
-      if (copied) toast.success(`Address copied. In ${where}, paste it, then sign in with Workloop.`);
-      else toast.message(`Copy the server address, then in ${where}, paste it.`);
+      const where = app === "claude" ? "In Claude, press Add, then Add custom connector" : "In ChatGPT, press +, then Add custom MCP server";
+      if (copied) toast.success(`Address copied. ${where}, and paste it.`);
+      else toast.message(`Copy your Workloop address first. ${where}, and paste it.`);
     } else if (app === "claude-code") {
       if (copied) toast.success("Command copied. Run it, then type /mcp in Claude Code to sign in.");
       else toast.error("Couldn't copy. Select the command and copy it yourself.");
@@ -125,7 +127,7 @@ export function useOneClick() {
 }
 
 /** Apps whose steps already hold the address (in the command or the install link), so a one-app guide skips the separate field. */
-const ADDRESS_IN_STEPS = new Set<AiAppId>(["claude-code", "cursor", "vscode"]);
+const ADDRESS_IN_STEPS = new Set<AiAppId>(["claude", "chatgpt", "claude-code", "cursor", "vscode"]);
 
 /** The main button for each app, with words that say what one press does. */
 export const ONE_CLICK_LABEL: Record<AiAppId, string> = {
@@ -216,24 +218,40 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
           </TabsList>
         )}
         <TabsContent value="claude" className="space-y-3 pt-2">
-          <OneClick app="claude" />
           <Steps
             items={[
-              <>The button copies the address and opens Claude&apos;s <B>Connectors</B>. Press <B>+ Add › Add custom connector</B>, paste, and press <B>Add</B>.</>,
-              <>Press <B>Connect</B>. {allow}</>,
+              <>
+                Copy your Workloop address:
+                <div className="mt-1.5"><CopyField value={url} label="Workloop address" /></div>
+              </>,
+              <>
+                Open Claude&apos;s connectors page in a new tab:
+                <div className="mt-1.5"><OneClick app="claude" /></div>
+              </>,
+              <>In Claude, press <B>Add</B> at the top right and choose <B>Add custom connector</B>. Paste the address and press <B>Continue</B>.</>,
+              <>Keep the name <B>Workloop</B>, check that sign-in is set to <B>OAuth</B>, and press <B>Add</B>.</>,
+              <>Find <B>Workloop</B> in your list and press <B>Connect</B>. {allow}</>,
             ]}
           />
-          <p className="text-xs text-muted-foreground">Works in Claude on the web, Claude Desktop and the phone app. On Team and Enterprise plans an Owner adds it once in <B>Organization settings › Connectors</B>, then each person presses Connect.</p>
+          <p className="text-xs text-muted-foreground">Works in Claude on the web, Claude Desktop and the phone app. On Team and Enterprise plans an Owner adds it once in <B>Organization settings › Connectors</B> (<B>Add › Custom › Web</B>), then each person finds Workloop in their list and presses <B>Connect</B>.</p>
         </TabsContent>
         <TabsContent value="chatgpt" className="space-y-3 pt-2">
-          <OneClick app="chatgpt" />
           <Steps
             items={[
-              <>The button copies the address and opens ChatGPT&apos;s <B>Plugins</B>. Press <B>+ › Add custom MCP server</B>, name it Workloop, paste the address and pick <B>OAuth</B>.</>,
-              <>Accept the warning, choose <B>Create as a plugin</B> and install it. {allow}</>,
+              <>
+                Copy your Workloop address:
+                <div className="mt-1.5"><CopyField value={url} label="Workloop address" /></div>
+              </>,
+              <>
+                Open ChatGPT&apos;s plugins page in a new tab:
+                <div className="mt-1.5"><OneClick app="chatgpt" /></div>
+              </>,
+              <>In ChatGPT, press <B>+</B> and choose <B>Add custom MCP server</B>. Name it <B>Workloop</B> and paste the address under <B>Connection</B>.</>,
+              <>Choose <B>OAuth</B> for sign-in, tick <B>I understand and want to continue</B>, and press <B>Create as a plugin</B>.</>,
+              <>When ChatGPT asks, sign in to Workloop, choose what ChatGPT may do and press <B>Allow</B>.</>,
             ]}
           />
-          <p className="text-xs text-muted-foreground">If ChatGPT doesn&apos;t offer custom servers, turn on developer mode in its settings or ask your ChatGPT workspace admin.</p>
+          <p className="text-xs text-muted-foreground">Works in ChatGPT on the web. On Business, Enterprise and Edu plans, an admin or owner adds it. On other plans ChatGPT may let the app only read.</p>
         </TabsContent>
         <TabsContent value="claude-code" className="space-y-3 pt-2">
           <OneClick app="claude-code" />
@@ -328,6 +346,19 @@ export function brandForApp(name: string): Brand {
 
 /** Profile › Connected apps: AI apps that signed in with Workloop, each with Remove. */
 export function ConnectedAppsSection() {
+  return (
+    <Section
+      id="connected-apps"
+      title="Connected apps"
+      description="AI apps such as Claude and ChatGPT that you allowed with “Sign in with Workloop”. Remove one and it stops at once."
+    >
+      <ConnectedAppsList />
+    </Section>
+  );
+}
+
+/** Your apps that signed in with Workloop, each with Remove. With `brand`, only that app's. */
+export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: React.ReactNode }) {
   const qc = useQueryClient();
   const q = useConnectedApps();
   const [confirm, setConfirm] = useState<ConnectedApp | null>(null);
@@ -339,13 +370,9 @@ export function ConnectedAppsSection() {
     onError: (e) => toast.error(errorText(e, "Couldn't remove the app")),
     onSettled: () => { setRemoving(null); void qc.invalidateQueries({ queryKey: appsKey }); },
   });
-  const apps = q.data?.apps ?? [];
+  const apps = (q.data?.apps ?? []).filter((a) => !brand || brandForApp(a.app_name) === brand);
   return (
-    <Section
-      id="connected-apps"
-      title="Connected apps"
-      description="AI apps such as Claude and ChatGPT that you allowed with “Sign in with Workloop”. Remove one and it stops at once."
-    >
+    <>
       {q.isPending ? (
         <Skeleton className="my-4 h-14 rounded-lg" />
       ) : (
@@ -369,7 +396,7 @@ export function ConnectedAppsSection() {
               </Button>
             </li>
           ))}
-          {!apps.length ? <li className="py-4 text-[13px] text-muted-foreground">No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here.</li> : null}
+          {!apps.length ? <li className="py-4 text-[13px] text-muted-foreground">{empty ?? "No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here."}</li> : null}
         </ul>
       )}
       <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
@@ -384,7 +411,91 @@ export function ConnectedAppsSection() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Section>
+    </>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * AI apps as cards, with the setup in a side panel
+ * ------------------------------------------------------------------------- */
+
+/** What each app's setup comes down to, for its card. */
+const AI_HOW: Record<AiAppId, { text: string; how: string }> = {
+  claude: { text: "Claude on the web, Claude Desktop and the phone app.", how: "Add a custom connector, then sign in" },
+  chatgpt: { text: "ChatGPT on the web.", how: "Add a custom MCP server, then sign in" },
+  "claude-code": { text: "Claude Code in your terminal.", how: "One command, then sign in" },
+  cursor: { text: "The agent in Grok Build, formerly Cursor.", how: "One-click install, then sign in" },
+  vscode: { text: "Agent mode in VS Code.", how: "One-click install, then sign in" },
+  antigravity: { text: "Antigravity's agents.", how: "Add by address, then sign in" },
+  other: { text: "Any app that supports remote MCP servers.", how: "Workloop's address, with sign-in or a token" },
+};
+
+/** The AI apps as cards: your status and how each connects; a click opens the setup in a side panel. */
+export function AiAppCards({ off = false }: { off?: boolean }) {
+  const apps = useConnectedApps();
+  const go = useOneClick();
+  const [open, setOpen] = useState<AiAppId | null>(null);
+  const mine = (apps.data?.apps ?? []).map((a) => brandForApp(a.app_name));
+  const statusOf = (a: (typeof AI_APPS)[number]): CardStatus => {
+    if (off) return { label: "Off in this workspace", tone: "muted" };
+    if (a.id === "other") return { label: "Any MCP app", tone: "off" };
+    const n = mine.filter((b) => b === a.brand).length;
+    return n ? { label: n > 1 ? `Connected by you (${n})` : "Connected by you", tone: "on" } : { label: "Not connected", tone: "off" };
+  };
+  const current = AI_APPS.find((a) => a.id === open);
+  return (
+    <div className="py-4">
+      <div className="mb-4 space-y-1.5">
+        <Label>Server address</Label>
+        <CopyField value={serverUrl()} label="server address" />
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {AI_APPS.map((a) => {
+          const st = statusOf(a);
+          const shortcut = a.id === "claude" || a.id === "chatgpt" || a.id === "other" ? (
+            <Button size="sm" variant="outline" onClick={() => setOpen(a.id)}>{a.id === "other" ? "Steps" : "Connect"}</Button>
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => { void go(a.id); if (a.id === "claude-code" || a.id === "antigravity") setOpen(a.id); }}>{ONE_CLICK_LABEL[a.id]}</Button>
+          );
+          return (
+            <AppCard
+              key={a.id}
+              brand={a.brand}
+              name={a.name}
+              status={st}
+              text={AI_HOW[a.id].text}
+              testId={`ai-app-${a.id}`}
+              onOpen={() => setOpen(a.id)}
+              badges={<Badge variant="outline" className="h-5 px-1.5 text-[11px] font-normal">{AI_HOW[a.id].how}</Badge>}
+              action={off ? null : shortcut}
+            />
+          );
+        })}
+      </ul>
+      <AppPanel
+        open={!!current}
+        onClose={() => setOpen(null)}
+        brand={current?.brand}
+        name={current ? `${current.name}` : ""}
+        status={current ? statusOf(current) : { label: "", tone: "off" }}
+        text={current ? `${AI_HOW[current.id].text} ${current.id === "other" ? "" : `${current.name} asks you to sign in with Workloop in your browser, and you choose what it may do.`}` : ""}
+        testId="ai-app-panel"
+      >
+        {current ? (
+          <>
+            {off ? <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">The AI connection is off. Turn on <b>Allow the AI connection</b> above first; until then these steps won&apos;t work.</p> : null}
+            {current.id !== "other" && statusOf(current).tone === "on" ? (
+              <PanelSection title="Your connections">
+                <ConnectedAppsList brand={current.brand} />
+              </PanelSection>
+            ) : null}
+            <PanelSection title={`Connect ${current.name === "Other apps" ? "another app" : current.name} to Workloop`}>
+              <SetupGuide app={current.id} only />
+            </PanelSection>
+          </>
+        ) : null}
+      </AppPanel>
+    </div>
   );
 }
 
@@ -572,7 +683,10 @@ export function AiConnectionAdmin() {
   return (
     <SettingsPage title="AI connection" description="Let people connect AI apps such as Claude, ChatGPT, Cursor and Antigravity to Workloop through MCP. The AI works as the person who connected it, with their access.">
       {!s ? (
-        <Skeleton className="h-48 rounded-xl" />
+        <>
+          <SectionCardSkeleton rows={2} />
+          <AppCardGridSkeleton count={3} />
+        </>
       ) : (
         <>
           <Section title="Switches" badge={<Badge variant="outline" className="font-normal">{s.mcp_enabled ? (s.mcp_read_only ? "On, read-only" : "On") : "Off"}</Badge>}>
@@ -602,8 +716,8 @@ export function AiConnectionAdmin() {
 
           <RulesSection data={q.data!} />
 
-          <Section title="Set up" description="Share these steps with your team. Each person connects their own app: Claude and ChatGPT ask them to sign in, editors need a token from Settings › Profile.">
-            <SetupGuide />
+          <Section title="Apps" description="Each person connects their own app and signs in with Workloop. Open an app for its steps to share with your team.">
+            <AiAppCards off={!s.mcp_enabled} />
           </Section>
 
           <Section title="People with AI apps" description="Who has working tokens or connected apps. People remove their own in their profile; turning someone off above stops theirs at once.">
