@@ -27,10 +27,16 @@ test("cards open a side panel, set up there, and show what's connected", async (
   await expect(panel).toHaveCount(0);
 
   // Bitbucket's Set up opens the panel and "Connect a repository" with Bitbucket picked.
+  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log("page", m.type(), m.text().slice(0, 300)); });
+  page.on("pageerror", (e) => console.log("pageerror", e.message.slice(0, 300)));
+  const windows = () => page.evaluate(() => [...document.querySelectorAll("[role=dialog]")].map((d) => `${d.getAttribute("data-state")}:${d.getAttribute("aria-labelledby") ? document.getElementById(d.getAttribute("aria-labelledby")!)?.textContent : "?"}`).join(" | ") + ` body-pe=${getComputedStyle(document.body).pointerEvents}`);
   await page.getByTestId("setup-bitbucket").click();
-  await page.waitForTimeout(1000);
   // Logged for CI, where this step has behaved differently: every open window and its state.
-  console.log("dialogs after Set up:", await page.evaluate(() => [...document.querySelectorAll("[role=dialog]")].map((d) => `${d.getAttribute("data-state")}:${d.getAttribute("aria-labelledby") ? document.getElementById(d.getAttribute("aria-labelledby")!)?.textContent : "?"}`).join(" | ")));
+  console.log("windows at 0ms:", await windows());
+  await page.waitForTimeout(400);
+  console.log("windows at 400ms:", await windows());
+  await page.waitForTimeout(1000);
+  console.log("windows at 1400ms:", await windows());
   await expect(dialog.getByRole("radio", { name: /Bitbucket/ })).toHaveAttribute("aria-checked", "true");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
