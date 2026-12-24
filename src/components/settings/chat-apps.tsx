@@ -153,12 +153,19 @@ function changes(app: AppView, f: Record<string, string>, secretKeys: string[]) 
   return b;
 }
 
+function UpgradeNote({ children }: { children: ReactNode }) {
+  return <p className="rounded-lg border border-dashed px-3 py-2 text-xs leading-relaxed text-muted-foreground">{children}</p>;
+}
+
 function SlackCard({ app }: { app: AppView }) {
   const save = useSave("slack");
   const [f, setF] = useState({ signing_secret: "", bot_token: "", default_project: app.config.default_project ?? "" });
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
-    <Card icon={<BrandIcon brand="slack" />} title="Slack app" blurb="/workloop command, a Create Workloop ticket shortcut on messages, and previews of ticket links." app={app}>
+    <Card icon={<BrandIcon brand="slack" />} title="Slack app" blurb="/workloop command, a Create Workloop ticket shortcut on messages, previews of ticket links, and Workloop forms people can fill in Slack." app={app}>
+      <UpgradeNote>
+        Set this up before Workloop 0.3.1? Forms in Slack need three more permissions. In your Slack app, open <b>App Manifest</b>, paste the new manifest (Copy manifest below) and save, then choose <b>Reinstall to Workspace</b>. Your signing secret and bot token stay the same.
+      </UpgradeNote>
       <Steps
         items={[
           <>Go to <b>api.slack.com/apps</b> → <b>Create New App</b> → <b>From an app manifest</b>, pick your workspace, and paste this manifest (JSON). It sets up the command, shortcuts, link previews and scopes for you.
@@ -206,9 +213,12 @@ function TeamsCard({ app }: { app: AppView }) {
     <Card
       icon={<BrandIcon brand="teams" />}
       title="Microsoft Teams bot"
-      blurb="Optional, for teams that can register an Azure bot: create tickets from messages or by mentioning the bot, and preview ticket links. Plain notifications don't need this."
+      blurb="Optional, for teams that can register an Azure bot: create tickets from messages or by mentioning the bot, preview ticket links, and fill Workloop forms in Teams. Plain notifications don't need this."
       app={app}
     >
+      <UpgradeNote>
+        Set this up before Workloop 0.3.1? To fill forms in Teams, download the Teams app again and upload it as an update (<b>Apps → Manage your apps → Workloop → Update</b>). Workloop lists a team&apos;s channels for &quot;Send to Teams&quot; once the bot is in that team, and learns a channel when someone mentions the bot there.
+      </UpgradeNote>
       <Steps
         items={[
           <>In the <b>Azure portal</b>, choose <b>Create a resource</b>, search for <b>Azure Bot</b> and create it. For <b>Type of App</b> pick <b>Single Tenant</b> (new multi-tenant bots are no longer offered) and let it create a new Microsoft App ID.</>,

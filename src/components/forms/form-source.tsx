@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { SOURCE_LABEL } from "@/lib/shared/forms";
+import { BrandIcon } from "@/components/integrations/brand-icons";
 import { FORM_TINT, FormBadge } from "./fill-fields";
 import { useItemFormSource } from "./hooks";
 
@@ -37,6 +38,8 @@ export function FromFormBlock({ itemId, formId }: { itemId: string; formId: stri
         <dd className="flex min-w-0 items-center gap-1.5">
           {s.submitted_by ? (
             <><UserAvatar user={s.submitted_by} size="xs" /><span className="truncate">{s.submitted_by.display_name}</span></>
+          ) : s.sender_name && (s.source === "slack" || s.source === "teams") ? (
+            <><BrandIcon brand={s.source} className="size-3.5" /><span className="truncate">{s.sender_name}</span><span className="text-muted-foreground">(no Workloop account)</span></>
           ) : s.public_visitor ? (
             <><Globe className="size-3.5 text-muted-foreground" /> Public visitor</>
           ) : (

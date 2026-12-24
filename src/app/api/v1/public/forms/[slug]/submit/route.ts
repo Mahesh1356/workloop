@@ -6,7 +6,7 @@ import { checkRateLimit, hashKey } from "@/lib/api/rate-limit";
 import { checkUpload, safeFileName, storageContentType } from "@/lib/shared/file-rules";
 import { FORM_FILE_MAX_BYTES, FORM_FILES_PER_FIELD, HONEYPOT, checkAnswers, formFields, type FileAnswer } from "@/lib/shared/forms";
 import { BUCKET } from "@/app/api/v1/uploads/_lib/files";
-import { createTicketForResponse, slugParams } from "@/app/api/v1/forms/_lib/forms";
+import { slugParams, storeResponse } from "@/app/api/v1/forms/_lib/forms";
 import { publicHeaders } from "@/app/api/v1/public/docs/_lib/public";
 import { findFillableForm } from "../../_lib/fill";
 
@@ -112,39 +112,23 @@ export const POST = route({ auth: "optional", params: slugParams }, async ({ req
     throw e;
   }
 
-  const saved = await svc.rpc("submit_form_response", {
-    p_form: form.id,
-    p_answers: answers as never,
-    p_user: (user?.id ?? null) as never,
-    p_source: "web",
-    p_ip_hash: user ? (null as never) : hashKey(ip),
-    p_meta: {} as never,
-  });
-  if (saved.error || !saved.data) {
+  let stored;
+  try {
+    stored = await storeResponse(svc, { ...form, fields, ticket_map: (form.ticket_map ?? {}) as never, ticket_enabled: !!form.ticket_enabled, ticket_project_id: form.ticket_project_id ?? null, ticket_status_id: form.ticket_status_id ?? null, ticket_type_id: form.ticket_type_id ?? null }, answers as never, {
+      userId: user?.id ?? null,
+      source: "web",
+      ipHash: user ? null : hashKey(ip),
+    });
+  } catch (e) {
     if (uploaded.length) await svc.storage.from(BUCKET).remove(uploaded);
-    if (saved.error?.code === "WL409") throw new ApiError("conflict", "This form isn't taking responses right now.");
-    throw new ApiError("internal", "Couldn't send your response. Please try again.");
+    throw e;
   }
-  const response = saved.data as unknown as { id: string; number: number; submitted_by: string | null };
-
-  // "Create a ticket for every response": made as the server, so it works for public visitors too.
+  // Signed-in senders who can see the project get the ticket's key.
   let ticket: { key: string } | null = null;
-  if (form.ticket_enabled && form.ticket_project_id) {
-    try {
-      const t = await createTicketForResponse(svc, { title: form.title, fields, ticket_map: (form.ticket_map ?? {}) as never }, { ...response, answers: answers as never }, {
-        project_id: form.ticket_project_id,
-        status_id: form.ticket_status_id,
-        type_id: form.ticket_type_id,
-      });
-      // Signed-in senders who can see the project get the ticket's key.
-      if (user) {
-        const seen = await db.from("work_item_list").select("key").eq("id", t.id).maybeSingle();
-        if (seen.data) ticket = { key: seen.data.key as string };
-      }
-    } catch (e) {
-      // The response is kept; a form manager can press "Create ticket" on it later.
-      console.error("[forms] automatic ticket failed", e);
-    }
+  if (stored.ticket && user) {
+    const seen = await db.from("work_item_list").select("key").eq("id", stored.ticket.id).maybeSingle();
+    if (seen.data) ticket = { key: seen.data.key as string };
   }
+  const response = stored;
   return thanks(thankYou, { number: response.number, ...(ticket ? { ticket } : {}) });
 });

@@ -4,7 +4,7 @@
 # It adds the official release's changes to your main branch as ONE new commit; Vercel then
 # builds and deploys it, running database migrations first. It works for copies made by
 # Vercel's deploy button, whose history isn't linked to Workloop's: it compares your copy
-# with the release you are on (from package.json) and the new release (a three-way merge),
+# with the Workloop code it is built on and the new release (a three-way merge),
 # so your own code changes are kept. If they conflict with the release, it opens a pull
 # request instead, and nothing on main changes.
 #
@@ -81,22 +81,35 @@ jobs:
             say "### Already on ${TAG}"; say "Nothing to do."; exit 0
           fi
 
-          # The release this copy came from: the tag for its package.json version, else the
-          # Workloop commit whose files match the copy's first commit (or come closest).
-          BASE=""
+          # The Workloop code this copy is built on (the merge base):
+          # - Updated since it was deployed (package.json's version changed since the copy's
+          #   first commit): the release tag for its current version.
+          # - Never updated: the Workloop commit whose files match the copy's first commit.
+          #   Vercel copies main as it is on deploy day, which can be newer than the last
+          #   release, so the version's tag would be the wrong base there.
+          # - Otherwise the version's tag, or else the closest Workloop commit.
+          ROOT="$(git rev-list --max-parents=0 HEAD | tail -n 1)"
+          FIRST="$(git show "${ROOT}:package.json" 2>/dev/null | jq -r '.version // empty' || true)"
+          TAGBASE=""
           if [ -n "$CURRENT" ] && git rev-parse -q --verify "refs/upstream-tags/v${CURRENT}^{commit}" >/dev/null; then
-            BASE="$(git rev-parse "refs/upstream-tags/v${CURRENT}^{commit}")"
+            TAGBASE="$(git rev-parse "refs/upstream-tags/v${CURRENT}^{commit}")"
+          fi
+          BASE=""
+          if [ -n "$TAGBASE" ] && [ "$CURRENT" != "$FIRST" ]; then
+            BASE="$TAGBASE"; HOW="the v${CURRENT} release, installed by an earlier update"
           else
             # Vercel's copy can leave out .github/workflows, so compare everything else.
-            ROOT="$(git rev-list --max-parents=0 HEAD | tail -n 1)"
             best=999999
-            for c in $(git rev-list --max-count=400 "$TARGET" refs/upstream/main); do
+            for c in $(git rev-list --max-count=1000 "$TARGET" refs/upstream/main); do
               n="$(git diff --name-only "$c" "$ROOT" -- . ':(exclude).github/workflows' | wc -l)"
               if [ "$n" -lt "$best" ]; then best="$n"; BASE="$c"; fi
               if [ "$n" -eq 0 ]; then break; fi
             done
+            if [ "$best" -eq 0 ]; then HOW="the Workloop commit this copy was deployed from"
+            elif [ -n "$TAGBASE" ]; then BASE="$TAGBASE"; HOW="the v${CURRENT} release"
+            else HOW="the closest Workloop commit (${best} files differ)"; fi
           fi
-          echo "Base: ${BASE} (copy version: ${CURRENT:-unknown})"
+          echo "Base: ${BASE}, ${HOW} (copy version: ${CURRENT:-unknown})"
 
           # Three-way merge of the copy and the release. Only the result is committed, so none
           # of Workloop's own history (or its workflow changes) is pushed to this repository.

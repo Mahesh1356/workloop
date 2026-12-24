@@ -87,17 +87,17 @@ export function ticketModal(o: { title?: string; description?: string; project?:
 /** The ready-made app manifest to paste into "Create New App → From an app manifest". */
 export function slackManifest(requestUrl: string, appHost: string) {
   return {
-    display_information: { name: "Workloop", description: "Create and preview Workloop tickets", background_color: "#0c0c0e" },
+    display_information: { name: "Workloop", description: "Create and preview Workloop tickets, and fill Workloop forms", background_color: "#0c0c0e" },
     features: {
       bot_user: { display_name: "Workloop", always_online: false },
-      slash_commands: [{ command: "/workloop", url: requestUrl, description: "Create a Workloop ticket", usage_hint: "[KEY] title", should_escape: false }],
+      slash_commands: [{ command: "/workloop", url: requestUrl, description: "Create a Workloop ticket or fill a form", usage_hint: "[KEY] title | form [name]", should_escape: false }],
       shortcuts: [
         { name: "Create Workloop ticket", type: "message", callback_id: CALLBACK.messageShortcut, description: "Turn this message into a ticket" },
         { name: "Create Workloop ticket", type: "global", callback_id: CALLBACK.globalShortcut, description: "Open the new ticket form" },
       ],
       unfurl_domains: [appHost],
     },
-    oauth_config: { scopes: { bot: ["commands", "chat:write", "links:read", "links:write", "users:read", "users:read.email"] } },
+    oauth_config: { scopes: { bot: ["commands", "chat:write", "chat:write.public", "channels:read", "groups:read", "links:read", "links:write", "users:read", "users:read.email"] } },
     settings: {
       event_subscriptions: { request_url: requestUrl, bot_events: ["link_shared"] },
       interactivity: { is_enabled: true, request_url: requestUrl },
@@ -113,7 +113,8 @@ export const SLACK_HELP = [
   "*Workloop in Slack*",
   "• `/workloop KEY Fix the login page` creates a ticket in project KEY.",
   "• `/workloop Fix the login page` uses the default project.",
-  "• `/workloop` on its own opens a form.",
+  "• `/workloop` on its own opens a new ticket window.",
+  "• `/workloop form` lists the forms you can fill. `/workloop form bug` finds forms by name.",
   "• On any message, choose *More actions (⋯) → Create Workloop ticket*.",
   "• Paste a Workloop ticket link and Slack shows its title and status.",
 ].join("\n");

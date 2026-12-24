@@ -14,7 +14,7 @@ What the Workloop phone app ([Mahesh1356/workloop-mobile](https://github.com/Mah
   "workspaceName": "Acme",
   "logo": "3f2a9c1b0d4e",
   "signIn": { "password": true, "appTokens": true, "sso": [] },
-  "features": { "live": true, "push": false, "docContent": true }
+  "features": { "live": true, "push": false, "docContent": true, "webEditor": true }
 }
 ```
 
@@ -112,12 +112,52 @@ Changing the password from the app (`POST /api/v1/profile/password`) signs out t
 
 The server turns the text into a live-editing change and merges it, so people with the page open on the web see it within a second or two, and history and @mentions work as usual. It's not live editing on the phone: the app doesn't see others typing.
 
-## 9. Smaller things
+## 9. Editing a page with the web's editor
+
+The app shows the web's own Docs editor in a WebView, so phones get the same editor as the web: slash menu, tables, checklists, images, @mentions and live editing with others. Use `POST /docs/{id}/content` (section 8) only as the fallback when this isn't there.
+
+**1. Ask for a one-time link.** `POST /api/v1/auth/app/web-session` with the bearer token and
+
+```json
+{ "next": "/app/docs/<doc id>/edit?theme=dark" }
+```
+
+`next` must be exactly that shape (`theme` is `light` or `dark`, and optional). The answer:
+
+```json
+{ "url": "https://work.acme.com/auth/app/handoff?code=…", "expiresAt": "2027-01-05T10:00:00.000Z" }
+```
+
+The link works **once**, for **60 seconds**, for that one page and the same person. Ask for a new one each time the person taps Edit. Errors: 404 (no such page, or no access), 400 (bad `next`, or a cookie call), 401 `mfa_required` (finish the two-step code first). The `url` uses the same address the app called, so the WebView's cookies belong to that server.
+
+**2. Open it in the WebView.** The link signs the WebView in as the same person and redirects to the editor page. A used or expired link lands on `/app/expired` instead and sends an `error` message (below). If the app's sign-in passed two-step sign-in, the WebView's does too. Removing the phone in Profile (or anything else that signs the phone out) also signs out its WebView.
+
+**3. Listen to the page.** Add a JavaScript channel named `WorkloopApp`. The page calls `WorkloopApp.postMessage(JSON.stringify(message))` with:
+
+| Message | When |
+| --- | --- |
+| `{ "type": "ready" }` | The editor has loaded the page |
+| `{ "type": "saved", "version": 43, "title": "Offsite plan" }` | After each save (every few seconds while typing). Refresh the app's copy |
+| `{ "type": "openItem", "projectKey": "WEB", "number": 12 }` | A ticket mention or ticket link was tapped. Open the ticket in the app |
+| `{ "type": "openDoc", "id": "…" }` | A link to another page was tapped |
+| `{ "type": "error", "message": "…" }` | The page can't be opened (signed out, no access, in the trash, or the link expired). Close the WebView and show the message |
+
+The page doesn't navigate for `openItem` and `openDoc`. Other links on the same server open in the WebView; keep links to other sites out of it.
+
+**4. When the person closes the editor**, just close the WebView: the editor saves when the page is hidden. Then refresh the page with `GET /docs/{id}`.
+
+People who can only read the page get the same page, read-only. The page has the page title and the editor only, with a small bar for the save state, who else is editing and an image button.
+
+The editor page is for the app only. Nothing on the website links to it, search engines are told to skip it, and it needs a signed-in person with access to the page, like the normal Docs page.
+
+On a server without `/auth/app/web-session` (404), use the app's own editor and `POST /docs/{id}/content`.
+
+## 10. Smaller things
 
 - `GET /api/v1/me`: `user.role_name` (the person's workspace role, default or custom) and `dates` = `{ week_start, date_format, workspace_date_format, time_zone }`. `week_start` is 0 (Sunday) to 6; `date_format` is the person's own format, or the workspace's when they have none. These names stay put.
 - `GET /api/v1/my-work` answers an `ETag`. Send it back as `If-None-Match`; when nothing changed the answer is 304 with no body, so keep the saved list.
 
-## 10. Not built yet
+## 11. Not built yet
 
 - Push alerts for phones (`features.push` is false). The `app_sessions` table already has a `push_token` column for it.
 - Links that open in the app (`/.well-known/apple-app-site-association` and `assetlinks.json`).

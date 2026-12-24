@@ -38,6 +38,15 @@ Tickets made from a form show a **Form** badge on boards and lists and a **From 
 
 The **Responses** tab shows a table (newest first, with each response's ticket) and a summary with counts for choices, average ratings and recent text answers. Open a response to see every answer and download its files. **Export CSV** downloads every response.
 
-## For later: filling forms from Slack and Teams
+## Filling forms from Slack and Teams
 
-The database keeps where each response came from (`form_responses.source`: web today; slack, teams or api later) and room for source details, so a Slack or Teams "Fill form" button can be added without changing the tables.
+First connect the Slack app or Teams bot in Settings › Chat apps. Then, on a form's **Sharing** tab:
+
+- **Send to Slack** lists the channels Workloop can post in (public channels, and private channels the Workloop app was added to). **Send to Teams** lists the channels and group chats the Workloop bot is in. Pick one, add a short message if you like, and send.
+- The post has a **Fill form** button and an **Open in browser** button. Fill form opens a Slack window or a Teams dialog with the form's questions. Forms with a file question or more than 20 questions only get Open in browser.
+- When someone sends it, Workloop finds the Workloop person with the same email as their Slack or Teams account and checks they may fill the form, as on the web. Someone without a Workloop account can fill a **public** form only; their Slack or Teams name is saved with the response.
+- If the form makes tickets, the ticket is made as usual, and Workloop replies under the post: who sent it, the ticket key and its status. For tickets in a private project, the reply shows only the key, because everyone in the channel can read it.
+- In Slack, `/workloop form` lists the forms you can fill, and `/workloop form bug` finds forms by name. In Teams, mention the bot with **form** or **form bug**.
+- Each response keeps where it came from (Slack or Microsoft Teams) and the channel, shown in the Responses tab and in the ticket's **From form** block. The same limit of 10 responses per person every 10 minutes applies.
+
+Chat apps set up before Workloop 0.3.1 need a one-time update: paste the new Slack manifest and reinstall the app, and upload the new Teams app package. Settings › Chat apps explains both.

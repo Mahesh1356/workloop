@@ -46,7 +46,7 @@ Before updating, you may want to back up your database: see [Back up the databas
 
 ### How the update is applied
 
-Vercel's copy of Workloop is a fresh repository: its history isn't linked to Workloop's. So the action doesn't do a plain `git merge`. It works out which Workloop version your copy started from (the tag for the version in your `package.json`, or else the Workloop commit whose files match your copy's first commit), compares three things (that starting point, your copy, the new release) and adds the result to `main` as **one new commit**. None of Workloop's own history is pushed to your repository.
+Vercel's copy of Workloop is a fresh repository: its history isn't linked to Workloop's. So the action doesn't do a plain `git merge`. It works out which Workloop code your copy is built on: if you have updated before, the release you installed last (the tag for the version in your `package.json`); if not, the exact Workloop commit your copy was deployed from (the one whose files match your copy's first commit), because Vercel copies `main` as it is on deploy day, which can be newer than the last release. Then it compares three things (that starting point, your copy, the new release) and adds the result to `main` as **one new commit**. None of Workloop's own history is pushed to your repository.
 
 ### If you changed Workloop's code
 
