@@ -132,9 +132,9 @@ test("forms: send to a Slack channel from the Sharing tab", async ({ page }) => 
     await page.getByRole("tab", { name: "Sharing" }).click();
     await page.getByRole("button", { name: "Send to Slack" }).click();
     const dialog = page.getByTestId("send-to-chat");
-    await expect(dialog.getByText("support")).toBeVisible();
+    await expect(dialog.getByRole("option", { name: "support" })).toBeVisible();
     await dialog.getByPlaceholder("Search channels").fill("supp");
-    await expect(dialog.getByText("design")).toHaveCount(0);
+    await expect(dialog.getByRole("option", { name: "design" })).toHaveCount(0);
     await dialog.getByRole("option", { name: /support/ }).click();
     await dialog.getByLabel("Message (optional)").fill("Need help? Fill this in.");
     await dialog.getByRole("button", { name: "Send to #support" }).click();
