@@ -16,6 +16,8 @@ import { useProjectMutation, useTeamsOptional, type ProjectDetail, type ProjectM
 import { ReadOnlyNote, SectionTitle } from "./bits";
 import { rolesOf, useRoles } from "@/components/settings/roles-hooks";
 import type { Role } from "@/lib/shared/permissions";
+import { Input } from "@/components/ui/input";
+import { useWorkload, useWorkloadMutations } from "@/components/items/hooks";
 
 function RoleSelect({ value, onChange, disabled, roles }: { value: string; onChange: (id: string) => void; disabled?: boolean; roles: Role[] }) {
   return (
@@ -161,6 +163,71 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
           })}
         </ul>
       </section>
+      <CapacitySection detail={detail} />
     </div>
+  );
+}
+
+/** Each person's usual capacity per sprint (per week in projects without sprints), for the Workload view. */
+function CapacitySection({ detail }: { detail: ProjectDetail }) {
+  const p = detail.project;
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const wl = useWorkload(p.key, today, today);
+  const mut = useWorkloadMutations(p.key);
+  const { data: people = [] } = usePeople();
+  const sprints = p.method !== "kanban";
+  const ids = useMemo(() => {
+    const set = new Set<string>(wl.data?.member_ids ?? []);
+    for (const c of wl.data?.capacity ?? []) set.add(c.user_id);
+    return people.filter((x) => set.has(x.user_id) && x.workspace_role !== "guest");
+  }, [wl.data, people]);
+  if (!wl.data || !ids.length) return null;
+  const can = wl.data.can_set_capacity;
+  const per = sprints ? "per sprint" : "per week";
+  return (
+    <section>
+      <SectionTitle
+        title="Capacity"
+        description={`How much each person can take on ${per}. The Workload view turns amber near it and red over it, and time off lowers it. You can change a single sprint in Workload.`}
+      />
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="flex items-center gap-3 border-b px-3 py-2 text-xs font-medium text-muted-foreground sm:px-4">
+          <span className="flex-1">Person</span>
+          <span className="w-24 text-right">Story points</span>
+          <span className="w-24 text-right">Hours</span>
+        </div>
+        <ul className="divide-y">
+          {ids.map((person) => {
+            const row = wl.data!.capacity.find((c) => c.user_id === person.user_id && !c.sprint_id);
+            const save = (field: "points" | "hours", raw: string) => {
+              const v = raw.trim() === "" ? null : Math.max(0, Number(raw));
+              const cur = row?.[field] ?? null;
+              if (v === cur || Number.isNaN(v)) return;
+              mut.setCapacity.mutate({ user_id: person.user_id, sprint_id: null, points: field === "points" ? v : (row?.points ?? null), hours: field === "hours" ? v : (row?.hours ?? null) });
+            };
+            return (
+              <li key={`${person.user_id}:${row?.version ?? 0}`} className="flex items-center gap-3 px-3 py-2 sm:px-4">
+                <UserAvatar user={person} size="sm" />
+                <span className="min-w-0 flex-1 truncate text-sm">{person.display_name}</span>
+                {(["points", "hours"] as const).map((f) => (
+                  <Input
+                    key={f}
+                    className="h-8 w-24 text-right tabular-nums"
+                    inputMode="decimal"
+                    defaultValue={row?.[f] != null ? String(row[f]) : ""}
+                    placeholder="–"
+                    disabled={!can}
+                    aria-label={`${person.display_name}: ${f === "points" ? "story points" : "hours"} ${per}`}
+                    onBlur={(e) => save(f, e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+                  />
+                ))}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {!can ? <p className="mt-2 text-xs text-muted-foreground">People who can manage sprints or members can change these.</p> : null}
+    </section>
   );
 }

@@ -10,7 +10,7 @@ const body = z.object({
   version: z.number().int().min(1),
   name: z.string().trim().min(1).max(80).optional(),
   shared: z.boolean().optional(),
-  view_type: z.enum(["list", "board"]).optional(),
+  view_type: z.enum(["list", "board", "timeline"]).optional(),
   filters: z.record(z.string(), z.unknown()).optional(),
   columns: z.array(z.unknown()).max(50).optional(),
 });

@@ -11,12 +11,12 @@ import { assertDocSize, mentionedUserIds, toPlainText } from "@/lib/shared/tipta
 export const ITEM_LIST_COLS =
   "id,project_id,project_key,number,key,title,type_id,status_id,status_category,priority,assignee_id,reporter_id,parent_id," +
   "sprint_id,milestone_id,story_points,start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at," +
-  "deleted_at,label_ids,children,children_done";
+  "deleted_at,label_ids,children,children_done,estimate_hours";
 
 /** Columns of public.work_items (no description, no search vector). */
 export const ITEM_TABLE_COLS =
   "id,project_id,number,title,type_id,status_id,priority,assignee_id,reporter_id,parent_id,sprint_id,milestone_id,story_points," +
-  "start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at,deleted_at";
+  "start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at,deleted_at,estimate_hours";
 
 export const ACTIVITY_COLS = "id,actor_id,actor_label,action,entity_type,entity_id,summary,before,after,created_at";
 
@@ -71,6 +71,7 @@ export const itemFields = {
   sprint_id: uuid.nullable(),
   milestone_id: uuid.nullable(),
   story_points: z.number().int().min(0).max(1000).nullable(),
+  estimate_hours: z.number().min(0).max(10000).multipleOf(0.25).nullable(),
   start_date: plainDate.nullable(),
   due_date: plainDate.nullable(),
   is_blocked: z.boolean(),
@@ -91,6 +92,7 @@ export const createItemBody = z.object({
   sprint_id: uuid.nullable().optional(),
   milestone_id: uuid.nullable().optional(),
   story_points: itemFields.story_points.optional(),
+  estimate_hours: itemFields.estimate_hours.optional(),
   start_date: plainDate.nullable().optional(),
   due_date: plainDate.nullable().optional(),
   is_blocked: z.boolean().optional(),
@@ -113,6 +115,7 @@ export const updateItemBody = z
     sprint_id: uuid.nullable().optional(),
     milestone_id: uuid.nullable().optional(),
     story_points: itemFields.story_points.optional(),
+  estimate_hours: itemFields.estimate_hours.optional(),
     start_date: plainDate.nullable().optional(),
     due_date: plainDate.nullable().optional(),
     is_blocked: z.boolean().optional(),
@@ -133,6 +136,7 @@ export const SIMPLE_FIELDS = [
   "sprint_id",
   "milestone_id",
   "story_points",
+  "estimate_hours",
   "start_date",
   "due_date",
   "is_blocked",

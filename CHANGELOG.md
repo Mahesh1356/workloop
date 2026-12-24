@@ -6,6 +6,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [Unreleased]
 
 ### Added
+- **Workload view.** One row per person and one column per sprint (or per week in projects without sprints), counted by story points, hours or tickets. Each person has a capacity per sprint, set in Project settings › Members and changeable for a single sprint from the cell; cells turn amber near it and red over it. Drag a ticket to another person or sprint to reassign it. Time off ("away from / until") lowers capacity for those days in every project.
+- **Hours estimate on tickets**, next to story points, for counting work in hours.
+- **Timeline view.** A third view next to Board and List: each ticket is a bar from its start date to its due date, with the same filters and saved views. Group by epic (folded into a roadmap at first), assignee, status or sprint; zoom between days, weeks and months; choose the columns on the left in Display. Drag a bar to move it, drag its ends to change the dates, and drag along an undated ticket's row to give it dates. Sprints show as shaded bands, milestones as flags, and "blocks" links as arrows (red when a ticket starts before the one blocking it ends).
 - **Project access for members.** When you invite a member, choose **All projects** (every workspace project, including ones created later) or **Selected projects** (only the ones you tick, with a project role). Change it any time in Settings › People › Project access. New projects stay hidden from members on selected projects until someone adds them. It's enforced in the database, and changes are always recorded in the activity log.
 
 ### Changed

@@ -47,7 +47,7 @@ import {
   LabelsPicker,
   MilestonePicker,
   ParentPicker,
-  PointsPicker,
+  PointsPicker, HoursPicker,
   PriorityPicker,
   SprintPicker,
   StatusPicker,
@@ -449,6 +449,9 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
           <PointsPicker meta={meta} value={item.story_points} onChange={(story_points) => set({ story_points })} disabled={d} pending={pf.has("story_points")} />
         </Row>
       ) : null}
+      <Row label="Hours">
+        <HoursPicker value={item.estimate_hours} onChange={(estimate_hours) => set({ estimate_hours })} disabled={d} pending={pf.has("estimate_hours")} />
+      </Row>
       {scrum ? (
         <Row label="Sprint">
           <SprintPicker meta={meta} value={item.sprint_id} onChange={(sprint_id) => set({ sprint_id })} disabled={d} pending={pf.has("sprint_id")} />
