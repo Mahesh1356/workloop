@@ -19,6 +19,8 @@ export type SessionUser = {
   displayName: string;
   aal: "aal1" | "aal2";
   hasMfa: boolean;
+  /** Signed in with a one-time sign-in link (only the phone app's editor handoff makes those). */
+  viaLink?: boolean;
 };
 
 export type Ctx<P, Q, B> = {
@@ -120,6 +122,15 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
           }
         }
         if (!user && auth !== "optional") throw unauthorized();
+        if (user?.viaLink && !mcp && !bearer) {
+          // The phone app's editor: a WebView signed in with a one-time link from the app
+          // (auth/app/web-session). It ends when the phone is signed out, and counts as
+          // two-step checked when the phone's own sign-in was.
+          const { data } = await db.rpc("app_web_session_state");
+          const st = data as { live: boolean; aal2: boolean } | null;
+          if (!st?.live) throw unauthorized("You were signed out on your phone. Open the page again from the app.");
+          if (st.aal2) user.aal = "aal2";
+        }
         if (user && !opts.allowAal1 && user.aal !== "aal2") {
           const needs = user.hasMfa || (await workspaceRequiresMfa(db));
           if (needs) throw new ApiError("mfa_required", "Two-step sign-in required", { enrolled: user.hasMfa });
@@ -275,7 +286,7 @@ function withProto(u: string) {
 export async function loadUser(db: Db): Promise<SessionUser | null> {
   const { data: claimsData, error } = await db.auth.getClaims();
   if (error || !claimsData?.claims?.sub) return null;
-  const claims = claimsData.claims as { sub: string; email?: string; aal?: string };
+  const claims = claimsData.claims as { sub: string; email?: string; aal?: string; amr?: { method?: string }[] };
   const { data: profile } = await db
     .from("profiles")
     .select("user_id,email,display_name,workspace_role,deactivated_at")
@@ -296,6 +307,7 @@ export async function loadUser(db: Db): Promise<SessionUser | null> {
     displayName: profile.display_name,
     aal: claims.aal === "aal2" ? "aal2" : "aal1",
     hasMfa,
+    viaLink: (claims.amr ?? []).some((a) => a.method === "otp" || a.method === "magiclink"),
   };
 }
 

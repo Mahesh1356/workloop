@@ -394,3 +394,106 @@ describe("saving page text from the app", () => {
     expect((await other.api.post(`/docs/${pid}/content`, { ...body, version: v })).status).toBe(403);
   });
 });
+
+describe("opening the web editor from the app (one-time link)", () => {
+  const cookieOf = (res: Response) => res.headers.getSetCookie().map((c) => c.split(";")[0]).filter((c) => !c.endsWith("=")).join("; ");
+  const open = (url: string) => fetch(url, { redirect: "manual" });
+  let docId = "";
+  let space = "";
+
+  beforeAll(async () => {
+    const sp = await member.api.post("/spaces", { name: `Editor ${uniqueKey()}` });
+    space = sp.body.space.id;
+    const d = await member.api.post("/docs", { space_id: space, title: "Packing list" });
+    docId = d.body.doc?.id ?? d.body.id;
+  });
+
+  it("makes a 60-second link for one editor page, only for the app's token", async () => {
+    const s = await appSignIn(member, "Editor phone");
+    const p = phone(() => s.accessToken);
+    const r = await p.post("/auth/app/web-session", { next: `/app/docs/${docId}/edit?theme=dark` });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.url).toMatch(/\/auth\/app\/handoff\?code=[A-Za-z0-9_-]{30,}$/);
+    const ttl = Date.parse(r.body.expiresAt) - Date.now();
+    expect(ttl).toBeGreaterThan(50_000);
+    expect(ttl).toBeLessThanOrEqual(61_000);
+    // Only editor pages on this server, only pages the person can see, only from the app.
+    expect((await p.post("/auth/app/web-session", { next: "https://evil.example/app/docs/x/edit" })).status).toBe(400);
+    expect((await p.post("/auth/app/web-session", { next: "/settings/profile" })).status).toBe(400);
+    expect((await p.post("/auth/app/web-session", { next: `//evil.example/app/docs/${docId}/edit` })).status).toBe(400);
+    expect((await p.post("/auth/app/web-session", { next: "/app/docs/00000000-0000-4000-8000-000000000000/edit" })).status).toBe(404);
+    expect((await member.api.post("/auth/app/web-session", { next: `/app/docs/${docId}/edit` })).status).toBe(400);
+    expect((await anon.post("/auth/app/web-session", { next: `/app/docs/${docId}/edit` })).status).toBe(401);
+  });
+
+  it("the link signs the browser in once and goes to the page; a second use goes to the expired page", async () => {
+    const s = await appSignIn(member, "Editor phone 2");
+    const r = await phone(() => s.accessToken).post("/auth/app/web-session", { next: `/app/docs/${docId}/edit?theme=light` });
+    const first = await open(r.body.url);
+    expect(first.status).toBe(303);
+    expect(new URL(first.headers.get("location")!).pathname + new URL(first.headers.get("location")!).search).toBe(`/app/docs/${docId}/edit?theme=light`);
+    expect(first.headers.get("cache-control")).toContain("no-store");
+    const web = makeApi(cookieOf(first));
+    const me = await web.get("/me");
+    expect(me.status).toBe(200);
+    expect(me.body.user.user_id).toBe(member.id);
+    expect((await web.get(`/docs/${docId}`)).status).toBe(200);
+    const again = await open(r.body.url);
+    expect(again.status).toBe(303);
+    expect(new URL(again.headers.get("location")!).pathname).toBe("/app/expired");
+    expect(again.headers.getSetCookie()).toHaveLength(0);
+    // Logged like other sign-ins from the app.
+    const { data: log } = await admin.from("activity_log").select("action,after").eq("entity_type", "app_sessions").eq("entity_id", s.device.id).eq("action", "handoff");
+    expect(log).toHaveLength(1);
+    expect(log![0]!.after).toMatchObject({ name: "Editor phone 2", doc_id: docId });
+  });
+
+  it("refuses expired and made-up codes", async () => {
+    const s = await appSignIn(member, "Editor phone 3");
+    const r = await phone(() => s.accessToken).post("/auth/app/web-session", { next: `/app/docs/${docId}/edit` });
+    await admin.from("app_handoff_codes").update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq("app_session_id", s.device.id);
+    const late = await open(r.body.url);
+    expect(new URL(late.headers.get("location")!).pathname).toBe("/app/expired");
+    const fake = await open(`${BASE_URL}/auth/app/handoff?code=${"x".repeat(43)}`);
+    expect(new URL(fake.headers.get("location")!).pathname).toBe("/app/expired");
+  });
+
+  it("removing the phone ends its links and its WebView's sign-in", async () => {
+    const s = await appSignIn(member, "Editor phone 4");
+    const p = phone(() => s.accessToken);
+    const used = await p.post("/auth/app/web-session", { next: `/app/docs/${docId}/edit` });
+    const unused = await p.post("/auth/app/web-session", { next: `/app/docs/${docId}/edit` });
+    const first = await open(used.body.url);
+    const web = makeApi(cookieOf(first));
+    expect((await web.get("/me")).status).toBe(200);
+    expect((await member.api.del(`/profile/devices/${s.device.id}`)).status).toBe(200);
+    expect(new URL((await open(unused.body.url)).headers.get("location")!).pathname).toBe("/app/expired");
+    const { count } = await admin.from("app_web_sessions").select("auth_session_id", { head: true, count: "exact" }).eq("app_session_id", s.device.id);
+    expect(count).toBe(0);
+    expect((await web.get("/me")).status).toBe(401);
+  });
+
+  it("carries two-step sign-in over: an app that passed it opens a WebView that passed it too", async () => {
+    const u = await createUser("member", "mfa-web");
+    const start = await u.api.post("/auth/mfa");
+    await clearLimits();
+    expect((await u.api.post("/auth/mfa/verify", { factorId: start.body.factorId, code: totp(start.body.secret) })).status).toBe(200);
+    const sp = await u.api.post("/spaces", { name: `Mfa ${uniqueKey()}` });
+    const d = await u.api.post("/docs", { space_id: sp.body.space.id, title: "Secret plan" });
+    const id = d.body.doc?.id ?? d.body.id;
+    const s = await appSignIn(u, "Two-step phone");
+    // Before the code: no link.
+    expect((await phone(() => s.accessToken).post("/auth/app/web-session", { next: `/app/docs/${id}/edit` })).body.error.code).toBe("mfa_required");
+    const now = Date.now();
+    const code = totp(start.body.secret, now + 30_000);
+    await new Promise((r) => setTimeout(r, 30_000 - (now % 30_000) + 500));
+    await clearLimits();
+    const v = await phone(() => s.accessToken).post("/auth/app/mfa/verify", { code });
+    expect(v.status).toBe(200);
+    const r = await phone(() => v.body.accessToken).post("/auth/app/web-session", { next: `/app/docs/${id}/edit` });
+    expect(r.status).toBe(200);
+    const web = makeApi(cookieOf(await open(r.body.url)));
+    expect((await web.get(`/docs/${id}`)).status).toBe(200);
+    expect((await web.get("/my-work")).status).toBe(200);
+  }, 90_000);
+});

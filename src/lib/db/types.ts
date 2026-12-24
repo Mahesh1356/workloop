@@ -19,6 +19,32 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"app_handoff_codes": {
+                  Row: {
+                    "aal": string,"app_session_id": string,"code_hash": string,"created_at": string,"doc_id": string,"expires_at": string,"next_path": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aal": string,"app_session_id": string,"code_hash": string,"created_at"?: string,"doc_id": string,"expires_at": string,"next_path": string,"user_id": string
+                  }
+                  Update: {
+                    "aal"?: string,"app_session_id"?: string,"code_hash"?: string,"created_at"?: string,"doc_id"?: string,"expires_at"?: string,"next_path"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_handoff_codes_app_session_id_fkey"
+      columns: ["app_session_id"]
+isOneToOne: false
+      referencedRelation: "app_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "app_handoff_codes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"app_outbox": {
                   Row: {
                     "attempts": number,"created_at": string,"id": string,"kind": string,"last_error": string | null,"next_attempt_at": string,"payload": NonNullable<Json>,"provider": string,"sent_at": string | null,"status": string
@@ -47,6 +73,32 @@ export type Database = {
                   Relationships: [
                     {
       foreignKeyName: "app_sessions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"app_web_sessions": {
+                  Row: {
+                    "aal": string,"app_session_id": string,"auth_session_id": string,"created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aal": string,"app_session_id": string,"auth_session_id": string,"created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "aal"?: string,"app_session_id"?: string,"auth_session_id"?: string,"created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_web_sessions_app_session_id_fkey"
+      columns: ["app_session_id"]
+isOneToOne: false
+      referencedRelation: "app_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "app_web_sessions_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -1731,6 +1783,9 @@ isOneToOne: false
               "avatar_path": string,"created_at": string,"deactivated_at": string,"display_name": string,"email": string,"last_sign_in_at": string,"mfa_enabled": boolean,"team_count": number,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
             }[]
                            },
+"app_handoff_take":
+{ Args: { "p_hash": string }; Returns: Json
+                           },
 "app_outbox_claim":
 { Args: { "p_limit"?: number }; Returns: {
               "attempts": number,
@@ -1785,6 +1840,12 @@ isOneToOne: false
       } },
 "app_sessions_revoke_mine":
 { Args: { "p_except"?: string,"p_reason": string }; Returns: number
+                           },
+"app_web_session_start":
+{ Args: { "p_aal": string,"p_app_session": string,"p_auth_session": string,"p_doc": string,"p_user": string }; Returns: undefined
+                           },
+"app_web_session_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "attachment_complete":
 { Args: { "p_content_type": string,"p_id": string }; Returns: Json

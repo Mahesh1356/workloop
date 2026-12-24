@@ -83,7 +83,7 @@ function DocSkeleton() {
 }
 
 /** People on this page right now (from awareness), one entry per person. */
-function usePresence(awareness: Awareness | null, selfId: string | undefined) {
+export function usePresence(awareness: Awareness | null, selfId: string | undefined) {
   const subscribe = useCallback(
     (cb: () => void) => {
       if (!awareness) return () => {};
@@ -109,7 +109,7 @@ function usePresence(awareness: Awareness | null, selfId: string | undefined) {
   return useSyncExternalStore(subscribe, get, () => snapshot.current.list);
 }
 
-function SaveBadge({ save, live, lastSavedAt }: { save: SaveState; live: LiveStatusInfo; lastSavedAt: string | null }) {
+export function SaveBadge({ save, live, lastSavedAt }: { save: SaveState; live: LiveStatusInfo; lastSavedAt: string | null }) {
   const offline = save === "offline" || live.status === "offline";
   let icon = <Check className="size-3.5" />;
   let text = "Saved";
@@ -161,7 +161,7 @@ function SaveBadge({ save, live, lastSavedAt }: { save: SaveState; live: LiveSta
   );
 }
 
-function Presence({ users }: { users: LiveUser[] }) {
+export function Presence({ users }: { users: LiveUser[] }) {
   if (!users.length) return null;
   const shown = users.slice(0, 4);
   return (
@@ -183,7 +183,7 @@ function Presence({ users }: { users: LiveUser[] }) {
   );
 }
 
-function TitleInput({
+export function TitleInput({
   value,
   onChange,
   disabled,
