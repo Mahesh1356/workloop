@@ -22,7 +22,7 @@ export const FORM_COLS =
 export const FILL_COLS = "id,title,description,fields,access,access_project_id,accepting,thank_you,deleted_at";
 
 export const RESPONSE_COLS =
-  "id,form_id,number,answers,submitted_by,source,created_at,work_item_id,ticket_created_by,ticket_created_at," +
+  "id,form_id,number,answers,submitted_by,source,source_meta,created_at,work_item_id,ticket_created_by,ticket_created_at," +
   "ticket:work_items(id,number,title,deleted_at,project:projects(key,name))";
 
 export type FormRow = {

@@ -25,7 +25,7 @@ type KeySet = { at: number; keys: (JWK & { kid?: string; endorsements?: string[]
 let keyCache: KeySet | null = null;
 
 async function botKeys(force = false): Promise<KeySet["keys"]> {
-  if (!force && keyCache && Date.now() - keyCache.at < 12 * 3600_000) return keyCache.keys;
+  if (!force && !testApi() && keyCache && Date.now() - keyCache.at < 12 * 3600_000) return keyCache.keys;
   if (testApi()) {
     const jwks = (await (await fetch(`${testApi()}/keys`, { signal: AbortSignal.timeout(8000) })).json()) as { keys?: KeySet["keys"] };
     keyCache = { at: Date.now(), keys: jwks.keys ?? [] };
@@ -179,7 +179,7 @@ export function teamsManifest(appId: string, appUrl: string, defaultProject: str
   return {
     $schema: "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
     manifestVersion: "1.17",
-    version: "1.0.0",
+    version: "1.1.0",
     id: appId,
     developer: { name: "Workloop", websiteUrl: appUrl, privacyUrl: appUrl, termsOfUseUrl: appUrl },
     name: { short: "Workloop", full: "Workloop" },

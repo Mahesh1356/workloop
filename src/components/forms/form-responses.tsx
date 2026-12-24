@@ -22,6 +22,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { errorText } from "@/lib/client/action-toast";
 import { usePeople, useProjects } from "@/lib/client/hooks";
 import { formatMoment } from "@/lib/shared/dates";
+import { BrandIcon } from "@/components/integrations/brand-icons";
 import { SOURCE_LABEL, answerText, type FileAnswer, type FormField } from "@/lib/shared/forms";
 import { cn } from "@/lib/utils";
 import { PAGE_SIZE, useDeleteResponse, useFormSummary, useResponses, useResponseTicket } from "./hooks";
@@ -81,9 +82,17 @@ export function FormResponses({ form }: { form: Form }) {
 
 /* ------------------------------------------------------------------ table */
 
-function Sender({ r, compact }: { r: Pick<FormResponse, "submitted_by" | "source">; compact?: boolean }) {
+function Sender({ r, compact }: { r: Pick<FormResponse, "submitted_by" | "source" | "source_meta">; compact?: boolean }) {
   const { data: people } = usePeople();
   const p = r.submitted_by ? people?.find((x) => x.user_id === r.submitted_by) : null;
+  if (!r.submitted_by && (r.source === "slack" || r.source === "teams")) {
+    return (
+      <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground" title={`No Workloop account. Sent from ${SOURCE_LABEL[r.source]}.`}>
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted"><BrandIcon brand={r.source} className="size-3" /></span>
+        <span className="truncate">{r.source_meta?.name || (r.source === "slack" ? "Slack user" : "Teams user")}</span>
+      </span>
+    );
+  }
   if (!r.submitted_by) {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
@@ -190,7 +199,7 @@ function ResponseSheet({ form, id, onClose }: { form: Form; id: string | null; o
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg" data-testid="response-sheet">
         <SheetHeader>
           <SheetTitle>Response #{r?.number ?? "…"}</SheetTitle>
-          <SheetDescription>{r ? `${formatMoment(r.created_at)} · ${SOURCE_LABEL[r.source] ?? "Web form"}` : "Loading…"}</SheetDescription>
+          <SheetDescription>{r ? [formatMoment(r.created_at), SOURCE_LABEL[r.source] ?? "Web form", r.source !== "web" ? r.source_meta?.channel : null].filter(Boolean).join(" · ") : "Loading…"}</SheetDescription>
         </SheetHeader>
         {r ? (
           <div className="space-y-5 px-4 pb-6">
@@ -384,7 +393,7 @@ async function exportCsv(form: Form, people: { user_id: string; display_name: st
         [
           String(r.number),
           r.created_at,
-          r.submitted_by ? (people.find((p) => p.user_id === r.submitted_by)?.display_name ?? "Former member") : "Public visitor",
+          r.submitted_by ? (people.find((p) => p.user_id === r.submitted_by)?.display_name ?? "Former member") : r.source !== "web" && r.source_meta?.name ? r.source_meta.name : "Public visitor",
           SOURCE_LABEL[r.source] ?? r.source,
           ...form.fields.map((f) => answerText(f, r.answers[f.id])),
           r.ticket?.project ? `${r.ticket.project.key}-${r.ticket.number}` : "",
