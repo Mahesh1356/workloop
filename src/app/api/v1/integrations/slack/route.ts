@@ -5,6 +5,21 @@ import { checkRateLimit } from "@/lib/api/rate-limit";
 import { loadApp, touchApp } from "@/lib/server/chat-apps/store";
 import { ChatError, asPerson, parseTicketRef, personByEmail, ticketPreview } from "@/lib/server/chat-apps/act-as";
 import { CALLBACK, SLACK_HELP, esc, slackApi, slackRespond, ticketModal, verifySlack } from "@/lib/server/chat-apps/slack";
+import {
+  SLACK_FORM,
+  answersFromSlack,
+  fillableForms,
+  fillerFor,
+  fitsChat,
+  formLinkUrl,
+  loadOpenForm,
+  saveChatResponse,
+  sentNote,
+  slackFormList,
+  slackFormModal,
+  slackSentText,
+} from "@/lib/server/chat-apps/form-chat";
+import { checkAnswers, formFields } from "@/lib/shared/forms";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -66,6 +81,29 @@ export const POST = route({ auth: "public" }, async ({ req, db, ip }) => {
     const userId = form.get("user_id") ?? "";
     const responseUrl = form.get("response_url") ?? undefined;
     if (/^(help|\?)$/i.test(text)) return json({ response_type: "ephemeral", text: SLACK_HELP });
+    // `/workloop form [name]` (FORM in capitals followed by a title is a project key, not this).
+    const formCmd = /^forms?(?:\s+([\s\S]*))?$/i.exec(text);
+    if (formCmd && !/^FORMS?\s/.test(text)) {
+      const search = (formCmd[1] ?? "").trim().slice(0, 80);
+      try {
+        const person = await slackPerson(token, userId);
+        const forms = await fillableForms(person, search);
+        // One exact match opens straight away (the trigger lasts 3 seconds).
+        const exact = search ? forms.filter((f) => f.title.toLowerCase() === search.toLowerCase()) : [];
+        const only = exact.length === 1 ? exact[0] : search && forms.length === 1 ? forms[0] : null;
+        if (only && fitsChat(formFields.parse(only.fields)).ok) {
+          const picked = await loadOpenForm(only.id);
+          await slackApi(token, "views.open", {
+            trigger_id: form.get("trigger_id"),
+            view: slackFormModal(picked, { form: picked.id, channel: form.get("channel_id"), user: userId }),
+          });
+          return new Response(null, { status: 200 });
+        }
+        return json(await slackFormList(forms, search));
+      } catch (e) {
+        return json({ response_type: "ephemeral", text: `Couldn't list forms: ${friendly(e)}` });
+      }
+    }
     if (!text) {
       await slackApi(token, "views.open", {
         trigger_id: form.get("trigger_id"),
@@ -113,6 +151,66 @@ export const POST = route({ auth: "public" }, async ({ req, db, ip }) => {
     return new Response(null, { status: 200 });
   }
 
+  // "Fill form" on a posted form, or "Fill" in the /workloop form list: open the form's window now.
+  if (payload.type === "block_actions") {
+    const action = (payload.actions ?? [])[0];
+    if (action?.action_id !== SLACK_FORM.fill) return new Response(null, { status: 200 });
+    const userId = payload.user?.id ?? "";
+    try {
+      const form = await loadOpenForm(String(action.value ?? ""));
+      const fit = fitsChat(formFields.parse(form.fields));
+      if (!fit.ok) throw new ChatError(`${fit.reason} ${await formLinkUrl(form.slug)}`);
+      const email = await slackEmail(token, userId);
+      await fillerFor(form, email, payload.user?.name ?? "Slack user");
+      const root = payload.message?.thread_ts ?? payload.message?.ts ?? payload.container?.message_ts ?? null;
+      await slackApi(token, "views.open", {
+        trigger_id: payload.trigger_id,
+        view: slackFormModal(form, { form: form.id, channel: payload.channel?.id ?? payload.container?.channel_id ?? null, ts: root, user: userId }),
+      });
+    } catch (e) {
+      const text = `Couldn't open the form: ${friendly(e)}`;
+      if (payload.response_url) await slackRespond(payload.response_url, { response_type: "ephemeral", replace_original: false, text });
+      else await slackApi(token, "chat.postMessage", { channel: userId, text }).catch(() => undefined);
+    }
+    return new Response(null, { status: 200 });
+  }
+
+  if (payload.type === "view_submission" && payload.view?.callback_id === SLACK_FORM.modal) {
+    let meta: { form?: string; channel?: string | null; ts?: string | null; user?: string } = {};
+    try {
+      meta = JSON.parse(payload.view.private_metadata || "{}");
+    } catch {
+      /* ignore */
+    }
+    const userId = payload.user?.id ?? meta.user ?? "";
+    let form;
+    try {
+      form = await loadOpenForm(String(meta.form ?? ""));
+    } catch (e) {
+      return json({ response_action: "errors", errors: { [firstBlock(payload.view)]: friendly(e) } });
+    }
+    const fields = formFields.parse(form.fields);
+    const raw = answersFromSlack(fields, payload.view.state?.values ?? {});
+    const checked = checkAnswers(fields, raw);
+    if (!checked.ok) return json({ response_action: "errors", errors: checked.errors });
+    later(async () => {
+      const tell = (text: string) => privately(token, meta.channel ?? null, userId, text);
+      try {
+        const email = await slackEmail(token, userId);
+        const filler = await fillerFor(form, email, payload.user?.name ?? "Slack user");
+        const saved = await saveChatResponse(form, raw, filler, "slack", { userId, channel: meta.channel ?? null, team: payload.team?.id ?? null });
+        if (meta.channel && meta.ts) {
+          await slackApi(token, "chat.postMessage", { channel: meta.channel, thread_ts: meta.ts, text: slackSentText(form, userId, saved), unfurl_links: false });
+        } else {
+          await tell(`${sentNote(saved)}${saved.ticket ? ` <${saved.ticket.url}|Open ${esc(saved.ticket.key)}>` : ""}`);
+        }
+      } catch (e) {
+        await tell(`Couldn't send your response to "${esc(form.title)}": ${friendly(e)}`);
+      }
+    });
+    return json({ response_action: "clear" });
+  }
+
   if (payload.type === "view_submission" && payload.view?.callback_id === CALLBACK.modal) {
     const v = payload.view.state?.values ?? {};
     const project = String(v.project?.v?.value ?? "").trim().toUpperCase();
@@ -145,9 +243,34 @@ export const POST = route({ auth: "public" }, async ({ req, db, ip }) => {
   return new Response(null, { status: 200 });
 });
 
-async function createAs(token: string | undefined, slackUserId: string, project: string, title: string, description: string | null) {
+async function slackEmail(token: string | undefined, slackUserId: string) {
   const info = await slackApi<{ user?: { profile?: { email?: string } } }>(token, "users.info", { user: slackUserId });
-  const person = await personByEmail(info.user?.profile?.email);
+  return info.user?.profile?.email ?? null;
+}
+
+async function slackPerson(token: string | undefined, slackUserId: string) {
+  return personByEmail(await slackEmail(token, slackUserId));
+}
+
+/** A note only this person sees: in the channel when Workloop can post there, else a direct message. */
+async function privately(token: string | undefined, channel: string | null, user: string, text: string) {
+  if (channel) {
+    const ok = await slackApi(token, "chat.postEphemeral", { channel, user, text }).then(
+      () => true,
+      () => false,
+    );
+    if (ok) return;
+  }
+  await slackApi(token, "chat.postMessage", { channel: user, text }).catch(() => undefined);
+}
+
+/** Slack shows window errors next to an input block; this is the first one. */
+function firstBlock(view: any): string {
+  return (view?.blocks ?? []).find((b: any) => b.type === "input")?.block_id ?? "form";
+}
+
+async function createAs(token: string | undefined, slackUserId: string, project: string, title: string, description: string | null) {
+  const person = await slackPerson(token, slackUserId);
   const as = await asPerson(person, "slack");
   return as.createTicket(project, title, description);
 }

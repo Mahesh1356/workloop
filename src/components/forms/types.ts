@@ -34,6 +34,8 @@ export type FormResponse = {
   answers: Answers;
   submitted_by: string | null;
   source: FormSource;
+  /** Slack or Teams details: the sender's chat name (for people without a Workloop account) and the channel. */
+  source_meta?: { name?: string | null; channel?: string | null } | null;
   created_at: string;
   work_item_id: string | null;
   ticket_created_by: string | null;
@@ -62,6 +64,8 @@ export type FormSource_ = {
   submitted_at: string | null;
   submitted_by: { user_id: string; display_name: string; avatar_path: string | null } | null;
   public_visitor: boolean;
+  /** Slack or Teams name of a sender without a Workloop account. */
+  sender_name?: string | null;
   automatic: boolean;
   can_open: boolean;
 };

@@ -96,3 +96,53 @@ test("forms: build, share publicly, fill without signing in, ticket with Form ba
   await page.getByRole("radio", { name: "Summary" }).click();
   await expect(page.getByTestId("form-summary")).toContainText("Became tickets");
 });
+
+test("forms: send to a Slack channel from the Sharing tab", async ({ page }) => {
+  test.setTimeout(90_000);
+  const { createServer } = await import("node:http");
+  const { admin } = await import("../helpers/users");
+  const posted: string[] = [];
+  const slack = createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      const path = req.url ?? "";
+      if (path.endsWith("/chat.postMessage")) posted.push(body);
+      const answer = path.endsWith("/auth.test")
+        ? { ok: true, team_id: "T123", team: "Acme" }
+        : path.endsWith("/conversations.list")
+          ? { ok: true, channels: [{ id: "C_SUPPORT", name: "support", is_private: false }, { id: "C_DESIGN", name: "design", is_private: false }] }
+          : path.endsWith("/chat.postMessage")
+            ? { ok: true, channel: "C_SUPPORT", ts: "1.1" }
+            : { ok: true };
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(answer));
+    });
+  });
+  await new Promise<void>((ok) => slack.listen(4555, "127.0.0.1", () => ok()));
+  const boss = await createUser("owner", "formslack");
+  try {
+    await admin.from("chat_apps").delete().eq("provider", "slack");
+    await signIn(page, boss);
+    const saved = await api(page).patch("/admin/chat-apps/slack", { version: 0, signing_secret: "slack-signing-secret-for-tests", bot_token: "xoxb-e2e" });
+    await api(page).patch("/admin/chat-apps/slack", { version: saved.app.version, enabled: true });
+    const form = await api(page).post("/forms", { title: "Support request" });
+    const formId = form.form.id;
+
+    await page.goto(`/forms/${formId}?tab=sharing`);
+    await page.getByRole("tab", { name: "Sharing" }).click();
+    await page.getByRole("button", { name: "Send to Slack" }).click();
+    const dialog = page.getByTestId("send-to-chat");
+    await expect(dialog.getByText("support")).toBeVisible();
+    await dialog.getByPlaceholder("Search channels").fill("supp");
+    await expect(dialog.getByText("design")).toHaveCount(0);
+    await dialog.getByRole("option", { name: /support/ }).click();
+    await dialog.getByLabel("Message (optional)").fill("Need help? Fill this in.");
+    await dialog.getByRole("button", { name: "Send to #support" }).click();
+    await expect(page.getByText('Sent "Support request" to support')).toBeVisible();
+    expect(posted).toHaveLength(1);
+    expect(new URLSearchParams(posted[0]).get("blocks")).toContain("workloop_fill_form");
+  } finally {
+    await admin.from("chat_apps").delete().eq("provider", "slack");
+    await new Promise<void>((ok) => slack.close(() => ok()));
+  }
+});
