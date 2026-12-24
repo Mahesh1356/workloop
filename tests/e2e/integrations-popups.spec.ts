@@ -30,7 +30,15 @@ test("cards open a side panel, set up there, and show what's connected", async (
   page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log("page", m.type(), m.text().slice(0, 300)); });
   page.on("pageerror", (e) => console.log("pageerror", e.message.slice(0, 300)));
   const windows = () => page.evaluate(() => [...document.querySelectorAll("[role=dialog]")].map((d) => `${d.getAttribute("data-state")}:${d.getAttribute("aria-labelledby") ? document.getElementById(d.getAttribute("aria-labelledby")!)?.textContent : "?"}`).join(" | ") + ` body-pe=${getComputedStyle(document.body).pointerEvents}`);
+  await page.evaluate(() => {
+    (window as unknown as { clicks: string[] }).clicks = [];
+    for (const t of ["pointerdown", "mousedown", "pointerup", "click"]) {
+      document.addEventListener(t, (e) => (window as unknown as { clicks: string[] }).clicks.push(`${t}:${(e.target as HTMLElement)?.tagName}:${(e.target as HTMLElement)?.getAttribute?.("data-testid") ?? ""}:${(e.target as HTMLElement)?.textContent?.slice(0, 20)}`), true);
+    }
+  });
+  console.log("setup buttons:", await page.locator("[data-testid=setup-bitbucket]").evaluateAll((els) => els.map((e) => e.outerHTML.slice(0, 200))));
   await page.getByTestId("setup-bitbucket").click();
+  console.log("events:", await page.evaluate(() => (window as unknown as { clicks: string[] }).clicks.join(" ; ")));
   // Logged for CI, where this step has behaved differently: every open window and its state.
   console.log("windows at 0ms:", await windows());
   await page.waitForTimeout(400);
