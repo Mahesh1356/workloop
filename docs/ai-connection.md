@@ -1,6 +1,11 @@
 # AI connection (MCP)
 
-Workloop is a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI apps such as Claude can read and update your tickets and docs. The AI works **as the person who made the token**: it sees and changes only what that person can, every change shows in history under their name, and the same rate limits apply.
+Workloop is a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI apps such as Claude, ChatGPT, Claude Code, Cursor and Antigravity can read and update your tickets and docs. The AI works **as the person who connected it**: it sees and changes only what that person can, every change shows in history under their name, and the same rate limits apply.
+
+There are two ways to connect:
+
+- **Sign in with Workloop** (Claude on the web, desktop and phone, and ChatGPT): add Workloop's address in the app; it opens Workloop's sign-in, the person picks what the app may do and presses **Allow**. No token to copy.
+- **Personal access token** (Claude Code, Cursor, VS Code, Antigravity and other editors): the person makes a token in their profile and pastes it into the app's settings.
 
 **Needs:** `SUPABASE_JWT_SECRET` set on the server (Supabase → Project Settings → JWT Keys → Legacy JWT Secret).
 
@@ -10,9 +15,31 @@ Settings → **AI connection** → switch on **Allow the AI connection**. There 
 
 - make it **read-only** (AI apps can look things up but not create, change or comment),
 - turn it off for a **team**, or on or off for one **person** (a person's own setting wins over their team's),
-- see who has tokens. Turning the main switch off stops every token at once.
+- see who has tokens or connected apps. Turning the main switch off stops every token and app at once.
 
-## 2. Make a token (each person)
+## 2. Connect Claude or ChatGPT (sign in with Workloop)
+
+The server address is `https://YOUR-SITE/api/mcp`. Claude and ChatGPT reach it from the internet, so it must be your deployed site, not `localhost`.
+
+**Claude** (web, Claude Desktop and the phone app share one list):
+
+1. Open **Customize › Connectors** (claude.ai/customize/connectors), press **+ Add**, then **Add custom connector**.
+2. Name it **Workloop**, paste the server address and press **Add**.
+3. Press **Connect**. Workloop opens: sign in, choose what Claude may do and press **Allow**.
+
+On a Claude Team or Enterprise plan, an Owner adds it once in **Organization settings › Connectors › Add › Custom › Web**; then each person presses **Connect**. Free plans can add one custom connector.
+
+**ChatGPT** (web):
+
+1. Open **Plugins** (chatgpt.com/plugins), press **+** and choose **Add custom MCP server**. If it isn't there, turn on developer mode in ChatGPT's settings or ask your ChatGPT workspace admin.
+2. Name it **Workloop**, paste the server address as the **Server URL** and pick **OAuth**.
+3. Accept the warning, choose **Create as a plugin** and install it. Workloop opens: sign in, choose and press **Allow**.
+
+ChatGPT asks before each change it makes. A ChatGPT workspace admin can add it for everyone in **Admin console › Plugins › Add › Create MCP plugin**.
+
+**What people see:** the consent screen shows the app's name, the site it returns to, the workspace, and three choices: **Read** (always on), **Write** and **Delete** (Delete starts unticked). Connected apps are listed in **Settings › Profile › Connected apps** with **Remove**, which stops the app at once. **Sign out everywhere**, changing the password and turning the account off also disconnect every app. Admin switches (off, read-only, team and person exceptions) apply exactly as for tokens.
+
+## 3. Make a token for an editor (each person)
 
 Settings → **Profile** → **AI connection** → **New token**. Name it after the app, pick what it may do and when it expires, and copy it right away: Workloop shows it only once and stores only a hash. Revoke it there at any time. Up to 10 tokens per person.
 
@@ -24,9 +51,9 @@ Settings → **Profile** → **AI connection** → **New token**. Name it after 
 
 On top of the token's permissions, the person's own role and access apply to every call, and an admin's **read-only** switch blocks all changes.
 
-## 3. Add Workloop to your AI app
+## 4. Add Workloop to your editor
 
-The server address is `https://YOUR-SITE/api/mcp` (Streamable HTTP). Send the token as `Authorization: Bearer wl_pat_…`. The same steps, with your address filled in and copy buttons, are in Settings → AI connection and on your Profile.
+Send the token as `Authorization: Bearer wl_pat_…`. The same steps, with your address filled in and copy buttons, are in Settings → AI connection, on your Profile and on every project's **Integrations** tab.
 
 **Claude Code**
 
@@ -61,7 +88,15 @@ claude mcp add --transport http workloop https://YOUR-SITE/api/mcp \
 { "servers": { "workloop": { "type": "http", "url": "https://YOUR-SITE/api/mcp", "headers": { "Authorization": "Bearer YOUR_WORKLOOP_TOKEN" } } } }
 ```
 
-Claude on the web and phone, and ChatGPT, add remote servers only through an OAuth sign-in, which Workloop doesn't offer yet.
+**Antigravity** (agent panel **… › MCP Servers › Manage MCP Servers › View raw config**, or in the Antigravity app **Plugins › Installed › MCP Servers**; the file is `~/.gemini/config/mcp_config.json`, or `.agents/mcp_config.json` in a project)
+
+```json
+{ "mcpServers": { "workloop": { "serverUrl": "https://YOUR-SITE/api/mcp", "headers": { "Authorization": "Bearer YOUR_WORKLOOP_TOKEN" } } } }
+```
+
+Or from a terminal: `agy mcp add --type http -H "Authorization: Bearer YOUR_WORKLOOP_TOKEN" workloop https://YOUR-SITE/api/mcp`.
+
+Apps that support OAuth sign-in for MCP can use the address alone and sign in with Workloop, like Claude and ChatGPT.
 
 **Check it from a terminal**
 
@@ -84,4 +119,21 @@ curl -s https://YOUR-SITE/api/mcp \
 | `delete_ticket`, `delete_doc` | Move a ticket or page to the trash (Delete) |
 | `api_reference`, `api_request` | Every other action in the app: projects, sprints, milestones, labels, statuses, types, custom fields, members, invites, teams, docs spaces, media, settings, notifications and dashboards. `api_reference` lists them with their inputs; `api_request` runs one as the person |
 
-Sign-in, passwords, access tokens, the AI connection's own settings, uploads and transferring ownership are never reachable through it. If your AI app says a tool is missing, reconnect Workloop in the app so it reloads the tool list.
+Sign-in, passwords, access tokens, connected apps, the AI connection's own settings, uploads and transferring ownership are never reachable through it. If your AI app says a tool is missing, reconnect Workloop in the app so it reloads the tool list.
+
+## How the sign-in works (for developers)
+
+Workloop is its own OAuth 2.1 authorization server for `/api/mcp`, following the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization):
+
+| | |
+| --- | --- |
+| 401 challenge | `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/api/mcp", scope="read write delete"` |
+| Protected resource metadata | `/.well-known/oauth-protected-resource/api/mcp` (and `/.well-known/oauth-protected-resource`) |
+| Authorization server metadata | `/.well-known/oauth-authorization-server` (issuer = your site's address) |
+| Client registration | Client ID metadata documents (an https `client_id`, fetched with private addresses blocked) and dynamic client registration at `/api/oauth/register` |
+| Authorization | `/oauth/authorize`: sign-in, then the consent screen. PKCE with `S256` is required; `iss` is added to every redirect (RFC 9207) |
+| Tokens | `/api/oauth/token`: access tokens last 1 hour, refresh tokens 60 days and change on every use. Revocation at `/api/oauth/revoke` |
+| Scopes | `read`, `write`, `delete` (plus `offline_access`, which is always granted) |
+| Audience | Tokens work only for this site's `/api/mcp` (`resource`, RFC 8707) and nowhere else in the API |
+
+Return addresses must be https, or http on `localhost`/`127.0.0.1` (any port, for Claude Code). Only hashes of codes and tokens are stored. Codes and expired tokens are cleared by the daily clean-up.

@@ -35,6 +35,8 @@ export async function GET(req: NextRequest) {
     // The same daily run sends any notification retries still waiting and trims the delivery log.
     await flushNotifications(50).catch((e) => console.error("[cron] notifications:", e));
     await createServiceClient().rpc("notification_cleanup");
+    // Expired AI-app sign-in codes and tokens.
+    await createServiceClient().rpc("oauth_purge_expired");
     // Automatic updates (off unless an admin turned them on): start the newest release once.
     const updated = await runAutoUpdate().catch((e) => {
       console.error("[cron] auto-update:", e);

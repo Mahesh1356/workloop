@@ -112,9 +112,9 @@ export function SettingsPage({ title, description, actions, children, wide }: { 
 }
 
 /** A bordered card section with a header and optional footer. */
-export function Section({ title, description, children, footer, badge, className }: { title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; badge?: ReactNode; className?: string }) {
+export function Section({ id, title, description, children, footer, badge, className }: { id?: string; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; badge?: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-xl border bg-card", className)}>
+    <section id={id} className={cn("scroll-mt-20 rounded-xl border bg-card", className)}>
       <header className="flex items-start justify-between gap-3 border-b px-4 py-3.5 md:px-5">
         <div className="min-w-0">
           <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">{title}{badge}</h2>

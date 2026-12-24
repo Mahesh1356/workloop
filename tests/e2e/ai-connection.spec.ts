@@ -11,7 +11,7 @@ test("an admin turns on the AI connection, a person makes a token and sees setup
     await allow.click();
     await expect(page.getByText("AI connection turned on")).toBeVisible();
   }
-  await expect(page.getByText("Server address")).toBeVisible();
+  await expect(page.getByText("Server address", { exact: true })).toBeVisible();
 
   const ctx = await browser.newContext();
   const mp = await ctx.newPage();

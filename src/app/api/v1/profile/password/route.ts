@@ -10,7 +10,8 @@ const body = z.object({ current: z.string().min(1).max(128), password });
 /**
  * Change my password. The current password is checked first (same limits as
  * sign-in). Phones signed in with the old password are signed out (all but the
- * phone making the change, when it comes from the app).
+ * phone making the change, when it comes from the app), and AI apps that signed
+ * in with Workloop are disconnected.
  */
 export const POST = route({ body }, async ({ db, body, user, appSession }) => {
   await checkRateLimit(db, "signin", `password:${user.id}`);
@@ -22,5 +23,7 @@ export const POST = route({ body }, async ({ db, body, user, appSession }) => {
   const { error } = await db.auth.updateUser({ password: body.password });
   if (error) throw new ApiError("bad_request", error.message);
   const { data: phones } = await db.rpc("app_sessions_revoke_mine", { p_reason: "password_changed", p_except: appSession?.id });
-  return { ok: true, phonesSignedOut: phones ?? 0 };
+  // AI apps that signed in with the old password are disconnected too.
+  const { data: apps } = await db.rpc("oauth_grants_revoke_mine", { p_reason: "password_changed" });
+  return { ok: true, phonesSignedOut: phones ?? 0, appsDisconnected: apps ?? 0 };
 });

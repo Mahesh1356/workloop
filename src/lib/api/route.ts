@@ -93,6 +93,9 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
       if (bearer && bearer.startsWith(PAT_PREFIX)) {
         throw unauthorized("Personal access tokens only work with the AI connection (/api/mcp). The app signs in with /api/v1/auth/app/sign-in.");
       }
+      if (bearer && bearer.startsWith("wl_oat_")) {
+        throw unauthorized("Tokens from AI apps that signed in with Workloop only work with the AI connection (/api/mcp).");
+      }
       if (bearer && !looksLikeAppToken(bearer)) throw unauthorized("This access token is not valid. Sign in again.");
       // Cookie calls must come from our own pages. Token calls carry no cookies, so they can't be forged cross-site.
       if (WRITE.has(req.method) && !mcp && !bearer) checkOrigin(req);

@@ -55,7 +55,7 @@ Runs on your own Vercel and Supabase in about ten minutes, and your data stays i
 - **GitHub and Bitbucket:** commits, branches and pull requests that mention a ticket key show on the ticket, and merged pull requests can move tickets to Done ([integrations](docs/integrations.md))
 - **Chat notifications:** ticket, sprint and doc updates in Slack, Microsoft Teams, Discord or Google Chat, or signed JSON to your own webhook, with retries and a delivery log ([notifications](docs/integrations.md#chat-and-webhook-notifications))
 - **Slack, Teams and Intercom apps:** create tickets from messages and conversations, see ticket previews, and keep Intercom conversations told about status changes ([chat apps](docs/integrations.md#chat-apps-slack-microsoft-teams-and-intercom-two-way))
-- **AI connection (MCP):** let Claude and other AI apps read and update tickets and docs as you, with personal tokens an admin can switch off or make read-only ([AI connection](docs/ai-connection.md))
+- **AI connection (MCP):** let Claude, ChatGPT, Claude Code, Cursor, Antigravity and other AI apps read and update tickets and docs as you. Claude and ChatGPT sign in with Workloop; editors use a personal token. An admin can switch it off or make it read-only ([AI connection](docs/ai-connection.md))
 - **Works offline (read-only)** and installs like an app
 - **Updates on your terms:** a banner tells admins about new releases; one click runs the update in your own GitHub repo
 
@@ -165,7 +165,7 @@ npm run typecheck && npm run lint && npm run test:unit
 | [Configuration](docs/configuration.md) | Every environment variable and setting |
 | [Roles and permissions](docs/roles.md) | Default roles, custom roles and how permissions are checked |
 | [Integrations](docs/integrations.md) | GitHub and Bitbucket, chat notifications, and the Slack, Teams and Intercom apps |
-| [AI connection (MCP)](docs/ai-connection.md) | Connect Claude, Cursor and other AI apps |
+| [AI connection (MCP)](docs/ai-connection.md) | Connect Claude, ChatGPT, Claude Code, Cursor, Antigravity and other AI apps |
 | [Updating](docs/updating.md) | How releases reach your deploy, and the one-click update |
 | [Updating by hand](docs/manual-update.md) | Back up, update from your computer or another host, check, and go back |
 | [Releasing](docs/releasing.md) | How maintainers publish a release |

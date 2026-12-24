@@ -1,7 +1,8 @@
 "use client";
 
+import { BrandTile } from "./brand-logo";
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, CircleSlash, GitMerge, GitPullRequest, KeyRound, MoreHorizontal, Plus, RefreshCw, Trash2, Webhook, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleSlash, GitMerge, KeyRound, MoreHorizontal, Plus, RefreshCw, Trash2, Webhook, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PendingButton } from "@/components/common/pending-button";
 import { pendingClass, pendingProps } from "@/components/common/pending";
@@ -36,8 +37,9 @@ export function GithubConnections({ projectKey, canManage }: { projectKey: strin
     <section className="rounded-xl border bg-card">
       <header className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-start sm:justify-between md:p-5">
         <div className="flex min-w-0 gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
-            <GitPullRequest className="size-5" />
+          <span className="flex shrink-0 -space-x-2">
+            <BrandTile brand="github" className="size-9" />
+            <BrandTile brand="bitbucket" className="size-9" />
           </span>
           <div className="min-w-0">
             <h2 className="text-[15px] font-semibold">GitHub and Bitbucket</h2>
