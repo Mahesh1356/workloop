@@ -46,6 +46,7 @@ test("cards open a side panel, set up there, and show what's connected", async (
   await expect(panel.getByRole("button", { name: "Add another" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Send test" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 
   // The card says Connected, with a count.
   const discord = page.getByTestId("integration-discord");
@@ -69,6 +70,7 @@ test("cards open a side panel, set up there, and show what's connected", async (
 
   // Webhooks open the same window with Webhook picked.
   await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
   await page.getByTestId("setup-webhook").click();
   await expect(dialog.getByRole("radio", { name: /Webhook/ })).toHaveAttribute("aria-checked", "true");
 });

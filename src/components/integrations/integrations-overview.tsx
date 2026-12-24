@@ -274,11 +274,16 @@ function IntegrationPanel({ app, state, startAdding, onAddClosed, onClose, proje
   canManage: boolean;
   isSettingsAdmin: boolean;
 }) {
+  // A card's shortcut opens the "add" window only once the panel is open, so the window
+  // lands on top of the panel and not underneath it.
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
   if (!app || !state) return <AppPanel open={false} onClose={onClose} name="" status={{ label: "", tone: "off" }} text="">{null}</AppPanel>;
+  const adding = startAdding && openedFor === app.id;
   return (
     <AppPanel
       open
-      onClose={onClose}
+      onClose={() => { setOpenedFor(null); onClose(); }}
+      onOpened={() => setOpenedFor(app.id)}
       brand={app.brand}
       name={app.name}
       status={state}
@@ -296,7 +301,7 @@ function IntegrationPanel({ app, state, startAdding, onAddClosed, onClose, proje
             canManage={canManage}
             provider={app.id === "bitbucket" ? "bitbucket" : "github"}
             embedded
-            startAdding={startAdding}
+            startAdding={adding}
             onAddClosed={onAddClosed}
           />
         </PanelSection>
@@ -307,7 +312,7 @@ function IntegrationPanel({ app, state, startAdding, onAddClosed, onClose, proje
             scope={{ project: projectKey }}
             embedded
             kind={app.channel}
-            addKind={startAdding ? app.channel : null}
+            addKind={adding ? app.channel : null}
             onAddClosed={onAddClosed}
           />
         </PanelSection>

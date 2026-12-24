@@ -77,9 +77,11 @@ export function AppCard({ brand, icon, name, status, text, summary, badges, acti
   );
 }
 
-export function AppPanel({ open, onClose, brand, icon, name, status, text, note, aside, children, testId = "app-panel" }: {
+export function AppPanel({ open, onClose, onOpened, brand, icon, name, status, text, note, aside, children, testId = "app-panel" }: {
   open: boolean;
   onClose: () => void;
+  /** Called once the panel is open, so a window opened from it stacks on top of it. */
+  onOpened?: () => void;
   brand?: Brand;
   icon?: ReactNode;
   name: string;
@@ -94,7 +96,7 @@ export function AppPanel({ open, onClose, brand, icon, name, status, text, note,
 }) {
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid={testId}>
+      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid={testId} onOpenAutoFocus={() => onOpened?.()}>
         <div className="flex items-start gap-3 border-b p-5 pr-12">
           <Tile brand={brand} icon={icon} className="size-10" />
           <div className="min-w-0 flex-1">

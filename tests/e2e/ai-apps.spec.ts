@@ -120,6 +120,7 @@ test("the Integrations tab lists every supported app with its state and setup st
     await expect(dialog.getByTestId(other)).toHaveCount(0);
   }
   await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 
   // Connect on Claude shows the steps in Workloop first; Claude opens only from the button inside.
   await page.evaluate(() => { (window as unknown as { opened: string[] }).opened = []; window.open = ((u: string) => { (window as unknown as { opened: string[] }).opened.push(String(u)); return null; }) as typeof window.open; });
@@ -133,6 +134,7 @@ test("the Integrations tab lists every supported app with its state and setup st
   await dialog.getByTestId("one-click-claude").click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual(["https://claude.ai/customize/connectors"]);
   await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 
   // ChatGPT works the same way, with its own steps.
   await page.getByTestId("connect-chatgpt").click();
