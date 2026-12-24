@@ -4,12 +4,12 @@ Each project's **Integrations** tab lists every app Workloop works with (14 toda
 
 | Kind | Apps | Where it's set up |
 | --- | --- | --- |
-| AI apps | Claude, ChatGPT, Claude Code, Cursor, Antigravity, VS Code | Workspace-wide: see [AI connection](ai-connection.md) |
+| AI apps | Claude, ChatGPT, Claude Code, Grok Build (Cursor), VS Code, Antigravity | Workspace-wide: see [AI connection](ai-connection.md) |
 | Code | GitHub, Bitbucket Cloud | Per project (below) |
 | Chat and support | Slack, Microsoft Teams, Discord, Google Chat, Intercom | Channel updates per project (below); the Slack, Teams and Intercom apps in Settings › Chat apps |
 | Developers | Webhooks (signed JSON) | Per project (below) |
 
-Logos come from each company's own files or Simple Icons and are listed with their sources in `public/brands/README.md`. OpenAI, Microsoft and Google ask for permission before others use their logos, so ChatGPT, Teams, VS Code, Google Chat and Antigravity show a plain icon and their name.
+Logos come from each company's own files or Simple Icons and are listed with their sources in `public/brands/README.md`. OpenAI, Microsoft and Google ask for permission before others use their logos, so ChatGPT, Teams, VS Code, Google Chat and Antigravity show a plain icon and their name. Cursor became Grok Build on 30 November 2026, so it shows a plain icon too.
 
 ## GitHub and Bitbucket
 

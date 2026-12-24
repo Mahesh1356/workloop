@@ -1,11 +1,19 @@
 # AI connection (MCP)
 
-Workloop is a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI apps such as Claude, ChatGPT, Claude Code, Cursor and Antigravity can read and update your tickets and docs. The AI works **as the person who connected it**: it sees and changes only what that person can, every change shows in history under their name, and the same rate limits apply.
+Workloop is a [Model Context Protocol](https://modelcontextprotocol.io) server, so AI apps such as Claude, ChatGPT, Claude Code, Grok Build (formerly Cursor), VS Code and Antigravity can read and update your tickets and docs. The AI works **as the person who connected it**: it sees and changes only what that person can, every change shows in history under their name, and the same rate limits apply.
 
-There are two ways to connect:
+Every app listed here **signs in with Workloop in the browser**: add Workloop's address in the app; it opens Workloop's sign-in (or uses the browser session you're already signed in to), you pick what the app may do and press **Allow**. No token to copy. A **personal access token** stays available as a fallback for editors and for apps that don't support the sign-in.
 
-- **Sign in with Workloop** (Claude on the web, desktop and phone, and ChatGPT): add Workloop's address in the app; it opens Workloop's sign-in, the person picks what the app may do and presses **Allow**. No token to copy.
-- **Personal access token** (Claude Code, Cursor, VS Code, Antigravity and other editors): the person makes a token in their profile and pastes it into the app's settings.
+| App | Fastest way in | Then |
+| --- | --- | --- |
+| Claude (web, desktop, phone) | **Open Claude** button: copies the address and opens Claude's Connectors | Paste, **Add**, **Connect**, Allow |
+| ChatGPT | **Open ChatGPT** button: copies the address and opens ChatGPT's Plugins | Paste, pick OAuth, create, Allow |
+| Claude Code | **Copy command**: `claude mcp add --transport http --scope user workloop https://YOUR-SITE/api/mcp` | `/mcp` › workloop › Authenticate, Allow |
+| Grok Build (formerly Cursor) | **Add to Grok Build** install link (one click) | Sign in, Allow |
+| VS Code | **Add to VS Code** install link (one click) | Sign in, Allow |
+| Antigravity | **Copy address** (Antigravity has no install link for custom servers yet) | + › Custom › paste › Add › Authenticate, Allow, paste the code back |
+
+The buttons are in Settings › AI connection, on your Profile and on every project's **Integrations** tab.
 
 **Needs:** `SUPABASE_JWT_SECRET` set on the server (Supabase → Project Settings → JWT Keys → Legacy JWT Secret).
 
@@ -39,7 +47,7 @@ ChatGPT asks before each change it makes. A ChatGPT workspace admin can add it f
 
 **What people see:** the consent screen shows the app's name, the site it returns to, the workspace, and three choices: **Read** (always on), **Write** and **Delete** (Delete starts unticked). Connected apps are listed in **Settings › Profile › Connected apps** with **Remove**, which stops the app at once. **Sign out everywhere**, changing the password and turning the account off also disconnect every app. Admin switches (off, read-only, team and person exceptions) apply exactly as for tokens.
 
-## 3. Make a token for an editor (each person)
+## 3. Or use a token (each person)
 
 Settings → **Profile** → **AI connection** → **New token**. Name it after the app, pick what it may do and when it expires, and copy it right away: Workloop shows it only once and stores only a hash. Revoke it there at any time. Up to 10 tokens per person.
 
@@ -51,7 +59,7 @@ Settings → **Profile** → **AI connection** → **New token**. Name it after 
 
 On top of the token's permissions, the person's own role and access apply to every call, and an admin's **read-only** switch blocks all changes.
 
-## 4. Add Workloop to your editor
+## 4. Add Workloop to your editor with a token
 
 Send the token as `Authorization: Bearer wl_pat_…`. The same steps, with your address filled in and copy buttons, are in Settings → AI connection, on your Profile and on every project's **Integrations** tab.
 
@@ -76,7 +84,7 @@ claude mcp add --transport http workloop https://YOUR-SITE/api/mcp \
 }
 ```
 
-**Cursor** (`~/.cursor/mcp.json`)
+**Grok Build, formerly Cursor** (`~/.cursor/mcp.json`)
 
 ```json
 { "mcpServers": { "workloop": { "url": "https://YOUR-SITE/api/mcp", "headers": { "Authorization": "Bearer YOUR_WORKLOOP_TOKEN" } } } }
@@ -96,7 +104,7 @@ claude mcp add --transport http workloop https://YOUR-SITE/api/mcp \
 
 Or from a terminal: `agy mcp add --type http -H "Authorization: Bearer YOUR_WORKLOOP_TOKEN" workloop https://YOUR-SITE/api/mcp`.
 
-Apps that support OAuth sign-in for MCP can use the address alone and sign in with Workloop, like Claude and ChatGPT.
+Leave out the `headers` (or `--header`) part and these apps sign in with Workloop in the browser instead.
 
 **Check it from a terminal**
 
@@ -136,4 +144,4 @@ Workloop is its own OAuth 2.1 authorization server for `/api/mcp`, following the
 | Scopes | `read`, `write`, `delete` (plus `offline_access`, which is always granted) |
 | Audience | Tokens work only for this site's `/api/mcp` (`resource`, RFC 8707) and nowhere else in the API |
 
-Return addresses must be https, or http on `localhost`/`127.0.0.1` (any port, for Claude Code). Only hashes of codes and tokens are stored. Codes and expired tokens are cleared by the daily clean-up.
+Return addresses must be https, http on `localhost`/`127.0.0.1` (any port, for Claude Code), or an app's own scheme such as `cursor://` (RFC 8252); `javascript:`, `data:`, `file:` and similar are refused. Only hashes of codes and tokens are stored. Codes and expired tokens are cleared by the daily clean-up.

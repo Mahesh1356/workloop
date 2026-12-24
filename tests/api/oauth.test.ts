@@ -290,6 +290,32 @@ describe("Sign in with Workloop for AI apps (OAuth)", () => {
     expect((await r.member.api.get(`/oauth/authorize?${authorizeQs({ ...params, client_id: wrong })}`)).status).toBe(400);
   });
 
+  it("registers the editors the way they really do (Grok Build/Cursor, VS Code, Antigravity) and returns to their own addresses", async () => {
+    const editors = [
+      { name: "Cursor", uris: ["cursor://anysphere.cursor-mcp/oauth/callback", "https://www.cursor.com/agents/mcp/oauth/callback", "http://localhost:8787/callback"], use: "cursor://anysphere.cursor-mcp/oauth/callback", host: "cursor://anysphere.cursor-mcp", local: true },
+      { name: "Visual Studio Code", uris: ["http://127.0.0.1:33418", "https://vscode.dev/redirect"], use: "http://127.0.0.1:33418", host: "127.0.0.1:33418", local: true },
+      { name: "Antigravity", uris: ["https://antigravity.google/oauth-callback"], use: "https://antigravity.google/oauth-callback", host: "antigravity.google", local: false },
+    ];
+    for (const e of editors) {
+      const reg = await fetch(`${BASE}/api/oauth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: e.name, redirect_uris: e.uris, token_endpoint_auth_method: "none" }) });
+      expect(reg.status, e.name).toBe(201);
+      const id = (await reg.json()).client_id;
+      const { verifier, challenge } = pkce();
+      const params = { response_type: "code", client_id: id, redirect_uri: e.use, code_challenge: challenge, code_challenge_method: "S256", scope: "read write", state: "e", resource: RESOURCE };
+      const seen = await r.member.api.get(`/oauth/authorize?${authorizeQs(params)}`);
+      expect(seen.body.app, e.name).toMatchObject({ name: e.name, redirect_host: e.host, local: e.local });
+      const allow = await r.member.api.post("/oauth/authorize", { ...params, decision: "allow", scopes: ["read", "write"] });
+      const back = new URL(allow.body.redirect);
+      expect(back.href.startsWith(e.use), e.name).toBe(true);
+      const tok = await form("/api/oauth/token", { grant_type: "authorization_code", client_id: id, code: back.searchParams.get("code")!, code_verifier: verifier, redirect_uri: e.use });
+      expect(tok.status, e.name).toBe(200);
+      expect((await mcp(tok.body.access_token, "tools/list")).status, e.name).toBe(200);
+    }
+    // Schemes a page could abuse are refused.
+    const bad = await fetch(`${BASE}/api/oauth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "x", redirect_uris: ["javascript://x/%0aalert(1)"] }) });
+    expect(bad.status).toBe(400);
+  });
+
   it("follows the admin switches: off for a person, read-only for everyone", async () => {
     const s = await signIn(r.member2, clientId, { scopes: ["read", "write"] });
     const tok = await exchange(clientId, s.url!.searchParams.get("code")!, s.verifier);

@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { get } from "@/lib/client/api";
 import { useMe } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
-import { SetupGuide, brandForApp, useConnectedApps, type AiAppId } from "@/components/settings/ai-connection";
+import { ONE_CLICK_LABEL, SetupGuide, brandForApp, useConnectedApps, useOneClick, type AiAppId } from "@/components/settings/ai-connection";
 import { BrandTile, type Brand } from "./brand-logo";
 import { useConnections } from "./hooks";
 import { useChannels, type ChannelKind } from "./channel-hooks";
@@ -23,10 +23,10 @@ type App = { id: string; brand: Brand; name: string; group: Group; text: string;
 export const INTEGRATIONS: App[] = [
   { id: "claude", brand: "claude", name: "Claude", group: "ai", ai: "claude", text: "Ask Claude on the web, desktop or phone to find, create and update tickets and docs.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
   { id: "chatgpt", brand: "chatgpt", name: "ChatGPT", group: "ai", ai: "chatgpt", text: "Look up and change tickets and docs from ChatGPT on the web.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
-  { id: "claude_code", brand: "claude_code", name: "Claude Code", group: "ai", ai: "claude-code", text: "Pick up tickets and update them from your terminal while you code.", ways: [{ key: "token", label: "Access token" }] },
-  { id: "cursor", brand: "cursor", name: "Cursor", group: "ai", ai: "cursor", text: "Read and update tickets from Cursor's agent.", ways: [{ key: "token", label: "Access token" }] },
-  { id: "antigravity", brand: "antigravity", name: "Antigravity", group: "ai", ai: "antigravity", text: "Let Antigravity's agents read and update tickets and docs.", ways: [{ key: "token", label: "Access token" }] },
-  { id: "vscode", brand: "vscode", name: "VS Code", group: "ai", ai: "vscode", text: "Use Workloop from agent mode in VS Code.", ways: [{ key: "token", label: "Access token" }] },
+  { id: "claude_code", brand: "claude_code", name: "Claude Code", group: "ai", ai: "claude-code", text: "Pick up tickets and update them from your terminal while you code.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
+  { id: "cursor", brand: "cursor", name: "Grok Build (Cursor)", group: "ai", ai: "cursor", text: "Read and update tickets from the agent in Grok Build, formerly Cursor.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
+  { id: "vscode", brand: "vscode", name: "VS Code", group: "ai", ai: "vscode", text: "Use Workloop from agent mode in VS Code.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
+  { id: "antigravity", brand: "antigravity", name: "Antigravity", group: "ai", ai: "antigravity", text: "Let Antigravity's agents read and update tickets and docs.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
   { id: "github", brand: "github", name: "GitHub", group: "code", text: "Link commits, branches and pull requests to tickets; merged PRs can close them.", ways: [{ key: "repo", label: "Repository webhook" }] },
   { id: "bitbucket", brand: "bitbucket", name: "Bitbucket Cloud", group: "code", text: "Link commits, branches and pull requests to tickets from Bitbucket Cloud.", ways: [{ key: "repo", label: "Repository webhook" }] },
   { id: "slack", brand: "slack", name: "Slack", group: "chat", channel: "slack", chatApp: "slack", text: "Post ticket and sprint updates to a channel, and create tickets from Slack.", ways: [{ key: "channel", label: "Channel updates" }, { key: "app", label: "Slack app" }] },
@@ -77,6 +77,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   const apps = useConnectedApps();
   const [group, setGroup] = useState<Group | "all">("all");
   const [setup, setSetup] = useState<App | null>(null);
+  const oneClick = useOneClick();
 
   const state = useMemo(() => {
     const out = new Map<string, State>();
@@ -107,7 +108,17 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   const connected = INTEGRATIONS.filter((a) => state.get(a.id)?.tone === "on").length;
 
   const action = (a: App) => {
-    if (a.ai) return <Button size="sm" variant="outline" onClick={() => setSetup(a)}>{state.get(a.id)?.tone === "on" ? "Setup steps" : "Connect"}</Button>;
+    if (a.ai) {
+      const ai = a.ai;
+      return (
+        <span className="flex shrink-0 gap-1">
+          <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setSetup(a)}>Steps</Button>
+          <Button size="sm" variant="outline" onClick={() => { void oneClick(ai); if (ai === "claude" || ai === "chatgpt" || ai === "antigravity" || ai === "claude-code") setSetup(a); }}>
+            {ONE_CLICK_LABEL[ai]}
+          </Button>
+        </span>
+      );
+    }
     if (a.group === "code") return <Button size="sm" variant="outline" asChild><a href="#repositories">Set up</a></Button>;
     if (a.channel) return <Button size="sm" variant="outline" asChild><a href="#notifications">Add channel</a></Button>;
     if (isSettingsAdmin) return <Button size="sm" variant="outline" asChild><Link href="/settings/chat-apps">Set up</Link></Button>;
@@ -168,7 +179,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
                 </div>
               </div>
               <p className="mt-3 flex-1 text-[13px] leading-relaxed text-muted-foreground">{a.text}</p>
-              <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="mt-3 flex flex-col gap-2">
                 <div className="flex min-w-0 flex-wrap gap-1">
                   {a.ways.map((w) => (
                     <Badge key={w.key} variant="outline" className="h-5 gap-1 px-1.5 text-[11px] font-normal">
@@ -177,7 +188,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
                     </Badge>
                   ))}
                 </div>
-                {action(a)}
+                <div className="flex justify-end">{action(a)}</div>
               </div>
             </li>
           );
@@ -194,12 +205,10 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
           <DialogHeader>
             <DialogTitle>Connect {setup?.name} to Workloop</DialogTitle>
             <DialogDescription>
-              {setup?.ways[0]?.key === "oauth"
-                ? `${setup.name} asks you to sign in with Workloop. You choose what it may do.`
-                : "Make an access token in Settings › Profile › AI connection, then add Workloop to the app."}
+              {setup?.name} asks you to sign in with Workloop in your browser, and you choose what it may do. No token needed.
             </DialogDescription>
           </DialogHeader>
-          {setup?.ai ? <SetupGuide app={setup.ai} /> : null}
+          {setup?.ai ? <div className="min-w-0"><SetupGuide app={setup.ai} /></div> : null}
         </DialogContent>
       </Dialog>
     </section>

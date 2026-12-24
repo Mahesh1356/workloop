@@ -31,7 +31,6 @@ export type Brand =
 export const BRAND_FILES: Partial<Record<Brand, { file: string; mono?: boolean }>> = {
   claude: { file: "claude.svg" },
   claude_code: { file: "claude.svg" },
-  cursor: { file: "cursor.svg", mono: true },
   github: { file: "github.svg", mono: true },
   bitbucket: { file: "bitbucket.svg" },
   slack: { file: "slack.svg" },
@@ -41,6 +40,7 @@ export const BRAND_FILES: Partial<Record<Brand, { file: string; mono?: boolean }
 
 const FALLBACK: Partial<Record<Brand, typeof Bot>> = {
   chatgpt: Sparkles,
+  cursor: Code2,
   vscode: Code2,
   antigravity: Code2,
   teams: MessagesSquare,

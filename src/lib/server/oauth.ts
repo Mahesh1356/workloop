@@ -95,7 +95,16 @@ export class OAuthError extends Error {
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** https, or http on this computer (native apps such as Claude Code). No fragments. */
+/**
+ * Schemes a page or another site could abuse. Anything else that isn't http(s)
+ * is a native app's own scheme (RFC 8252 §7.1), such as cursor://.
+ */
+const BLOCKED_SCHEMES = new Set(["javascript:", "data:", "file:", "vbscript:", "blob:", "about:", "ftp:", "ws:", "wss:", "mailto:", "tel:", "chrome:", "intent:"]);
+
+/**
+ * https; http on this computer (native apps such as Claude Code); or an app's
+ * own scheme like cursor:// (RFC 8252 §7.1). No fragments.
+ */
 export function validRedirectUri(v: string): boolean {
   let u: URL;
   try {
@@ -105,7 +114,8 @@ export function validRedirectUri(v: string): boolean {
   }
   if (u.hash || u.username || u.password) return false;
   if (u.protocol === "https:") return true;
-  return u.protocol === "http:" && LOOPBACK.has(u.hostname);
+  if (u.protocol === "http:") return LOOPBACK.has(u.hostname);
+  return /^[a-z][a-z0-9+.-]*:$/.test(u.protocol) && !BLOCKED_SCHEMES.has(u.protocol) && !!u.host;
 }
 
 /**
@@ -131,13 +141,21 @@ export function redirectMatches(registered: string[], asked: string): boolean {
   });
 }
 
+/** A return address on this computer: localhost, or an app's own scheme like cursor://. */
 export const isLoopback = (uri: string) => {
   try {
-    return LOOPBACK.has(new URL(uri).hostname);
+    const u = new URL(uri);
+    return u.protocol !== "https:" && (u.protocol !== "http:" || LOOPBACK.has(u.hostname));
   } catch {
     return false;
   }
 };
+
+/** How to show a return address on the consent screen: the host, or scheme and host for an app's own scheme. */
+export function redirectLabel(uri: string): string {
+  const u = new URL(uri);
+  return u.protocol === "https:" || u.protocol === "http:" ? u.host : `${u.protocol}//${u.host}`;
+}
 
 /* ----------------------------------------------------------------------------
  * Clients
@@ -412,7 +430,7 @@ export async function approve(req: NextRequest | Request, userId: string, c: Che
     p_user: userId,
     p_client: c.client.id,
     p_app_name: c.client.client_name,
-    p_redirect_host: new URL(c.redirectUri).host,
+    p_redirect_host: redirectLabel(c.redirectUri),
     p_scopes: granted,
     p_resource: c.resource,
     p_code_hash: hashToken(code),

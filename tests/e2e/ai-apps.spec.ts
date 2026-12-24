@@ -99,12 +99,15 @@ test("the Integrations tab lists every supported app with its state and setup st
 
   await page.getByRole("tab", { name: /AI apps/ }).click();
   await expect(page.getByTestId("integration-github")).toHaveCount(0);
-  await page.getByTestId("integration-antigravity").getByRole("button", { name: "Connect" }).click();
+  await page.getByTestId("integration-antigravity").getByRole("button", { name: "Steps" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Connect Antigravity to Workloop")).toBeVisible();
-  await expect(dialog.locator("pre", { hasText: '"serverUrl"' })).toBeVisible();
+  await expect(dialog.getByText("Press Authenticate next to Workloop", { exact: false })).toBeVisible();
   await dialog.getByRole("tab", { name: "Claude", exact: true }).click();
   await expect(dialog.getByText("Add custom connector")).toBeVisible();
+  await expect(dialog.getByTestId("one-click-claude")).toHaveText(/Open Claude/);
+  await dialog.getByRole("tab", { name: "VS Code" }).click();
+  await expect(dialog.getByTestId("one-click-vscode")).toHaveText(/Add to VS Code/);
   await dialog.getByRole("tab", { name: "ChatGPT" }).click();
   await expect(dialog.getByText("Add custom MCP server")).toBeVisible();
 });

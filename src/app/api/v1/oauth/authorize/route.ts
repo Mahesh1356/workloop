@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { route, must } from "@/lib/api/route";
 import { ApiError } from "@/lib/api/errors";
-import { approve, checkAuthorizeRequest, isLoopback, OAuthError, OAUTH_SCOPES, RedirectableError, redirectWith, type AuthorizeParams } from "@/lib/server/oauth";
+import { approve, checkAuthorizeRequest, isLoopback, redirectLabel, OAuthError, OAUTH_SCOPES, RedirectableError, redirectWith, type AuthorizeParams } from "@/lib/server/oauth";
 import type { NextRequest } from "next/server";
 
 /**
@@ -45,7 +45,7 @@ export const GET = route({ auth: "optional", query: params, allowAal1: true }, a
     app: {
       name: checked.client.client_name,
       // Where the browser goes back to; shown so people can spot a look-alike.
-      redirect_host: new URL(checked.redirectUri).host,
+      redirect_host: redirectLabel(checked.redirectUri),
       local: isLoopback(checked.redirectUri),
       client_host: checked.client.kind === "cimd" ? new URL(checked.client.client_id).host : null,
     },
