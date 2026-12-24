@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight, CircleDot, Link2, Paperclip, Pencil, Plus, Tag, Trash2, Undo2, UserRound, FileText, GitBranch } from "lucide-react";
+import { ArrowRight, CircleDot, Link2, Paperclip, Pencil, Plus, Tag, Trash2, Undo2, UserRound, FileText, GitBranch, ClipboardList } from "lucide-react";
 import { PRIORITY_META, StatusIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import type { PersonLite } from "@/lib/client/types";
@@ -172,6 +172,13 @@ export function ActivityRow({ line, people }: { line: ActivityLine; people: Pers
               <GitBranch />
             </span>
             <B>{line.actorLabel === "bitbucket" ? "Bitbucket" : "GitHub"}</B>
+          </span>
+        ) : line.actorLabel === "form" ? (
+          <span className="mr-1 inline-flex items-center gap-1 align-middle">
+            <span className="flex size-4 items-center justify-center rounded-full bg-foreground text-background [&_svg]:size-2.5" aria-hidden>
+              <ClipboardList />
+            </span>
+            <B>A form</B>
           </span>
         ) : (
           <B>Someone </B>

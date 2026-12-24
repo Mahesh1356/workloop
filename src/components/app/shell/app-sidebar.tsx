@@ -7,7 +7,7 @@ import { can } from "@/components/settings/roles-hooks";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
-  BookOpen, ChevronRight, ChevronsUpDown, CircleUser, FolderKanban, Inbox, LayoutDashboard, LogOut, Monitor, Moon,
+  BookOpen, ChevronRight, ClipboardList, ChevronsUpDown, CircleUser, FolderKanban, Inbox, LayoutDashboard, LogOut, Monitor, Moon,
   Plus, Search, Settings, Sun, Target, ListTodo, Rows3, GanttChart, UsersRound, Kanban, Zap, Flag, Images, Lightbulb, Gauge,
 } from "lucide-react";
 import {
@@ -28,6 +28,8 @@ import { post } from "@/lib/client/api";
 import { clearCache } from "@/lib/client/query";
 import { useCommandMenu } from "./command-menu";
 import { useCreateDialogs } from "./create-dialogs";
+import { useCreateForm, useForms } from "@/components/forms/hooks";
+import { useRouter } from "next/navigation";
 
 const PROJECT_VIEWS = [
   { slug: "", label: "Overview", icon: LayoutDashboard },
@@ -192,6 +194,10 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
+        <SidebarSeparator className="mx-3 w-auto" />
+
+        <FormsGroup active={active} close={close} />
+
         {isAdmin(me) ? (
           <SidebarGroup className="mt-auto">
             <SidebarGroupContent>
@@ -221,6 +227,49 @@ export function AppSidebar() {
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
+  );
+}
+
+/** Forms in the sidebar, like Docs: the forms you manage (latest first), and a quick "New form". */
+function FormsGroup({ active, close }: { active: (href: string) => boolean; close: () => void }) {
+  const { data: me } = useMe();
+  const { data } = useForms();
+  const router = useRouter();
+  const create = useCreateForm();
+  const forms = (data?.managed ?? []).filter((f) => !f.deleted_at).slice(0, 6);
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel asChild>
+        <Link href="/forms" onClick={close}>Forms</Link>
+      </SidebarGroupLabel>
+      {can(me, "forms.create") ? (
+        <SidebarGroupAction title="New form" onClick={() => create.mutate(undefined, { onSuccess: (f) => { close(); router.push(`/forms/${f.id}`); } })}>
+          <Plus /><span className="sr-only">New form</span>
+        </SidebarGroupAction>
+      ) : null}
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {forms.map((f) => (
+            <SidebarMenuItem key={f.id}>
+              <SidebarMenuButton asChild isActive={active(`/forms/${f.id}`)} tooltip={f.title}>
+                <Link href={`/forms/${f.id}`} onClick={close}>
+                  <ClipboardList />
+                  <span className="truncate">{f.title}</span>
+                </Link>
+              </SidebarMenuButton>
+              {f.response_count ? <SidebarMenuBadge className="text-muted-foreground tabular-nums">{f.response_count}</SidebarMenuBadge> : null}
+            </SidebarMenuItem>
+          ))}
+          {data && forms.length === 0 ? (
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={active("/forms")} className="text-muted-foreground" tooltip="Forms">
+                <Link href="/forms" onClick={close}><ClipboardList /><span>{(data.shared.length ? "Forms shared with you" : "No forms yet")}</span></Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ) : null}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
   );
 }
 

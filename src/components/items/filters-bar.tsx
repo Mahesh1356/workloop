@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, CircleDashed, Columns3, Filter, Layers, ListFilter, Milestone as MilestoneIcon, Search, SignalHigh, Tag, UserRound, X, Zap, Shapes } from "lucide-react";
+import { CalendarDays, CircleDashed, ClipboardList, Columns3, Filter, Layers, ListFilter, Milestone as MilestoneIcon, Search, SignalHigh, Tag, UserRound, X, Zap, Shapes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,6 +22,7 @@ import { usePeople } from "@/lib/client/hooks";
 import { addDays, todayUtc } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { LabelDot } from "./pickers";
+import { useProjectForms } from "@/components/forms/hooks";
 import type { ItemFilters, Priority, ProjectMeta } from "./types";
 
 export type GroupBy = "none" | "status" | "assignee" | "priority";
@@ -42,7 +43,7 @@ export const ALL_COLUMNS: { id: ColumnId; label: string }[] = [
 ];
 export const DEFAULT_COLUMNS: ColumnId[] = ["status", "priority", "assignee", "labels", "points", "due"];
 
-type ListDim = "status" | "assignee" | "priority" | "label" | "type" | "sprint" | "milestone";
+type ListDim = "status" | "assignee" | "priority" | "label" | "type" | "sprint" | "milestone" | "form";
 const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low", "none"];
 
 type DueKey = "overdue" | "today" | "week";
@@ -65,6 +66,7 @@ type Opt = { value: string; label: string; icon?: ReactNode };
 
 function useDimOptions(meta: ProjectMeta | undefined) {
   const { data: people } = usePeople();
+  const { data: forms } = useProjectForms(meta?.project.key);
   const opts: Record<ListDim, { label: string; icon: ReactNode; options: Opt[] }> = {
     status: {
       label: "Status",
@@ -97,11 +99,20 @@ function useDimOptions(meta: ProjectMeta | undefined) {
       icon: <MilestoneIcon />,
       options: [{ value: "none", label: "No milestone", icon: <MilestoneIcon className="opacity-50" /> }, ...(meta?.milestones ?? []).map((m) => ({ value: m.id, label: m.name, icon: <MilestoneIcon /> }))],
     },
+    form: {
+      label: "Form",
+      icon: <ClipboardList />,
+      options: [
+        { value: "any", label: "From any form", icon: <ClipboardList /> },
+        { value: "none", label: "Not from a form", icon: <ClipboardList className="opacity-50" /> },
+        ...(forms ?? []).map((f) => ({ value: f.id, label: `${f.title} (${f.tickets})`, icon: <ClipboardList /> })),
+      ],
+    },
   };
   return opts;
 }
 
-const DIMS: ListDim[] = ["status", "assignee", "priority", "label", "type", "sprint", "milestone"];
+const DIMS: ListDim[] = ["status", "assignee", "priority", "label", "type", "sprint", "milestone", "form"];
 
 export function countFilters(f: ItemFilters) {
   return DIMS.reduce((n, d) => n + ((f[d] as string[] | undefined)?.length ? 1 : 0), 0) + (f.due_before || f.due_after ? 1 : 0);

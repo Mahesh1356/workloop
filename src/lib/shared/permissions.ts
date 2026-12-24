@@ -12,6 +12,7 @@ export type PermissionInfo = { key: string; label: string; hint: string; area: s
 export const WORKSPACE_PERMISSIONS: PermissionInfo[] = [
   { key: "projects.create", label: "Create projects", hint: "Start new projects.", area: "Projects and docs" },
   { key: "spaces.create", label: "Create docs spaces", hint: "Start new docs spaces.", area: "Projects and docs" },
+  { key: "forms.create", label: "Create forms", hint: "Make forms and see their responses.", area: "Projects and docs" },
   { key: "dashboard.view", label: "See the dashboard", hint: "Workload and progress across projects.", area: "Projects and docs" },
   { key: "people.manage", label: "Manage people and roles", hint: "Invite people, change roles, turn accounts off, edit roles.", area: "People" },
   { key: "teams.manage", label: "Manage teams", hint: "Create teams and change who's in them.", area: "People" },
@@ -45,7 +46,7 @@ export const ALLOWED: { workspace: Record<WorkspaceBase, string[]>; project: Rec
   workspace: {
     owner: ALL_WS,
     admin: ALL_WS,
-    member: ["projects.create", "spaces.create", "dashboard.view", "ai.use"],
+    member: ["projects.create", "spaces.create", "forms.create", "dashboard.view", "ai.use"],
     guest: ["ai.use"],
   },
   project: {
