@@ -58,7 +58,7 @@ export function SpaceSettingsDialog({ detail, open, onOpenChange, initialTab = "
           </TabsContent>
           {isAdmin ? (
             <TabsContent value="notifications" className="px-5 py-4">
-              <NotificationChannels scope={{ space: detail.space.id }} embedded />
+              <NotificationChannels scope={{ space: detail.space.id }} />
             </TabsContent>
           ) : null}
         </Tabs>
