@@ -2,10 +2,10 @@
 
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Download, TriangleAlert } from "lucide-react";
-import { BrandIcon } from "@/components/integrations/brand-icons";
+import { Download, TriangleAlert } from "lucide-react";
+import { type Brand } from "@/components/integrations/brand-logo";
+import { AppCard, AppPanel, type CardStatus } from "@/components/integrations/app-cards";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -69,41 +69,71 @@ export function ChatAppsAdmin() {
               <p>Slack, Teams and Intercom can only reach Workloop on a public https address. Set <code className="font-mono text-[12px]">APP_URL</code> to your site&apos;s address, then come back here.</p>
             </div>
           ) : null}
-          <SlackCard app={app("slack")!} />
-          <TeamsCard app={app("teams")!} />
-          <IntercomCard app={app("intercom")!} />
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <SlackCard app={app("slack")!} />
+            <TeamsCard app={app("teams")!} />
+            <IntercomCard app={app("intercom")!} />
+          </ul>
         </>
       )}
     </SettingsPage>
   );
 }
 
-function Card({ icon, title, blurb, app, children }: { icon: ReactNode; title: string; blurb: string; app: AppView; children: ReactNode }) {
+/**
+ * One chat app: a card with its status and the facts that matter, and a side
+ * panel (like a ticket's details) with the steps, addresses, secrets and options.
+ */
+function Card({ brand, title, blurb, app, children }: { brand: Brand; title: string; blurb: string; app: AppView; children: ReactNode }) {
   const save = useSave(app.provider);
+  const [open, setOpen] = useState(false);
   const ready = app.provider === "slack" ? app.has.signing_secret && app.has.bot_token : app.provider === "teams" ? !!app.config.app_id && app.has.app_password : app.has.access_token && app.has.client_secret;
+  const status: CardStatus = app.enabled ? { label: "On", tone: "on" } : ready ? { label: "Off, ready to turn on", tone: "off" } : { label: "Not set up", tone: "off" };
+  const where = app.config.team_name ? `${app.config.team_name} workspace` : app.config.app_name ? String(app.config.app_name) : null;
+  const facts = [
+    where,
+    app.config.default_project ? `New tickets go to ${app.config.default_project}` : null,
+    app.last_event_at ? `last heard ${relativeTime(app.last_event_at)}` : app.enabled ? "nothing heard yet" : null,
+  ].filter(Boolean);
+  const toggle = (
+    <Switch
+      aria-label={`${title} on or off`}
+      checked={app.enabled}
+      disabled={save.isPending || (!ready && !app.enabled)}
+      onCheckedChange={(v) => save.mutate({ version: app.version, enabled: v })}
+    />
+  );
   return (
-    <section className="rounded-xl border bg-card">
-      <header className="flex items-start justify-between gap-3 border-b p-4 md:p-5">
-        <div className="flex min-w-0 gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">{icon}</span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[15px] font-semibold">{title}</h2>
-              {app.enabled ? <Badge variant="outline" className="gap-1 font-normal"><CheckCircle2 className="size-3" /> On</Badge> : <Badge variant="secondary" className="font-normal">Off</Badge>}
-              {app.last_event_at ? <span className="text-xs text-muted-foreground">last heard {relativeTime(app.last_event_at)}</span> : null}
-            </div>
-            <p className="text-sm text-muted-foreground">{blurb}</p>
-          </div>
-        </div>
-        <Switch
-          aria-label={`${title} on or off`}
-          checked={app.enabled}
-          disabled={save.isPending || (!ready && !app.enabled)}
-          onCheckedChange={(v) => save.mutate({ version: app.version, enabled: v })}
-        />
-      </header>
-      <div className="space-y-5 p-4 md:p-5">{children}</div>
-    </section>
+    <>
+      <AppCard
+        brand={brand}
+        name={title}
+        status={status}
+        text={blurb}
+        testId={`chat-app-${app.provider}`}
+        onOpen={() => setOpen(true)}
+        summary={facts.length ? <span className="text-foreground">{facts.join(" · ")}</span> : null}
+        action={
+          <span className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setOpen(true)}>{ready ? "Details" : "Set up"}</Button>
+            {toggle}
+          </span>
+        }
+      />
+      <AppPanel
+        open={open}
+        onClose={() => setOpen(false)}
+        brand={brand}
+        name={title}
+        status={status}
+        text={blurb}
+        aside={toggle}
+        testId={`chat-app-panel-${app.provider}`}
+        note={facts.length ? <p className="mt-2 text-xs text-muted-foreground">{facts.join(" · ")}</p> : null}
+      >
+        {children}
+      </AppPanel>
+    </>
   );
 }
 
@@ -162,7 +192,7 @@ function SlackCard({ app }: { app: AppView }) {
   const [f, setF] = useState({ signing_secret: "", bot_token: "", default_project: app.config.default_project ?? "" });
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
-    <Card icon={<BrandIcon brand="slack" />} title="Slack app" blurb="/workloop command, a Create Workloop ticket shortcut on messages, previews of ticket links, and Workloop forms people can fill in Slack." app={app}>
+    <Card brand="slack" title="Slack app" blurb="/workloop command, a Create Workloop ticket shortcut on messages, previews of ticket links, and Workloop forms people can fill in Slack." app={app}>
       <UpgradeNote>
         Set this up before Workloop 0.3.1? Forms in Slack need three more permissions. In your Slack app, open <b>App Manifest</b>, paste the new manifest (Copy manifest below) and save, then choose <b>Reinstall to Workspace</b>. Your signing secret and bot token stay the same.
       </UpgradeNote>
@@ -211,7 +241,7 @@ function TeamsCard({ app }: { app: AppView }) {
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
     <Card
-      icon={<BrandIcon brand="teams" />}
+      brand="teams"
       title="Microsoft Teams bot"
       blurb="Optional, for teams that can register an Azure bot: create tickets from messages or by mentioning the bot, preview ticket links, and fill Workloop forms in Teams. Plain notifications don't need this."
       app={app}
@@ -272,7 +302,7 @@ function IntercomCard({ app }: { app: AppView }) {
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
     <Card
-      icon={<BrandIcon brand="intercom" />}
+      brand="intercom"
       title="Intercom"
       blurb="Teammates turn a conversation into a ticket, or link it to one, with a note. Workloop then notes each status change in the conversation."
       app={app}

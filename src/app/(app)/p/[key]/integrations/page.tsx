@@ -3,9 +3,7 @@
 import { useParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProject } from "@/components/projects/hooks";
-import { GithubConnections } from "@/components/integrations/github-connections";
 import { PortalSettings } from "@/components/integrations/portal-settings";
-import { NotificationChannels } from "@/components/integrations/notification-channels";
 import { IntegrationsOverview } from "@/components/integrations/integrations-overview";
 
 export default function ProjectIntegrationsPage() {
@@ -27,16 +25,7 @@ export default function ProjectIntegrationsPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 md:px-6">
       <IntegrationsOverview projectKey={projectKey} canManage={canManage} />
-      <div className="space-y-5">
-        <h2 className="text-sm font-semibold tracking-tight text-muted-foreground">Set up in this project</h2>
-        <div id="repositories" className="scroll-mt-20">
-          <GithubConnections projectKey={projectKey} canManage={canManage} />
-        </div>
-        <div id="notifications" className="scroll-mt-20">
-          <NotificationChannels scope={{ project: projectKey }} />
-        </div>
-        <PortalSettings projectKey={projectKey} canManage={canManage} />
-      </div>
+      <PortalSettings projectKey={projectKey} canManage={canManage} />
     </div>
   );
 }

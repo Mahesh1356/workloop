@@ -6,8 +6,8 @@ Every app listed here **signs in with Workloop in the browser**: add Workloop's 
 
 | App | Fastest way in | Then |
 | --- | --- | --- |
-| Claude (web, desktop, phone) | **Open Claude** button: copies the address and opens Claude's Connectors | Paste, **Add**, **Connect**, Allow |
-| ChatGPT | **Open ChatGPT** button: copies the address and opens ChatGPT's Plugins | Paste, pick OAuth, create, Allow |
+| Claude (web, desktop, phone) | **Connect** opens the steps in Workloop, with **Open Claude** (copies the address, opens Claude's connectors page) | **Add › Add custom connector**, paste, **Add**, **Connect**, Allow |
+| ChatGPT | **Connect** opens the steps in Workloop, with **Open ChatGPT** (copies the address, opens ChatGPT's Plugins) | **+ › Add custom MCP server**, paste, OAuth, **Create as a plugin**, Allow |
 | Claude Code | **Copy command**: `claude mcp add --transport http --scope user workloop https://YOUR-SITE/api/mcp` | `/mcp` › workloop › Authenticate, Allow |
 | Grok Build (formerly Cursor) | **Add to Grok Build** install link (one click) | Sign in, Allow |
 | VS Code | **Add to VS Code** install link (one click) | Sign in, Allow |
@@ -29,21 +29,23 @@ Settings → **AI connection** → switch on **Allow the AI connection**. There 
 
 The server address is `https://YOUR-SITE/api/mcp`. Claude and ChatGPT reach it from the internet, so it must be your deployed site, not `localhost`.
 
-**Claude** (web, Claude Desktop and the phone app share one list):
+**Claude** (web, Claude Desktop and the phone app share one list). On the Integrations tab, **Connect** shows these steps in Workloop first:
 
-1. Open **Customize › Connectors** (claude.ai/customize/connectors), press **+ Add**, then **Add custom connector**.
-2. Name it **Workloop**, paste the server address and press **Add**.
-3. Press **Connect**. Workloop opens: sign in, choose what Claude may do and press **Allow**.
+1. Copy your Workloop address, then press **Open Claude** (it opens Claude's connectors page, claude.ai/customize/connectors, in a new tab).
+2. In Claude, press **Add** at the top right and choose **Add custom connector**. Paste the address and press **Continue**.
+3. Keep the name **Workloop**, check that sign-in is set to **OAuth**, and press **Add**.
+4. Find **Workloop** in your list and press **Connect**. Workloop opens: sign in, choose what Claude may do and press **Allow**.
 
 On a Claude Team or Enterprise plan, an Owner adds it once in **Organization settings › Connectors › Add › Custom › Web**; then each person presses **Connect**. Free plans can add one custom connector.
 
-**ChatGPT** (web):
+**ChatGPT** (web). **Connect** on the Integrations tab shows these steps first:
 
-1. Open **Plugins** (chatgpt.com/plugins), press **+** and choose **Add custom MCP server**. If it isn't there, turn on developer mode in ChatGPT's settings or ask your ChatGPT workspace admin.
-2. Name it **Workloop**, paste the server address as the **Server URL** and pick **OAuth**.
-3. Accept the warning, choose **Create as a plugin** and install it. Workloop opens: sign in, choose and press **Allow**.
+1. Copy your Workloop address, then press **Open ChatGPT** (it opens **Plugins**, chatgpt.com/plugins, in a new tab).
+2. Press **+** and choose **Add custom MCP server**. Name it **Workloop** and paste the address under **Connection**.
+3. Choose **OAuth** for sign-in, tick **I understand and want to continue**, and press **Create as a plugin**.
+4. When ChatGPT asks you to sign in, Workloop opens: sign in, choose and press **Allow**.
 
-ChatGPT asks before each change it makes. A ChatGPT workspace admin can add it for everyone in **Admin console › Plugins › Add › Create MCP plugin**.
+On ChatGPT Business, Enterprise and Edu, an admin or owner adds it (or someone they allow). On other plans ChatGPT may let the app only read. ChatGPT asks before each change it makes.
 
 **What people see:** the consent screen shows the app's name, the site it returns to, the workspace, and three choices: **Read** (always on), **Write** and **Delete** (Delete starts unticked). Connected apps are listed in **Settings › Profile › Connected apps** with **Remove**, which stops the app at once. **Sign out everywhere**, changing the password and turning the account off also disconnect every app. Admin switches (off, read-only, team and person exceptions) apply exactly as for tokens.
 
@@ -143,5 +145,7 @@ Workloop is its own OAuth 2.1 authorization server for `/api/mcp`, following the
 | Tokens | `/api/oauth/token`: access tokens last 1 hour, refresh tokens 60 days and change on every use. Revocation at `/api/oauth/revoke` |
 | Scopes | `read`, `write`, `delete` (plus `offline_access`, which is always granted) |
 | Audience | Tokens work only for this site's `/api/mcp` (`resource`, RFC 8707) and nowhere else in the API |
+
+**Logo:** to apps on MCP `2025-11-25`, `serverInfo` includes `title`, `websiteUrl` and `icons`: `/icon.svg`, `/icon-192.png` and `/icon-512.png` on your site's own address (plain https links, not inline data). Whether an app shows it is up to the app. VS Code shows server icons. Claude and Claude Code don't use `serverInfo.icons` yet: Claude shows the favicon of your site's main domain, looked up through Google, so a site on a shared address such as `*.vercel.app` gets that host's icon; a custom domain with Workloop's favicon shows Workloop's logo.
 
 Return addresses must be https, http on `localhost`/`127.0.0.1` (any port, for Claude Code), or an app's own scheme such as `cursor://` (RFC 8252); `javascript:`, `data:`, `file:` and similar are refused. Only hashes of codes and tokens are stored. Codes and expired tokens are cleared by the daily clean-up.

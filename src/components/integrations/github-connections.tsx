@@ -26,12 +26,93 @@ import { PROVIDER_NAME, type Connection, type Delivery, type Provider } from "./
 
 type Reveal = { title: string; payloadUrl: string; secret: string; provider: Provider };
 
-/** Project integrations: GitHub and Bitbucket Cloud webhook connections (project admins). */
-export function GithubConnections({ projectKey, canManage }: { projectKey: string; canManage: boolean }) {
+/**
+ * Project integrations: GitHub and Bitbucket Cloud webhook connections (project admins).
+ * With `provider`, it lists only that host's repositories, as in the Integrations side panel
+ * (`embedded` drops the card frame and header there).
+ */
+export function GithubConnections({ projectKey, canManage, provider, embedded = false, startAdding = false, onAddClosed }: {
+  projectKey: string;
+  canManage: boolean;
+  provider?: Provider;
+  embedded?: boolean;
+  /** Opens "Connect a repository" straight away (a card's Set up button). */
+  startAdding?: boolean;
+  onAddClosed?: () => void;
+}) {
   const q = useConnections(projectKey, canManage);
   const create = useCreateConnection(projectKey);
-  const [adding, setAdding] = useState(false);
+  const [addingHere, setAddingHere] = useState(false);
+  const adding = addingHere || (canManage && startAdding);
+  const setAdding = (o: boolean) => {
+    setAddingHere(o);
+    if (!o) onAddClosed?.();
+  };
   const [reveal, setReveal] = useState<Reveal | null>(null);
+  const host = provider ? PROVIDER_NAME[provider] : "GitHub or Bitbucket";
+  const list = (q.data?.connections ?? []).filter((c) => !provider || (c.provider ?? "github") === provider);
+
+  const body = !canManage ? (
+    <p className={cn("text-sm text-muted-foreground", !embedded && "p-5")}>Only project admins can connect repositories. Ask an admin of this project to set it up.</p>
+  ) : q.isPending ? (
+    <div className={cn("space-y-3", !embedded && "p-5")}>
+      <Skeleton className="h-5 w-56" />
+      <Skeleton className="h-24 w-full" />
+    </div>
+  ) : q.error ? (
+    <p className={cn("text-sm text-destructive", !embedded && "p-5")}>{q.error.message}</p>
+  ) : list.length === 0 ? (
+    <Empty className={cn("py-10", embedded ? "rounded-lg border" : "border-0")}>
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><Webhook /></EmptyMedia>
+        <EmptyTitle>No {provider ? `${host} repositories` : "repositories"} connected</EmptyTitle>
+        <EmptyDescription>Create a webhook connection, then paste its address and secret into your repo&apos;s settings on {host}.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button size="sm" onClick={() => setAdding(true)}><Plus /> Connect a repository</Button>
+      </EmptyContent>
+    </Empty>
+  ) : (
+    <ul className={cn("divide-y @container", embedded && "rounded-lg border")}>
+      {list.map((c) => (
+        <ConnectionRow key={c.id} c={c} projectKey={projectKey} onReveal={setReveal} />
+      ))}
+    </ul>
+  );
+
+  const dialogs = (
+    <>
+      <AddDialog
+        key={provider ?? "github"}
+        initialProvider={provider ?? "github"}
+        open={adding}
+        onOpenChange={setAdding}
+        pending={create.isPending}
+        onCreate={async (b) => {
+          const res = await create.mutateAsync(b).catch(() => null); // the hook shows the error
+          if (!res) return;
+          setAdding(false);
+          setReveal({ title: "Repository connection created", payloadUrl: res.payload_url, secret: res.secret, provider: b.provider });
+        }}
+      />
+      <RevealDialog reveal={reveal} onClose={() => setReveal(null)} />
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="space-y-3">
+        {canManage && list.length > 0 ? (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-medium">{list.length} {list.length === 1 ? "repository" : "repositories"}</p>
+            <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> Add another</Button>
+          </div>
+        ) : null}
+        {body}
+        {dialogs}
+      </div>
+    );
+  }
 
   return (
     <section className="rounded-xl border bg-card">
@@ -49,63 +130,24 @@ export function GithubConnections({ projectKey, canManage }: { projectKey: strin
             </p>
           </div>
         </div>
-        {canManage && (q.data?.connections.length ?? 0) > 0 ? (
+        {canManage && list.length > 0 ? (
           <Button size="sm" onClick={() => setAdding(true)} className="shrink-0">
             <Plus /> Add repository
           </Button>
         ) : null}
       </header>
-
-      {!canManage ? (
-        <p className="p-5 text-sm text-muted-foreground">Only project admins can connect repositories. Ask an admin of this project to set it up.</p>
-      ) : q.isPending ? (
-        <div className="space-y-3 p-5">
-          <Skeleton className="h-5 w-56" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : q.error ? (
-        <p className="p-5 text-sm text-destructive">{q.error.message}</p>
-      ) : q.data.connections.length === 0 ? (
-        <Empty className="border-0 py-10">
-          <EmptyHeader>
-            <EmptyMedia variant="icon"><Webhook /></EmptyMedia>
-            <EmptyTitle>No repositories connected</EmptyTitle>
-            <EmptyDescription>Create a webhook connection, then paste its address and secret into your repo&apos;s settings on GitHub or Bitbucket.</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button size="sm" onClick={() => setAdding(true)}><Plus /> Connect a repository</Button>
-          </EmptyContent>
-        </Empty>
-      ) : (
-        <ul className="divide-y">
-          {q.data.connections.map((c) => (
-            <ConnectionRow key={c.id} c={c} projectKey={projectKey} onReveal={setReveal} />
-          ))}
-        </ul>
-      )}
-
-      <AddDialog
-        open={adding}
-        onOpenChange={setAdding}
-        pending={create.isPending}
-        onCreate={async (b) => {
-          const res = await create.mutateAsync(b).catch(() => null); // the hook shows the error
-          if (!res) return;
-          setAdding(false);
-          setReveal({ title: "Repository connection created", payloadUrl: res.payload_url, secret: res.secret, provider: b.provider });
-        }}
-      />
-      <RevealDialog reveal={reveal} onClose={() => setReveal(null)} />
+      {body}
+      {dialogs}
     </section>
   );
 }
 
-function AddDialog({ open, onOpenChange, pending, onCreate }: {
-  open: boolean; onOpenChange: (o: boolean) => void; pending: boolean;
+function AddDialog({ open, onOpenChange, pending, onCreate, initialProvider }: {
+  open: boolean; onOpenChange: (o: boolean) => void; pending: boolean; initialProvider: Provider;
   onCreate: (b: { name: string | null; move_to_done_on_merge: boolean; done_on_fixes_commit: boolean; provider: Provider }) => Promise<void>;
 }) {
   const [name, setName] = useState("");
-  const [provider, setProvider] = useState<Provider>("github");
+  const [provider, setProvider] = useState<Provider>(initialProvider);
   const [move, setMove] = useState(true);
   const [fixes, setFixes] = useState(false);
   return (
@@ -280,7 +322,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
         </DropdownMenu>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 @3xl:grid-cols-2">
         <div className="space-y-3">
           <div>
             <p className="mb-1 text-xs font-medium text-muted-foreground">Payload URL</p>
