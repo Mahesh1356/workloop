@@ -62,7 +62,7 @@ export function UpdateStepsDialog({ open, onOpenChange, version }: { open: boole
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Update Workloop{version ? ` to ${version}` : ""}</DialogTitle>
-          <DialogDescription>Run the &quot;Update Workloop&quot; action in your own GitHub repository. Download a JSON export first if you want an extra backup.</DialogDescription>
+          <DialogDescription>Run the &quot;Update Workloop&quot; action in your own GitHub repository. Back up your database first if you want an extra copy (the manual update guide shows how).</DialogDescription>
         </DialogHeader>
         <UpdateSteps version={version} />
       </DialogContent>
