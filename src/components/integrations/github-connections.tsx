@@ -27,10 +27,21 @@ import { PROVIDER_NAME, type Connection, type Delivery, type Provider } from "./
 type Reveal = { title: string; payloadUrl: string; secret: string; provider: Provider };
 
 /** Project integrations: GitHub and Bitbucket Cloud webhook connections (project admins). */
-export function GithubConnections({ projectKey, canManage }: { projectKey: string; canManage: boolean }) {
+export function GithubConnections({ projectKey, canManage, addProvider = null, onAddClosed }: {
+  projectKey: string;
+  canManage: boolean;
+  /** Set by the Integrations cards: opens "Connect a repository" with this provider picked. */
+  addProvider?: Provider | null;
+  onAddClosed?: () => void;
+}) {
   const q = useConnections(projectKey, canManage);
   const create = useCreateConnection(projectKey);
-  const [adding, setAdding] = useState(false);
+  const [addingHere, setAddingHere] = useState(false);
+  const adding = addingHere || (canManage && addProvider != null);
+  const setAdding = (o: boolean) => {
+    setAddingHere(o);
+    if (!o) onAddClosed?.();
+  };
   const [reveal, setReveal] = useState<Reveal | null>(null);
 
   return (
@@ -85,6 +96,8 @@ export function GithubConnections({ projectKey, canManage }: { projectKey: strin
       )}
 
       <AddDialog
+        key={addProvider ?? "github"}
+        initialProvider={addProvider ?? "github"}
         open={adding}
         onOpenChange={setAdding}
         pending={create.isPending}
@@ -100,12 +113,12 @@ export function GithubConnections({ projectKey, canManage }: { projectKey: strin
   );
 }
 
-function AddDialog({ open, onOpenChange, pending, onCreate }: {
-  open: boolean; onOpenChange: (o: boolean) => void; pending: boolean;
+function AddDialog({ open, onOpenChange, pending, onCreate, initialProvider }: {
+  open: boolean; onOpenChange: (o: boolean) => void; pending: boolean; initialProvider: Provider;
   onCreate: (b: { name: string | null; move_to_done_on_merge: boolean; done_on_fixes_commit: boolean; provider: Provider }) => Promise<void>;
 }) {
   const [name, setName] = useState("");
-  const [provider, setProvider] = useState<Provider>("github");
+  const [provider, setProvider] = useState<Provider>(initialProvider);
   const [move, setMove] = useState(true);
   const [fixes, setFixes] = useState(false);
   return (

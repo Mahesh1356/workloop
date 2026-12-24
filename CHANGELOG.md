@@ -5,7 +5,11 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Added
+- **Workloop's logo for AI apps.** The AI connection now tells apps (on MCP 2025-11-25) Workloop's name, website and logo, from your site's own address. VS Code shows it next to the server. Claude doesn't use it yet and shows your site's favicon instead.
+
 ### Fixed
+- **Every Integrations button opens its own window.** **Set up** on GitHub or Bitbucket and **Add channel** on Slack, Teams, Discord, Google Chat or Webhooks open that setup window right on the card, with the app already picked, instead of scrolling down the page. Once it's set up, it shows in the list below and the card says Connected.
 - **Connect shows the steps first for Claude and ChatGPT.** On the Integrations tab, **Connect** on Claude or ChatGPT now opens the steps in Workloop (copy your address, open the app, add the custom connector, sign in and press Allow), with an **Open Claude** or **Open ChatGPT** button inside, instead of going straight to the app's page. The steps match Claude's and ChatGPT's current wording.
 - **Setup window shows only the app you picked.** On the Integrations tab, **Copy command**, **Copy address** and **Steps** open the setup window for that one app, with no list of the other apps. For Claude Code it shows just its command, and long commands now wrap instead of running under the Copy button.
 

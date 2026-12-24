@@ -44,9 +44,20 @@ const PLACEHOLDER: Record<ChannelKind, string> = {
 const DEFAULT_PROJECT_EVENTS = ["ticket.created", "ticket.status_changed", "sprint.started", "sprint.completed"];
 
 /** Chat and webhook notifications for a project or a docs space. */
-export function NotificationChannels({ scope, embedded = false }: { scope: Scope; embedded?: boolean }) {
+export function NotificationChannels({ scope, embedded = false, addKind = null, onAddClosed }: {
+  scope: Scope;
+  embedded?: boolean;
+  /** Set by the Integrations cards: opens "Add a notification channel" with this app picked. */
+  addKind?: ChannelKind | null;
+  onAddClosed?: () => void;
+}) {
   const q = useChannels(scope);
-  const [adding, setAdding] = useState(false);
+  const [addingHere, setAddingHere] = useState(false);
+  const adding = addingHere || addKind != null;
+  const setAdding = (o: boolean) => {
+    setAddingHere(o);
+    if (!o) onAddClosed?.();
+  };
   const [secret, setSecret] = useState<string | null>(null);
   const [editing, setEditing] = useState<Channel | null>(null);
   const [log, setLog] = useState<Channel | null>(null);
@@ -100,7 +111,7 @@ export function NotificationChannels({ scope, embedded = false }: { scope: Scope
         </ul>
       )}
 
-      <AddDialog open={adding} onOpenChange={setAdding} scope={scope} events={events} onSecret={setSecret} />
+      <AddDialog key={addKind ?? "slack"} initialKind={addKind ?? "slack"} open={adding} onOpenChange={setAdding} scope={scope} events={events} onSecret={setSecret} />
       <EditDialog channel={editing} onClose={() => setEditing(null)} scope={scope} events={events} />
       <LogDialog channel={log} onClose={() => setLog(null)} events={events} />
       <SecretDialog secret={secret} onClose={() => setSecret(null)} />
@@ -247,17 +258,17 @@ function EventPicker({ events, value, onChange }: { events: EventDef[]; value: s
   );
 }
 
-function AddDialog({ open, onOpenChange, scope, events, onSecret }: {
-  open: boolean; onOpenChange: (o: boolean) => void; scope: Scope; events: EventDef[]; onSecret: (s: string) => void;
+function AddDialog({ open, onOpenChange, scope, events, onSecret, initialKind }: {
+  open: boolean; onOpenChange: (o: boolean) => void; scope: Scope; events: EventDef[]; onSecret: (s: string) => void; initialKind: ChannelKind;
 }) {
   const create = useCreateChannel(scope);
-  const [kind, setKind] = useState<ChannelKind>("slack");
+  const [kind, setKind] = useState<ChannelKind>(initialKind);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [picked, setPicked] = useState<string[] | null>(null);
   const defaults = scope.project ? DEFAULT_PROJECT_EVENTS : events.map((e) => e.key);
   const value = picked ?? defaults;
-  const reset = () => { setName(""); setUrl(""); setPicked(null); setKind("slack"); };
+  const reset = () => { setName(""); setUrl(""); setPicked(null); setKind(initialKind); };
   return (
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-lg">

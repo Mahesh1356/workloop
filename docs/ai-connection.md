@@ -146,4 +146,6 @@ Workloop is its own OAuth 2.1 authorization server for `/api/mcp`, following the
 | Scopes | `read`, `write`, `delete` (plus `offline_access`, which is always granted) |
 | Audience | Tokens work only for this site's `/api/mcp` (`resource`, RFC 8707) and nowhere else in the API |
 
+**Logo:** to apps on MCP `2025-11-25`, `serverInfo` includes `title`, `websiteUrl` and `icons`: `/icon.svg`, `/icon-192.png` and `/icon-512.png` on your site's own address (plain https links, not inline data). Whether an app shows it is up to the app. VS Code shows server icons. Claude and Claude Code don't use `serverInfo.icons` yet: Claude shows the favicon of your site's main domain, looked up through Google, so a site on a shared address such as `*.vercel.app` gets that host's icon; a custom domain with Workloop's favicon shows Workloop's logo.
+
 Return addresses must be https, http on `localhost`/`127.0.0.1` (any port, for Claude Code), or an app's own scheme such as `cursor://` (RFC 8252); `javascript:`, `data:`, `file:` and similar are refused. Only hashes of codes and tokens are stored. Codes and expired tokens are cleared by the daily clean-up.

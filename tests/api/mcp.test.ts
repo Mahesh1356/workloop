@@ -72,6 +72,23 @@ describe("AI connection (MCP)", () => {
     expect((await rpc("wl_pat_notarealtokennotarealtoken12345", "initialize")).status).toBe(401);
   });
 
+  it("shows Workloop's logo to apps on MCP 2025-11-25, from its own address", async () => {
+    const init = await rpc(token, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+    const info = init.body.result.serverInfo as { title: string; websiteUrl: string; icons: { src: string; mimeType: string; sizes: string[] }[] };
+    expect(info.title).toBe("Workloop");
+    expect(info.websiteUrl).toBe(new URL(BASE).origin);
+    expect(info.icons.map((i) => i.mimeType)).toEqual(["image/svg+xml", "image/png", "image/png"]);
+    for (const icon of info.icons) {
+      expect(new URL(icon.src).origin).toBe(new URL(BASE).origin);
+      const res = await fetch(icon.src);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type") ?? "").toContain(icon.mimeType);
+    }
+    // Older protocol versions don't have the field, so it's left out for them.
+    const old = await rpc(token, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+    expect(old.body.result.serverInfo.icons).toBeUndefined();
+  });
+
   it("speaks MCP: initialize, tools/list and notifications", async () => {
     const init = await rpc(token, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
     expect(init.status).toBe(200);

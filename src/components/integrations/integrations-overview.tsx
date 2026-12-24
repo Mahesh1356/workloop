@@ -45,6 +45,9 @@ const GROUPS: { id: Group | "all"; label: string }[] = [
   { id: "dev", label: "Developers" },
 ];
 
+/** A setup the page opens in a window: a repository webhook or a notification channel. */
+export type SetupRequest = { kind: "repo"; provider: "github" | "bitbucket" } | { kind: "channel"; channel: ChannelKind };
+
 type State = { label: string; tone: "on" | "off" | "muted"; done: Set<string> };
 
 function StatusDot({ s }: { s: State }) {
@@ -60,7 +63,7 @@ function StatusDot({ s }: { s: State }) {
  * The top of a project's Integrations tab: every app Workloop works with, how
  * many, whether each is connected, and the way to set it up.
  */
-export function IntegrationsOverview({ projectKey, canManage }: { projectKey: string; canManage: boolean }) {
+export function IntegrationsOverview({ projectKey, canManage, onSetUp }: { projectKey: string; canManage: boolean; onSetUp: (r: SetupRequest) => void }) {
   const me = useMe();
   const isSettingsAdmin = (me.data?.permissions ?? []).includes("settings.manage");
   const repos = useConnections(projectKey, canManage);
@@ -126,8 +129,16 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
         </span>
       );
     }
-    if (a.group === "code") return <Button size="sm" variant="outline" asChild><a href="#repositories">Set up</a></Button>;
-    if (a.channel) return <Button size="sm" variant="outline" asChild><a href="#notifications">Add channel</a></Button>;
+    if (a.group === "code") {
+      if (!canManage) return <span className="text-xs text-muted-foreground">A project admin sets it up</span>;
+      const provider = a.id === "bitbucket" ? "bitbucket" : "github";
+      return <Button size="sm" variant="outline" onClick={() => onSetUp({ kind: "repo", provider })} data-testid={`setup-${a.id}`}>Set up</Button>;
+    }
+    if (a.channel) {
+      if (channels.data && !channels.data.can_manage) return <span className="text-xs text-muted-foreground">A project admin sets it up</span>;
+      const channel = a.channel;
+      return <Button size="sm" variant="outline" onClick={() => onSetUp({ kind: "channel", channel })} data-testid={`setup-${a.id}`}>{a.id === "webhook" ? "Add webhook" : "Add channel"}</Button>;
+    }
     if (isSettingsAdmin) return <Button size="sm" variant="outline" asChild><Link href="/settings/chat-apps">Set up</Link></Button>;
     return <span className="text-xs text-muted-foreground">An admin sets it up</span>;
   };

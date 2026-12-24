@@ -34,7 +34,7 @@ History shows these changes as made by GitHub or Bitbucket, and follows the hist
 
 Post updates to **Slack**, **Microsoft Teams**, **Discord** or **Google Chat**, or send them to your own server as signed JSON. Each channel is an incoming webhook from that app, so there's no app to register and it works for self-hosted Workloop too.
 
-- **Projects:** open **Integrations** → **Chat and webhook notifications** → **Add channel**. Events: ticket created, status changed, ticket assigned, new comment, sprint started and sprint completed. People whose role has **Manage integrations** can set it up (project admins by default).
+- **Projects:** open **Integrations** and press **Add channel** on the app's card (or **Add channel** under **Chat and webhook notifications**). The window opens with that app picked. Events: ticket created, status changed, ticket assigned, new comment, sprint started and sprint completed. People whose role has **Manage integrations** can set it up (project admins by default).
 - **Docs spaces:** space settings → **Notifications**. Event: doc created. Space admins can set it up.
 
 Pick the app, follow the steps shown, paste the webhook address, choose the updates, then use **Send test**. Workloop encrypts the address with a key made from `WORKLOOP_SECRET` and never shows it again; the list shows only a short hint such as `hooks.slack.com/…a1b2`. If you change `WORKLOOP_SECRET`, edit each channel and paste its address again.
