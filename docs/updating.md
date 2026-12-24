@@ -2,6 +2,8 @@
 
 Nothing updates by itself. You decide when to install a new release.
 
+To update without the one-click update, from your own computer or on a host other than Vercel, see [Updating by hand](manual-update.md).
+
 ## How you hear about releases
 
 Twice a day Workloop asks GitHub for the newest release of the official repository (`WORKLOOP_RELEASES_REPO`, default `Mahesh1356/workloop`). When it is newer than the version you run, owners and admins see a banner:
@@ -40,7 +42,7 @@ Vercel copied Workloop into your GitHub account, so updates are merged into *you
 2. Click **Run workflow**, type the version from the banner (e.g. `1.3.0`) and run it.
 3. The action fetches the release tag and merges it into your default branch. Vercel sees the new commit, runs the database migrations and deploys.
 
-Before updating, you may want to download the JSON export (Settings) as an extra backup. There is no going back to an older version: you upgrade or you stay.
+Before updating, you may want to back up your database: see [Back up the database](manual-update.md#2-back-up-the-database). If an update causes trouble, you can go back to the version you had: see [Go back to the version you had](manual-update.md#go-back-to-the-version-you-had).
 
 ### How the update is applied
 
@@ -72,7 +74,7 @@ Each release only *adds* to the database (new tables, nullable columns, indexes)
 
 ## Updating by hand (advanced)
 
-This works when your repository was cloned or forked from Workloop's, so the histories are linked. For a copy made by Vercel's deploy button, use the action above instead: a plain `git merge` there reports every file as a conflict.
+This works when your repository was cloned or forked from Workloop's, so the histories are linked. For a copy made by Vercel's deploy button, a plain `git merge` reports every file as a conflict: use the action above, or the `git merge-tree` steps in [Updating by hand](manual-update.md#a-your-copy-was-made-by-vercels-deploy-button).
 
 ```bash
 git remote add upstream https://github.com/Mahesh1356/workloop.git

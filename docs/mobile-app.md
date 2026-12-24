@@ -1,6 +1,6 @@
 # Workloop for phones: server side
 
-What the Workloop phone app ([Mahesh1356/workloop-mobile](https://github.com/Mahesh1356/workloop-mobile)) calls on a Workloop server, from the release after 0.2.2. Everything else the app uses is the normal `/api/v1` API, with the same permissions as the web.
+What the Workloop phone app ([Mahesh1356/workloop-mobile](https://github.com/Mahesh1356/workloop-mobile)) calls on a Workloop server, from Workloop 0.3.0. Everything else the app uses is the normal `/api/v1` API, with the same permissions as the web.
 
 ## 1. Check the server
 

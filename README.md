@@ -166,13 +166,14 @@ npm run typecheck && npm run lint && npm run test:unit
 | [Roles and permissions](docs/roles.md) | Default roles, custom roles and how permissions are checked |
 | [Integrations](docs/integrations.md) | GitHub and Bitbucket, chat notifications, and the Slack, Teams and Intercom apps |
 | [AI connection (MCP)](docs/ai-connection.md) | Connect Claude, Cursor and other AI apps |
-| [Updating](docs/updating.md) | How releases reach your deploy |
+| [Updating](docs/updating.md) | How releases reach your deploy, and the one-click update |
+| [Updating by hand](docs/manual-update.md) | Back up, update from your computer or another host, check, and go back |
 | [Releasing](docs/releasing.md) | How maintainers publish a release |
 | [Architecture](docs/ARCHITECTURE.md) | How the code is organised |
 
 ## Updating
 
-Nothing updates by itself. When a new release is out, owners and admins see a banner with the release notes. **Update** opens the "Update Workloop" action in your own GitHub repo; one click merges the release and Vercel deploys it. If you changed the code and the merge conflicts, the action opens a pull request instead. See [docs/updating.md](docs/updating.md).
+Nothing updates by itself. When a new release is out, owners and admins see a banner with the release notes. **Update** opens the "Update Workloop" action in your own GitHub repo; one click merges the release and Vercel deploys it. If you changed the code and the merge conflicts, the action opens a pull request instead. See [docs/updating.md](docs/updating.md). To update by hand instead (from your computer, or on a host other than Vercel), see [docs/manual-update.md](docs/manual-update.md).
 
 ## Contributing
 

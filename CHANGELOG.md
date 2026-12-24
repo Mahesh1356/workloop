@@ -5,7 +5,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
 ### Added
+- **Manual update guide** ([docs/manual-update.md](docs/manual-update.md)): check your version, back up the database, bring a release into a copy made by Vercel (a three-way merge with `git merge-tree`), a fork or a clone, run the database changes on Vercel or another host, check the result, go back to the previous version, and fix the common one-click update errors. Settings › Updates links to it.
 - **Forms.** A new Forms section next to Docs. Build a form with short text, long text, dropdown, checkboxes, date, file upload and rating questions, and mark which are required. Share it with workspace members, with one project's members, or with anyone who has the link (no sign-in; a hidden spam trap and a limit of 10 responses per sender every 10 minutes). Responses show as a table and as a summary, and export to CSV. Tick **Create a ticket for every response** to turn each response into a ticket in a project you pick (existing or new), choosing the status, type and which answers fill the title, description, priority and due date; or press **Create ticket** on a single response. Tickets from a form show a **Form** badge and a **From form** block (which form, who sent it or "Public visitor", when, and where it was filled), and lists and boards can filter by form. New workspace permission: **Create forms** (owners, admins and members).
 - **Phone app sign-in.** The Workloop app signs in with email and password (and the two-step code) and gets its own short access token and a refresh token, instead of browser cookies. Refresh tokens work once each; reusing an old one ends the phone's sign-in. See [docs/mobile-app.md](docs/mobile-app.md).
 - **Signed-in phones in Profile.** Settings › Profile lists the phones signed in to the app, with Remove. Removing a phone, **Sign out everywhere**, changing your password and turning an account off sign phones out at once, and each sign-in and removal is recorded in the activity log.
@@ -18,7 +21,14 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - **Project access for members.** When you invite a member, choose **All projects** (every workspace project, including ones created later) or **Selected projects** (only the ones you tick, with a project role). Change it any time in Settings › People › Project access. New projects stay hidden from members on selected projects until someone adds them. It's enforced in the database, and changes are always recorded in the activity log.
 
 ### Changed
+- Settings › Updates no longer suggests a JSON export before updating (there isn't one); it points to the database backup step in the manual update guide.
 - **Slack app icon.** The Slack manifest now sets Workloop's background colour, and Settings › Chat apps has a **Download icon** button next to Copy manifest with the one upload step, because Slack doesn't let a manifest set the icon.
+
+### Database
+- Five new migrations (project access, timeline views, workload, forms, phone app sessions). They only add, and run during the Vercel build.
+
+### Updating from 0.2.2
+- No workflow files change in this release, so the "Update Workloop" action needs no extra token. From 0.2.1 or 0.2.0, first follow the 0.2.2 step below.
 
 ## [0.2.2] - 2026-12-23
 
