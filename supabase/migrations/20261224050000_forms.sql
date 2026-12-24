@@ -442,4 +442,4 @@ end $$;
 revoke execute on function public.form_summary(uuid) from public, anon;
 grant execute on function public.form_summary(uuid) to authenticated;
 
-insert into public.schema_migrations (version) values ('20261222260000') on conflict do nothing;
+insert into public.schema_migrations (version) values ('20261224050000') on conflict do nothing;

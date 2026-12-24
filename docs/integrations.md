@@ -101,8 +101,9 @@ People are matched to Workloop by **email address**. Someone whose chat email is
 ### Slack app
 
 1. Go to api.slack.com/apps → **Create New App → From an app manifest**, pick your workspace, and paste the manifest from Settings → Chat apps (**Copy manifest**). It adds the `/workloop` command, the message and global shortcuts, link previews for your Workloop address, and these bot scopes: `commands`, `chat:write`, `links:read`, `links:write`, `users:read`, `users:read.email`. One request URL handles everything.
-2. **Install to Workspace**.
-3. Copy the **Signing Secret** (Basic Information) and the **Bot User OAuth Token** (OAuth & Permissions, starts with `xoxb-`) into Workloop and save. Workloop checks the token with Slack. Then turn Slack on.
+2. Add the icon: choose **Download icon** next to Copy manifest, then in your app's **Basic Information → Display Information** choose **Add App Icon** and upload it. Slack doesn't let a manifest set the icon, so this one step is by hand; the manifest already sets the background colour (`#0c0c0e`).
+3. **Install to Workspace**.
+4. Copy the **Signing Secret** (Basic Information) and the **Bot User OAuth Token** (OAuth & Permissions, starts with `xoxb-`) into Workloop and save. Workloop checks the token with Slack. Then turn Slack on.
 
 What people can do:
 
@@ -122,6 +123,8 @@ Plain Teams notifications only need a Workflows webhook (see above). The bot add
 4. Under **Channels**, add **Microsoft Teams**.
 5. Paste the App ID, tenant ID and secret into Workloop and save (Workloop gets a token from Microsoft to check them), then turn Teams on.
 6. **Download the Teams app** and upload it in Teams (**Apps → Manage your apps → Upload an app**), or have your Teams admin upload it for the organization.
+
+The Teams app you download already has the Workloop icons in it, so there's nothing to upload for the icon.
 
 What people can do:
 
