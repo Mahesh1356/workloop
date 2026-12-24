@@ -22,6 +22,8 @@ export type ItemRow = {
   sprint_id: string | null;
   milestone_id: string | null;
   story_points: number | null;
+  /** Hours estimate (Workload can count by hours). */
+  estimate_hours?: number | null;
   start_date: string | null;
   due_date: string | null;
   rank: string;
@@ -155,6 +157,7 @@ export type ItemPatch = Partial<
     | "sprint_id"
     | "milestone_id"
     | "story_points"
+    | "estimate_hours"
     | "start_date"
     | "due_date"
     | "is_blocked"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { CalendarDays, Check, CircleDashed, Flag, Hash, Milestone as MilestoneIcon, Plus, Tag, Timer, UserRound, X, Zap } from "lucide-react";
+import { CalendarDays, Check, CircleDashed, Flag, Hash, Milestone as MilestoneIcon, Plus, Tag, Timer, UserRound, X, Zap, Clock } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { Calendar } from "@/components/ui/calendar";
@@ -344,6 +344,35 @@ export function PointsPicker({ meta, value, onChange, ...c }: Common & { meta: P
           title="Estimate"
           icon={<Timer className="size-4 text-muted-foreground" />}
           label={value != null ? (c.variant === "cell" || c.variant === "chip" ? `${value}` : `${value} ${value === 1 ? "point" : "points"}`) : c.variant === "cell" ? "–" : "Estimate"}
+          muted={value == null}
+        />
+      }
+    />
+  );
+}
+
+const HOURS = [0.5, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 40];
+const hoursLabel = (n: number) => `${n} ${n === 1 ? "hour" : "hours"}`;
+
+/** Hours estimate, used by Workload when counting by hours. */
+export function HoursPicker({ value, onChange, ...c }: Common & { value: number | null | undefined; onChange: (n: number | null) => void }) {
+  const opts = value != null && !HOURS.includes(Number(value)) ? [...HOURS, Number(value)].sort((a, b) => a - b) : HOURS;
+  return (
+    <Picker
+      placeholder="Hours…"
+      value={value != null ? String(Number(value)) : null}
+      align={c.align}
+      disabled={c.disabled}
+      clearable="No hours estimate"
+      onChange={(v) => onChange(v == null ? null : Number(v))}
+      options={opts.map((n) => ({ value: String(n), label: hoursLabel(n), icon: <Clock className="size-4 text-muted-foreground" /> }))}
+      trigger={
+        <PropButton
+          variant={c.variant} pending={c.pending}
+          className={c.className}
+          title="Hours estimate"
+          icon={<Clock className="size-4 text-muted-foreground" />}
+          label={value != null ? (c.variant === "cell" || c.variant === "chip" ? `${Number(value)}h` : hoursLabel(Number(value))) : c.variant === "cell" ? "–" : "Hours"}
           muted={value == null}
         />
       }

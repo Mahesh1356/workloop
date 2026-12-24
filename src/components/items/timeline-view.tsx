@@ -425,7 +425,7 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
                 : null}
               {sprints.map((s, i) => {
                 const a = toDay(s.start_at!);
-                const b = toDay(s.end_at!) - (s.end_at!.slice(11, 19) === "00:00:00" ? 1 : 0);
+                const b = toDay(s.end_at!);
                 return <div key={s.id} className={cn("absolute inset-y-0 border-x border-dashed border-border/70", i % 2 ? "bg-muted/25" : "bg-muted/50", s.state === "active" && "bg-foreground/[0.04]")} style={{ left: xOf(a), width: (b - a + 1) * ppd }} />;
               })}
               {milestones.map((ms) => <div key={ms.id} className="absolute inset-y-0 border-l border-dashed border-foreground/40" style={{ left: xOf(toDay(ms.target_date!)) + ppd / 2 }} />)}
@@ -584,7 +584,7 @@ function Scale({
       <div className="absolute inset-x-0 top-12 h-6">
         {sprints.map((s) => {
           const a = toDay(s.start_at!);
-          const b = toDay(s.end_at!) - (s.end_at!.slice(11, 19) === "00:00:00" ? 1 : 0);
+          const b = toDay(s.end_at!);
           return (
             <Tooltip key={s.id}>
               <TooltipTrigger asChild>

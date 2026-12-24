@@ -105,6 +105,7 @@ export function api(page: Page) {
     get: <T = Json>(p: string) => call<T>("GET", p),
     post: <T = Json>(p: string, b: unknown = {}) => call<T>("POST", p, b),
     patch: <T = Json>(p: string, b: unknown = {}) => call<T>("PATCH", p, b),
+    put: <T = Json>(p: string, b: unknown = {}) => call<T>("PUT", p, b),
     del: <T = Json>(p: string, b?: unknown) => call<T>("DELETE", p, b),
   };
 }

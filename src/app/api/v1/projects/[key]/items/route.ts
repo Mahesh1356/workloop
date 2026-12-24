@@ -202,6 +202,7 @@ export const POST = route({ params: keyParam, body: createItemBody }, async ({ d
     sprint_id: body.sprint_id ?? null,
     milestone_id: body.milestone_id ?? null,
     story_points: body.story_points ?? null,
+    estimate_hours: body.estimate_hours ?? null,
     start_date: body.start_date ?? null,
     due_date: body.due_date ?? null,
     is_blocked: body.is_blocked ?? false,
