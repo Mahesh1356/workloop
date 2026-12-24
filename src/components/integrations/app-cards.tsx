@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { BrandTile, type Brand } from "./brand-logo";
@@ -77,11 +77,9 @@ export function AppCard({ brand, icon, name, status, text, summary, badges, acti
   );
 }
 
-export function AppPanel({ open, onClose, onOpened, brand, icon, name, status, text, note, aside, children, testId = "app-panel" }: {
+export function AppPanel({ open, onClose, brand, icon, name, status, text, note, aside, children, testId = "app-panel" }: {
   open: boolean;
   onClose: () => void;
-  /** Called once the panel is open, so a window opened from it stacks on top of it. */
-  onOpened?: () => void;
   brand?: Brand;
   icon?: ReactNode;
   name: string;
@@ -97,7 +95,6 @@ export function AppPanel({ open, onClose, onOpened, brand, icon, name, status, t
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid={testId}>
-        {open ? <AfterMount run={onOpened} /> : null}
         <div className="flex items-start gap-3 border-b p-5 pr-12">
           <Tile brand={brand} icon={icon} className="size-10" />
           <div className="min-w-0 flex-1">
@@ -112,19 +109,6 @@ export function AppPanel({ open, onClose, onOpened, brand, icon, name, status, t
       </SheetContent>
     </Sheet>
   );
-}
-
-/** Runs `run` once, a frame after the panel's content is on the page. */
-function AfterMount({ run }: { run?: () => void }) {
-  const ref = useRef(run);
-  useEffect(() => {
-    ref.current = run;
-  });
-  useEffect(() => {
-    const id = requestAnimationFrame(() => ref.current?.());
-    return () => cancelAnimationFrame(id);
-  }, []);
-  return null;
 }
 
 export function PanelSection({ title, children }: { title: string; children: ReactNode }) {
