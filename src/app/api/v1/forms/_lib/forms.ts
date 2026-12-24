@@ -22,7 +22,7 @@ export const FORM_COLS =
 export const FILL_COLS = "id,title,description,fields,access,access_project_id,accepting,thank_you,deleted_at";
 
 export const RESPONSE_COLS =
-  "id,form_id,number,answers,submitted_by,source,created_at,work_item_id,ticket_created_by,ticket_created_at," +
+  "id,form_id,number,answers,submitted_by,source,source_meta,created_at,work_item_id,ticket_created_by,ticket_created_at," +
   "ticket:work_items(id,number,title,deleted_at,project:projects(key,name))";
 
 export type FormRow = {
@@ -132,4 +132,47 @@ export async function createTicketForResponse(
   }
   if (!r.data) throw new ApiError("internal", "The ticket wasn't created");
   return r.data as unknown as { id: string; number: number; project_id: string };
+}
+
+export type StoredResponse = { id: string; number: number; submitted_by: string | null; ticket: { id: string; number: number; project_id: string } | null };
+
+/**
+ * Save checked answers as a response and, when the form makes tickets, its ticket.
+ * Runs as the server (service client): callers have already checked who may fill
+ * the form, validated the answers and applied the rate limit. A failed automatic
+ * ticket keeps the response; a manager can press "Create ticket" on it later.
+ */
+export async function storeResponse(
+  svc: Db,
+  form: Pick<FormRow, "id" | "title" | "fields" | "ticket_map" | "ticket_enabled" | "ticket_project_id" | "ticket_status_id" | "ticket_type_id">,
+  answers: Answers,
+  from: { userId: string | null; source: "web" | "slack" | "teams" | "api"; meta?: Record<string, unknown>; ipHash?: string | null },
+): Promise<StoredResponse> {
+  const saved = await svc.rpc("submit_form_response", {
+    p_form: form.id,
+    p_answers: answers as never,
+    p_user: from.userId as never,
+    p_source: from.source,
+    p_ip_hash: (from.ipHash ?? null) as never,
+    p_meta: (from.meta ?? {}) as never,
+  });
+  if (saved.error || !saved.data) {
+    if (saved.error?.code === "WL409") throw new ApiError("conflict", "This form isn't taking responses right now.");
+    if (saved.error?.code === "P0002") throw notFound("This form doesn't exist or was turned off.");
+    throw new ApiError("internal", "Couldn't send your response. Please try again.");
+  }
+  const response = saved.data as unknown as { id: string; number: number; submitted_by: string | null };
+  let ticket: StoredResponse["ticket"] = null;
+  if (form.ticket_enabled && form.ticket_project_id) {
+    try {
+      ticket = await createTicketForResponse(svc, { title: form.title, fields: formFields.parse(form.fields), ticket_map: form.ticket_map }, { ...response, answers }, {
+        project_id: form.ticket_project_id,
+        status_id: form.ticket_status_id,
+        type_id: form.ticket_type_id,
+      });
+    } catch (e) {
+      console.error("[forms] automatic ticket failed", e);
+    }
+  }
+  return { ...response, ticket };
 }

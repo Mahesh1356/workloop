@@ -112,6 +112,7 @@ export function describeActivity(e: ActivityEntry): { verb: string; target: stri
   }
   if (e.entity_type === "app_sessions") {
     if (e.action === "insert") return { verb: "signed in on a phone", target: e.label };
+    if (e.action === "handoff") return { verb: "opened a page in the phone app's editor on", target: e.label };
     const why: Record<string, string> = {
       removed: "removed a phone",
       signed_out: "signed out on a phone",

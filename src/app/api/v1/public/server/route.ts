@@ -30,6 +30,8 @@ export const GET = route({ auth: "public", limit: "public_doc" }, async ({ servi
         push: false,
         /** POST /api/v1/docs/{id}/content: save a page's text without Yjs. */
         docContent: true,
+        /** POST /api/v1/auth/app/web-session and /app/docs/{id}/edit: the web's editor in the app. */
+        webEditor: true,
       },
     },
     { headers: { "Cache-Control": "public, max-age=60" } },

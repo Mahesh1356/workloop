@@ -97,7 +97,7 @@ function makeCopy(name: string, change?: (dir: string) => void, opts: { dropCi?:
   return { dir, origin };
 }
 
-function runUpdate(dir: string, up: string, hasToken = false) {
+function runUpdate(dir: string, up: string, hasToken = false, version = "0.2.1") {
   const summary = path.join(dir, "..", `${path.basename(dir)}-summary.md`);
   const bin = path.join(root, "bin");
   const r = spawnSync("bash", ["-c", script], {
@@ -106,7 +106,7 @@ function runUpdate(dir: string, up: string, hasToken = false) {
     env: {
       ...process.env,
       PATH: `${bin}:${process.env.PATH}`,
-      VERSION: "0.2.1",
+      VERSION: version,
       UPSTREAM: "Mahesh1356/workloop",
       UPSTREAM_URL: up,
       HAS_TOKEN: hasToken ? "true" : "false",
@@ -201,5 +201,50 @@ describe("Update Workloop workflow", () => {
     expect(r.status).toBe(0);
     expect(git(origin, "rev-parse", "main")).toBe(before);
     expect(r.summary).toContain("Already on v0.2.1");
+  });
+  it("uses the commit a copy was deployed from when main had moved on since the last release", () => {
+    // Workloop's main after 0.2.1, before 0.3.0: package.json still says 0.2.1, but src/a.ts
+    // already changed. Vercel copies this. 0.3.0 then changes the same line again.
+    const up2 = path.join(root, "upstream2");
+    git(root, "clone", "-q", up, up2);
+    write(up2, { "src/a.ts": "export const a = 3;\nexport const keep = 'x';\n", "CHANGELOG.md": "- unreleased: a = 3\n" });
+    commitAll(up2, "after 0.2.1, not released yet");
+    const between = Object.fromEntries(
+      git(up2, "ls-files").split("\n").filter((f) => !f.startsWith(".github/")).map((f) => [f, readFileSync(path.join(up2, f), "utf8")]),
+    );
+    write(up2, {
+      "package.json": JSON.stringify({ name: "workloop", version: "0.3.0" }),
+      "src/a.ts": "export const a = 4;\nexport const keep = 'x';\n",
+      "CHANGELOG.md": "## 0.3.0\n- a = 3\n- a = 4\n",
+    });
+    commitAll(up2, "0.3.0");
+    git(up2, "tag", "v0.3.0");
+    const { origin, dir } = makeCopy("between", (d) => write(d, { "src/b.ts": "export const b = 7; // mine\n" }), { files: between });
+    const r = runUpdate(dir, up2, false, "0.3.0");
+    expect(r.status, r.stderr + r.stdout).toBe(0);
+    expect(r.stdout).toContain("deployed from");
+    expect(r.summary).toContain("Updated to v0.3.0");
+    expect(show(origin, "main", "src/a.ts")).toContain("a = 4");
+    expect(show(origin, "main", "CHANGELOG.md")).toContain("- a = 4");
+    expect(show(origin, "main", "src/b.ts")).toContain("b = 7");
+    expect(show(origin, "main", "package.json")).toContain("0.3.0");
+  });
+
+  it("uses the installed release as the starting point for a copy that was updated before", () => {
+    // Deployed at 0.2.0, updated to 0.2.1 (by the action or by hand), now updating to 0.2.2,
+    // which changes the same line again: comparing with the deploy-day files would clash.
+    const up3 = path.join(root, "upstream3");
+    git(root, "clone", "-q", up, up3);
+    write(up3, { "package.json": JSON.stringify({ name: "workloop", version: "0.2.2" }), "src/a.ts": "export const a = 5;\nexport const keep = 'x';\n" });
+    commitAll(up3, "0.2.2");
+    git(up3, "tag", "v0.2.2");
+    const { origin, dir } = makeCopy("updated", (d) =>
+      write(d, { "package.json": JSON.stringify({ name: "workloop", version: "0.2.1" }), "src/a.ts": "export const a = 2;\nexport const keep = 'x';\n", "src/new.ts": "export const n = 1;\n" }),
+    );
+    const r = runUpdate(dir, up3, false, "0.2.2");
+    expect(r.status, r.stderr + r.stdout).toBe(0);
+    expect(r.stdout).toContain("earlier update");
+    expect(show(origin, "main", "src/a.ts")).toContain("a = 5");
+    expect(show(origin, "main", "package.json")).toContain("0.2.2");
   });
 });

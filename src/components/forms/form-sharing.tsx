@@ -17,6 +17,7 @@ import type { FormAccess } from "@/lib/shared/forms";
 import { formLink, useSaveForm } from "./hooks";
 import { copyText } from "./form-editor";
 import type { Form } from "./types";
+import { SendToChat } from "./send-to-chat";
 
 const ACCESS_OPTIONS: { value: FormAccess; title: string; description: string; icon: React.ReactNode }[] = [
   { value: "workspace", title: "Workspace members", description: "Anyone in your workspace, signed in. Guests can't open it.", icon: <Users /> },
@@ -85,6 +86,10 @@ export function FormSharing({ form }: { form: Form }) {
                 Public forms have a hidden spam trap, and each address can send at most 10 responses every 10 minutes. Visitors see your thank-you message only.
               </p>
             ) : null}
+          </FieldRow>
+          <FieldRow label="Send to chat" hint="Post the form in a Slack or Teams channel. People fill it there, and Workloop replies with the ticket it made.">
+            <SendToChat form={form} />
+            {!form.accepting ? <p className="mt-2 text-xs text-muted-foreground">Turn on Taking responses to send the form.</p> : null}
           </FieldRow>
           <FieldRow label="Taking responses" hint="Turn off to close the form. The link then says it isn't taking responses.">
             <label className="flex h-9 cursor-pointer items-center gap-3 text-sm">
