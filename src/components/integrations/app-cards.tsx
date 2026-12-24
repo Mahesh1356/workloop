@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { BrandTile, type Brand } from "./brand-logo";
@@ -92,15 +92,24 @@ export function AppPanel({ open, onClose, brand, icon, name, status, text, note,
   children: ReactNode;
   testId?: string;
 }) {
+  const openedAt = useRef(0);
+  useEffect(() => {
+    if (open) openedAt.current = Date.now();
+  }, [open]);
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="right"
         className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl"
         data-testid={testId}
-        // Opened from a button on a card: when that button takes focus a moment after the
-        // click, the panel would read it as "focus moved outside" and close at once.
-        onFocusOutside={(e) => e.preventDefault()}
+        // Opened from a button on a card, the panel can see that same press, or the button
+        // taking focus, as a click outside it and close at once. Ignore those for a moment.
+        onInteractOutside={(e) => {
+          if (Date.now() - openedAt.current < 400) {
+            console.warn(`[panel] ignored ${e.type} just after opening`);
+            e.preventDefault();
+          }
+        }}
       >
         <div className="flex items-start gap-3 border-b p-5 pr-12">
           <Tile brand={brand} icon={icon} className="size-10" />
