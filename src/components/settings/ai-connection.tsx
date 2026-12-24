@@ -68,7 +68,7 @@ function CodeBlock({ code, label }: { code: string; label: string }) {
   const { copied, copy } = useCopy();
   return (
     <div className="relative">
-      <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-3 pr-20 text-xs leading-relaxed">{code}</pre>
+      <pre className="rounded-lg border bg-muted/40 p-3 pr-24 text-xs leading-relaxed whitespace-pre-wrap break-all">{code}</pre>
       <Button type="button" size="sm" variant="outline" className="absolute top-2 right-2 h-7" onClick={() => copy("c", code)} aria-label={`Copy ${label}`}>
         {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
       </Button>
@@ -123,6 +123,9 @@ export function useOneClick() {
     }
   };
 }
+
+/** Apps whose steps already hold the address (in the command or the install link), so a one-app guide skips the separate field. */
+const ADDRESS_IN_STEPS = new Set<AiAppId>(["claude-code", "cursor", "vscode"]);
 
 /** The main button for each app, with words that say what one press does. */
 export const ONE_CLICK_LABEL: Record<AiAppId, string> = {
@@ -180,7 +183,11 @@ function TokenFallback({ token, children }: { token?: string | null; children: R
  * Setup for each AI app. Every app listed signs in with Workloop in the
  * browser, so no token is needed; a token stays as the fallback for editors.
  */
-export function SetupGuide({ token, app = "claude" }: { token?: string | null; app?: AiAppId }) {
+/**
+ * Setup steps for each AI app. With `only`, it shows just that app's steps and
+ * no list of other apps (the Integrations tab opens it for the app you picked).
+ */
+export function SetupGuide({ token, app = "claude", only = false }: { token?: string | null; app?: AiAppId; only?: boolean }) {
   const url = serverUrl();
   const t = token || TOKEN_PLACEHOLDER;
   const claudeCodeToken = `claude mcp add --transport http --scope user workloop ${url} \\\n  --header "Authorization: Bearer ${t}"`;
@@ -191,19 +198,23 @@ export function SetupGuide({ token, app = "claude" }: { token?: string | null; a
   const local = typeof window !== "undefined" && /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
   return (
     <div className="min-w-0 space-y-4 py-4 text-[13px]">
-      <div className="space-y-1.5">
-        <Label>Server address</Label>
-        <CopyField value={url} label="server address" />
-      </div>
-      <Tabs defaultValue={app} className="min-w-0">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-0.5">
-          {AI_APPS.map((a) => (
-            <TabsTrigger key={a.id} value={a.id} className="gap-1.5">
-              <BrandLogo brand={a.brand} className="size-3.5" />
-              {a.name}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      {only && ADDRESS_IN_STEPS.has(app) ? null : (
+        <div className="space-y-1.5">
+          <Label>Server address</Label>
+          <CopyField value={url} label="server address" />
+        </div>
+      )}
+      <Tabs {...(only ? { value: app } : { defaultValue: app })} className="min-w-0">
+        {only ? null : (
+          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-0.5">
+            {AI_APPS.map((a) => (
+              <TabsTrigger key={a.id} value={a.id} className="gap-1.5">
+                <BrandLogo brand={a.brand} className="size-3.5" />
+                {a.name}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        )}
         <TabsContent value="claude" className="space-y-3 pt-2">
           <OneClick app="claude" />
           <Steps
@@ -284,7 +295,7 @@ export function SetupGuide({ token, app = "claude" }: { token?: string | null; a
           <p>Any MCP app that supports remote servers over HTTP (Streamable HTTP) works. Apps that support OAuth sign-in need only the address; others take the header <code>Authorization: Bearer &lt;token&gt;</code> with a token from your profile.</p>
         </TabsContent>
       </Tabs>
-      {local ? <p className="text-xs text-muted-foreground">Claude and ChatGPT reach Workloop from the internet, so they can&apos;t connect to a copy running on this computer (localhost). Use your deployed site&apos;s address.</p> : null}
+      {local && (!only || app === "claude" || app === "chatgpt") ? <p className="text-xs text-muted-foreground">Claude and ChatGPT reach Workloop from the internet, so they can&apos;t connect to a copy running on this computer (localhost). Use your deployed site&apos;s address.</p> : null}
       <p className="text-xs text-muted-foreground">
         The AI works as you, sees only what you can see, and stays within what you allowed (read, write, delete) and the admin&apos;s switches. Remove an app any time in Settings › Profile › Connected apps.
       </p>
