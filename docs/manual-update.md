@@ -36,39 +36,60 @@ Restoring a backup replaces everything your team entered after it was made, so u
 
 Workloop releases are tags in the official repository, like `v0.3.0`. Pick the way that matches how you made your copy.
 
-You need [git](https://git-scm.com) 2.40 or newer (`git --version`) and Node.js 22 or newer. In the commands below, replace `0.2.2` with **your** version and `0.3.0` with the **new** one.
+You need [git](https://git-scm.com) 2.40 or newer (`git --version`), Node.js 22 or newer, and a terminal (on Windows, use Git Bash). In the commands below, replace `0.2.2` with **your** version and `0.3.0` with the **new** one.
 
 ### A. Your copy was made by Vercel's Deploy button
 
 Vercel copies Workloop into a fresh repository whose history isn't linked to Workloop's, so a plain `git merge` reports every file as a conflict. Instead, you compare three things: the release you are on, your copy, and the new release. Your own code changes are kept. This is exactly what the one-click update does for you.
 
+**1. Get your copy and the official releases.**
+
 ```bash
-# 1. Get your copy and the official releases
 git clone https://github.com/YOUR-NAME/workloop.git
 cd workloop
 git remote add upstream https://github.com/Mahesh1356/workloop.git
 git fetch upstream --tags
-
-# 2. Combine your copy with the new release (nothing is changed yet)
-git merge-tree --write-tree --name-only --merge-base=v0.2.2 HEAD v0.3.0 > ../workloop-merge.txt
-
-# 3. Put the result into your folder
-git read-tree -u --reset "$(head -n 1 ../workloop-merge.txt)"
-
-# 4. See which files have conflicts (the list may be empty)
-sed -n '2,/^$/p' ../workloop-merge.txt
 ```
 
-The first line of `workloop-merge.txt` is the combined result. The lines after it, up to the first empty line, are the files that need you.
+**2. Choose the base:** the Workloop version your copy is built on.
 
-**If the list is empty**, skip to *Save and push*.
+- **You have updated this copy before** (with the one-click update, the action, or this guide): it's the tag of your current version.
 
-**Fix conflicts.** Open each listed file and look for the conflict markers `<<<<<<<`, `=======` and `>>>>>>>`. The part above `=======` is yours, the part below is the release's. Keep what you need and delete the markers. Then run `git add` on the file.
+```bash
+BASE=v0.2.2
+```
+
+- **This is the first update since you deployed:** Vercel copied Workloop's `main` branch on the day you deployed, which can include changes made after the last release. So use the exact Workloop commit your copy started from. This finds it:
+
+```bash
+FIRST=$(git rev-list --max-parents=0 HEAD | tail -n 1)
+BASE=""
+for c in $(git rev-list upstream/main); do
+  if git diff --quiet "$c" "$FIRST" -- . ':(exclude).github/workflows'; then BASE=$c; break; fi
+done
+echo "${BASE:-not found}"
+```
+
+If it prints `not found`, use the tag of your current version instead (`BASE=v0.2.2`).
+
+**3. Combine your copy with the new release.** Nothing in your repository changes until you push.
+
+```bash
+git merge-tree --write-tree --name-only --merge-base="$BASE" HEAD v0.3.0 > ../workloop-merge.txt
+git read-tree -u --reset "$(head -n 1 ../workloop-merge.txt)"
+sed -n '2,/^$/p' ../workloop-merge.txt     # files with conflicts (the list may be empty)
+```
+
+The first line of `workloop-merge.txt` is the combined result, and `git read-tree` puts it into your folder. The lines after it, up to the first empty line, are the files that need you.
+
+**If the list is empty**, skip to step 5.
+
+**4. Fix conflicts.** Open each listed file and look for the conflict markers `<<<<<<<`, `=======` and `>>>>>>>`. The part above `=======` is yours, the part below is the release's. Keep what you need and delete the markers. Then run `git add` on the file.
 
 - `.github/workflows/update-workloop.yml` is often listed, because Vercel's copy can leave out the workflow files. Take the release's version: `git checkout v0.3.0 -- .github/workflows/update-workloop.yml`
 - If `.github/workflows/ci.yml` appears, you can remove it with `git rm -q .github/workflows/ci.yml`. It only tests Workloop's own development and isn't needed in your copy.
 
-**Save and push.** Check the update, save it and send it to GitHub:
+**5. Save and push.** Check the update, save it and send it to GitHub:
 
 ```bash
 git status                      # what changes
@@ -78,7 +99,7 @@ git commit -m "Update Workloop to v0.3.0"
 git push origin main
 ```
 
-Pushing to `main` starts the deploy on Vercel (step 4 below). If you'd rather look at the changes in a pull request first, push to a new branch instead (`git switch -c update-0.3.0`, then `git push origin update-0.3.0`) and merge it on GitHub. Note that Vercel builds a preview for that branch, and the preview build also runs the database changes, if the preview has the database settings. That's safe, because changes only add, but it does mean the database is updated before you merge.
+Pushing to `main` starts the deploy on Vercel ([section 4](#4-run-the-database-changes-and-deploy)). If you'd rather look at the changes in a pull request first, push to a new branch instead (`git switch -c update-0.3.0`, then `git push origin update-0.3.0`) and merge it on GitHub. Note that Vercel builds a preview for that branch, and the preview build also runs the database changes, if the preview has the database settings. That's safe, because changes only add, but it does mean the database is updated before you merge.
 
 ### B. Your copy is a fork or a clone of Workloop
 
@@ -91,7 +112,7 @@ git merge v0.3.0
 git push origin main
 ```
 
-If git reports conflicts, fix them as in *Fix conflicts* above, then `git commit` and push.
+If git reports conflicts, fix them as in step 4 of section A, then `git commit` and push.
 
 ### C. On GitHub only, without a computer
 
