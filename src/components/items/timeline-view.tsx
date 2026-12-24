@@ -6,7 +6,7 @@ import { ItemKey } from "@/components/common/chips";
 import { PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TimelineBarsSkeleton } from "@/components/app/skeletons";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -391,10 +391,7 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
       </div>
 
       {!ready ? (
-        <div className="space-y-2 p-4 md:p-6">
-          <Skeleton className="h-16 w-full" />
-          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8" style={{ width: `${40 + ((i * 17) % 50)}%`, marginLeft: `${(i * 9) % 30}%` }} />)}
-        </div>
+        <TimelineBarsSkeleton />
       ) : empty ? (
         <Empty className="m-4 border md:m-6">
           <EmptyHeader>

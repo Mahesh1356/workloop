@@ -3,7 +3,7 @@
 import { pendingClass, pendingProps } from "@/components/common/pending";
 import { cn } from "@/lib/utils";
 import { useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Gauge, HeartHandshake } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -27,7 +27,6 @@ type RangeValue = (typeof RANGES)[number]["value"];
 
 function useDashParams() {
   const sp = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
   const range = (RANGES.find((r) => r.value === sp.get("range"))?.value ?? "12w") as RangeValue;
   const project = sp.get("project") ?? undefined;
@@ -42,7 +41,7 @@ function useDashParams() {
     if (!v || (k === "range" && v === "12w")) next.delete(k);
     else next.set(k, v);
     const s = next.toString();
-    router.replace(`${pathname}${s ? `?${s}` : ""}`, { scroll: false });
+    window.history.replaceState(null, "", `${pathname}${s ? `?${s}` : ""}`);
   };
   return { range, filters, set };
 }
@@ -119,7 +118,7 @@ function AdminDashboard() {
         <WidgetError error={throughput.error} />
       ) : (
         <div {...pendingProps(throughput.isPlaceholderData)} className={pendingClass(throughput.isPlaceholderData)}>
-          <KpiRow t={throughput.data} loading={throughput.isPending} />
+          <KpiRow t={throughput.data} loading={throughput.isPending || throughput.isPlaceholderData} />
         </div>
       )}
 
@@ -129,15 +128,15 @@ function AdminDashboard() {
         info={HEALTH_RULE}
         refreshing={health.isPlaceholderData}
       >
-        {health.error ? <WidgetError error={health.error} /> : <HealthGrid rows={health.data} loading={health.isPending} />}
+        {health.error ? <WidgetError error={health.error} /> : <HealthGrid rows={health.data} loading={health.isPending || health.isPlaceholderData} />}
       </Widget>
 
       <div className="grid gap-5 xl:grid-cols-5">
         <Widget title="Throughput" description="Tickets finished and created per week" className="xl:col-span-3" refreshing={throughput.isPlaceholderData}>
-          {throughput.error ? <WidgetError error={throughput.error} /> : <ThroughputChart t={throughput.data} loading={throughput.isPending} />}
+          {throughput.error ? <WidgetError error={throughput.error} /> : <ThroughputChart t={throughput.data} loading={throughput.isPending || throughput.isPlaceholderData} />}
         </Widget>
         <Widget title="Overdue" description={overdue.data ? `${overdue.data.total} open past their due date` : "Open past their due date"} className="xl:col-span-2" refreshing={overdue.isPlaceholderData}>
-          {overdue.error ? <WidgetError error={overdue.error} /> : <OverdueList data={overdue.data} loading={overdue.isPending} />}
+          {overdue.error ? <WidgetError error={overdue.error} /> : <OverdueList data={overdue.data} loading={overdue.isPending || overdue.isPlaceholderData} />}
         </Widget>
       </div>
 
@@ -150,7 +149,7 @@ function AdminDashboard() {
         }
         refreshing={workload.isPlaceholderData}
       >
-        {workload.error ? <WidgetError error={workload.error} /> : <WorkloadTable rows={workload.data?.people} loading={workload.isPending} />}
+        {workload.error ? <WidgetError error={workload.error} /> : <WorkloadTable rows={workload.data?.people} loading={workload.isPending || workload.isPlaceholderData} />}
       </Widget>
 
       <StorageMeter compact />
@@ -165,7 +164,7 @@ function PersonalDashboard() {
   const health = useHealth(undefined);
   const w = mine.data?.workload;
   const t = mine.data?.throughput;
-  const loading = mine.isPending;
+  const loading = mine.isPending || mine.isPlaceholderData;
   return (
     <>
       <Header title="Your dashboard" description={`Your own work and the health of your projects · ${formatPlainDate(filters.from)} – ${formatPlainDate(filters.to)}`}>
@@ -189,7 +188,7 @@ function PersonalDashboard() {
         </Widget>
       </div>
       <Widget title="Your projects" description="Health of the projects you can see" info={HEALTH_RULE}>
-        {health.error ? <WidgetError error={health.error} /> : <HealthGrid rows={health.data} loading={health.isPending} />}
+        {health.error ? <WidgetError error={health.error} /> : <HealthGrid rows={health.data} loading={health.isPending || health.isPlaceholderData} />}
       </Widget>
       </div>
     </>

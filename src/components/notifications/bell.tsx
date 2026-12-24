@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Inbox, Settings2 } from "lucide-react";
 import { toast } from "sonner";

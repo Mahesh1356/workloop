@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, Suspense, useCallback, useContext, useMemo, type ReactNode } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { ConflictDialogHost } from "./conflict";
 import { ItemDetailView } from "./item-detail";
@@ -26,17 +26,18 @@ function withItem(search: string, value: string | null) {
 }
 
 export function ItemSheetProvider({ children }: { children: ReactNode }) {
-  const router = useRouter();
-  const pathname = usePathname();
   const open = useCallback(
     (projectKey: string, number: number) => {
-      router.push(`${pathname}${withItem(window.location.search, `${projectKey.toUpperCase()}-${number}`)}`, { scroll: false });
+      // The browser's own history, not the router: the panel opens at once (it shows a shimmer
+      // while the ticket loads) instead of waiting for a server round trip. Next.js keeps
+      // useSearchParams in step with pushState/replaceState.
+      window.history.pushState(null, "", `${window.location.pathname}${withItem(window.location.search, `${projectKey.toUpperCase()}-${number}`)}`);
     },
-    [router, pathname],
+    [],
   );
   const close = useCallback(() => {
-    router.replace(`${pathname}${withItem(window.location.search, null)}`, { scroll: false });
-  }, [router, pathname]);
+    window.history.replaceState(null, "", `${window.location.pathname}${withItem(window.location.search, null)}`);
+  }, []);
   const value = useMemo(() => ({ open, close }), [open, close]);
   return (
     <ItemSheetContext.Provider value={value}>

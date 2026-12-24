@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, KeyRound, Lock, ShieldCheck } from "lucide-react";

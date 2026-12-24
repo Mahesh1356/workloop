@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
@@ -14,6 +14,7 @@ import { AlertCircle, Check, CloudOff, Copy, FilePlus2, FileX, History, ImagePlu
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DocSkeleton } from "@/components/app/skeletons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -64,23 +65,6 @@ export function DocPage({ spaceId, docId }: { spaceId: string; docId: string }) 
   return <DocScreen key={docId} detail={data} />;
 }
 
-function DocSkeleton() {
-  return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex h-12 items-center justify-end gap-2 border-b px-4">
-        <Skeleton className="h-6 w-20" />
-        <Skeleton className="h-6 w-16" />
-      </div>
-      <div className="mx-auto w-full max-w-3xl space-y-4 px-5 pt-14 md:px-12">
-        <Skeleton className="h-10 w-2/3" />
-        <Skeleton className="h-4 w-1/3" />
-        <div className="space-y-2.5 pt-6">
-          {[95, 88, 92, 60, 80, 70].map((w, i) => <Skeleton key={i} className="h-4" style={{ width: `${w}%` }} />)}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /** People on this page right now (from awareness), one entry per person. */
 export function usePresence(awareness: Awareness | null, selfId: string | undefined) {

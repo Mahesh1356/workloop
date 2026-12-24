@@ -5,6 +5,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Changed
+- **Pages open at once, with a shimmer while they load.** A click on a page, a project tab or a Settings item switches straight away, even on a slow connection: the menu and tabs highlight the new page and a shimmer shaped like it shows until the page and its data arrive. Project, Settings and Docs frames stay in place and only the part that changes shimmers. A ticket's side panel, project settings tabs, form tabs and dashboard filters switch without asking the server first. The first load of the app shows the menu, top bar and page as placeholders instead of a logo. Every loading placeholder now has a soft moving shine, in light and dark mode, and stays still for people who turn motion off.
+
 ### Fixed
 - **Setup window shows only the app you picked.** On the Integrations tab, **Copy command**, **Copy address** and **Steps** open the setup window for that one app, with no list of the other apps. For Claude Code it shows just its command, and long commands now wrap instead of running under the Copy button.
 

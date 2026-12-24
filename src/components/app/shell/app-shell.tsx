@@ -3,7 +3,7 @@
 import { useAccountSync } from "@/lib/client/account-sync";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { Plus, WifiOff } from "lucide-react";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
@@ -23,9 +23,15 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 import { ItemSheetProvider } from "@/components/items/item-sheet";
 import { NotificationsLive } from "@/components/notifications/live";
 import { NotificationsBell } from "@/components/notifications/bell";
+import { AppFrameSkeleton } from "@/components/app/skeletons";
+import { NavOutlet, NavPendingProvider, usePendingPath } from "./nav-pending";
 
-/** Full-screen loading frame (also the static fallback the server sends). */
+/**
+ * Loading frame for the first load (also the static fallback the server sends): the menu, top bar
+ * and page as shimmering placeholders. With a message (the app couldn't load), the logo and the message.
+ */
 export function AppShellLoading({ message }: { message?: string | null }) {
+  if (!message) return <AppFrameSkeleton />;
   return (
     <div className="flex min-h-svh items-center justify-center">
       <div className="flex flex-col items-center gap-3 text-muted-foreground">
@@ -33,7 +39,7 @@ export function AppShellLoading({ message }: { message?: string | null }) {
           <WorkloopMark className="size-7" />
         </span>
         {/* No spinner next to the mark: the ring would read as a second loader. */}
-        {message ? <p className="text-sm">{message}</p> : <p className="text-sm" role="status">Loading…</p>}
+        <p className="text-sm" role="alert">{message}</p>
       </div>
     </div>
   );
@@ -94,6 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <TopbarProvider>
+      <NavPendingProvider>
       <CreateDialogsProvider>
         <CommandMenuProvider>
           <ItemSheetProvider>
@@ -103,7 +110,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SidebarInset className="min-w-0 overflow-hidden">
               <Topbar />
               <UpdateBanner />
-              <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+              <div className="flex min-h-0 flex-1 flex-col">
+                <NavOutlet scope="app">{children}</NavOutlet>
+              </div>
             </SidebarInset>
           </SidebarProvider>
           </NotificationsLive>
@@ -111,12 +120,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ShortcutsDialog />
         </CommandMenuProvider>
       </CreateDialogsProvider>
+      </NavPendingProvider>
     </TopbarProvider>
   );
 }
 
 function Topbar() {
   const { crumbs, actions } = useTopbar();
+  // While a click is switching pages, the old page's name would be wrong: shimmer it instead.
+  const switching = !!usePendingPath();
   const online = useOnline();
   const create = useCreateDialogs();
   const { data: me } = useMe();
@@ -137,7 +149,9 @@ function Topbar() {
                   {c.href && !last ? (
                     <BreadcrumbLink asChild><Link href={c.href} className="truncate">{c.label}</Link></BreadcrumbLink>
                   ) : (
-                    <BreadcrumbPage className="truncate font-medium">{c.label}</BreadcrumbPage>
+                    <BreadcrumbPage className="truncate font-medium">
+                      {switching ? <><span className="skeleton inline-block h-3.5 w-20 rounded align-middle" aria-hidden="true" /><span className="sr-only">Loading</span></> : c.label}
+                    </BreadcrumbPage>
                   )}
                 </BreadcrumbItem>
               </Fragment>

@@ -3,7 +3,7 @@
 import { DocIcon } from "@/components/docs/pickers";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { ChevronDown, Link2, Paperclip, Plus, X, File as FileIcon, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

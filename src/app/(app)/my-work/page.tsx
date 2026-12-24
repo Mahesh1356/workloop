@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { AlarmClock, ArrowRight, CalendarDays, CalendarRange, CheckCircle2, Inbox as InboxIcon, Infinity as InfinityIcon, Sun, Target } from "lucide-react";
 import { Chip, CountBadge, ItemKey } from "@/components/common/chips";
 import { StatCard } from "@/components/common/stat-card";

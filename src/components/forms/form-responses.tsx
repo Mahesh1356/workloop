@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "@/lib/client/api";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
@@ -32,14 +32,13 @@ import type { FieldSummary, Form, FormResponse } from "./types";
 /** Responses tab: a summary like Google Forms, or a table of every response with its ticket. */
 export function FormResponses({ form }: { form: Form }) {
   const sp = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
   const [view, setView] = useState<"summary" | "table">(sp.get("view") === "summary" ? "summary" : "table");
   const [page, setPage] = useState(0);
   const [tickets, setTickets] = useState<"all" | "with" | "without">("all");
   const openId = sp.get("response");
   const { data: people } = usePeople();
-  const open = (rid: string | null) => router.replace(`${pathname}?tab=responses${rid ? `&response=${rid}` : ""}`, { scroll: false });
+  const open = (rid: string | null) => window.history.replaceState(null, "", `${pathname}?tab=responses${rid ? `&response=${rid}` : ""}`);
 
   if (form.response_count === 0) {
     return (
@@ -137,7 +136,11 @@ function TicketCell({ form, r }: { form: Form; r: FormResponse }) {
 }
 
 function ResponsesTable({ form, page, setPage, tickets, onOpen }: { form: Form; page: number; setPage: (n: number) => void; tickets: "all" | "with" | "without"; onOpen: (id: string) => void }) {
-  const { data, isPending, isFetching } = useResponses(form.id, page, tickets);
+  const q = useResponses(form.id, page, tickets);
+  const data = q.data;
+  // A new page or filter shows shimmer rows until its responses arrive (not the old page's rows).
+  const isPending = q.isPending || q.isPlaceholderData;
+  const isFetching = q.isFetching;
   const cols = form.fields.filter((f) => f.type !== "file").slice(0, 3);
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -156,8 +159,14 @@ function ResponsesTable({ form, page, setPage, tickets, onOpen }: { form: Form; 
           </thead>
           <tbody className={cn(isFetching && !isPending && "opacity-70")}>
             {isPending
-              ? [0, 1, 2, 3].map((i) => (
-                  <tr key={i} className="border-b last:border-0"><td colSpan={cols.length + 4} className="px-3 py-2.5"><Skeleton className="h-5" /></td></tr>
+              ? [0, 1, 2, 3, 4].map((i) => (
+                  <tr key={i} className="border-b last:border-0" aria-busy="true">
+                    <td className="px-3 py-2.5"><Skeleton className="h-4 w-6" /></td>
+                    <td className="px-3 py-2.5"><Skeleton className="h-4 w-24" /></td>
+                    <td className="px-3 py-2.5"><Skeleton className="h-4 w-28" /></td>
+                    {cols.map((f) => <td key={f.id} className="px-3 py-2.5"><Skeleton className="h-4" style={{ width: `${50 + ((i * 17) % 40)}%` }} /></td>)}
+                    <td className="px-3 py-2.5"><Skeleton className="h-4 w-20" /></td>
+                  </tr>
                 ))
               : (data?.responses ?? []).map((r) => (
                   <tr key={r.id} onClick={() => onOpen(r.id)} className="cursor-pointer border-b transition-colors last:border-0 hover:bg-accent/40" data-testid="response-row">
@@ -204,8 +213,10 @@ function ResponseSheet({ form, id, onClose }: { form: Form; id: string | null; o
     <Sheet open={!!id} onOpenChange={(v) => !v && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg" data-testid="response-sheet">
         <SheetHeader>
-          <SheetTitle>Response #{r?.number ?? "…"}</SheetTitle>
-          <SheetDescription>{r ? [formatMoment(r.created_at), SOURCE_LABEL[r.source] ?? "Web form", r.source !== "web" ? r.source_meta?.channel : null].filter(Boolean).join(" · ") : "Loading…"}</SheetDescription>
+          <SheetTitle>{r ? `Response #${r.number}` : "Response"}</SheetTitle>
+          <SheetDescription>
+            {r ? [formatMoment(r.created_at), SOURCE_LABEL[r.source] ?? "Web form", r.source !== "web" ? r.source_meta?.channel : null].filter(Boolean).join(" · ") : <><span className="skeleton inline-block h-3.5 w-48 rounded-md align-middle" aria-hidden="true" /><span className="sr-only">Loading</span></>}
+          </SheetDescription>
         </SheetHeader>
         {r ? (
           <div className="space-y-5 px-4 pb-6">

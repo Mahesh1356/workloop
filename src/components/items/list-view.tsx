@@ -17,7 +17,7 @@ import { PendingButton } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListRowsSkeleton } from "@/components/app/skeletons";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -237,7 +237,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
 
       <div className="relative min-h-0 flex-1 overflow-auto">
         {loading ? (
-          <ListSkeleton />
+          <ListRowsSkeleton />
         ) : items.length === 0 ? (
           n ? (
             <Empty className="py-16">
@@ -448,22 +448,6 @@ function GroupRows({ group, span, collapsed, onToggle, show, children }: { group
   );
 }
 
-function ListSkeleton() {
-  return (
-    <div className="divide-y">
-      {Array.from({ length: 10 }).map((_, i) => (
-        <div key={i} className="flex h-10 items-center gap-4 px-4 md:px-6">
-          <Skeleton className="size-4" />
-          <Skeleton className="h-3.5 w-12" />
-          <Skeleton className="h-3.5" style={{ width: `${30 + ((i * 37) % 40)}%` }} />
-          <div className="flex-1" />
-          <Skeleton className="hidden h-5 w-20 sm:block" />
-          <Skeleton className="hidden size-5 rounded-full sm:block" />
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------------ pending cells */
 

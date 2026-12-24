@@ -9,7 +9,7 @@ import { PageIcon, PageHeader } from "@/components/common/page";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { InboxRowsSkeleton } from "@/components/app/skeletons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useMarkRead, useNotifications } from "@/components/items/hooks";
@@ -79,11 +79,7 @@ export default function InboxPage() {
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-4 py-5 md:px-6">
           {q.isLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-16 w-full rounded-xl" />
-              ))}
-            </div>
+            <InboxRowsSkeleton />
           ) : !all.length ? (
             <Empty className="rounded-xl border py-16">
               <EmptyHeader>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   DndContext,
@@ -24,7 +24,7 @@ import { CalendarRange, CheckCircle2, Kanban, ListTodo, Plus, Target, TriangleAl
 import { Button } from "@/components/ui/button";
 import { PendingButton } from "@/components/common/pending-button";
 import { usePendingSet } from "@/components/common/pending";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BoardSkeleton } from "@/components/app/skeletons";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -496,21 +496,3 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
   );
 }
 
-function BoardSkeleton() {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="space-y-3 border-b px-4 py-3 md:px-6">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-8 w-full max-w-xl" />
-      </div>
-      <div className="flex gap-3 overflow-hidden px-4 py-4 md:px-6">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="w-[85vw] max-w-[320px] shrink-0 space-y-2 rounded-xl bg-column p-3 sm:w-72 lg:w-auto lg:flex-[1_0_16rem]">
-            <Skeleton className="h-5 w-24" />
-            {Array.from({ length: 3 - (i % 2) }).map((__, j) => <Skeleton key={j} className="h-24 w-full rounded-lg" />)}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}

@@ -231,6 +231,36 @@
   }
 }
 
+/*
+ * Loading shimmer (`Skeleton`): a grey block with a soft band of light sweeping across it.
+ * Every placeholder on screen sweeps in step (the band is sized to the viewport and fixed to it),
+ * so a page of skeletons reads as one calm wave. Lighter band on light pages, faint white on
+ * dark pages and in the near-black left menu.
+ */
+@keyframes skeleton-shimmer {
+  from { background-position: -100vw 0; }
+  to { background-position: 100vw 0; }
+}
+.skeleton {
+  --skeleton-shine: color-mix(in oklab, white 70%, transparent);
+  background-color: var(--accent);
+  background-image: linear-gradient(100deg, transparent 20%, var(--skeleton-shine) 50%, transparent 80%);
+  background-size: 100vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+.dark .skeleton,
+[data-sidebar="sidebar"] .skeleton {
+  --skeleton-shine: color-mix(in oklab, white 7%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    background-image: none;
+    animation: none;
+  }
+}
+
 /* Respect reduced motion everywhere (animations, transitions, smooth scrolling). */
 @media (prefers-reduced-motion: reduce) {
   *,

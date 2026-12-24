@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { ClipboardList, Copy, Eye, FileX, MoreHorizontal, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
@@ -8,7 +8,7 @@ import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { PageHeader, PageIcon } from "@/components/common/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FormEditorSkeleton } from "@/components/app/skeletons";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import {
@@ -43,7 +43,8 @@ export function FormEditor({ id }: { id: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const tab = (TABS.find((t) => t.id === sp.get("tab"))?.id ?? "questions") as TabId;
-  const setTab = (t: string) => router.replace(t === "questions" ? pathname : `${pathname}?tab=${t}`, { scroll: false });
+  // Switch in the browser (no server round trip); Next.js keeps useSearchParams in step.
+  const setTab = (t: string) => window.history.replaceState(null, "", t === "questions" ? pathname : `${pathname}?tab=${t}`);
   const save = useSaveForm(id);
   const trash = useTrashForm();
   useCrumbs([{ label: "Forms", href: "/forms" }, { label: form?.title ?? "Form" }]);
@@ -61,16 +62,7 @@ export function FormEditor({ id }: { id: string }) {
       </div>
     );
   }
-  if (isPending || !form) {
-    return (
-      <div className="space-y-4 p-6">
-        <Skeleton className="h-10 w-72" />
-        <Skeleton className="h-9 w-96" />
-        <Skeleton className="h-40 max-w-3xl" />
-        <Skeleton className="h-40 max-w-3xl" />
-      </div>
-    );
-  }
+  if (isPending || !form) return <FormEditorSkeleton />;
   const toggleAccepting = () =>
     save.mutate(
       { version: form.version, accepting: !form.accepting },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { Archive, FolderX, Lock, Trash2 } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
@@ -10,6 +10,7 @@ import { ProjectBadge } from "@/components/projects/pickers";
 import { useProject } from "@/components/projects/hooks";
 import { RestoreButton } from "@/components/projects/restore-button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NavOutlet } from "@/components/app/shell/nav-pending";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { ApiClientError } from "@/lib/client/api";
@@ -90,7 +91,9 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
           {data?.my_role === "admin" ? <RestoreButton projectKey={project.key} trashed={!!project.deleted_at} /> : null}
         </div>
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <NavOutlet scope="project">{children}</NavOutlet>
+      </div>
     </div>
   );
 }

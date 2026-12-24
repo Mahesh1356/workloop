@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { startActionToast } from "@/lib/client/action-toast";
 import { pendingClass, pendingProps } from "@/components/common/pending";
 import { BarChart3, CalendarRange, CheckCircle2, CircleDot, Clock, MoreHorizontal, Pencil, Play, Plus, Target, Trash2, TriangleAlert, Zap } from "lucide-react";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ViewHeader } from "@/components/common/page";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SprintsSkeleton } from "@/components/app/skeletons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -319,11 +320,3 @@ function VelocityCard({ rows }: { rows: Velocity[] }) {
   );
 }
 
-function SprintsSkeleton() {
-  return (
-    <div className="mx-auto grid w-full max-w-7xl gap-4 px-3 py-4 md:px-6 lg:grid-cols-[1fr_360px]">
-      <Skeleton className="h-96 w-full rounded-xl" />
-      <Skeleton className="h-72 w-full rounded-xl" />
-    </div>
-  );
-}
