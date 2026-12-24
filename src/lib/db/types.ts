@@ -225,6 +225,20 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"chat_conversations": {
+                  Row: {
+                    "conversation_id": string,"kind": string,"last_seen_at": string,"name": string,"provider": string,"service_url": string,"tenant_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id": string,"kind"?: string,"last_seen_at"?: string,"name"?: string,"provider": string,"service_url": string,"tenant_id"?: string | null
+                  }
+                  Update: {
+                    "conversation_id"?: string,"kind"?: string,"last_seen_at"?: string,"name"?: string,"provider"?: string,"service_url"?: string,"tenant_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"comments": {
                   Row: {
                     "author_id": string,"body": NonNullable<Json>,"body_text": string | null,"created_at": string,"deleted_at": string | null,"edited_at": string | null,"id": string,"updated_at": string,"version": number,"work_item_id": string

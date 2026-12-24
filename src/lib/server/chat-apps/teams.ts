@@ -1,6 +1,10 @@
 import "server-only";
 import { decodeProtectedHeader, importJWK, jwtVerify, type JWK } from "jose";
 import { ChatError } from "./act-as";
+import { testHooksOn } from "@/lib/server/env";
+
+/** Outside production, tests can stand in for the Bot Framework (keys, tokens and the connector) with a local fake. */
+const testApi = () => (testHooksOn() ? process.env.WORKLOOP_TEST_TEAMS_API : undefined);
 
 /**
  * Microsoft Teams bot (Azure Bot, bring your own), per learn.microsoft.com
@@ -22,6 +26,11 @@ let keyCache: KeySet | null = null;
 
 async function botKeys(force = false): Promise<KeySet["keys"]> {
   if (!force && keyCache && Date.now() - keyCache.at < 12 * 3600_000) return keyCache.keys;
+  if (testApi()) {
+    const jwks = (await (await fetch(`${testApi()}/keys`, { signal: AbortSignal.timeout(8000) })).json()) as { keys?: KeySet["keys"] };
+    keyCache = { at: Date.now(), keys: jwks.keys ?? [] };
+    return keyCache.keys;
+  }
   const cfg = (await (await fetch(OPENID, { signal: AbortSignal.timeout(8000) })).json()) as { jwks_uri?: string };
   if (!cfg.jwks_uri || !new URL(cfg.jwks_uri).hostname.endsWith(".botframework.com")) throw new Error("Bad Bot Framework OpenID document");
   const jwks = (await (await fetch(cfg.jwks_uri, { signal: AbortSignal.timeout(8000) })).json()) as { keys?: KeySet["keys"] };
@@ -32,6 +41,7 @@ async function botKeys(force = false): Promise<KeySet["keys"]> {
 /** Teams sends activities only from Microsoft's own connector hosts. */
 export function allowedServiceUrl(serviceUrl: unknown): serviceUrl is string {
   if (typeof serviceUrl !== "string") return false;
+  if (testApi() && serviceUrl.startsWith(testApi()!)) return true;
   try {
     const u = new URL(serviceUrl);
     const h = u.hostname.toLowerCase();
@@ -52,7 +62,8 @@ export type Activity = {
   conversation?: { id: string; conversationType?: string; tenantId?: string };
   recipient?: { id: string; name?: string };
   value?: Record<string, unknown>;
-  channelData?: { tenant?: { id?: string } };
+  channelData?: { tenant?: { id?: string }; team?: { id?: string; name?: string }; channel?: { id?: string; name?: string }; eventType?: string };
+  replyToId?: string;
 };
 
 /** Throws when the request didn't come from the Bot Connector for this bot. */
@@ -80,6 +91,7 @@ let tokenCache: { key: string; token: string; until: number } | null = null;
 
 /** A token for calling the Bot Connector as the bot. */
 export async function botToken(appId: string, password: string, tenantId?: string | null): Promise<string> {
+  if (testApi()) return "test-bot-token";
   const cacheKey = `${appId}:${tenantId ?? ""}`;
   if (tokenCache && tokenCache.key === cacheKey && tokenCache.until > Date.now() + 60_000) return tokenCache.token;
   const tenant = tenantId?.trim() || "botframework.com";
@@ -157,6 +169,7 @@ export function ticketCard(t: { key: string; title?: string; status?: string | n
 export const TEAMS_HELP =
   "**Workloop in Teams**\n\n" +
   "- Mention me with **create KEY title**, for example *@Workloop create WL Fix the login page*. Without a key I use the default project.\n" +
+  "- Mention me with **form** to see the forms you can fill, or **form bug** to find one by name.\n" +
   "- On any message, choose **More actions (…) → Create Workloop ticket**.\n" +
   "- Paste a Workloop ticket link and Teams shows a preview.";
 
@@ -187,6 +200,7 @@ export function teamsManifest(appId: string, appUrl: string, defaultProject: str
             scopes: ["personal", "team", "groupChat"],
             commands: [
               { title: "create", description: "create KEY title: make a ticket" },
+              { title: "form", description: "form [name]: fill a Workloop form" },
               { title: "help", description: "What I can do" },
             ],
           },
@@ -216,4 +230,39 @@ export function teamsManifest(appId: string, appUrl: string, defaultProject: str
     permissions: ["identity"],
     validDomains: [host],
   };
+}
+
+/** Post a new message to a conversation the bot was added to (proactive message). */
+export async function postToConversation(token: string, serviceUrl: string, conversationId: string, activity: Record<string, unknown>) {
+  return connector<{ id?: string }>(token, serviceUrl, `v3/conversations/${encodeURIComponent(conversationId)}/activities`, {
+    method: "POST",
+    body: { type: "message", ...activity },
+  });
+}
+
+/** Reply in the thread of the card a button was pressed on (or of the message, when there's no card). */
+export async function replyInThread(token: string, a: Activity & { replyToId?: string }, activity: Record<string, unknown>) {
+  if (!a.serviceUrl || !a.conversation?.id) return;
+  const to = a.replyToId ?? a.id;
+  const path = `v3/conversations/${encodeURIComponent(a.conversation.id)}/activities${to ? `/${encodeURIComponent(to)}` : ""}`;
+  await connector(token, a.serviceUrl, path, { method: "POST", body: { type: "message", from: a.recipient, conversation: a.conversation, replyToId: to, ...activity } });
+}
+
+/** Where a Teams activity happened, for "Send to Teams": the channel (not one thread in it), and a readable name. */
+export function conversationOf(a: Activity & { channelData?: { team?: { name?: string }; channel?: { name?: string } } }) {
+  if (!a.conversation?.id || !a.serviceUrl) return null;
+  const id = a.conversation.id.split(";messageid=")[0]!;
+  const type = a.conversation.conversationType;
+  const kind = type === "personal" ? "personal" : type === "groupChat" ? "groupChat" : "channel";
+  const team = a.channelData?.team?.name;
+  const channel = a.channelData?.channel?.name;
+  const name =
+    kind === "personal" ? `Chat with ${a.from?.name ?? "someone"}` : kind === "groupChat" ? "Group chat" : [team, channel ?? (team ? "General" : null)].filter(Boolean).join(" › ") || "Teams channel";
+  return { id, kind, name: name.slice(0, 200), serviceUrl: a.serviceUrl, tenantId: a.conversation.tenantId ?? a.channelData?.tenant?.id ?? null };
+}
+
+/** Every channel of a team the bot was added to, with names ("General" has none in Teams). */
+export async function teamChannels(token: string, serviceUrl: string, teamId: string): Promise<{ id: string; name: string }[]> {
+  const r = await connector<{ conversations?: { id: string; name?: string | null }[] }>(token, serviceUrl, `v3/teams/${encodeURIComponent(teamId)}/conversations`);
+  return (r.conversations ?? []).map((c) => ({ id: c.id, name: c.name || "General" }));
 }
