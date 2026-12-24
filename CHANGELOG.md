@@ -5,6 +5,14 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-24
+
+### Fixed
+- **Updates for copies deployed between releases.** Vercel's Deploy button copies `main` as it is that day, which can already include changes made after the last release. The "Update Workloop" action compared such a copy with the last release, so files changed since then (like the CHANGELOG) came up as conflicts and the update opened a pull request instead of finishing. The action now starts from the exact Workloop commit the copy was deployed from, or, for a copy that was updated before, from the release it installed last. The run log says which starting point it used.
+
+### Updating from 0.3.0 or earlier
+- This release changes `.github/workflows/update-workloop.yml`. Copies deployed from 0.3.1 on have the fix already. For an existing copy, replace that file in your repository with [the new version](https://github.com/Mahesh1356/workloop/blob/v0.3.1/.github/workflows/update-workloop.yml) before your next update (or add the `WORKLOOP_UPDATE_TOKEN` secret, and the action updates the file itself). Until then, updates still work, but a copy deployed between releases may get a pull request with conflicts.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added
