@@ -22,6 +22,7 @@ import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { CONNECTOR_PAGES, claudeCodeCommand, installLink } from "@/lib/shared/ai-apps";
 import { BrandLogo, BrandTile, type Brand } from "@/components/integrations/brand-logo";
+import { AppCard, AppPanel, PanelSection, type CardStatus } from "@/components/integrations/app-cards";
 import { useAdminPeople, useTeams } from "./hooks";
 import { Section, SettingsPage } from "./settings-nav";
 
@@ -414,6 +415,90 @@ export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: Rea
 }
 
 /* ----------------------------------------------------------------------------
+ * AI apps as cards, with the setup in a side panel
+ * ------------------------------------------------------------------------- */
+
+/** What each app's setup comes down to, for its card. */
+const AI_HOW: Record<AiAppId, { text: string; how: string }> = {
+  claude: { text: "Claude on the web, Claude Desktop and the phone app.", how: "Add a custom connector, then sign in" },
+  chatgpt: { text: "ChatGPT on the web.", how: "Add a custom MCP server, then sign in" },
+  "claude-code": { text: "Claude Code in your terminal.", how: "One command, then sign in" },
+  cursor: { text: "The agent in Grok Build, formerly Cursor.", how: "One-click install, then sign in" },
+  vscode: { text: "Agent mode in VS Code.", how: "One-click install, then sign in" },
+  antigravity: { text: "Antigravity's agents.", how: "Add by address, then sign in" },
+  other: { text: "Any app that supports remote MCP servers.", how: "Workloop's address, with sign-in or a token" },
+};
+
+/** The AI apps as cards: your status and how each connects; a click opens the setup in a side panel. */
+export function AiAppCards({ off = false }: { off?: boolean }) {
+  const apps = useConnectedApps();
+  const go = useOneClick();
+  const [open, setOpen] = useState<AiAppId | null>(null);
+  const mine = (apps.data?.apps ?? []).map((a) => brandForApp(a.app_name));
+  const statusOf = (a: (typeof AI_APPS)[number]): CardStatus => {
+    if (off) return { label: "Off in this workspace", tone: "muted" };
+    if (a.id === "other") return { label: "Any MCP app", tone: "off" };
+    const n = mine.filter((b) => b === a.brand).length;
+    return n ? { label: n > 1 ? `Connected by you (${n})` : "Connected by you", tone: "on" } : { label: "Not connected", tone: "off" };
+  };
+  const current = AI_APPS.find((a) => a.id === open);
+  return (
+    <div className="py-4">
+      <div className="mb-4 space-y-1.5">
+        <Label>Server address</Label>
+        <CopyField value={serverUrl()} label="server address" />
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {AI_APPS.map((a) => {
+          const st = statusOf(a);
+          const shortcut = a.id === "claude" || a.id === "chatgpt" || a.id === "other" ? (
+            <Button size="sm" variant="outline" onClick={() => setOpen(a.id)}>{a.id === "other" ? "Steps" : "Connect"}</Button>
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => { void go(a.id); if (a.id === "claude-code" || a.id === "antigravity") setOpen(a.id); }}>{ONE_CLICK_LABEL[a.id]}</Button>
+          );
+          return (
+            <AppCard
+              key={a.id}
+              brand={a.brand}
+              name={a.name}
+              status={st}
+              text={AI_HOW[a.id].text}
+              testId={`ai-app-${a.id}`}
+              onOpen={() => setOpen(a.id)}
+              badges={<Badge variant="outline" className="h-5 px-1.5 text-[11px] font-normal">{AI_HOW[a.id].how}</Badge>}
+              action={off ? null : shortcut}
+            />
+          );
+        })}
+      </ul>
+      <AppPanel
+        open={!!current}
+        onClose={() => setOpen(null)}
+        brand={current?.brand}
+        name={current ? `${current.name}` : ""}
+        status={current ? statusOf(current) : { label: "", tone: "off" }}
+        text={current ? `${AI_HOW[current.id].text} ${current.id === "other" ? "" : `${current.name} asks you to sign in with Workloop in your browser, and you choose what it may do.`}` : ""}
+        testId="ai-app-panel"
+      >
+        {current ? (
+          <>
+            {off ? <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">The AI connection is off. Turn on <b>Allow the AI connection</b> above first; until then these steps won&apos;t work.</p> : null}
+            {current.id !== "other" && statusOf(current).tone === "on" ? (
+              <PanelSection title="Your connections">
+                <ConnectedAppsList brand={current.brand} />
+              </PanelSection>
+            ) : null}
+            <PanelSection title={`Connect ${current.name === "Other apps" ? "another app" : current.name} to Workloop`}>
+              <SetupGuide app={current.id} only />
+            </PanelSection>
+          </>
+        ) : null}
+      </AppPanel>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
  * Profile: my tokens
  * ------------------------------------------------------------------------- */
 
@@ -627,8 +712,8 @@ export function AiConnectionAdmin() {
 
           <RulesSection data={q.data!} />
 
-          <Section title="Set up" description="Share these steps with your team. Each person connects their own app: Claude and ChatGPT ask them to sign in, editors need a token from Settings › Profile.">
-            <SetupGuide />
+          <Section title="Apps" description="Each person connects their own app and signs in with Workloop. Open an app for its steps to share with your team.">
+            <AiAppCards off={!s.mcp_enabled} />
           </Section>
 
           <Section title="People with AI apps" description="Who has working tokens or connected apps. People remove their own in their profile; turning someone off above stops theirs at once.">

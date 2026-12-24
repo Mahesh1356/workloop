@@ -6,12 +6,12 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { get } from "@/lib/client/api";
 import { useMe } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
 import { ConnectedAppsList, ONE_CLICK_LABEL, SetupGuide, brandForApp, useConnectedApps, useOneClick, type AiAppId } from "@/components/settings/ai-connection";
-import { BrandTile, type Brand } from "./brand-logo";
+import { type Brand } from "./brand-logo";
+import { AppCard, AppPanel, PanelSection } from "./app-cards";
 import { useConnections } from "./hooks";
 import { useChannels, type ChannelKind } from "./channel-hooks";
 import { GithubConnections } from "./github-connections";
@@ -60,14 +60,6 @@ type StatusFilter = "all" | "connected" | "not";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function StatusDot({ s }: { s: State }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs", s.tone === "on" ? "font-medium text-foreground" : "text-muted-foreground")}>
-      <span aria-hidden className={cn("size-1.5 rounded-full", s.tone === "on" ? "bg-foreground" : s.tone === "off" ? "border border-muted-foreground/60" : "bg-muted-foreground/40")} />
-      {s.label}
-    </span>
-  );
-}
 
 /**
  * The top of a project's Integrations tab: every app Workloop works with, how
@@ -220,48 +212,30 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
           {shown.map((a) => {
             const s = state.get(a.id)!;
             return (
-              <li
+              <AppCard
                 key={a.id}
-                role="button"
-                tabIndex={0}
-                aria-label={`${a.name}: ${s.label}. Open details`}
-                onClick={() => show(a)}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget) return;
-                  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(a); }
-                }}
-                className="flex cursor-pointer flex-col rounded-xl border bg-card p-4 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
-                data-testid={`integration-${a.id}`}
-              >
-                <div className="flex items-start gap-3">
-                  <BrandTile brand={a.brand} />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-semibold">{a.name}</h3>
-                    <StatusDot s={s} />
-                  </div>
-                </div>
-                <p className="mt-3 flex-1 text-[13px] leading-relaxed text-muted-foreground">{a.text}</p>
-                {s.count || s.warn ? (
-                  <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-testid={`integration-${a.id}-summary`}>
+                brand={a.brand}
+                name={a.name}
+                status={s}
+                text={a.text}
+                testId={`integration-${a.id}`}
+                onOpen={() => show(a)}
+                summary={s.count || s.warn ? (
+                  <>
                     {s.count ? <span className="text-foreground">{s.count}</span> : null}
                     {s.warn ? (
                       <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"><AlertTriangle className="size-3" aria-hidden /> {s.warn}</span>
                     ) : null}
-                  </p>
+                  </>
                 ) : null}
-                <div className="mt-3 flex flex-col gap-2">
-                  <div className="flex min-w-0 flex-wrap gap-1">
-                    {a.ways.map((w) => (
-                      <Badge key={w.key} variant="outline" className="h-5 gap-1 px-1.5 text-[11px] font-normal">
-                        {s.done.has(w.key) ? <Check className="size-3" aria-label="set up" /> : null}
-                        {w.label}
-                      </Badge>
-                    ))}
-                  </div>
-                  {/* Shortcuts: a click here does its own job and doesn't also open the panel. */}
-                  <div className="flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{action(a)}</div>
-                </div>
-              </li>
+                badges={a.ways.map((w) => (
+                  <Badge key={w.key} variant="outline" className="h-5 gap-1 px-1.5 text-[11px] font-normal">
+                    {s.done.has(w.key) ? <Check className="size-3" aria-label="set up" /> : null}
+                    {w.label}
+                  </Badge>
+                ))}
+                action={action(a)}
+              />
             );
           })}
         </ul>
@@ -300,64 +274,49 @@ function IntegrationPanel({ app, state, startAdding, onAddClosed, onClose, proje
   canManage: boolean;
   isSettingsAdmin: boolean;
 }) {
+  if (!app || !state) return <AppPanel open={false} onClose={onClose} name="" status={{ label: "", tone: "off" }} text="">{null}</AppPanel>;
   return (
-    <Sheet open={!!app} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid="integration-panel">
-        {app && state ? (
-          <>
-            <div className="flex items-start gap-3 border-b p-5 pr-12">
-              <BrandTile brand={app.brand} className="size-10" />
-              <div className="min-w-0 flex-1">
-                <SheetTitle className="text-base">{app.name}</SheetTitle>
-                <StatusDot s={state} />
-                <SheetDescription className="mt-1.5 text-[13px]">{app.text}</SheetDescription>
-                {state.warn ? (
-                  <p className="mt-2 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"><AlertTriangle className="size-3.5" aria-hidden /> {state.warn}. Check the list below.</p>
-                ) : null}
-              </div>
-            </div>
-            <div className="min-w-0 space-y-6 p-5">
-              {app.ai ? <AiPanel app={app} state={state} /> : null}
-              {app.group === "code" ? (
-                <PanelSection title="Repositories in this project">
-                  <GithubConnections
-                    projectKey={projectKey}
-                    canManage={canManage}
-                    provider={app.id === "bitbucket" ? "bitbucket" : "github"}
-                    embedded
-                    startAdding={startAdding}
-                    onAddClosed={onAddClosed}
-                  />
-                </PanelSection>
-              ) : null}
-              {app.channel ? (
-                <PanelSection title={app.channel === "webhook" ? "Webhooks in this project" : "Channel updates in this project"}>
-                  <NotificationChannels
-                    scope={{ project: projectKey }}
-                    embedded
-                    kind={app.channel}
-                    addKind={startAdding ? app.channel : null}
-                    onAddClosed={onAddClosed}
-                  />
-                </PanelSection>
-              ) : null}
-              {app.chatApp ? <ChatAppBlock app={app} state={state} isSettingsAdmin={isSettingsAdmin} /> : null}
-            </div>
-          </>
-        ) : null}
-      </SheetContent>
-    </Sheet>
+    <AppPanel
+      open
+      onClose={onClose}
+      brand={app.brand}
+      name={app.name}
+      status={state}
+      text={app.text}
+      testId="integration-panel"
+      note={state.warn ? (
+        <p className="mt-2 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"><AlertTriangle className="size-3.5" aria-hidden /> {state.warn}. Check the list below.</p>
+      ) : null}
+    >
+      {app.ai ? <AiPanel app={app} state={state} /> : null}
+      {app.group === "code" ? (
+        <PanelSection title="Repositories in this project">
+          <GithubConnections
+            projectKey={projectKey}
+            canManage={canManage}
+            provider={app.id === "bitbucket" ? "bitbucket" : "github"}
+            embedded
+            startAdding={startAdding}
+            onAddClosed={onAddClosed}
+          />
+        </PanelSection>
+      ) : null}
+      {app.channel ? (
+        <PanelSection title={app.channel === "webhook" ? "Webhooks in this project" : "Channel updates in this project"}>
+          <NotificationChannels
+            scope={{ project: projectKey }}
+            embedded
+            kind={app.channel}
+            addKind={startAdding ? app.channel : null}
+            onAddClosed={onAddClosed}
+          />
+        </PanelSection>
+      ) : null}
+      {app.chatApp ? <ChatAppBlock app={app} state={state} isSettingsAdmin={isSettingsAdmin} /> : null}
+    </AppPanel>
   );
 }
 
-function PanelSection({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="min-w-0 space-y-3">
-      <h3 className="text-[13px] font-semibold">{title}</h3>
-      {children}
-    </section>
-  );
-}
 
 function AiPanel({ app, state }: { app: App; state: State }) {
   const ai = app.ai!;
