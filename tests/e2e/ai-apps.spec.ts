@@ -99,7 +99,7 @@ test("the Integrations tab lists every supported app with its state and setup st
 
   await page.getByRole("tab", { name: /AI apps/ }).click();
   await expect(page.getByTestId("integration-github")).toHaveCount(0);
-  await page.getByTestId("integration-antigravity").getByRole("button", { name: "Steps" }).click();
+  await page.getByTestId("integration-antigravity").getByRole("heading", { name: "Antigravity" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Connect Antigravity to Workloop")).toBeVisible();
   await expect(dialog.getByText("Press Authenticate next to Workloop", { exact: false })).toBeVisible();

@@ -9,13 +9,15 @@ Each project's **Integrations** tab lists every app Workloop works with (14 toda
 | Chat and support | Slack, Microsoft Teams, Discord, Google Chat, Intercom | Channel updates per project (below); the Slack, Teams and Intercom apps in Settings › Chat apps |
 | Developers | Webhooks (signed JSON) | Per project (below) |
 
+**Open a card** to see that app in a side panel. If it isn't connected, the panel shows how to set it up. Once it is, it shows its connections (repositories, channels or your AI app sign-ins) with their status, last activity and any failures, plus Edit, Send test, Remove and **Add another**. A card also shows how many it has ("2 repositories", "3 channels") and a warning when one is failing. The card's own button is a shortcut: **Set up** or **Add channel** opens the add window straight away. The filters choose a kind (AI apps, Code, Chat and support, Developers) and **Connected** or **Not connected**.
+
 Logos come from each company's own files or Simple Icons and are listed with their sources in `public/brands/README.md`. OpenAI, Microsoft and Google ask for permission before others use their logos, so ChatGPT, Teams, VS Code, Google Chat and Antigravity show a plain icon and their name. Cursor became Grok Build on 30 November 2026, so it shows a plain icon too.
 
 ## GitHub and Bitbucket
 
 Link commits, branches and pull requests to tickets. Mention a ticket key such as `WL-12` in a branch name, a commit message or a pull request title, and it shows in the ticket's **Development** section. Each repository sends a webhook to Workloop; there's no app to install. Works with **GitHub** and **Bitbucket Cloud** (Bitbucket Data Center isn't supported).
 
-In a project, open **Integrations** → **Connect a repository** (project admins), pick GitHub or Bitbucket, and copy the address and secret it shows. The secret is shown once; generate a new one from the connection's menu if you lose it.
+In a project, open **Integrations** and press **Set up** on the GitHub or Bitbucket card (project admins), or open the card and press **Connect a repository**, and copy the address and secret it shows. The secret is shown once; generate a new one from the connection's menu if you lose it.
 
 **GitHub:** repository **Settings → Webhooks → Add webhook**. Paste the **Payload URL**, set **Content type** to `application/json`, paste the **Secret**, choose **Let me select individual events**, tick **Pull requests** and **Pushes**, keep **Active** ticked, then **Add webhook**. GitHub sends a ping right away, and the connection shows as connected.
 
@@ -34,7 +36,7 @@ History shows these changes as made by GitHub or Bitbucket, and follows the hist
 
 Post updates to **Slack**, **Microsoft Teams**, **Discord** or **Google Chat**, or send them to your own server as signed JSON. Each channel is an incoming webhook from that app, so there's no app to register and it works for self-hosted Workloop too.
 
-- **Projects:** open **Integrations** and press **Add channel** on the app's card (or **Add channel** under **Chat and webhook notifications**). The window opens with that app picked. Events: ticket created, status changed, ticket assigned, new comment, sprint started and sprint completed. People whose role has **Manage integrations** can set it up (project admins by default).
+- **Projects:** open **Integrations** and press **Add channel** on the app's card. The window opens with that app picked, and the channel then shows in the card's side panel. Events: ticket created, status changed, ticket assigned, new comment, sprint started and sprint completed. People whose role has **Manage integrations** can set it up (project admins by default).
 - **Docs spaces:** space settings → **Notifications**. Event: doc created. Space admins can set it up.
 
 Pick the app, follow the steps shown, paste the webhook address, choose the updates, then use **Send test**. Workloop encrypts the address with a key made from `WORKLOOP_SECRET` and never shows it again; the list shows only a short hint such as `hooks.slack.com/…a1b2`. If you change `WORKLOOP_SECRET`, edit each channel and paste its address again.

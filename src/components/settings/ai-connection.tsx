@@ -344,6 +344,19 @@ export function brandForApp(name: string): Brand {
 
 /** Profile › Connected apps: AI apps that signed in with Workloop, each with Remove. */
 export function ConnectedAppsSection() {
+  return (
+    <Section
+      id="connected-apps"
+      title="Connected apps"
+      description="AI apps such as Claude and ChatGPT that you allowed with “Sign in with Workloop”. Remove one and it stops at once."
+    >
+      <ConnectedAppsList />
+    </Section>
+  );
+}
+
+/** Your apps that signed in with Workloop, each with Remove. With `brand`, only that app's. */
+export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: React.ReactNode }) {
   const qc = useQueryClient();
   const q = useConnectedApps();
   const [confirm, setConfirm] = useState<ConnectedApp | null>(null);
@@ -355,13 +368,9 @@ export function ConnectedAppsSection() {
     onError: (e) => toast.error(errorText(e, "Couldn't remove the app")),
     onSettled: () => { setRemoving(null); void qc.invalidateQueries({ queryKey: appsKey }); },
   });
-  const apps = q.data?.apps ?? [];
+  const apps = (q.data?.apps ?? []).filter((a) => !brand || brandForApp(a.app_name) === brand);
   return (
-    <Section
-      id="connected-apps"
-      title="Connected apps"
-      description="AI apps such as Claude and ChatGPT that you allowed with “Sign in with Workloop”. Remove one and it stops at once."
-    >
+    <>
       {q.isPending ? (
         <Skeleton className="my-4 h-14 rounded-lg" />
       ) : (
@@ -385,7 +394,7 @@ export function ConnectedAppsSection() {
               </Button>
             </li>
           ))}
-          {!apps.length ? <li className="py-4 text-[13px] text-muted-foreground">No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here.</li> : null}
+          {!apps.length ? <li className="py-4 text-[13px] text-muted-foreground">{empty ?? "No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here."}</li> : null}
         </ul>
       )}
       <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
@@ -400,7 +409,7 @@ export function ConnectedAppsSection() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Section>
+    </>
   );
 }
 

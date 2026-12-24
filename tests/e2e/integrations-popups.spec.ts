@@ -1,54 +1,74 @@
 import { test, expect, createUser, signIn, createProjectViaApi } from "./fixtures";
 
 /**
- * On a project's Integrations tab, each card's button opens that app's own
- * setup window right there (no scrolling down to another section), and once it
- * is set up the app shows in the list below and the card says Connected.
+ * A project's Integrations tab is one place: each card opens a side panel with
+ * that app's setup or, once connected, its connections. Card buttons are
+ * shortcuts that open the "add" window straight away. Filters cover kind and
+ * whether an app is connected.
  */
-test("Set up and Add channel open their own window, and the result lists below", async ({ page }) => {
-  const owner = await createUser("admin", "popup-owner");
+test("cards open a side panel, set up there, and show what's connected", async ({ page }) => {
+  const owner = await createUser("admin", "panel-owner");
   await signIn(page, owner);
   const p = await createProjectViaApi(page);
   await page.goto(`/p/${p.key}/integrations`);
   await expect(page.getByRole("heading", { name: "Integrations", level: 1 })).toBeVisible();
-  const dialog = page.getByRole("dialog");
+  // No separate sections further down any more.
+  await expect(page.getByText("Chat and webhook notifications")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "GitHub and Bitbucket" })).toHaveCount(0);
 
-  // Bitbucket's Set up opens "Connect a repository" with Bitbucket picked. The page stays
-  // where it is: the card doesn't move, so nothing scrolled down to another section.
-  const card = page.getByTestId("integration-bitbucket");
-  await card.scrollIntoViewIfNeeded();
-  const before = (await card.boundingBox())!.y;
+  const panel = page.getByTestId("integration-panel");
+  const dialog = page.getByRole("dialog", { name: /Add a notification channel|Connect a repository/ });
+
+  // Clicking a card that isn't connected opens its panel with the setup.
+  await page.getByTestId("integration-discord").getByRole("heading", { name: "Discord" }).click();
+  await expect(panel.getByRole("heading", { name: "Discord" })).toBeVisible();
+  await expect(panel.getByText("No Discord channels yet")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+
+  // Bitbucket's Set up opens the panel and "Connect a repository" with Bitbucket picked.
   await page.getByTestId("setup-bitbucket").click();
-  await expect(dialog.getByText("Connect a repository")).toBeVisible();
   await expect(dialog.getByRole("radio", { name: /Bitbucket/ })).toHaveAttribute("aria-checked", "true");
-  expect((await card.boundingBox())!.y).toBe(before);
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
-
-  // GitHub's opens the same window with GitHub picked.
-  await page.getByTestId("setup-github").click();
-  await expect(dialog.getByRole("radio", { name: /GitHub/ })).toHaveAttribute("aria-checked", "true");
+  await expect(panel.getByText("No Bitbucket repositories connected")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
+  await expect(panel).toHaveCount(0);
 
-  // Discord's Add channel opens the channel window with Discord picked and its steps.
-  const discord = page.getByTestId("integration-discord");
-  await discord.scrollIntoViewIfNeeded();
-  const at = (await discord.boundingBox())!.y;
+  // Discord's Add channel: add one, and it lists in the panel.
   await page.getByTestId("setup-discord").click();
-  await expect(dialog.getByText("Add a notification channel")).toBeVisible();
   await expect(dialog.getByRole("radio", { name: /Discord/ })).toHaveAttribute("aria-checked", "true");
-  expect((await discord.boundingBox())!.y).toBe(at);
   await dialog.getByLabel("Webhook address").fill("https://discord.com/api/webhooks/123456/abc-DEF_1");
   await dialog.getByLabel("Name").fill("#releases");
   await dialog.getByRole("button", { name: "Add channel" }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(panel.getByText("#releases")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Add another" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Send test" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
-  // It shows in the list below, and the Discord card now says Connected.
-  await expect(page.locator("#notifications").getByText("#releases")).toBeVisible();
-  await expect(page.getByTestId("integration-discord")).toContainText("Connected");
+  // The card says Connected, with a count.
+  const discord = page.getByTestId("integration-discord");
+  await expect(discord).toContainText("Connected");
+  await expect(page.getByTestId("integration-discord-summary")).toHaveText(/1 channel/);
+
+  // Filters: Connected shows Discord and hides Slack; Not connected the other way round.
+  await page.getByRole("tab", { name: /^Connected/ }).click();
+  await expect(discord).toBeVisible();
+  await expect(page.getByTestId("integration-slack")).toHaveCount(0);
+  await page.getByRole("tab", { name: /^Not connected/ }).click();
+  await expect(discord).toHaveCount(0);
+  await expect(page.getByTestId("integration-slack")).toBeVisible();
+  await page.getByRole("tab", { name: /^Not connected/ }).click();
+  await expect(discord).toBeVisible();
+
+  // A connected card opens its details: the channel, with its actions.
+  await discord.getByRole("heading", { name: "Discord" }).click();
+  await expect(panel.getByText("1 Discord channel")).toBeVisible();
+  await expect(panel.getByText("#releases")).toBeVisible();
 
   // Webhooks open the same window with Webhook picked.
+  await page.keyboard.press("Escape");
   await page.getByTestId("setup-webhook").click();
   await expect(dialog.getByRole("radio", { name: /Webhook/ })).toHaveAttribute("aria-checked", "true");
 });
