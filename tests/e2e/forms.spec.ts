@@ -20,9 +20,9 @@ test("forms: build, share publicly, fill without signing in, ticket with Form ba
   await page.getByRole("button", { name: "Add question" }).click();
   await page.getByRole("menuitem", { name: "Dropdown" }).click();
   await page.getByLabel("Question 2").fill("How urgent?");
-  await page.getByLabel("Option 1").fill("Low");
+  await page.getByRole("textbox", { name: "Option 1", exact: true }).fill("Low");
   await page.getByRole("button", { name: "Add option" }).click();
-  await page.getByLabel("Option 2").fill("Urgent");
+  await page.getByRole("textbox", { name: "Option 2", exact: true }).fill("Urgent");
   await expect(page.getByTestId("save-state")).toHaveText("All changes saved", { timeout: 10_000 });
 
   // Public link.

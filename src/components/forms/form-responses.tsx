@@ -262,12 +262,13 @@ function CreateTicketDialog({ form, response, onClose }: { form: Form; response:
   const usable = projects.filter((p) => !p.archived_at && (p.my_role === "admin" || p.my_role === "member"));
   const [projectId, setProjectId] = useState<string | undefined>(form.ticket_project_id ?? undefined);
   const create = useResponseTicket(form.id);
+  const router = useRouter();
   const go = () =>
     create.mutate(
       { rid: response.id, project_id: projectId },
       {
         onSuccess: (item) => {
-          toast.success(`Ticket ${item.key} created`, { description: `From response #${response.number}`, action: { label: "Open", onClick: () => window.location.assign(`/p/${item.project_key}/items/${item.number}`) } });
+          toast.success(`Ticket ${item.key} created`, { description: `From response #${response.number}`, action: { label: "Open", onClick: () => router.push(`/p/${item.project_key}/items/${item.number}`) } });
           onClose();
         },
         onError: (e) => toast.error(errorText(e, "Couldn't create the ticket")),

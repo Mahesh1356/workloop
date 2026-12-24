@@ -56,7 +56,7 @@ export function FormTickets({ form }: { form: Form }) {
     for (const f of form.fields) {
       if (f.type === "dropdown" || f.type === "checkbox") answers[f.id] = f.type === "dropdown" ? (f.options[0] ?? "") : f.options.slice(0, 1);
       else if (f.type === "rating") answers[f.id] = f.max;
-      else if (f.type === "date") answers[f.id] = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+      else if (f.type === "date") answers[f.id] = "2027-01-31";
       else if (f.type !== "file") answers[f.id] = `Answer to “${f.label || "question"}”`;
     }
     return ticketFromResponse({ title: form.title, fields: form.fields, ticket_map: map }, { number: form.response_count + 1, answers });

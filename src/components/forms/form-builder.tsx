@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlignLeft, ArrowDown, ArrowUp, CalendarDays, CheckSquare, ChevronDown, Copy, ListChecks, Paperclip, Plus, Star, Trash2, Type, X,
   type LucideIcon,
@@ -30,55 +30,40 @@ export const FIELD_ICON: Record<FieldType, LucideIcon> = {
 };
 
 type Draft = { title: string; description: string; fields: FormField[] };
-const sameDraft = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b);
+/** JSON with sorted keys: the database stores questions as jsonb, which reorders keys. */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (v && typeof v === "object") return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(",")}}`;
+  return JSON.stringify(v);
+}
+const sameDraft = (a: Draft, b: Draft) => stable(a) === stable(b);
 
 /** Questions tab: edit the title, description and questions. Saves by itself a moment after each change. */
 export function FormBuilder({ form }: { form: Form }) {
   const save = useSaveForm(form.id);
-  const server: Draft = { title: form.title, description: form.description, fields: form.fields };
-  const [draft, setDraft] = useState<Draft>(server);
-  const [status, setStatus] = useState<"saved" | "saving" | "invalid" | "error">("saved");
-  const [problem, setProblem] = useState<string | null>(null);
-  const formRef = useRef(form);
-  formRef.current = form;
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
-  const savingRef = useRef(false);
+  const [draft, setDraft] = useState<Draft>({ title: form.title, description: form.description, fields: form.fields });
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const check = formFields.safeParse(draft.fields);
   const titleOk = draft.title.trim().length > 0;
   const valid = check.success && titleOk;
-  const dirty = !sameDraft(draft, { title: formRef.current.title, description: formRef.current.description, fields: formRef.current.fields });
+  const dirty = !sameDraft(draft, { title: form.title, description: form.description, fields: form.fields });
+  const invalidText = !titleOk ? "Give the form a title to save it." : (check.error?.issues[0]?.message ?? "Check the questions");
+  const pending = save.isPending;
+  const { mutateAsync } = save;
 
+  // Save a moment after the last change. The effect runs again for every change, so the timer always holds the latest draft.
   useEffect(() => {
-    if (!dirty) {
-      setStatus((s) => (s === "error" ? s : "saved"));
-      return;
-    }
-    if (!valid) {
-      setStatus("invalid");
-      setProblem(!titleOk ? "Give the form a title to save it." : (check.error?.issues[0]?.message ?? "Check the questions"));
-      return;
-    }
-    setProblem(null);
-    const t = setTimeout(async () => {
-      if (savingRef.current) return;
-      savingRef.current = true;
-      setStatus("saving");
-      const d = draftRef.current;
-      try {
-        await save.mutateAsync({ version: formRef.current.version, title: d.title.trim(), description: d.description, fields: d.fields });
-        setStatus("saved");
-      } catch (e) {
-        setStatus("error");
-        setProblem(e instanceof ApiClientError && e.code === "version_conflict" ? "Someone else changed this form. Reload to see their changes." : errorReason(e, "Couldn't save"));
-      } finally {
-        savingRef.current = false;
-      }
+    if (!dirty || !valid || pending) return;
+    const t = setTimeout(() => {
+      mutateAsync({ version: form.version, title: draft.title.trim(), description: draft.description, fields: draft.fields })
+        .then(() => setSaveError(null))
+        .catch((e) =>
+          setSaveError(e instanceof ApiClientError && e.code === "version_conflict" ? "Someone else changed this form. Reload to see their changes." : errorReason(e, "Couldn't save")),
+        );
     }, 700);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, form.version, dirty, valid]);
+  }, [draft, form.version, dirty, valid, pending, mutateAsync]);
 
   const setField = (i: number, f: FormField) => setDraft((d) => ({ ...d, fields: d.fields.map((x, j) => (j === i ? f : x)) }));
   const move = (i: number, by: number) =>
@@ -94,7 +79,7 @@ export function FormBuilder({ form }: { form: Form }) {
   return (
     <div className="mx-auto max-w-3xl space-y-3" data-testid="form-builder">
       <div className="flex h-5 items-center justify-end text-xs text-muted-foreground" aria-live="polite" data-testid="save-state">
-        {status === "saving" ? "Saving…" : status === "saved" ? "All changes saved" : status === "invalid" ? <span className="text-amber-600 dark:text-amber-400">{problem}</span> : <span className="text-destructive">{problem}</span>}
+        {pending ? "Saving…" : dirty && !valid ? <span className="text-amber-600 dark:text-amber-400">{invalidText}</span> : saveError ? <span className="text-destructive">{saveError}</span> : dirty ? "Saving…" : "All changes saved"}
       </div>
       <div className="rounded-2xl border border-t-4 border-t-foreground bg-card p-5 shadow-(--card-shadow) md:p-6">
         <Input

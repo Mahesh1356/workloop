@@ -128,13 +128,17 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 alter table public.forms enable row level security;
+-- Policies read the row's own columns (a lookup by id can't see a row while it's being inserted).
 create policy forms_select on public.forms for select to authenticated
-  using (app.can_manage_form(id) or app.can_fill_form(id));
+  using (created_by = app.uid() or app.is_admin()
+         or (deleted_at is null and (access = 'public'
+             or (access = 'workspace' and app.is_member())
+             or (access = 'project' and access_project_id is not null and app.can_view_project(access_project_id)))));
 create policy forms_insert on public.forms for insert to authenticated
   with check (app.ws_can('forms.create') and created_by = app.uid());
 create policy forms_update on public.forms for update to authenticated
-  using (app.can_manage_form(id)) with check (app.can_manage_form(id));
-create policy forms_delete on public.forms for delete to authenticated using (app.can_manage_form(id));
+  using (created_by = app.uid() or app.is_admin()) with check (created_by = app.uid() or app.is_admin());
+create policy forms_delete on public.forms for delete to authenticated using (created_by = app.uid() or app.is_admin());
 grant select, insert, update, delete on public.forms to authenticated;
 
 -- ---------------------------------------------------------------- responses
@@ -286,6 +290,7 @@ declare
   resp public.form_responses;
   pid uuid := (p->>'project_id')::uuid;
   w public.work_items;
+  n int;
 begin
   select * into resp from public.form_responses where id = p_response for update;
   if resp.id is null then raise exception 'Response not found' using errcode = 'P0002'; end if;
@@ -307,11 +312,19 @@ begin
      or not exists (select 1 from public.work_item_types t where t.id = (p->>'type_id')::uuid and t.project_id = pid) then
     raise exception 'Pick a status and ticket type from that project' using errcode = '22023';
   end if;
+  if me is not null then
+    n := app.take_ticket_number(pid);
+  else
+    -- The server has no project role, so take the next number here (same counter as app.take_ticket_number).
+    insert into public.project_counters (project_id, next_number) values (pid, 2)
+    on conflict (project_id) do update set next_number = public.project_counters.next_number + 1
+    returning next_number - 1 into n;
+  end if;
 
   insert into public.work_items (project_id, number, type_id, title, description, description_text, status_id, priority,
     assignee_id, reporter_id, due_date, rank, is_blocked, form_id, form_response_id)
   values (
-    pid, app.take_ticket_number(pid), (p->>'type_id')::uuid, p->>'title', p->'description', p->>'description_text',
+    pid, n, (p->>'type_id')::uuid, p->>'title', p->'description', p->>'description_text',
     (p->>'status_id')::uuid, coalesce(nullif(p->>'priority', ''), 'none')::public.priority,
     nullif(p->>'assignee_id', '')::uuid,
     coalesce(me, nullif(p->>'reporter_id', '')::uuid),
