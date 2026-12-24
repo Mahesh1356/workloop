@@ -129,7 +129,11 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   const shown = inGroup.filter((a) => status === "all" || (status === "connected" ? isOn(a) : !isOn(a)));
   const connected = INTEGRATIONS.filter(isOn).length;
   const openApp = open ? INTEGRATIONS.find((a) => a.id === open.id) ?? null : null;
-  const show = (a: App, add = false) => setOpen({ id: a.id, add });
+  const show = (a: App, add = false) => {
+    setOpen({ id: a.id, add: false });
+    // A shortcut's "add" window opens just after the panel, so it lands on top of the panel.
+    if (add) window.setTimeout(() => setOpen((o) => (o && o.id === a.id ? { ...o, add: true } : o)), 250);
+  };
 
   /** A card's shortcut button. The whole card opens the side panel too. */
   const action = (a: App) => {
@@ -274,16 +278,12 @@ function IntegrationPanel({ app, state, startAdding, onAddClosed, onClose, proje
   canManage: boolean;
   isSettingsAdmin: boolean;
 }) {
-  // A card's shortcut opens the "add" window only once the panel is open, so the window
-  // lands on top of the panel and not underneath it.
-  const [openedFor, setOpenedFor] = useState<string | null>(null);
   if (!app || !state) return <AppPanel open={false} onClose={onClose} name="" status={{ label: "", tone: "off" }} text="">{null}</AppPanel>;
-  const adding = startAdding && openedFor === app.id;
+  const adding = startAdding;
   return (
     <AppPanel
       open
-      onClose={() => { setOpenedFor(null); onClose(); }}
-      onOpened={() => setOpenedFor(app.id)}
+      onClose={onClose}
       brand={app.brand}
       name={app.name}
       status={state}
