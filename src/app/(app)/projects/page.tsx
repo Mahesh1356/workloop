@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { Archive, ChevronRight, FolderKanban, Globe, LayoutGrid, List, Lock, Plus, Search, Trash2, Users } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
@@ -13,7 +13,7 @@ import { useProjectsOverview, type ProjectOverviewRow } from "@/components/proje
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardGridSkeleton } from "@/components/app/skeletons";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -85,9 +85,7 @@ export default function ProjectsPage() {
         </div>
 
         {isPending ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-xl" />)}
-          </div>
+          <CardGridSkeleton count={6} />
         ) : error && !data ? (
           <p className="text-sm text-destructive">{error.message}</p>
         ) : data && data.length === 0 ? (

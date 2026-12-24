@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Loader2, Search } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { toast } from "sonner";
 import { PendingButton } from "@/components/common/pending-button";
 import { errorText } from "@/lib/client/action-toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { isAdmin, useMe } from "@/lib/client/hooks";
 import { prettyBytes } from "@/lib/shared/file-rules";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,17 @@ function PickerBody({ target, excludeIds, onOpenChange }: { target: FilesTarget;
         </div>
         <div className="max-h-[50vh] min-h-32 overflow-y-auto border-y px-2 py-2">
           {list.isLoading ? (
-            <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading…</p>
+            <ul className="grid gap-0.5" role="status" aria-label="Loading files" aria-busy="true">
+              {Array.from({ length: 6 }, (_, i) => (
+                <li key={i} className="flex items-center gap-3 px-2 py-1.5">
+                  <Skeleton className="size-9 shrink-0 rounded-md" />
+                  <span className="flex-1 space-y-1.5">
+                    <Skeleton className="h-3.5" style={{ width: `${45 + ((i * 19) % 40)}%` }} />
+                    <Skeleton className="h-3 w-24" />
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : !items.length ? (
             <p className="py-8 text-center text-sm text-muted-foreground">{dq ? "No files match." : "No files yet."}</p>
           ) : (

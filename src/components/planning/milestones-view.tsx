@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MilestonesSkeleton } from "@/components/app/skeletons";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -87,14 +88,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
   const data = q.data;
   const editable = canEdit(data?.project.my_role);
 
-  if (q.isLoading && !data) {
-    return (
-      <div className="mx-auto w-full max-w-6xl space-y-3 px-3 py-4 md:px-6">
-        <Skeleton className="h-7 w-40" />
-        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}
-      </div>
-    );
-  }
+  if (q.isLoading && !data) return <MilestonesSkeleton />;
   if (q.error && !data) {
     return (
       <Empty className="m-6 border">

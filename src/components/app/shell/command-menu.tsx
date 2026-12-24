@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import { BookOpen, ClipboardList, FileText, FolderKanban, Inbox, Moon, Plus, Settings, Sun, Target } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
 import { get, qs } from "@/lib/client/api";
+import { useStartNavigation } from "./nav-pending";
 import { useProjects, useSpaces } from "@/lib/client/hooks";
 import { ProjectIcon } from "@/components/common/item-meta";
 import { useCreateDialogs } from "./create-dialogs";
@@ -58,9 +59,11 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const startNavigation = useStartNavigation();
   const go = (href: string) => {
     setOpen(false);
     setQ("");
+    startNavigation(href);
     router.push(href);
   };
 

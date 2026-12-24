@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { GitBranch, Settings2, Shapes, SlidersHorizontal, Tag, Users } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ProjectSettingsSkeleton } from "@/components/app/skeletons";
 import { useProject } from "@/components/projects/hooks";
 import { GeneralTab } from "@/components/projects/settings/general";
 import { MembersTab } from "@/components/projects/settings/members";
@@ -24,7 +24,7 @@ const TABS = [
 
 export default function ProjectSettingsPage() {
   return (
-    <Suspense fallback={<SettingsSkeleton />}>
+    <Suspense fallback={<ProjectSettingsSkeleton />}>
       <SettingsInner />
     </Suspense>
   );
@@ -35,11 +35,10 @@ function SettingsInner() {
   const key = decodeURIComponent(params.key ?? "");
   const { data: detail } = useProject(key);
   const search = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
   const tab = TABS.some((t) => t.value === search.get("tab")) ? search.get("tab")! : "general";
 
-  if (!detail) return <SettingsSkeleton />;
+  if (!detail) return <ProjectSettingsSkeleton />;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-6">
@@ -49,7 +48,8 @@ function SettingsInner() {
           {detail.my_role === "admin" ? "Configure how this project works." : "You can view this project's configuration. Only project admins can change it."}
         </p>
       </div>
-      <Tabs value={tab} onValueChange={(v) => router.replace(`${pathname}${v === "general" ? "" : `?tab=${v}`}`, { scroll: false })}>
+      {/* Tabs switch in the browser (no server round trip); Next.js keeps useSearchParams in step. */}
+      <Tabs value={tab} onValueChange={(v) => window.history.replaceState(null, "", `${pathname}${v === "general" ? "" : `?tab=${v}`}`)}>
         <div className="-mx-4 mb-6 overflow-x-auto border-b px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
           <TabsList className="h-10 gap-1 rounded-none bg-transparent p-0">
             {TABS.map((t) => (
@@ -74,12 +74,3 @@ function SettingsInner() {
   );
 }
 
-function SettingsSkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6 md:px-6">
-      <Skeleton className="h-6 w-48" />
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-96 w-full rounded-xl" />
-    </div>
-  );
-}

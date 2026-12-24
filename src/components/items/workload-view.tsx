@@ -9,7 +9,7 @@ import { PendingButton } from "@/components/common/pending-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { WorkloadGridSkeleton } from "@/components/app/skeletons";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -271,10 +271,7 @@ export function WorkloadView({ projectKey }: { projectKey: string }) {
       </div>
 
       {!ready ? (
-        <div className="space-y-2 p-4 md:p-6">
-          <Skeleton className="h-12 w-full" />
-          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
-        </div>
+        <WorkloadGridSkeleton />
       ) : rowIds.length <= 1 && items.length === 0 ? (
         <Empty className="m-4 border md:m-6">
           <EmptyHeader>

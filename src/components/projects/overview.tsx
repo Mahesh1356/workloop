@@ -1,7 +1,7 @@
 "use client";
 
 import { StatCard } from "@/components/common/stat-card";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useMemo } from "react";
 import { Cell, Label as ChartLabel, Pie, PieChart } from "recharts";
 import {

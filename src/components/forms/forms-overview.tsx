@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { PageBody, PageHeader, PageIcon } from "@/components/common/page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardGridSkeleton } from "@/components/app/skeletons";
 import { PendingButton } from "@/components/common/pending-button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { can } from "@/components/settings/roles-hooks";
@@ -103,7 +103,7 @@ export function FormsOverview() {
         <section>
           <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Your forms</h2>
           {isPending ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-44 rounded-xl" />)}</div>
+            <CardGridSkeleton count={3} />
           ) : active.length === 0 ? (
             <Empty className="border">
               <EmptyHeader>

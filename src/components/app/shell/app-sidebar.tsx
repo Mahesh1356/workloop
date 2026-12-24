@@ -1,10 +1,9 @@
 "use client";
 
 import { announceAccount } from "@/lib/client/account-sync";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mark";
 import { can } from "@/components/settings/roles-hooks";
-import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   BookOpen, ChevronRight, ClipboardList, ChevronsUpDown, CircleUser, FolderKanban, Inbox, LayoutDashboard, LogOut, Monitor, Moon,
@@ -27,6 +26,7 @@ import { isAdmin, useMe, useProjects, useSpaces } from "@/lib/client/hooks";
 import { post } from "@/lib/client/api";
 import { clearCache } from "@/lib/client/query";
 import { useCommandMenu } from "./command-menu";
+import { useNavPath } from "./nav-pending";
 import { useCreateDialogs } from "./create-dialogs";
 import { useCreateForm, useForms } from "@/components/forms/hooks";
 import { useRouter } from "next/navigation";
@@ -43,7 +43,8 @@ const PROJECT_VIEWS = [
 ];
 
 export function AppSidebar() {
-  const pathname = usePathname();
+  // Highlight the page being opened straight away, before it has loaded.
+  const pathname = useNavPath();
   const { data: me } = useMe();
   const { data: projects, isLoading } = useProjects();
   const { data: spaces } = useSpaces();

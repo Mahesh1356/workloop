@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -125,6 +125,9 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
     return out;
   }, [apps.data, tokens.data, repos.data, channels.data, chatApps.data]);
 
+  // Until every list that says what's connected has loaded, shimmer the counts and statuses
+  // instead of showing everything as "Not connected" for a moment.
+  const loading = [repos, channels, chatApps, tokens, apps].some((q) => q.isLoading);
   const isOn = (a: App) => state.get(a.id)?.tone === "on";
   const inGroup = INTEGRATIONS.filter((a) => group === "all" || a.group === group);
   const shown = inGroup.filter((a) => status === "all" || (status === "connected" ? isOn(a) : !isOn(a)));
@@ -159,7 +162,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
     return <span className="text-xs text-muted-foreground">An admin sets it up</span>;
   };
 
-  const chip = (on: boolean, label: string, n: number, onClick: () => void, key: string) => (
+  const chip = (on: boolean, label: string, n: number | null, onClick: () => void, key: string) => (
     <button
       key={key}
       role="tab"
@@ -171,7 +174,11 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
       )}
     >
       {label}
-      <span className={cn("tabular-nums", on ? "text-background/70" : "text-muted-foreground/70")}>{n}</span>
+      {n === null ? (
+        <span className="skeleton inline-block h-3 w-3 rounded-sm" aria-hidden="true" />
+      ) : (
+        <span className={cn("tabular-nums", on ? "text-background/70" : "text-muted-foreground/70")}>{n}</span>
+      )}
     </button>
   );
 
@@ -188,7 +195,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
             <p className="text-[11px] text-muted-foreground">apps supported</p>
           </div>
           <div className="rounded-lg border bg-card px-3 py-1.5 text-right">
-            <p className="text-lg leading-tight font-semibold tabular-nums">{connected}</p>
+            <p className="text-lg leading-tight font-semibold tabular-nums">{loading ? <span className="skeleton my-1 ml-auto block h-5 w-5 rounded-md" aria-label="Loading" /> : connected}</p>
             <p className="text-[11px] text-muted-foreground">connected</p>
           </div>
         </div>
@@ -200,8 +207,8 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
         </div>
         <span aria-hidden className="hidden h-5 w-px bg-border sm:block" />
         <div role="tablist" aria-label="Filter by status" className="flex flex-wrap gap-1.5">
-          {chip(status === "connected", "Connected", inGroup.filter(isOn).length, () => setStatus(status === "connected" ? "all" : "connected"), "connected")}
-          {chip(status === "not", "Not connected", inGroup.filter((a) => !isOn(a)).length, () => setStatus(status === "not" ? "all" : "not"), "not")}
+          {chip(status === "connected", "Connected", loading ? null : inGroup.filter(isOn).length, () => setStatus(status === "connected" ? "all" : "connected"), "connected")}
+          {chip(status === "not", "Not connected", loading ? null : inGroup.filter((a) => !isOn(a)).length, () => setStatus(status === "not" ? "all" : "not"), "not")}
         </div>
       </div>
 
@@ -221,6 +228,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
                 status={s}
                 text={a.text}
                 testId={`integration-${a.id}`}
+                loading={loading}
                 onOpen={() => show(a)}
                 summary={s.count || s.warn ? (
                   <>

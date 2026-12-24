@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import type { JSONContent } from "@tiptap/react";
 import {
   Bell,
@@ -25,7 +25,7 @@ import { startActionToast } from "@/lib/client/action-toast";
 import { PendingButton } from "@/components/common/pending-button";
 import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ItemDetailSkeleton } from "@/components/app/skeletons";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -79,7 +79,13 @@ export function ItemDetailView({ projectKey, number, mode, onClose, onOpen, onAt
   const meta = useProjectMeta(projectKey);
   const detail = q.data;
 
-  if (q.isLoading || (!detail && !q.error)) return <DetailSkeleton mode={mode} onClose={onClose} />;
+  if (q.isLoading || (!detail && !q.error))
+    return (
+      <ItemDetailSkeleton
+        mode={mode}
+        closeButton={onClose ? <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close"><X /></Button> : null}
+      />
+    );
   if (!detail) {
     const nf = q.error instanceof ApiClientError && (q.error.status === 404 || q.error.status === 403);
     return (
@@ -686,38 +692,4 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
   );
 }
 
-/* ------------------------------------------------------------------ skeleton */
-
-function DetailSkeleton({ mode, onClose }: { mode: "sheet" | "page"; onClose?: () => void }) {
-  return (
-    <div className="flex h-full flex-col @container">
-      <div className="flex h-12 items-center gap-2 border-b px-4">
-        <Skeleton className="h-4 w-40" />
-        <div className="flex-1" />
-        {onClose ? (
-          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
-            <X />
-          </Button>
-        ) : null}
-      </div>
-      <div className={cn("grid flex-1 grid-cols-1 @3xl:grid-cols-[minmax(0,1fr)_300px]", mode === "page" && "min-h-[60vh]")}>
-        <div className="space-y-4 px-4 py-6 @lg:px-8">
-          <Skeleton className="h-8 w-3/4" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="mt-8 h-24 w-full" />
-        </div>
-        <div className="hidden space-y-3 border-l p-4 @3xl:block">
-          {Array.from({ length: 9 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-6 flex-1" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 

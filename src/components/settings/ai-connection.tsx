@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppCardGridSkeleton, SectionCardSkeleton } from "@/components/app/skeletons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -678,7 +679,10 @@ export function AiConnectionAdmin() {
   return (
     <SettingsPage title="AI connection" description="Let people connect AI apps such as Claude, ChatGPT, Cursor and Antigravity to Workloop through MCP. The AI works as the person who connected it, with their access.">
       {!s ? (
-        <Skeleton className="h-48 rounded-xl" />
+        <>
+          <SectionCardSkeleton rows={2} />
+          <AppCardGridSkeleton count={3} />
+        </>
       ) : (
         <>
           <Section title="Switches" badge={<Badge variant="outline" className="font-normal">{s.mcp_enabled ? (s.mcp_read_only ? "On, read-only" : "On") : "Off"}</Badge>}>

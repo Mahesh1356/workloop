@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useParams } from "next/navigation";
 import { Archive, FolderX, Lock, PanelLeft, Settings2, Trash2, Users } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
@@ -10,7 +10,8 @@ import { errorText } from "@/lib/client/action-toast";
 import { PendingButton } from "@/components/common/pending-button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TreeSkeleton } from "@/components/app/skeletons";
+import { NavOutlet } from "@/components/app/shell/nav-pending";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { ApiClientError, post } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
@@ -56,20 +57,6 @@ function SpaceHeader({ detail, onSettings, inSheet }: { detail: SpaceDetail; onS
       <Button variant="ghost" size="icon" className="size-7 shrink-0 text-muted-foreground" onClick={() => onSettings("general")} aria-label="Space settings" title="Space settings">
         <Settings2 className="size-4" />
       </Button>
-    </div>
-  );
-}
-
-function TreeSkeleton() {
-  return (
-    <div className="space-y-2 p-3">
-      <div className="flex items-center gap-2">
-        <Skeleton className="size-7 rounded-md" />
-        <Skeleton className="h-4 w-32" />
-      </div>
-      {[70, 55, 80, 45, 62].map((w, i) => (
-        <Skeleton key={i} className="h-5" style={{ width: `${w}%`, marginLeft: i % 2 ? 16 : 0 }} />
-      ))}
     </div>
   );
 }
@@ -157,7 +144,7 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
               ) : null}
             </div>
           ) : null}
-          {children}
+          <NavOutlet scope="space">{children}</NavOutlet>
         </div>
       </div>
       {data && settings.open ? (

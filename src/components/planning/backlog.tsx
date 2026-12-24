@@ -44,7 +44,7 @@ import { Button } from "@/components/ui/button";
 import { ViewHeader } from "@/components/common/page";
 import { Chip, ItemKey } from "@/components/common/chips";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BacklogSkeleton } from "@/components/app/skeletons";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   DropdownMenu,
@@ -677,16 +677,3 @@ function Row({
   );
 }
 
-function BacklogSkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 md:px-6">
-      <Skeleton className="h-7 w-40" />
-      {Array.from({ length: 2 }).map((_, i) => (
-        <div key={i} className="overflow-hidden rounded-xl border">
-          <Skeleton className="h-11 w-full rounded-none" />
-          {Array.from({ length: 4 }).map((__, j) => <Skeleton key={j} className="mx-3 my-3 h-5" />)}
-        </div>
-      ))}
-    </div>
-  );
-}

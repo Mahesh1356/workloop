@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AppCardGridSkeleton } from "@/components/app/skeletons";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PendingButton } from "@/components/common/pending-button";
@@ -58,7 +58,7 @@ export function ChatAppsAdmin() {
       description="Create tickets from Slack, Microsoft Teams and Intercom, and preview ticket links there. Each uses your own app, so nothing is shared with a third party. For simple updates in a channel, use Chat and webhook notifications in a project's Integrations instead."
     >
       {q.isPending ? (
-        <Skeleton className="h-64 w-full rounded-xl" />
+        <AppCardGridSkeleton count={3} />
       ) : q.error ? (
         <p className="text-sm text-destructive">{q.error.message}</p>
       ) : (

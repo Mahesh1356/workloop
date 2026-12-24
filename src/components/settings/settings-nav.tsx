@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/app/link";
+import { NavOutlet, useNavPath } from "@/components/app/shell/nav-pending";
 import type { ReactNode } from "react";
 import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
 import { useMe } from "@/lib/client/hooks";
@@ -33,7 +33,7 @@ function isActive(pathname: string, href: string) {
 
 /** Settings frame: a left nav on desktop, a scrollable tab row on phones. */
 export function SettingsFrame({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = useNavPath();
   const { data: me } = useMe();
   const items = SETTINGS_NAV.filter((i) => !i.perm || can(me, i.perm));
   const groups = [
@@ -90,7 +90,9 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <NavOutlet scope="settings">{children}</NavOutlet>
+      </div>
     </div>
   );
 }

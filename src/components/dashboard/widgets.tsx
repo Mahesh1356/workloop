@@ -1,7 +1,7 @@
 "use client";
 
 import { StatCard } from "@/components/common/stat-card";
-import Link from "next/link";
+import Link from "@/components/app/link";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";

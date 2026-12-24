@@ -62,6 +62,7 @@ Other settings: `WORKLOOP_TEST_URL` (default `http://localhost:3000`). Supabase 
 | `media.spec.ts` | 13. attach a PNG, thumbnail, remove from the media library with a note → "Image removed: …" |
 | `responsive.spec.ts` | 14. 375×812: sidebar sheet, board, full-screen ticket, no sideways page scroll |
 | `theme-a11y.spec.ts` | 15. dark mode from the user menu on key screens, no console errors · axe accessibility smoke (light + dark) |
+| `instant-navigation.spec.ts` | 16. with the server held back: a project tab, Settings and its menu switch at once and show a shimmer · ticket panel and settings tabs open without a server trip · shimmer stops with reduced motion |
 
 ## Known app bugs (tests marked `fixme` or tolerant)
 

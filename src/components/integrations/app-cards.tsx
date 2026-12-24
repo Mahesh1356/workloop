@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { BrandTile, type Brand } from "./brand-logo";
 
@@ -27,7 +28,7 @@ function Tile({ brand, icon, className }: { brand?: Brand; icon?: ReactNode; cla
   return <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background", className)}>{icon}</span>;
 }
 
-export function AppCard({ brand, icon, name, status, text, summary, badges, action, onOpen, testId }: {
+export function AppCard({ brand, icon, name, status, text, summary, badges, action, onOpen, testId, loading }: {
   brand?: Brand;
   icon?: ReactNode;
   name: string;
@@ -40,12 +41,15 @@ export function AppCard({ brand, icon, name, status, text, summary, badges, acti
   action?: ReactNode;
   onOpen: () => void;
   testId?: string;
+  /** Whether it's connected isn't known yet: shimmer the status instead of guessing "Not connected". */
+  loading?: boolean;
 }) {
   return (
     <li
       role="button"
       tabIndex={0}
-      aria-label={`${name}: ${status.label}. Open details`}
+      aria-label={loading ? `${name}. Open details` : `${name}: ${status.label}. Open details`}
+      aria-busy={loading || undefined}
       onClick={onOpen}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
@@ -58,11 +62,11 @@ export function AppCard({ brand, icon, name, status, text, summary, badges, acti
         <Tile brand={brand} icon={icon} />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold">{name}</h3>
-          <StatusDot s={status} />
+          {loading ? <Skeleton className="mt-1 h-3 w-20" /> : <StatusDot s={status} />}
         </div>
       </div>
       <p className="mt-3 flex-1 text-[13px] leading-relaxed text-muted-foreground">{text}</p>
-      {summary ? (
+      {summary && !loading ? (
         <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-testid={testId ? `${testId}-summary` : undefined}>{summary}</p>
       ) : null}
       {badges || action ? (

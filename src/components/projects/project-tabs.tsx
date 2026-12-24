@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/app/link";
+import { useNavPath } from "@/components/app/shell/nav-pending";
 import { Flag, GanttChart, Kanban, LayoutDashboard, ListTodo, Plug, Rows3, Settings, UsersRound, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +29,7 @@ export function viewFromPath(pathname: string, key: string): ProjectView | undef
 
 /** Compact, horizontally scrollable row of project views (Plane-style underline tabs). */
 export function ProjectTabs({ projectKey, method }: { projectKey: string; method: "scrum" | "kanban" }) {
-  const pathname = usePathname();
+  const pathname = useNavPath();
   const base = `/p/${projectKey}`;
   const current = viewFromPath(pathname, projectKey);
   return (
