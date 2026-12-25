@@ -1,0 +1,309 @@
+/*
+ * Page blocks beyond plain text: formulas, collapsible sections, code
+ * colours, video and audio, plus the writing aids (find results, focus
+ * mode, hidden characters). Used by the editor, the read-only view and
+ * public pages, all keyed off `.wl-doc` (see doc-styles.ts).
+ */
+
+/* ---------- Text styles ---------- */
+
+.wl-doc mark {
+  border-radius: 3px;
+  padding: 0 2px;
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* A highlight with no colour picked: a soft grey, like the rest of the theme. */
+.wl-doc mark:not([style]),
+.wl-doc mark[data-color=""] {
+  background: color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+
+.wl-doc ruby rt {
+  font-size: 0.6em;
+  color: var(--muted-foreground);
+}
+
+/* ---------- Formulas ---------- */
+
+.wl-doc .tiptap-mathematics-render--editable {
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background-color 120ms ease;
+}
+.wl-doc .tiptap-mathematics-render--editable:hover {
+  background: var(--accent);
+}
+.wl-doc div[data-type="block-math"],
+.wl-doc .block-math-inner {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  text-align: center;
+  color: var(--foreground);
+}
+.wl-doc .block-math-inner {
+  padding: 0.25rem 0;
+}
+.wl-doc .inline-math-error,
+.wl-doc .block-math-error {
+  color: var(--destructive);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.875em;
+}
+/* Public pages draw maths as MathML. */
+.wl-doc math[display="block"] {
+  display: block;
+  margin: 0.75rem 0;
+  overflow-x: auto;
+}
+
+/* ---------- Collapsible sections ---------- */
+
+/* Editor and read-only view (a node view: button + content). */
+.wl-doc div[data-type="details"] {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--muted) 45%, transparent);
+}
+.wl-doc div[data-type="details"].is-open {
+  background: transparent;
+}
+.wl-doc div[data-type="details"] > button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.75rem;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.wl-doc div[data-type="details"] > button:hover {
+  background: var(--accent);
+}
+.wl-doc div[data-type="details"] > button::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+}
+.wl-doc div[data-type="details"].is-open > button::before {
+  transform: rotate(45deg);
+}
+.wl-doc div[data-type="details"] > div {
+  flex: 1;
+  min-width: 0;
+}
+.wl-doc div[data-type="details"] summary,
+.wl-doc div[data-type="details"] [data-type="detailsSummary"] {
+  font-weight: 600;
+  list-style: none;
+}
+.wl-doc div[data-type="details"] > div > [data-type="detailsContent"] > :first-child {
+  margin-top: 0.25rem;
+}
+.wl-doc div[data-type="details"]:not(.is-open) [data-type="detailsContent"] {
+  display: none;
+}
+
+/* Public pages (plain <details>). */
+.wl-doc details {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.wl-doc details > summary::marker {
+  color: var(--muted-foreground);
+}
+.wl-doc details > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Code colours ---------- */
+
+/*
+ * Low-saturation colours that sit with the grey theme: just enough to tell
+ * keywords, strings and names apart. Comments use the muted text colour.
+ */
+.wl-doc {
+  --code-keyword: oklch(0.5 0.12 300);
+  --code-string: oklch(0.5 0.09 150);
+  --code-number: oklch(0.55 0.11 55);
+  --code-title: oklch(0.48 0.1 255);
+  --code-attr: oklch(0.52 0.09 80);
+  --code-type: oklch(0.5 0.07 210);
+  --code-deletion: oklch(0.52 0.14 25);
+}
+.dark .wl-doc {
+  --code-keyword: oklch(0.78 0.1 300);
+  --code-string: oklch(0.8 0.09 150);
+  --code-number: oklch(0.8 0.09 60);
+  --code-title: oklch(0.8 0.08 255);
+  --code-attr: oklch(0.84 0.08 85);
+  --code-type: oklch(0.8 0.06 210);
+  --code-deletion: oklch(0.75 0.12 25);
+}
+.wl-doc pre.wl-code {
+  overflow-x: auto;
+}
+.wl-doc .hljs-comment,
+.wl-doc .hljs-quote,
+.wl-doc .hljs-meta {
+  color: var(--muted-foreground);
+}
+.wl-doc .hljs-comment,
+.wl-doc .hljs-quote {
+  font-style: italic;
+}
+.wl-doc .hljs-keyword,
+.wl-doc .hljs-selector-tag,
+.wl-doc .hljs-built_in,
+.wl-doc .hljs-meta .hljs-keyword {
+  color: var(--code-keyword);
+}
+.wl-doc .hljs-string,
+.wl-doc .hljs-regexp,
+.wl-doc .hljs-addition,
+.wl-doc .hljs-attr .hljs-string {
+  color: var(--code-string);
+}
+.wl-doc .hljs-number,
+.wl-doc .hljs-literal,
+.wl-doc .hljs-symbol,
+.wl-doc .hljs-bullet {
+  color: var(--code-number);
+}
+.wl-doc .hljs-title,
+.wl-doc .hljs-title.function_,
+.wl-doc .hljs-section {
+  color: var(--code-title);
+}
+.wl-doc .hljs-attr,
+.wl-doc .hljs-attribute,
+.wl-doc .hljs-variable,
+.wl-doc .hljs-template-variable,
+.wl-doc .hljs-property {
+  color: var(--code-attr);
+}
+.wl-doc .hljs-type,
+.wl-doc .hljs-class .hljs-title,
+.wl-doc .hljs-title.class_ {
+  color: var(--code-type);
+}
+.wl-doc .hljs-deletion {
+  color: var(--code-deletion);
+}
+.wl-doc .hljs-emphasis {
+  font-style: italic;
+}
+.wl-doc .hljs-strong {
+  font-weight: 600;
+}
+
+/* ---------- Video and audio ---------- */
+
+.wl-doc div[data-youtube-video],
+.wl-doc div[data-twitch-video] {
+  margin: 0.75rem 0;
+}
+.wl-doc iframe.wl-embed,
+.wl-doc div[data-youtube-video] iframe,
+.wl-doc div[data-twitch-video] iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 8px;
+  background: var(--muted);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.wl-doc .ProseMirror-selectednode iframe,
+.wl-doc iframe.ProseMirror-selectednode {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.wl-doc audio {
+  display: block;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+/* ---------- Find results ---------- */
+
+/* Matches are a grey wash; the one you're on is solid, in the theme's primary colour. */
+.wl-doc .find-and-replace-result {
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--foreground) 14%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+.wl-doc .find-and-replace-result-current {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+
+/* ---------- Focus mode ---------- */
+
+.wl-focus-mode .ProseMirror > * {
+  opacity: 0.35;
+  transition: opacity 160ms ease;
+}
+.wl-focus-mode .ProseMirror > .has-focus,
+.wl-focus-mode .ProseMirror:not(.ProseMirror-focused) > * {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-focus-mode .ProseMirror > * {
+    transition: none;
+  }
+}
+
+/* ---------- Hidden characters ---------- */
+
+.wl-doc .tiptap-invisible-character {
+  height: 0;
+  width: 0;
+  padding: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.wl-doc .tiptap-invisible-character::before {
+  display: inline-block;
+  color: var(--muted-foreground);
+  opacity: 0.6;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1em;
+  width: 0;
+  caret-color: inherit;
+}
+.wl-doc .tiptap-invisible-character--space::before {
+  content: "·";
+}
+.wl-doc .tiptap-invisible-character--break::before {
+  content: "¬";
+}
+.wl-doc .tiptap-invisible-character--paragraph::before {
+  content: "¶";
+}
+.wl-doc .tiptap-invisible-character + img.ProseMirror-separator {
+  height: 0 !important;
+  width: 0 !important;
+  pointer-events: none;
+  user-select: none;
+}
+.wl-doc .is-empty[data-placeholder].has-focus > .tiptap-invisible-character {
+  display: none;
+}

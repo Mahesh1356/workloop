@@ -1,14 +1,17 @@
 import { RICH_TEXT_CLASS } from "@/components/editor/rich-text-editor";
 import { cn } from "@/lib/utils";
+import "katex/dist/katex.min.css";
+import "./doc-blocks.css";
 
 /** Docs typography on top of the shared rich-text look: roomier text, images, live cursors. */
 export const DOC_CLASS = cn(
   RICH_TEXT_CLASS,
-  "text-[15px] leading-7",
+  // Body text a step softer than headings, so long pages are easier on the eyes.
+  "text-[15px] leading-7 text-foreground/[0.88] [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground [&_strong]:text-foreground",
   "[&_p]:my-2 [&_h1]:mt-8 [&_h1]:text-[1.6rem] [&_h2]:mt-7 [&_h2]:text-xl [&_h3]:mt-5 [&_h3]:text-[1.05rem]",
   // Tables get their look from RICH_TEXT_CLASS; pages give them more room.
   "[&_table]:my-4",
-  "[&_img]:my-3 [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-primary",
+  "[&_img]:my-3 [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-ring/40",
   "[&_.collaboration-carets__caret]:pointer-events-none [&_.collaboration-carets__caret]:relative [&_.collaboration-carets__caret]:-mx-px [&_.collaboration-carets__caret]:border-x [&_.collaboration-carets__caret]:break-normal",
   "[&_.collaboration-carets__label]:absolute [&_.collaboration-carets__label]:-top-[1.35em] [&_.collaboration-carets__label]:-left-px [&_.collaboration-carets__label]:rounded-[3px] [&_.collaboration-carets__label]:rounded-bl-none",
   "[&_.collaboration-carets__label]:px-1.5 [&_.collaboration-carets__label]:py-px [&_.collaboration-carets__label]:text-[11px] [&_.collaboration-carets__label]:leading-normal [&_.collaboration-carets__label]:font-medium [&_.collaboration-carets__label]:whitespace-nowrap [&_.collaboration-carets__label]:text-white [&_.collaboration-carets__label]:select-none",

@@ -78,7 +78,11 @@ export function DocShortcutsButton() {
         ["Blocks menu", ["/"]],
         ["Mention someone", ["@"]],
         ["Link a ticket", ["#"]],
-        ["Image", ["Paste or drop"]],
+        ["Emoji", [":", "name"]],
+        ["Image or file", ["Paste or drop"]],
+        ["YouTube or Twitch video", ["Paste the link"]],
+        ["Inline formula", ["$$", "x", "$$"]],
+        ["Formula on its own line", ["$$$", "x", "$$$"]],
       ],
     },
     {
@@ -87,6 +91,9 @@ export function DocShortcutsButton() {
         ["Bold", [mod, "B"]],
         ["Italic", [mod, "I"]],
         ["Underline", [mod, "U"]],
+        ["Highlight", [mod, shift, "H"]],
+        ["Subscript / superscript", [mod, ", / ."]],
+        ["Align left / centre / right", [mod, shift, "L / E / R"]],
         ["Link (text selected)", [mod, "K"]],
         ["Numbered list", [mod, shift, "7"]],
         ["Bulleted list", [mod, shift, "8"]],
@@ -109,6 +116,8 @@ export function DocShortcutsButton() {
       rows: [
         ["Undo", [mod, "Z"]],
         ["Redo", [mod, shift, "Z"]],
+        ["Find and replace", [mod, "F"]],
+        ["Smart quotes, dashes, arrows", ["Just type"]],
       ],
     },
   ];

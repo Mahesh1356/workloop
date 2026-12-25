@@ -30,6 +30,13 @@ export const WlImage = Image.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
+      // Alt text people write for an image. Always written out, empty until then,
+      // so screen readers don't read the file's address instead.
+      alt: {
+        default: null,
+        parseHTML: (el: HTMLElement) => el.getAttribute("alt") || null,
+        renderHTML: (attrs: { alt?: string | null }) => ({ alt: attrs.alt ?? "" }),
+      },
       fileId: {
         default: null,
         parseHTML: (el: HTMLElement) => el.getAttribute("data-file-id"),
@@ -50,6 +57,8 @@ export type RichTextSchemaOpts = {
   suggestions?: MentionOptions["suggestions"];
   /** The image block to use: WlImage, or an extension of it that draws differently (same stored format). */
   image?: typeof WlImage;
+  /** Leave out the plain code block, for an editor that brings its own (same "codeBlock" node, e.g. with syntax colours). */
+  codeBlock?: boolean;
 };
 
 /**
@@ -57,11 +66,12 @@ export type RichTextSchemaOpts = {
  * links, code, images, tables and mentions. Editors add behaviour on top
  * (placeholder, slash menu, collaboration).
  */
-export function richTextExtensions({ readOnly = false, undoRedo = true, suggestions, image = WlImage }: RichTextSchemaOpts = {}): AnyExtension[] {
+export function richTextExtensions({ readOnly = false, undoRedo = true, suggestions, image = WlImage, codeBlock = true }: RichTextSchemaOpts = {}): AnyExtension[] {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
       ...(undoRedo ? {} : { undoRedo: false as const }),
+      ...(codeBlock ? {} : { codeBlock: false as const }),
       link: {
         openOnClick: readOnly,
         autolink: true,

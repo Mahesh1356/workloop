@@ -10,7 +10,7 @@ import { startActionToast } from "@/lib/client/action-toast";
 import { PendingButton } from "@/components/common/pending-button";
 import { pendingClass, pendingProps } from "@/components/common/pending";
 import type { Awareness } from "y-protocols/awareness";
-import { AlertCircle, Check, CloudOff, Copy, FilePlus2, FileX, History, ImagePlus, Loader2, MoreHorizontal, Radio, RotateCcw, Trash2 } from "lucide-react";
+import { AlertCircle, Check, CloudOff, Copy, FilePlus2, FileX, History, ImagePlus, Loader2, MoreHorizontal, Radio, RotateCcw, Search, Trash2 } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,6 +33,7 @@ import { ShareMenu } from "./share-menu";
 import { LinksPanel } from "./links-panel";
 import { TreeButton } from "./space-layout";
 import { DocShortcutsButton, InsertImageButton, pickDocImage } from "./doc-help";
+import { FindBar, OutlineButton, ViewMenu, type ViewPrefs } from "./doc-tools";
 import type { DocDetail } from "./types";
 
 export function DocPage({ spaceId, docId }: { spaceId: string; docId: string }) {
@@ -228,6 +229,10 @@ function DocScreen({ detail }: { detail: DocDetail }) {
   const [title, setTitleState] = useState(detail.doc.title === "Untitled" ? "" : detail.doc.title);
   const [readOnlyNow, setReadOnlyNow] = useState(false);
   const editorRef = useRef<import("@tiptap/react").Editor | null>(null);
+  /** The same editor as state, for the header tools that follow it. */
+  const [editor, setEditor] = useState<import("@tiptap/react").Editor | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [view, setView] = useState<ViewPrefs>({ focus: false, hidden: false });
   const patchTree = usePatchTree();
   const rename = useRenameDoc(spaceId);
   const createDoc = useCreateDoc(spaceId);
@@ -271,7 +276,21 @@ function DocScreen({ detail }: { detail: DocDetail }) {
   const editable = canEdit && !readOnlyNow;
   const onEditor = useCallback((e: import("@tiptap/react").Editor | null) => {
     editorRef.current = e;
+    setEditor(e);
   }, []);
+
+  // Ctrl/⌘ F finds in the page (not the whole browser window) once the editor is there.
+  useEffect(() => {
+    if (!editor) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "f" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        setFindOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editor]);
 
   const updatedBy = detail.updated_by_user;
   const hasYjs = !!detail.ydoc_state || editable;
@@ -280,13 +299,29 @@ function DocScreen({ detail }: { detail: DocDetail }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:px-4">
         <TreeButton />
-        <div className="min-w-0 flex-1 truncate text-sm text-muted-foreground md:hidden">{title || "Untitled"}</div>
-        <div className="hidden flex-1 md:block" />
+        {editor && findOpen ? (
+          // Find sits in the header row, on the left, while it's open.
+          <div className="flex min-w-0 flex-1 items-center pr-1">
+            <FindBar editor={editor} editable={editable} onClose={() => setFindOpen(false)} />
+          </div>
+        ) : (
+          <>
+            <div className="min-w-0 flex-1 truncate text-sm text-muted-foreground md:hidden">{title || "Untitled"}</div>
+            <div className="hidden flex-1 md:block" />
+          </>
+        )}
         <SaveBadge save={trashed ? "readonly" : live.saveState} live={live.live} lastSavedAt={live.lastSavedAt} />
         <Presence users={presence} />
         <LinksPanel detail={detail} canEdit={canEdit} />
         {editable && hasYjs ? <InsertImageButton docId={docId} /> : null}
         {editable && hasYjs ? <DocShortcutsButton /> : null}
+        {editor ? <OutlineButton editor={editor} /> : null}
+        {editor && !findOpen ? (
+          <Button variant="ghost" size="icon" className="size-8 max-md:hidden" aria-label="Find in page" title="Find in page (Ctrl/⌘ F)" onClick={() => setFindOpen(true)}>
+            <Search />
+          </Button>
+        ) : null}
+        {editor ? <ViewMenu editor={editor} prefs={view} onChange={setView} /> : null}
         <Button variant="ghost" size="sm" className="h-8 gap-1.5" onClick={() => setHistoryOpen(true)} aria-label="Version history">
           <History className="size-4" /> <span className="hidden lg:inline">History</span>
         </Button>
@@ -304,6 +339,11 @@ function DocScreen({ detail }: { detail: DocDetail }) {
             >
               <Copy /> Copy link
             </DropdownMenuItem>
+            {editor ? (
+              <DropdownMenuItem className="md:hidden" onSelect={() => setFindOpen(true)}>
+                <Search /> Find in page
+              </DropdownMenuItem>
+            ) : null}
             {editable && hasYjs ? (
               <DropdownMenuItem className="md:hidden" onSelect={() => pickDocImage(docId)}>
                 <ImagePlus /> Insert image
@@ -410,7 +450,7 @@ function DocScreen({ detail }: { detail: DocDetail }) {
           <div className="mt-6">
             {hasYjs ? (
               live.ready && live.ydoc && live.awareness ? (
-                <DocEditor key={docId} docId={docId} ydoc={live.ydoc} awareness={live.awareness} user={user} editable={editable} onEditor={onEditor} />
+                <DocEditor key={docId} docId={docId} ydoc={live.ydoc} awareness={live.awareness} user={user} editable={editable} onEditor={onEditor} focusMode={view.focus} showHidden={view.hidden} />
               ) : (
                 <div className="space-y-2.5">{[92, 85, 70].map((w, i) => <Skeleton key={i} className="h-4" style={{ width: `${w}%` }} />)}</div>
               )

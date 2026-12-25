@@ -10,6 +10,11 @@ function inline(nodes: Node[] | undefined): string {
         for (const m of n.marks ?? []) {
           if (m.type === "bold") t = `**${t}**`;
           else if (m.type === "italic") t = `_${t}_`;
+          else if (m.type === "strike") t = `~~${t}~~`;
+          else if (m.type === "underline") t = `<u>${t}</u>`;
+          else if (m.type === "highlight") t = `==${t}==`;
+          else if (m.type === "subscript") t = `~${t}~`;
+          else if (m.type === "superscript") t = `^${t}^`;
           else if (m.type === "code") t = `\`${t}\``;
           else if (m.type === "link" && typeof m.attrs?.href === "string") t = `[${t}](${m.attrs.href})`;
         }
@@ -17,7 +22,8 @@ function inline(nodes: Node[] | undefined): string {
       }
       if (n.type === "mention") return `${n.attrs?.kind === "item" ? "" : "@"}${String(n.attrs?.label ?? n.attrs?.id ?? "")}`;
       if (n.type === "hardBreak") return "\n";
-      if (n.type === "image") return `![${String(n.attrs?.alt ?? "image")}](${String(n.attrs?.src ?? "")})`;
+      if (n.type === "inlineMath") return `$${String(n.attrs?.latex ?? "")}$`;
+      if (n.type === "image") return `![${String(n.attrs?.alt || "image")}](${String(n.attrs?.src ?? "")})`;
       return inline(n.content);
     })
     .join("");
@@ -42,9 +48,23 @@ function block(n: Node, indent = ""): string {
     case "horizontalRule":
       return "---";
     case "image":
-      return `![${String(n.attrs?.alt ?? "image")}](${String(n.attrs?.src ?? "")})`;
+      return `![${String(n.attrs?.alt || "image")}](${String(n.attrs?.src ?? "")})`;
     case "table":
       return table(n);
+    case "blockMath":
+      return `$$\n${String(n.attrs?.latex ?? "")}\n$$`;
+    case "details": {
+      const summary = n.content?.find((c) => c.type === "detailsSummary");
+      const body = n.content?.find((c) => c.type === "detailsContent");
+      const inner = (body?.content ?? []).map((c) => block(c)).join("\n\n");
+      return `<details>\n<summary>${inline(summary?.content)}</summary>\n\n${inner}\n</details>`;
+    }
+    case "youtube":
+      return `[YouTube video](${String(n.attrs?.src ?? "")})`;
+    case "twitch":
+      return `[Twitch video](${String(n.attrs?.src ?? "")})`;
+    case "audio":
+      return `[Audio](${String(n.attrs?.src ?? "")})`;
     default:
       return n.content ? n.content.map((c) => block(c, indent)).join("\n\n") : inline([n]);
   }

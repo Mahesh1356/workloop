@@ -172,3 +172,102 @@ test("journey 9: public doc link opens signed out, and stops working when turned
   await expect(anon.getByRole("heading", { name: "This page isn't available" })).toBeVisible();
   await expect(anon.getByText("Version 1.0 is out.")).toHaveCount(0);
 });
+
+test("WL-12: formulas, collapsible sections, emoji, colour, find and outline on a page", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, alice);
+  const { spaceId, docId } = await createSpaceAndPage(page, `Blocks ${Date.now().toString(36)}`, "Every block");
+  await page.goto(`/docs/${spaceId}/${docId}`);
+  await expect(editor(page)).toBeVisible();
+
+  // A heading for the outline, then a formula from the "/" menu (asked in a box at the cursor).
+  await editor(page).click();
+  await page.keyboard.type("## Energy\n");
+  await page.keyboard.type("/formula");
+  await page.getByRole("option", { name: /^Formula/ }).click();
+  const ask = page.getByRole("group", { name: "Formula" });
+  await ask.getByRole("textbox").fill("E = mc^2");
+  await ask.getByRole("textbox").press("Enter");
+  await expect(editor(page).locator(".katex").first()).toBeVisible();
+
+  // A collapsible section.
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("/collapsible");
+  await page.getByRole("option", { name: /Collapsible section/ }).click();
+  await page.keyboard.type("Details title");
+  await expect(editor(page).locator('[data-type="details"]')).toBeVisible();
+
+  // ":" emoji goes in as the character itself.
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Ship it :rocket");
+  await page.getByRole("option", { name: /:rocket:/ }).click();
+  await expect(editor(page)).toContainText("Ship it 🚀");
+
+  // Highlight the word "Ship" from the toolbar over the selection.
+  await editor(page).getByText("Ship it").dblclick();
+  await page.getByRole("button", { name: "Colour and highlight" }).click();
+  await page.getByRole("button", { name: "Highlight: Yellow" }).click();
+  await expect(editor(page).locator("mark")).toHaveText("Ship");
+
+  // Find in page counts matches.
+  await page.keyboard.press("ControlOrMeta+f");
+  const find = page.getByRole("search", { name: "Find in page" });
+  await find.getByRole("textbox", { name: "Find in page" }).fill("it");
+  await expect(find).toContainText(/of \d+/);
+  await find.getByRole("textbox", { name: "Find in page" }).press("Escape");
+  await expect(find).toBeHidden();
+
+  // The outline lists the heading.
+  await page.getByRole("button", { name: "Outline" }).click();
+  await expect(page.getByRole("navigation", { name: "Page outline" }).getByRole("button", { name: "Energy" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Everything is still there after a reload.
+  await expect(saveBadge(page)).toHaveText(/Saved/, { timeout: 20_000 });
+  await page.reload();
+  await expect(editor(page).locator(".katex").first()).toBeVisible();
+  await expect(editor(page).locator('[data-type="details"]')).toBeVisible();
+  await expect(editor(page).locator("mark")).toHaveText("Ship");
+  await expect(editor(page)).toContainText("🚀");
+});
+
+test("a picture pasted into a page shows in place with Uploading… while you keep writing, then stays after reload", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, alice);
+  const { spaceId, docId } = await createSpaceAndPage(page, `Pictures ${Date.now().toString(36)}`, "Screenshots");
+  await page.goto(`/docs/${spaceId}/${docId}`);
+  await expect(editor(page)).toBeVisible();
+  await editor(page).click();
+  await editor(page).evaluate(async (el) => {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 40;
+    c.getContext("2d")!.fillRect(0, 0, 64, 40);
+    const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/png"));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], "screenshot.png", { type: "image/png" }));
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  // The preview is there at once, and typing carries on while it uploads.
+  await expect(editor(page).locator("img").first()).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.type("Typed during the upload");
+  await expect(editor(page)).toContainText("Typed during the upload");
+  // Then the stored image replaces the preview, with no toast.
+  await expect(editor(page).locator('img[src^="/api/v1/files/"]')).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.getByText("Uploading…")).toBeHidden();
+  await expect(page.getByText("Image added")).toHaveCount(0);
+  // Describe it: click the picture, then "Add alt text".
+  const pic = editor(page).locator('img[src^="/api/v1/files/"]');
+  await expect(pic).toHaveAttribute("alt", "");
+  await pic.click();
+  await page.getByRole("button", { name: /Add alt text/ }).click();
+  await page.getByRole("textbox", { name: "Alt text" }).fill("A dark rectangle");
+  await page.getByRole("textbox", { name: "Alt text" }).press("Enter");
+  await expect(pic).toHaveAttribute("alt", "A dark rectangle");
+  await expect(saveBadge(page)).toHaveText(/Saved/, { timeout: 20_000 });
+  await page.reload();
+  await expect(editor(page).locator('img[src^="/api/v1/files/"]')).toHaveCount(1, { timeout: 20_000 });
+  await expect(editor(page).locator('img[src^="/api/v1/files/"]')).toHaveAttribute("alt", "A dark rectangle");
+  await expect(editor(page)).toContainText("Typed during the upload");
+});

@@ -5,6 +5,16 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Added
+- **Much more in Docs pages (WL-12).** Pages get every free Tiptap feature:
+  - **Text:** underline, text colour and highlight (colours that read in light and dark mode), subscript and superscript, alignment, and a reading shown above text (ruby). The toolbar over selected text has a **colour** button and a **More** button for alignment and the rest. Smart quotes, dashes and arrows as you type.
+  - **Blocks** in the **/** menu: **collapsible sections**, **formulas** (LaTeX, on their own line or inside a sentence; click one to edit it), **YouTube** and **Twitch** videos (or just paste the link), **audio** from a link, and **any file** as a link (paste or drop it too). Code blocks get syntax colours.
+  - **Pictures show in place while they upload**, faded with the loading shine and **Uploading…**, instead of a message in the corner, from the header button, the **/** menu, paste or drop. You can keep writing meanwhile. Only you see the preview; people editing with you see the picture once it's stored.
+  - **Alt text for pictures**, in pages, ticket descriptions and comments: click a picture and choose **Add alt text** to describe it for people who use a screen reader. Public pages, search and the AI connection use the description. New pictures no longer get their file name as alt text.
+  - **Emoji:** type **:** and a name, like `:rocket`.
+  - **Writing help** in the page header: an **Outline** of the headings that jumps to each one, **Find and replace** (Ctrl/⌘ F), and a **View** menu with focus mode, showing spaces and line breaks, and the word and character count.
+  - Public page links, version history, search and the AI connection all understand the new blocks: formulas read as `$…$`, sections as their title and text, videos as links. Public pages only play videos from YouTube and Twitch.
+
 ## [0.3.2] - 2026-12-25
 
 ### Added
