@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import Link from "@/components/app/link";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,11 +8,15 @@ import {
   DragOverlay,
   KeyboardSensor,
   MouseSensor,
+  MeasuringStrategy,
   TouchSensor,
-  closestCorners,
+  closestCenter,
+  pointerWithin,
+  rectIntersection,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -68,6 +72,9 @@ export function BoardView({ projectKey }: { projectKey: string }) {
   const trackMove = moving.run;
   const [completeOpen, setCompleteOpen] = useState(false);
   const startCol = useRef<string | null>(null);
+  // The column the card started in, for highlighting where it's going.
+  const [originCol, setOriginCol] = useState<string | null>(null);
+  const lastOver = useRef<string | null>(null);
 
   const board = useBoard(projectKey, sprint, filters, activeId !== null || pending > 0);
   const data = board.data;
@@ -87,6 +94,35 @@ export function BoardView({ projectKey }: { projectKey: string }) {
   const itemsById = useMemo(() => byId(data?.items), [data?.items]);
   const grouped = useMemo(() => group(data?.items ?? [], data?.statuses ?? []), [data?.items, data?.statuses]);
   const columns = local ?? grouped;
+  // Read by the drop finder during a drag, which runs outside rendering.
+  const columnsRef = useRef<Columns>(columns);
+  useEffect(() => {
+    columnsRef.current = columns;
+  }, [columns]);
+
+  /**
+   * Where a dragged card would land. The whole column under the pointer is the
+   * target (header and "Add ticket" too); inside it, the nearest card decides
+   * the spot. Columns don't steal the card at their edges, and an empty column
+   * takes it anywhere inside. Keyboard dragging (no pointer) falls back to
+   * overlapping boxes.
+   */
+  const findDrop: CollisionDetection = useCallback((args) => {
+    const cols = columnsRef.current;
+    const hits = args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
+    if (!hits.length) return lastOver.current ? [{ id: lastOver.current }] : [];
+    const card = hits.find((h) => !(String(h.id) in cols));
+    let overId = String((card ?? hits[0]!).id);
+    if (!card && overId in cols) {
+      const ids = cols[overId] ?? [];
+      if (ids.length) {
+        const near = closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((c) => ids.includes(String(c.id))) });
+        if (near[0]) overId = String(near[0].id);
+      }
+    }
+    lastOver.current = overId;
+    return [{ id: overId }];
+  }, []);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -162,6 +198,8 @@ export function BoardView({ projectKey }: { projectKey: string }) {
     setActiveId(id);
     setLocal(grouped);
     startCol.current = findColumn(grouped, id) ?? null;
+    setOriginCol(startCol.current);
+    lastOver.current = null;
   };
 
   const onDragOver = (e: DragOverEvent) => {
@@ -186,6 +224,8 @@ export function BoardView({ projectKey }: { projectKey: string }) {
     setActiveId(null);
     setLocal(null);
     startCol.current = null;
+    setOriginCol(null);
+    lastOver.current = null;
   };
 
   const onDragEnd = (e: DragEndEvent) => {
@@ -306,7 +346,11 @@ export function BoardView({ projectKey }: { projectKey: string }) {
           </EmptyContent>
         </Empty>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={reset}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={findDrop}
+          measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+          onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={reset}>
           <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 py-4 md:snap-none md:px-6">
             {data.statuses.map((s) => (
               <BoardColumn
@@ -316,6 +360,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
                 itemsById={itemsById}
                 lookups={lookups}
                 activeId={activeId}
+                target={!!activeId && s.id !== originCol && (columns[s.id] ?? []).includes(activeId)}
                 count={filtered ? (data.status_counts[s.id] ?? 0) : (columns[s.id]?.length ?? 0)}
                 editable={editable}
                 onOpen={(c) => sheet.open(project.key, c.number)}
@@ -349,6 +394,7 @@ function BoardColumn({
   itemsById,
   lookups,
   activeId,
+  target,
   count,
   editable,
   onOpen,
@@ -360,6 +406,8 @@ function BoardColumn({
   itemsById: Map<string, Card>;
   lookups: CardLookups;
   activeId: string | null;
+  /** The card being dragged is headed here (a different column than it came from). */
+  target: boolean;
   count: number;
   editable: boolean;
   onOpen: (c: Card) => void;
@@ -371,10 +419,11 @@ function BoardColumn({
   const atLimit = status.wip_limit !== null && status.wip_limit !== undefined && count === status.wip_limit;
   return (
     <section
+      ref={setNodeRef}
       aria-label={status.name}
       className={cn(
         "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-xl border border-transparent bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem]",
-        isOver && "border-foreground/15 bg-foreground/[0.06]",
+        (target || (isOver && !!activeId)) && "border-foreground/20 bg-foreground/[0.06]",
         over && "border-destructive/25",
       )}
     >
@@ -392,7 +441,7 @@ function BoardColumn({
         ) : null}
       </header>
       <SortableContext id={status.id} items={ids} strategy={verticalListSortingStrategy}>
-        <div ref={setNodeRef} className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+        <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
           {ids.map((id) => {
             const c = itemsById.get(id);
             return c ? <SortableCard key={id} card={c} lookups={lookups} isActive={activeId === id} disabled={!editable} pending={isMoving(id)} onOpen={onOpen} /> : null;
