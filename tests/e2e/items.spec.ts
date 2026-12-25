@@ -408,6 +408,9 @@ test("WL-13 and WL-15: newest activity first, replies under a comment, double-cl
 
   // Both survive a reload.
   await page.reload();
-  await expect(page.getByRole("group", { name: /Replies to/ }).getByText("A reply")).toBeVisible();
+  const after = page.getByRole("group", { name: /Replies to/ });
+  // "A reply" is the reply itself, and also quoted in the answer to it.
+  await expect(after.locator("[id^=comment-]", { hasText: "Answer to the reply" }).getByRole("button", { name: /A reply/ })).toBeVisible();
+  await expect(after.locator("[id^=comment-]")).toHaveCount(2);
   await expect(page.getByText("Newer comment, edited")).toBeVisible();
 });

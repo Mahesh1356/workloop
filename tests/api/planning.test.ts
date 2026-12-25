@@ -134,7 +134,10 @@ describe("board", () => {
       expect(cards.find((c) => c.id === items[1]!.id)!.parent).toEqual({ id: epic.data.id, key: `${project.key}-${epic.data.number}`, title: "Big epic" });
       expect(cards.find((c) => c.id === items[0]!.id)!.parent).toBeNull();
     } finally {
-      await admin.from("work_items").update({ parent_id: null }).eq("id", items[1]!.id);
+      // Changing the parent bumps the ticket's version: keep the copy later tests move with current.
+      const back = await admin.from("work_items").update({ parent_id: null }).eq("id", items[1]!.id).select("version").single();
+      if (back.error) throw back.error;
+      items[1]!.version = back.data.version;
     }
   });
 
