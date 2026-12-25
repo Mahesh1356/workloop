@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { pastedFiles } from "@/components/editor/paste";
 
@@ -18,6 +19,9 @@ describe("pastedFiles", () => {
   });
   it("pastes the text when only the HTML has words", () => {
     expect(pastedFiles(clip({ "text/html": "<style>p{}</style><p>Hello</p>" }, [png]))).toEqual([]);
+  });
+  it("doesn't count script or style contents as text", () => {
+    expect(pastedFiles(clip({ "text/html": "<script>alert(1)</script><style>p{}</style><img src=x>" }, [png]))).toEqual([png]);
   });
   it("does nothing without files", () => {
     expect(pastedFiles(clip({ "text/plain": "hi" }, []))).toEqual([]);

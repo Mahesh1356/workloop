@@ -16,12 +16,12 @@ export function pastedFiles(data: DataTransfer | null): File[] {
   return files;
 }
 
+/**
+ * Whether pasted HTML has any words in it. The browser's own parser reads it
+ * (nothing runs, nothing is shown); style and script contents don't count.
+ */
 function htmlHasText(html: string) {
-  return (
-    html
-      .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, "")
-      .replace(/<[^>]*>/g, "")
-      .replace(/&nbsp;|&#160;/g, " ")
-      .trim().length > 0
-  );
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("style, script, template, noscript").forEach((el) => el.remove());
+  return (doc.body?.textContent ?? "").replace(/\u00a0/g, " ").trim().length > 0;
 }
