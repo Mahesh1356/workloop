@@ -139,9 +139,10 @@ export function useProjectSummary(key: string | undefined) {
   });
 }
 
+/** Project activity, newest first, a page at a time. Each page size is its own cache entry. */
 export function useProjectActivity(key: string | undefined, limit = 20) {
   return useInfiniteQuery({
-    queryKey: projectKeys.activity(key ?? ""),
+    queryKey: [...projectKeys.activity(key ?? ""), limit],
     enabled: !!key,
     initialPageParam: null as null | { before_at: string; before_id: string },
     queryFn: ({ pageParam, signal }) =>
