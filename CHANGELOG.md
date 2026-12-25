@@ -22,6 +22,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - **Notifications go out on a schedule without setup.** Each deploy asks Supabase to send what's due every 2 minutes (pg_cron), so retries, emails and browser notifications go out even when nobody has Workloop open (before, a browser notification for a change made by the AI connection or GitHub waited for the next change in the app). `npm run notify:send` does it by hand.
 
 ### Changed
+- **Board cards name their parent ticket**, above the title (for example "APCOG-1 AI control of the app…"); hover it for the full name. The board and backlog API return `parent` ({id, key, title}) on each card.
 - **A ticket's activity shows the newest first** (WL-13). The comment box is at the top, the latest comment or change is right under it, and Show older activity is at the bottom.
 - Chat, webhook and email retries stop after 2 hours (1, 5, 30 minutes, 2 hours); the 12-hour retry is gone.
 - **Browser notifications work without setup.** Workloop makes their keys from `WORKLOOP_SECRET`, so there are no VAPID keys to generate or add to Vercel. Your own keys are still used if you set them. If `WORKLOOP_SECRET` changes, everyone turns browser notifications on again; Settings → Notifications says so.
