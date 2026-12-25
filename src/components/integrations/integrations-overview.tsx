@@ -19,7 +19,7 @@ import { NotificationChannels } from "./notification-channels";
 
 type Group = "ai" | "code" | "chat" | "dev";
 type Way = { key: string; label: string };
-type App = { id: string; brand: Brand; name: string; group: Group; text: string; ways: Way[]; ai?: AiAppId; channel?: ChannelKind; chatApp?: "slack" | "teams" | "intercom" };
+type App = { id: string; brand: Brand; name: string; group: Group; text: string; ways: Way[]; ai?: AiAppId; channel?: ChannelKind; chatApp?: "slack" | "teams" | "intercom"; email?: true };
 
 /** Every app Workloop connects to today. Only what really works is listed here. */
 export const INTEGRATIONS: App[] = [
@@ -36,6 +36,7 @@ export const INTEGRATIONS: App[] = [
   { id: "discord", brand: "discord", name: "Discord", group: "chat", channel: "discord", text: "Post ticket and sprint updates to a Discord channel.", ways: [{ key: "channel", label: "Channel updates" }] },
   { id: "google_chat", brand: "google_chat", name: "Google Chat", group: "chat", channel: "google_chat", text: "Post updates to a Google Chat space, one thread per ticket.", ways: [{ key: "channel", label: "Channel updates" }] },
   { id: "intercom", brand: "intercom", name: "Intercom", group: "chat", chatApp: "intercom", text: "Turn support conversations into tickets and show their status in Intercom.", ways: [{ key: "app", label: "Intercom app" }] },
+  { id: "email", brand: "email", name: "Email", group: "chat", email: true, text: "Send notification emails through your own email account (SMTP). One connection for the whole workspace.", ways: [{ key: "workspace", label: "Workspace" }] },
   { id: "webhook", brand: "webhook", name: "Webhooks", group: "dev", channel: "webhook", text: "Send signed JSON events to your own server.", ways: [{ key: "channel", label: "Signed JSON" }] },
 ];
 
@@ -43,7 +44,7 @@ const GROUPS: { id: Group | "all"; label: string }[] = [
   { id: "all", label: "All" },
   { id: "ai", label: "AI apps" },
   { id: "code", label: "Code" },
-  { id: "chat", label: "Chat and support" },
+  { id: "chat", label: "Chat, email and support" },
   { id: "dev", label: "Developers" },
 ];
 
@@ -74,6 +75,11 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
     queryKey: ["chat-apps"],
     queryFn: ({ signal }) => get<{ apps: { provider: "slack" | "teams" | "intercom"; enabled: boolean }[] }>("/admin/chat-apps", signal),
     enabled: isSettingsAdmin,
+  });
+  // Any member can see whether the workspace has email; only admins see its settings.
+  const email = useQuery({
+    queryKey: ["email-status"],
+    queryFn: ({ signal }) => get<{ connected: boolean; enabled: boolean; status: "ok" | "failing" | null }>("/email", signal),
   });
   const tokens = useQuery({
     queryKey: ["profile", "tokens"],
@@ -119,15 +125,20 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
         if (list.some((c) => c.enabled && c.last_status === "failing")) warn = "A channel is failing";
       }
       if (a.chatApp && (chatApps.data?.apps ?? []).some((x) => x.provider === a.chatApp && x.enabled)) done.add("app");
+      if (a.email && email.data?.connected && email.data.enabled) {
+        done.add("workspace");
+        counts.push("Connected (workspace)");
+        if (email.data.status === "failing") warn = "Sending is failing";
+      }
       const label = done.size ? (done.size === a.ways.length || a.ways.length === 1 ? "Connected" : "Partly set up") : "Not connected";
       out.set(a.id, { label, tone: done.size ? "on" : "off", done, count: counts.join(" · ") || undefined, warn });
     }
     return out;
-  }, [apps.data, tokens.data, repos.data, channels.data, chatApps.data]);
+  }, [apps.data, tokens.data, repos.data, channels.data, chatApps.data, email.data]);
 
   // Until every list that says what's connected has loaded, shimmer the counts and statuses
   // instead of showing everything as "Not connected" for a moment.
-  const loading = [repos, channels, chatApps, tokens, apps].some((q) => q.isLoading);
+  const loading = [repos, channels, chatApps, tokens, apps, email].some((q) => q.isLoading);
   const isOn = (a: App) => state.get(a.id)?.tone === "on";
   const inGroup = INTEGRATIONS.filter((a) => group === "all" || a.group === group);
   const shown = inGroup.filter((a) => status === "all" || (status === "connected" ? isOn(a) : !isOn(a)));
@@ -159,6 +170,10 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
     if (a.channel) {
       if (channels.data && !channels.data.can_manage) return <span className="text-xs text-muted-foreground">A project admin sets it up</span>;
       return <Button size="sm" variant="outline" onClick={() => show(a, true)} data-testid={`setup-${a.id}`}>{a.id === "webhook" ? "Add webhook" : "Add channel"}</Button>;
+    }
+    if (a.email) {
+      if (isSettingsAdmin) return <Button size="sm" variant="outline" asChild><Link href="/settings/email">{isOn(a) ? "Manage" : "Set up"}</Link></Button>;
+      return <span className="text-xs text-muted-foreground">{isOn(a) ? "Set up by an admin" : "An admin sets it up"}</span>;
     }
     if (isSettingsAdmin) return <Button size="sm" variant="outline" asChild><Link href="/settings/chat-apps">Set up</Link></Button>;
     return <span className="text-xs text-muted-foreground">An admin sets it up</span>;
@@ -318,6 +333,7 @@ function IntegrationPanel({ app, state, startAdding, opening, onClose, projectKe
         </PanelSection>
       ) : null}
       {app.chatApp ? <ChatAppBlock app={app} state={state} isSettingsAdmin={isSettingsAdmin} /> : null}
+      {app.email ? <EmailBlock state={state} isSettingsAdmin={isSettingsAdmin} /> : null}
     </AppPanel>
   );
 }
@@ -376,6 +392,32 @@ function ChatAppBlock({ app, state, isSettingsAdmin }: { app: App; state: State;
         {isSettingsAdmin ? (
           <Button size="sm" variant="outline" asChild className="shrink-0">
             <Link href="/settings/chat-apps">{on ? "Manage" : "Set up"} <ArrowRight className="opacity-60" /></Link>
+          </Button>
+        ) : null}
+      </div>
+    </PanelSection>
+  );
+}
+
+/** Email is one connection for the whole workspace: projects show it and link to Settings › Email. */
+function EmailBlock({ state, isSettingsAdmin }: { state: State; isSettingsAdmin: boolean }) {
+  const on = state.done.has("workspace");
+  return (
+    <PanelSection title="Workspace email">
+      <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px]">
+            {on
+              ? "Connected for the whole workspace. Every project sends its notification emails through it."
+              : "Not set up yet. Once a workspace admin connects an email account, every project uses it."}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {isSettingsAdmin ? "You manage it in Settings › Email." : "Workspace admins manage it in Settings › Email."}
+          </p>
+        </div>
+        {isSettingsAdmin ? (
+          <Button size="sm" variant="outline" asChild className="shrink-0">
+            <Link href="/settings/email">{on ? "Manage" : "Set up"} <ArrowRight className="opacity-60" /></Link>
           </Button>
         ) : null}
       </div>

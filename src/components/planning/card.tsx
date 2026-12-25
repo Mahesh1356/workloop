@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, type ReactNode } from "react";
-import { OctagonAlert } from "lucide-react";
+import { CornerLeftUp, OctagonAlert } from "lucide-react";
 import { StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { DueChip, ItemKey, LabelChipList, PointsChip, PriorityChip, SubtaskRing } from "@/components/common/chips";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -92,6 +92,16 @@ export const BoardCard = memo(function BoardCard({
           )}
         </span>
       </div>
+      {card.parent ? (
+        <Tip label={`Parent: ${card.parent.key} ${card.parent.title}`}>
+          <p className="-mb-1 flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
+            <CornerLeftUp className="size-3 shrink-0" aria-hidden />
+            <span className="sr-only">Parent: </span>
+            <span className="shrink-0 font-mono">{card.parent.key}</span>
+            <span className="truncate">{card.parent.title}</span>
+          </p>
+        </Tip>
+      ) : null}
       <p data-fx-title className={cn("line-clamp-2 text-[13px] font-medium leading-snug text-foreground", done && "text-muted-foreground")}>{card.title}</p>
       <div className="flex flex-wrap items-center gap-1.5">
         <PriorityChip priority={card.priority} />

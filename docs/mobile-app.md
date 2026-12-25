@@ -158,6 +158,7 @@ On a server without `/auth/app/web-session` (404), use the app's own editor and 
 - `GET /api/v1/my-work` answers an `ETag`. Send it back as `If-None-Match`; when nothing changed the answer is 304 with no body, so keep the saved list.
 - Docs pages (`doc.content`) can also hold, since WL-12: text colour and highlight (`textStyle` with `color`, `highlight` with `color`), `underline`, `subscript`, `superscript`, `rubyText` (`rt`), `textAlign` on paragraphs and headings, formulas (`inlineMath` / `blockMath` with a LaTeX `latex` attribute), collapsible sections (`details` › `detailsSummary` + `detailsContent`), code blocks with a `language`, and `youtube`, `twitch` and `audio` blocks with a `src` link. The WebView editor already handles all of them. A native screen that can't draw one should show its text (a formula's LaTeX, a section's title and content, a video's link), never drop it.
 - An `image`'s `alt` is the description people wrote for it (null until then). Use it as the image's accessibility label.
+- Comments can be replies (WL-15): `comment.parent_id` is the top-level comment they answer, or `null`. Show replies under that comment, oldest first. `comment.reply_to_id` is the comment that was answered: when it's another reply (not the top comment), quote that reply above the text. Threads are one level deep, and a reply whose comment was deleted has a `parent_id` that isn't in the list: show it on its own. To reply, send `parent_id` with `POST /api/v1/items/{id}/comments`.
 - Ticket descriptions (`item.description`) and comment bodies (`comment.body`) are Tiptap JSON with the basic blocks of Docs pages (not the page-only ones above). Since the editor change after 0.3.1 they can also hold tables (`table` › `tableRow` › `tableHeader` / `tableCell` › paragraphs) and images (`image` with `src` = `/api/v1/files/{id}` and `fileId`). Show a table as a grid, or as rows of text if the app can't draw one yet; never drop it without a trace.
 
 ## 11. Not built yet
@@ -165,3 +166,9 @@ On a server without `/auth/app/web-session` (404), use the app's own editor and 
 - Push alerts for phones (`features.push` is false). The `app_sessions` table already has a `push_token` column for it.
 - Links that open in the app (`/.well-known/apple-app-site-association` and `assetlinks.json`).
 - SSO (`signIn.sso` stays empty).
+
+## Notification emails (WL-5)
+
+- `GET/PATCH /api/v1/notifications/prefs` now also has `email` (true/false) and `emailKinds` (per kind) in the answer; send `email` and `email_kinds` to change them. Missing means on. A settings screen in the app can show the same switches as the web's Settings → Notifications → Email.
+- A new notice kind, `email_failing` (entity_type `email`), goes to admins when notification emails stop. It has no actor; show it as "Workloop paused notification emails" with its `title`, and open the web's Settings → Email (or just the inbox) when tapped.
+

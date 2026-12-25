@@ -124,6 +124,23 @@ describe("board", () => {
     expect(b.body.status_counts[statuses.todo]).toBe(5);
   });
 
+  it("names each card's parent ticket", async () => {
+    const epic = await admin.from("work_items").select("id,number").eq("project_id", project.id).eq("title", "Big epic").single();
+    if (epic.error) throw epic.error;
+    await admin.from("work_items").update({ parent_id: epic.data.id }).eq("id", items[1]!.id);
+    try {
+      const b = await boardOrder();
+      const cards = b.items as unknown as { id: string; parent: { id: string; key: string; title: string } | null }[];
+      expect(cards.find((c) => c.id === items[1]!.id)!.parent).toEqual({ id: epic.data.id, key: `${project.key}-${epic.data.number}`, title: "Big epic" });
+      expect(cards.find((c) => c.id === items[0]!.id)!.parent).toBeNull();
+    } finally {
+      // Changing the parent bumps the ticket's version: keep the copy later tests move with current.
+      const back = await admin.from("work_items").update({ parent_id: null }).eq("id", items[1]!.id).select("version").single();
+      if (back.error) throw back.error;
+      items[1]!.version = back.data.version;
+    }
+  });
+
   it("defaults scrum boards to the active sprint (none yet -> empty)", async () => {
     const b = await r.member.api.get(`/projects/${project.key}/board`);
     expect(b.status).toBe(200);

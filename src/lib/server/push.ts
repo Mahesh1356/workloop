@@ -1,24 +1,16 @@
 import "server-only";
 import { sendNotification, type PushSubscription, type VapidKeys } from "web-push";
 import { createServiceClient, type Db } from "./supabase";
+import { vapidConfig, type VapidConfig } from "./vapid";
 import { notificationHeadline, notificationUrl, wantsKind } from "@/lib/shared/notification-prefs";
 
 /**
  * Browser push (Web Push + VAPID).
  *
- * Env: NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
- * (generate the pair once with `npx web-push generate-vapid-keys`).
- * When the keys are not set, everything here is a no-op.
+ * Keys come from WORKLOOP_SECRET (see ./vapid.ts), so it works without setup.
  */
-export type VapidConfig = { publicKey: string; privateKey: string; subject: string };
-
-export function vapidConfig(): VapidConfig | null {
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
-  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
-  if (!publicKey || !privateKey) return null;
-  const subject = process.env.VAPID_SUBJECT?.trim() || "mailto:mahesh@seozial.com";
-  return { publicKey, privateKey, subject };
-}
+export { vapidConfig };
+export type { VapidConfig };
 
 export type PushSub = { id: string; endpoint: string; p256dh: string; auth: string };
 
@@ -95,7 +87,9 @@ async function deliver(list: Delivery[], vapid: VapidConfig): Promise<SendResult
         res.ok.push(sub.id);
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
-        if (code === 404 || code === 410) res.gone.push(sub.id);
+        // 404/410: the browser dropped it. 401/403: it was made with other keys
+        // (WORKLOOP_SECRET changed), so it can never work again.
+        if (code === 404 || code === 410 || code === 401 || code === 403) res.gone.push(sub.id);
         else res.failed++;
       }
     }),

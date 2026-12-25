@@ -87,6 +87,10 @@ export type Comment = {
   id: string;
   body: JSONContent;
   author_id: string;
+  /** Set on a reply: the top-level comment it belongs to. */
+  parent_id: string | null;
+  /** Set on a reply: the comment it answers (the top comment or another reply). */
+  reply_to_id: string | null;
   edited_at: string | null;
   version: number;
   created_at: string;

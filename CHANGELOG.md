@@ -5,7 +5,11 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-26
+
 ### Added
+- **Reply to a comment** (WL-15). Every comment has a Reply button; replies show in one box under it, oldest first, and long threads fold to the latest replies. Replying to a reply stays in the same thread, quotes the reply you answered (click the quote to jump to it) and starts with an @mention of that person. Viewers can reply too. The API takes `parent_id` when you comment, and returns `reply_to_id`, the comment that was answered.
+- **Double-click your own comment to edit it** (WL-15), or double-tap on a phone. Edit in the comment's menu still works.
 - **Much more in Docs pages (WL-12).** Pages get every free Tiptap feature:
   - **Text:** underline, text colour and highlight (colours that read in light and dark mode), subscript and superscript, alignment, and a reading shown above text (ruby). The toolbar over selected text has a **colour** button and a **More** button for alignment and the rest. Smart quotes, dashes and arrows as you type.
   - **Blocks** in the **/** menu: **collapsible sections**, **formulas** (LaTeX, on their own line or inside a sentence; click one to edit it), **YouTube** and **Twitch** videos (or just paste the link), **audio** from a link, and **any file** as a link (paste or drop it too). Code blocks get syntax colours.
@@ -15,11 +19,20 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
   - **Writing help** in the page header: an **Outline** of the headings that jumps to each one, **Find and replace** (Ctrl/⌘ F), and a **View** menu with focus mode, showing spaces and line breaks, and the word and character count.
   - Public page links, version history, search and the AI connection all understand the new blocks: formulas read as `$…$`, sections as their title and text, videos as links. Public pages only play videos from YouTube and Twitch.
 - **Copy a link to one comment (WL-10).** Every comment's **⋯** menu has **Copy link**, for anyone who can see the ticket. Opening the link shows the ticket, scrolls to that comment and marks it for a moment, in the side panel or on the full page. If the comment was deleted, the ticket opens with a short note saying so.
+- **Email connection (WL-5, part 1).** Admins connect one email account (SMTP) for the whole workspace in **Settings → Email**. Pick a provider (Gmail, Google Workspace, Microsoft 365, Zoho, Resend, SendGrid, Mailgun, Postmark, Amazon SES or any other) and the server and port fill in; a **See the guide** link opens that provider's steps on the Workloop website. Connecting signs in to the mail server and sends you a test email, and nothing is saved unless both work. The password is stored encrypted and never shown again. Each project's **Integrations** tab shows it as **Connected (workspace)**. Notification emails themselves come in part 2.
+- **Notification emails (WL-5, part 2).** With email connected, people get their notices by email: assigned, mentions, comments and changes on tickets they watch. At most one email every 5 minutes per person, leaving out anything already read in the app (and no email if everything was). **Settings → Notifications → Email** turns emails on or off and picks which kinds. Every email has an unsubscribe link, plus the one-click unsubscribe Gmail and Yahoo look for; the same switch turns emails back on. Failed emails retry after 1, 5 and 30 minutes and 2 hours. If the connection breaks (a changed password or revoked key), sending pauses, Settings → Email shows **Failing** and admins get a notice in the app.
+- **Notifications go out on a schedule without setup.** Each deploy asks Supabase to send what's due every 2 minutes (pg_cron), so retries, emails and browser notifications go out even when nobody has Workloop open (before, a browser notification for a change made by the AI connection or GitHub waited for the next change in the app). `npm run notify:send` does it by hand.
 
 ### Changed
+- **Board cards name their parent ticket**, above the title (for example "APCOG-1 AI control of the app…"); hover it for the full name. The board and backlog API return `parent` ({id, key, title}) on each card.
+- **A ticket's activity shows the newest first** (WL-13). The comment box is at the top, the latest comment or change is right under it, and Show older activity is at the bottom.
+- Chat, webhook and email retries stop after 2 hours (1, 5, 30 minutes, 2 hours); the 12-hour retry is gone.
+- **Browser notifications work without setup.** Workloop makes their keys from `WORKLOOP_SECRET`, so there are no VAPID keys to generate or add to Vercel. Your own keys are still used if you set them. If `WORKLOOP_SECRET` changes, everyone turns browser notifications on again; Settings → Notifications says so.
+- **Settings menu headings are easier to read**: Workspace and My account are bold and full black (white in dark mode).
 - **New Workloop logo**: two linked rounded loops, in place of the ring. It's in the browser tab, sidebar, sign-in pages, app icons, push notifications, the share image, the Slack and Teams app icons and the footer of public doc pages. A logo uploaded by your admin still takes its place inside your workspace.
 
 ### Fixed
+- Creating a ticket no longer fails with an error when another ticket in the project has a broken board position. The API now refuses broken positions (`rank`) instead of saving them.
 - Pasting cells from Excel, Word, Numbers or Google Sheets into a ticket, comment or doc page pastes the text again, instead of uploading the picture of the cells those apps add to the clipboard.
 
 ## [0.3.2] - 2026-12-25

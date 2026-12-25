@@ -100,7 +100,7 @@ test("the Integrations tab lists every supported app with its state and setup st
   const p = await createProjectViaApi(page);
   await page.goto(`/p/${p.key}/integrations`);
   await expect(page.getByRole("heading", { name: "Integrations", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("integrations-count")).toContainText("14");
+  await expect(page.getByTestId("integrations-count")).toContainText("15");
   for (const id of ["claude", "chatgpt", "claude_code", "cursor", "antigravity", "vscode", "github", "bitbucket", "slack", "teams", "discord", "google_chat", "intercom", "webhook"]) {
     await expect(page.getByTestId(`integration-${id}`)).toBeVisible();
   }

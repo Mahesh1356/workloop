@@ -392,7 +392,8 @@ export function useCommentMutations(projectKey: string, number: number, itemId: 
   const refresh = useDetailInvalidate();
   const dkey = itemKeys.detail(projectKey, number);
   const add = useMutation({
-    mutationFn: (body: Comment["body"]) => post<{ comment: Comment }>(`/items/${itemId}/comments`, { body }),
+    mutationFn: ({ body, parentId }: { body: Comment["body"]; parentId?: string }) =>
+      post<{ comment: Comment }>(`/items/${itemId}/comments`, parentId ? { body, parent_id: parentId } : { body }),
     onSuccess: ({ comment }) => {
       qc.setQueryData<ItemDetail>(dkey, (old) => (old ? { ...old, comments: [...old.comments, comment] } : old));
       refresh(projectKey, number);

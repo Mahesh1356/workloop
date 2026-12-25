@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
-import { BellOff, BellRing, CheckCircle2, Laptop, Monitor, Send, Smartphone, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { BellOff, BellRing, CheckCircle2, Laptop, MailX, Monitor, Send, Smartphone, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Section, SettingsPage } from "@/components/settings/settings-nav";
-import { ApiClientError, del, post } from "@/lib/client/api";
+import { ApiClientError, del, get, post } from "@/lib/client/api";
 import { relativeTime } from "@/lib/shared/dates";
 import { KIND_LABELS, NOTIFICATION_KINDS } from "@/lib/shared/notification-prefs";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ export function NotificationSettings() {
       <BrowserSection />
       <SoundSection />
       <KindsSection />
+      <EmailSection />
     </SettingsPage>
   );
 }
@@ -133,8 +134,7 @@ function BrowserSection() {
           <Skeleton className="h-16 rounded-lg" />
         ) : configured === false ? (
           <Notice icon={<BellOff className="size-4" />} title="Browser notifications are not set up on this server">
-            An admin can turn them on by adding VAPID keys to the deployment (run <code className="rounded bg-muted px-1 py-0.5 text-[11px]">npx web-push generate-vapid-keys</code>, then set
-            NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT). In-app notifications work without them.
+            They need the server&apos;s WORKLOOP_SECRET, which isn&apos;t set. In-app notifications work without it.
           </Notice>
         ) : !supported ? (
           <Notice icon={<BellOff className="size-4" />} title="This browser can't show notifications">
@@ -201,6 +201,11 @@ function BrowserSection() {
             })}
           </ul>
         </div>
+      ) : null}
+      {configured ? (
+        <p className="border-t py-3 text-xs text-muted-foreground">
+          These notifications use keys made from the server&apos;s WORKLOOP_SECRET. If an admin changes that secret, everyone has to turn browser notifications on again.
+        </p>
       ) : null}
     </Section>
   );
@@ -315,6 +320,68 @@ function KindsSection() {
           </label>
         ))}
       </div>
+    </Section>
+  );
+}
+
+type EmailStatus = { connected: boolean; enabled?: boolean; status?: "ok" | "failing" };
+
+/** Which notices come by email. Also where people turn emails back on after unsubscribing. */
+function EmailSection() {
+  const prefs = useNotificationPrefs();
+  const save = useSaveNotificationPrefs();
+  const status = useQuery({ queryKey: ["email-status"], queryFn: ({ signal }) => get<EmailStatus>("/email", signal) });
+  const on = prefs.data?.email ?? true;
+  const ready = status.data?.connected && status.data.enabled;
+  return (
+    <Section
+      title="Email"
+      description="Notices you haven't seen in the app, grouped into one email every few minutes. If you read them in the app first, no email is sent."
+    >
+      {status.isLoading || prefs.isLoading ? (
+        <div className="py-4">
+          <Skeleton className="h-12 rounded-lg" />
+        </div>
+      ) : !ready ? (
+        <div className="py-4">
+          <Notice icon={<MailX className="size-4" />} title="Email isn't set up on this workspace">
+            An admin connects an email account in Settings → Email. Until then, notifications show only in the app and the browser.
+          </Notice>
+        </div>
+      ) : (
+        <div className="divide-y">
+          <label className="flex cursor-pointer items-center gap-3 py-3.5">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium">Email me</div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {on ? "Every email has an unsubscribe link at the bottom." : "Emails are off. Turn them on to get emails again and choose which ones."}
+              </p>
+            </div>
+            <span className="flex items-center gap-2">
+              <PendingDot show={save.isPending && save.variables?.email !== undefined} />
+              <Switch checked={on} onCheckedChange={(v) => save.mutate({ email: v })} aria-label="Email me" />
+            </span>
+          </label>
+          {on
+            ? NOTIFICATION_KINDS.map((k) => (
+                <label key={k} className="flex cursor-pointer items-center gap-3 py-3.5 pl-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm">{KIND_LABELS[k].label}</div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{KIND_LABELS[k].hint}</p>
+                  </div>
+                  <span className="flex items-center gap-2">
+                    <PendingDot show={save.isPending && !!save.variables?.email_kinds && k in save.variables.email_kinds} />
+                    <Switch
+                      checked={prefs.data?.emailKinds?.[k] ?? true}
+                      onCheckedChange={(v) => save.mutate({ email_kinds: { [k]: v } })}
+                      aria-label={`Email: ${KIND_LABELS[k].label}`}
+                    />
+                  </span>
+                </label>
+              ))
+            : null}
+        </div>
+      )}
     </Section>
   );
 }

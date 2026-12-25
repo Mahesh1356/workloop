@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, Bell, CircleDot, MessageSquare, UserPlus } from "lucide-react";
+import { AtSign, Bell, CircleDot, MailWarning, MessageSquare, UserPlus } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** Verb phrase for a notification kind ("mentioned you in"). */
@@ -14,9 +14,16 @@ export function notificationText(kind: string): string {
       return "commented on";
     case "watched_changed":
       return "updated";
+    case "email_failing":
+      return "paused notification emails";
     default:
       return "updated";
   }
+}
+
+/** Who a notice is from: a person, or Workloop itself for notices like "emails paused". */
+export function noticeActor(n: { kind: string; actor_name?: string | null }): string {
+  return n.kind === "email_failing" ? "Workloop" : (n.actor_name ?? "Someone");
 }
 
 export function notificationIcon(kind: string): ReactNode {
@@ -30,6 +37,8 @@ export function notificationIcon(kind: string): ReactNode {
       return <MessageSquare className={cls} />;
     case "watched_changed":
       return <CircleDot className={cls} />;
+    case "email_failing":
+      return <MailWarning className={cls} />;
     default:
       return <Bell className={cls} />;
   }

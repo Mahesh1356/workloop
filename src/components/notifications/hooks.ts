@@ -22,11 +22,19 @@ export function useNotificationPrefs() {
   return useQuery({
     queryKey: notifKeys.prefs,
     queryFn: ({ signal }) => get<{ prefs: NotificationPrefs }>("/notifications/prefs", signal).then((r) => normalizePrefs(r.prefs)),
+    // Whatever is cached (an older shape after an update, or one set by the live
+    // connection) is read through the same normalizer, so new fields are always there.
+    select: normalizePrefs,
     staleTime: 5 * 60_000,
   });
 }
 
-export type PrefsPatch = { sounds?: boolean; kinds?: Partial<Record<NotificationKind, boolean>> };
+export type PrefsPatch = {
+  sounds?: boolean;
+  kinds?: Partial<Record<NotificationKind, boolean>>;
+  email?: boolean;
+  email_kinds?: Partial<Record<NotificationKind, boolean>>;
+};
 
 export function useSaveNotificationPrefs() {
   const qc = useQueryClient();
@@ -34,9 +42,15 @@ export function useSaveNotificationPrefs() {
     mutationFn: (body: PrefsPatch) => patch<{ prefs: NotificationPrefs }>("/notifications/prefs", body),
     onMutate: async (body) => {
       await qc.cancelQueries({ queryKey: notifKeys.prefs });
-      const prev = qc.getQueryData<NotificationPrefs>(notifKeys.prefs);
+      const cached = qc.getQueryData<NotificationPrefs>(notifKeys.prefs);
+      const prev = cached ? normalizePrefs(cached) : undefined;
       if (prev) {
-        const next = { sounds: body.sounds ?? prev.sounds, kinds: { ...prev.kinds, ...body.kinds } };
+        const next: NotificationPrefs = {
+          sounds: body.sounds ?? prev.sounds,
+          kinds: { ...prev.kinds, ...body.kinds },
+          email: body.email ?? prev.email,
+          emailKinds: { ...prev.emailKinds, ...body.email_kinds },
+        };
         qc.setQueryData(notifKeys.prefs, next);
         setProfileSounds(next.sounds);
       }

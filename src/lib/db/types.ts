@@ -257,7 +257,43 @@ isOneToOne: true
       referencedColumns: ["provider"]
     }
                   ]
-                },"chat_apps": {
+                },"email_connection": {
+                  Row: {
+                    "created_at": string,"enabled": boolean,"failing_since": string | null,"from_address": string,"from_name": string,"host": string,"id": boolean,"last_checked_at": string | null,"last_error": string | null,"port": number,"preset": string,"status": string,"updated_at": string,"updated_by": string | null,"username": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"enabled"?: boolean,"failing_since"?: string | null,"from_address": string,"from_name": string,"host": string,"id"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"port": number,"preset"?: string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"username": string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"enabled"?: boolean,"failing_since"?: string | null,"from_address"?: string,"from_name"?: string,"host"?: string,"id"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"port"?: number,"preset"?: string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"username"?: string,"version"?: number
+                  }
+                  Relationships: []
+                },"email_connection_secrets": {
+                  Row: {
+                    "id": boolean,"sealed": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"sealed": string
+                  }
+                  Update: {
+                    "id"?: boolean,"sealed"?: string
+                  }
+                  Relationships: []
+},"email_digests": {
+                  Row: {
+                    "attempts": number,"created_at": string,"id": string,"last_error": string | null,"next_attempt_at": string,"notification_ids": string[],"sent_at": string | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"notification_ids": string[],"sent_at"?: string | null,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"notification_ids"?: string[],"sent_at"?: string | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: []
+},"chat_apps": {
                   Row: {
                     "config": NonNullable<Json>,"created_at": string,"enabled": boolean,"last_event_at": string | null,"provider": string,"updated_at": string,"updated_by": string | null,"version": number
                   }
@@ -293,14 +329,14 @@ isOneToOne: false
                   ]
                 },"comments": {
                   Row: {
-                    "author_id": string,"body": NonNullable<Json>,"body_text": string | null,"created_at": string,"deleted_at": string | null,"edited_at": string | null,"id": string,"updated_at": string,"version": number,"work_item_id": string
+                    "author_id": string,"body": NonNullable<Json>,"body_text": string | null,"created_at": string,"deleted_at": string | null,"edited_at": string | null,"id": string,"parent_id": string | null,"reply_to_id": string | null,"updated_at": string,"version": number,"work_item_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"body": NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"updated_at"?: string,"version"?: number,"work_item_id": string
+                    "author_id": string,"body": NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"reply_to_id"?: string | null,"updated_at"?: string,"version"?: number,"work_item_id": string
                   }
                   Update: {
-                    "author_id"?: string,"body"?: NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"updated_at"?: string,"version"?: number,"work_item_id"?: string
+                    "author_id"?: string,"body"?: NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"reply_to_id"?: string | null,"updated_at"?: string,"version"?: number,"work_item_id"?: string
                   }
                   Relationships: [
                     {
@@ -879,14 +915,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"created_at": string,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"title": string,"user_id": string
+                    "actor_id": string | null,"created_at": string,"emailed_at": string | null,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"title": string,"user_id": string
+                    "actor_id"?: string | null,"created_at"?: string,"emailed_at"?: string | null,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"title": string,"user_id": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                    "actor_id"?: string | null,"created_at"?: string,"emailed_at"?: string | null,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1887,6 +1923,20 @@ isOneToOne: false
       } },
 "app_outbox_result":
 { Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean }; Returns: undefined
+                           },
+"email_digest_build":
+{ Args: { "p_limit"?: number,"p_window"?: unknown }; Returns: number
+                           },
+"email_digest_claim":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,"display_name": string,"email": string,"id": string,"items": Json,"prefs": Json,"user_id": string
+            }[]
+                           },
+"email_digest_result":
+{ Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean,"p_requeue"?: boolean,"p_skipped"?: boolean }; Returns: undefined
+                           },
+"email_unsubscribe":
+{ Args: { "p_user": string }; Returns: undefined
                            },
 "app_session_check":
 { Args: Record<PropertyKey, never>; Returns: Json

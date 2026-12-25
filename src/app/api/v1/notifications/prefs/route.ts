@@ -3,7 +3,7 @@ import { route, must } from "@/lib/api/route";
 import { fromDbError } from "@/lib/api/errors";
 import { NOTIFICATION_KINDS, normalizePrefs } from "@/lib/shared/notification-prefs";
 
-/** My notification preferences (sounds, which kinds I get). */
+/** My notification preferences (sounds, which kinds I get in the app and by email). */
 export const GET = route({}, async ({ db, user }) => {
   const { data, error } = await db.from("profiles").select("notification_prefs").eq("user_id", user.id).maybeSingle();
   if (error) throw fromDbError(error);
@@ -12,9 +12,9 @@ export const GET = route({}, async ({ db, user }) => {
 
 const kinds = z.object(Object.fromEntries(NOTIFICATION_KINDS.map((k) => [k, z.boolean().optional()]))).strict();
 const body = z
-  .object({ sounds: z.boolean().optional(), kinds: kinds.optional() })
+  .object({ sounds: z.boolean().optional(), kinds: kinds.optional(), email: z.boolean().optional(), email_kinds: kinds.optional() })
   .strict()
-  .refine((b) => b.sounds !== undefined || b.kinds !== undefined, "Nothing to change");
+  .refine((b) => Object.values(b).some((v) => v !== undefined), "Nothing to change");
 
 /** Change some of my preferences; other keys stay as they are. */
 export const PATCH = route({ body }, async ({ db, body }) => {

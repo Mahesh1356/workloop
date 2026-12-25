@@ -95,9 +95,6 @@ openssl rand -base64 32
 # no openssl? use Node instead:
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
-# Browser push keys (optional). Paste into NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.
-npx web-push generate-vapid-keys
-
 # URL-encode your database password if it has special characters (@ # / : ? % &).
 node -e "console.log(encodeURIComponent(process.argv[1]))" 'your-p@ss#word'
 ```

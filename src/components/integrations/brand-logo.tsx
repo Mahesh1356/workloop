@@ -7,7 +7,7 @@
  * Companies that ask for permission first (OpenAI, Microsoft, Google) get a
  * plain icon instead.
  */
-import { Bot, Code2, MessageSquareText, MessagesSquare, Sparkles, Webhook } from "lucide-react";
+import { Bot, Code2, Mail, MessageSquareText, MessagesSquare, Sparkles, Webhook } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type Brand =
@@ -25,6 +25,10 @@ export type Brand =
   | "google_chat"
   | "intercom"
   | "webhook"
+  | "email"
+  | "resend"
+  | "mailgun"
+  | "postmark"
   | "mcp";
 
 /** Brands with a logo file, and whether it's a black mark that turns white in dark mode. */
@@ -36,6 +40,9 @@ export const BRAND_FILES: Partial<Record<Brand, { file: string; mono?: boolean }
   slack: { file: "slack.svg" },
   discord: { file: "discord.svg" },
   intercom: { file: "intercom.svg", mono: true },
+  resend: { file: "resend.svg", mono: true },
+  mailgun: { file: "mailgun.svg" },
+  postmark: { file: "postmark.svg" },
 };
 
 const FALLBACK: Partial<Record<Brand, typeof Bot>> = {
@@ -46,6 +53,7 @@ const FALLBACK: Partial<Record<Brand, typeof Bot>> = {
   teams: MessagesSquare,
   google_chat: MessageSquareText,
   webhook: Webhook,
+  email: Mail,
   mcp: Bot,
 };
 

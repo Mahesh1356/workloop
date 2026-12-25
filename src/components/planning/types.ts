@@ -52,6 +52,8 @@ export type Card = {
   children_done: number;
   /** Set when a form made the ticket. */
   form_id?: string | null;
+  /** The parent ticket, when there is one the viewer can see. */
+  parent?: { id: string; key: string; title: string } | null;
 };
 
 export type SprintRow = {

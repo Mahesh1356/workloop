@@ -3,7 +3,7 @@
 import Link from "@/components/app/link";
 import { NavOutlet, useNavPath } from "@/components/app/shell/nav-pending";
 import type { ReactNode } from "react";
-import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
+import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Mail, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
 import { useMe } from "@/lib/client/hooks";
 import { can } from "./roles-hooks";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ export const SETTINGS_NAV: NavItem[] = [
   { href: "/settings/media", label: "Media library", icon: Images, perm: "media.manage", group: "workspace" },
   { href: "/settings/ai", label: "AI connection", icon: Bot, perm: "ai.manage", group: "workspace" },
   { href: "/settings/chat-apps", label: "Chat apps", icon: MessagesSquare, perm: "settings.manage", group: "workspace" },
+  { href: "/settings/email", label: "Email", icon: Mail, perm: "settings.manage", group: "workspace" },
   { href: "/settings/updates", label: "Updates", icon: Download, perm: "settings.manage", group: "workspace" },
   { href: "/settings/profile", label: "Profile", icon: CircleUser, group: "account" },
   { href: "/settings/notifications", label: "Notifications", icon: Bell, group: "account" },
@@ -46,7 +47,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
       <nav aria-label="Settings" className="hidden w-56 shrink-0 border-r px-3 py-5 md:block">
         {groups.map((g, gi) => (
           <div key={g.id} className={cn("pb-4", gi > 0 && "border-t pt-4")}>
-            <p className="mb-1.5 px-2 text-[11px] font-semibold tracking-wider text-muted-foreground/70 uppercase">{g.label}</p>
+            <p className="mb-1.5 px-2 text-[11px] font-bold tracking-wider text-foreground uppercase">{g.label}</p>
             <ul className="grid gap-0.5">
               {g.items.map((i) => {
                 const active = isActive(pathname, i.href);

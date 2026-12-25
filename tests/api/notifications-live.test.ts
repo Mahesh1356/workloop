@@ -151,10 +151,10 @@ describe("notification preferences API", () => {
   it("defaults to everything on, saves partial changes, rejects unknown kinds", async () => {
     const g = await u.api.get("/notifications/prefs");
     expect(g.status).toBe(200);
-    expect(g.body.prefs).toEqual({ sounds: true, kinds: { assigned: true, mentioned: true, commented: true, watched_changed: true } });
+    expect(g.body.prefs).toEqual({ sounds: true, kinds: { assigned: true, mentioned: true, commented: true, watched_changed: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true } });
     const p = await u.api.patch("/notifications/prefs", { sounds: false, kinds: { commented: false } });
     expect(p.status).toBe(200);
-    expect(p.body.prefs).toEqual({ sounds: false, kinds: { assigned: true, mentioned: true, commented: false, watched_changed: true } });
+    expect(p.body.prefs).toEqual({ sounds: false, kinds: { assigned: true, mentioned: true, commented: false, watched_changed: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true } });
     const p2 = await u.api.patch("/notifications/prefs", { kinds: { mentioned: false } });
     expect(p2.body.prefs.kinds).toMatchObject({ commented: false, mentioned: false, assigned: true });
     expect(p2.body.prefs.sounds).toBe(false);
@@ -191,14 +191,14 @@ describe("push subscriptions API", () => {
     await admin.from("push_subscriptions").delete().in("user_id", [a.id, b.id]);
   });
 
-  it("lists only my own browsers and says push is not set up when VAPID is missing", async () => {
+  it("lists only my own browsers, and push works without VAPID settings (keys come from WORKLOOP_SECRET)", async () => {
     const r = await a.api.get("/push/subscriptions");
     expect(r.status).toBe(200);
     expect(r.body.subscriptions.map((s: any) => s.endpoint)).toEqual([`https://push.invalid/a-${a.id}`]);
-    if (!process.env.VAPID_PRIVATE_KEY) {
-      expect(r.body.configured).toBe(false);
-      expect(r.body.publicKey).toBeNull();
-    }
+    expect(r.body.configured).toBe(true);
+    // A P-256 public key, base64url: the same for every request on this server.
+    expect(r.body.publicKey).toMatch(/^[A-Za-z0-9_-]{80,90}$/);
+    expect((await b.api.get("/push/subscriptions")).body.publicKey).toBe(r.body.publicKey);
   });
 
   it("cannot delete someone else's browser", async () => {
@@ -217,17 +217,14 @@ describe("push subscriptions API", () => {
     expect(r.body.removed).toBe(1);
   });
 
-  it("subscribe validates input and refuses when VAPID is not set", async () => {
+  it("subscribe validates input and saves a browser", async () => {
     expect((await a.api.post("/push/subscriptions", { endpoint: "http://insecure.example/x", keys: { p256dh: "p".repeat(40), auth: "a".repeat(16) } })).status).toBe(400);
     expect((await a.api.post("/push/subscriptions", { endpoint: "https://push.invalid/z" })).status).toBe(400);
-    if (!process.env.VAPID_PRIVATE_KEY) {
-      const r = await a.api.post("/push/subscriptions", { endpoint: `https://push.invalid/new-${a.id}`, keys: { p256dh: "p".repeat(40), auth: "a".repeat(16) } });
-      expect(r.status).toBe(503);
-      expect(r.body.error.code).toBe("push_not_configured");
-      const t = await a.api.post("/push/test");
-      expect(t.status).toBe(503);
-      expect(t.body.error.message).toMatch(/not set up/);
-    }
+    const endpoint = `https://push.invalid/new-${a.id}`;
+    const r = await a.api.post("/push/subscriptions", { endpoint, keys: { p256dh: "p".repeat(40), auth: "a".repeat(16) } });
+    expect(r.status).toBe(201);
+    expect((await a.api.get("/push/subscriptions")).body.subscriptions.map((s: any) => s.endpoint)).toContain(endpoint);
+    expect((await a.api.del("/push/subscriptions", { endpoint })).body.removed).toBe(1);
   });
 
   it("register RPC: own rows only, and a re-used browser moves to the new person", async () => {
