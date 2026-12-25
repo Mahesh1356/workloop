@@ -5,6 +5,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-26
+
 ### Added
 - **Reply to a comment** (WL-15). Every comment has a Reply button; replies show in one box under it, oldest first, and long threads fold to the latest replies. Replying to a reply stays in the same thread, quotes the reply you answered (click the quote to jump to it) and starts with an @mention of that person. Viewers can reply too. The API takes `parent_id` when you comment, and returns `reply_to_id`, the comment that was answered.
 - **Double-click your own comment to edit it** (WL-15), or double-tap on a phone. Edit in the comment's menu still works.
@@ -26,6 +28,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - **A ticket's activity shows the newest first** (WL-13). The comment box is at the top, the latest comment or change is right under it, and Show older activity is at the bottom.
 - Chat, webhook and email retries stop after 2 hours (1, 5, 30 minutes, 2 hours); the 12-hour retry is gone.
 - **Browser notifications work without setup.** Workloop makes their keys from `WORKLOOP_SECRET`, so there are no VAPID keys to generate or add to Vercel. Your own keys are still used if you set them. If `WORKLOOP_SECRET` changes, everyone turns browser notifications on again; Settings → Notifications says so.
+- **Settings menu headings are easier to read**: Workspace and My account are bold and full black (white in dark mode).
 - **New Workloop logo**: two linked rounded loops, in place of the ring. It's in the browser tab, sidebar, sign-in pages, app icons, push notifications, the share image, the Slack and Teams app icons and the footer of public doc pages. A logo uploaded by your admin still takes its place inside your workspace.
 
 ### Fixed
