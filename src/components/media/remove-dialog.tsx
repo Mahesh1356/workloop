@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, FileText, Ticket } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { errorText } from "@/lib/client/action-toast";
 import { PendingButton } from "@/components/common/pending-button";
@@ -11,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { prettyBytes } from "@/lib/shared/file-rules";
 import { useDeleteMedia } from "./hooks";
-import type { UsedIn } from "./types";
+import { usedInHref, type UsedIn } from "./types";
+import { UsedInIcon, UsedInLabel, usedInText } from "./used-in";
 
 export type RemovableFile = { id: string; file_name: string; size: number; note?: string | null; used_in?: UsedIn[] };
 
@@ -92,9 +94,18 @@ function RemoveBody({ files, onOpenChange, onDone }: { files: RemovableFile[]; o
                 <ul className="mt-1 max-h-36 space-y-1 overflow-y-auto pr-1">
                   {places.slice(0, 30).map((u) => (
                     <li key={`${u.type}:${u.id}`} className="flex items-center gap-1.5 text-xs">
-                      {u.type === "ticket" ? <Ticket className="size-3 shrink-0 text-muted-foreground" /> : <FileText className="size-3 shrink-0 text-muted-foreground" />}
-                      {u.key ? <span className="shrink-0 font-mono text-muted-foreground">{u.key}</span> : null}
-                      <span className="truncate">{u.title}</span>
+                      <UsedInIcon u={u} />
+                      {/* Opens in a new tab so the dialog and the selection stay as they are. */}
+                      <Link
+                        href={usedInHref(u)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Open ${usedInText(u)} in a new tab`}
+                        className="group/open flex min-w-0 items-center gap-1 hover:underline"
+                      >
+                        <UsedInLabel u={u} />
+                        <ExternalLink className="size-3 shrink-0 text-muted-foreground opacity-0 group-hover/open:opacity-100" aria-hidden />
+                      </Link>
                       {u.count > 1 ? <span className="ml-auto shrink-0 text-muted-foreground">{u.count} files</span> : null}
                     </li>
                   ))}

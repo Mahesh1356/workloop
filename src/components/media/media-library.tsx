@@ -6,7 +6,6 @@ import {
   ArrowDownWideNarrow,
   Download,
   ExternalLink,
-  FileText,
   FilterX,
   Images,
   Link2,
@@ -15,7 +14,6 @@ import {
   MoreHorizontal,
   PencilLine,
   Search,
-  Ticket,
   Trash2,
   X,
 } from "lucide-react";
@@ -50,6 +48,7 @@ import { LinkToDialog } from "./link-dialog";
 import { NoteDialog, RemoveFilesDialog } from "./remove-dialog";
 import { StorageMeter } from "./storage-meter";
 import { usedInHref, type MediaFilters, type MediaItem, type UsedIn } from "./types";
+import { UsedInIcon, UsedInLabel, usedInText } from "./used-in";
 
 const ALL = "__all";
 const SIZES = [
@@ -411,13 +410,11 @@ function UsedInChip({ u }: { u: UsedIn }) {
       onClick={(e) => e.stopPropagation()}
       className={cn(
         "inline-flex max-w-full items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 text-xs hover:bg-accent",
-        u.trashed && "text-muted-foreground line-through",
       )}
-      title={`${u.key ? `${u.key} ` : ""}${u.title}${u.via === "link" ? " (linked)" : ""}${u.trashed ? " (in trash)" : ""}`}
+      title={`Open ${usedInText(u)}`}
     >
-      {u.type === "ticket" ? <Ticket className="size-3 shrink-0 text-muted-foreground" /> : <FileText className="size-3 shrink-0 text-muted-foreground" />}
-      {u.key ? <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{u.key}</span> : null}
-      <span className="truncate">{u.title}</span>
+      <UsedInIcon u={u} />
+      <UsedInLabel u={u} />
       {u.via === "link" ? <Link2 className="size-3 shrink-0 text-muted-foreground" /> : null}
     </Link>
   );
@@ -637,10 +634,9 @@ function DetailSheet({
                   <ul className="overflow-hidden rounded-lg border">
                     {item.used_in.map((u) => (
                       <li key={`${u.type}:${u.id}:${u.via}`} className="flex items-center gap-2 border-t px-2.5 py-2 text-[13px] first:border-t-0">
-                        {u.type === "ticket" ? <Ticket className="size-3.5 shrink-0 text-muted-foreground" /> : <FileText className="size-3.5 shrink-0 text-muted-foreground" />}
-                        <Link href={usedInHref(u)} className={cn("min-w-0 flex-1 truncate hover:underline", u.trashed && "text-muted-foreground line-through")}>
-                          {u.key ? <span className="mr-1.5 font-mono text-xs text-muted-foreground">{u.key}</span> : null}
-                          {u.title}
+                        <UsedInIcon u={u} className="size-3.5" />
+                        <Link href={usedInHref(u)} title={`Open ${usedInText(u)}`} className="flex min-w-0 flex-1 hover:underline">
+                          <UsedInLabel u={u} />
                         </Link>
                         {u.via === "link" ? (
                           <Button

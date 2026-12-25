@@ -10,6 +10,8 @@ export type UsedIn = {
   project_key?: string;
   number?: number;
   space_id?: string;
+  /** The doc's space, shown before its title ("Engineering › Release notes"). */
+  space_name?: string | null;
   trashed: boolean;
 };
 
