@@ -1,16 +1,16 @@
-import { MARK_SEGMENTS, MARK_STROKE, MARK_VIEWBOX } from "@/lib/shared/brand-mark";
+import { MARK_PATH, MARK_VIEWBOX } from "@/lib/shared/brand-mark";
 import { cn } from "@/lib/utils";
 
 /**
- * The Workloop logo: a ring of 12 segments fading around the circle, drawn in currentColor
- * (same shapes as public/brand/logo-*.svg). It never spins, so it doesn't read as a loader.
+ * The Workloop logo: two linked rounded loops, drawn in currentColor
+ * (same shape as public/brand/logo-*.svg). Pass `title` where the logo
+ * stands on its own; leave it out next to the word "Workloop".
  */
-export function WorkloopMark({ className }: { className?: string }) {
+export function WorkloopMark({ className, title }: { className?: string; title?: string }) {
   return (
-    <svg viewBox={MARK_VIEWBOX} className={className} aria-hidden>
-      {MARK_SEGMENTS.map((s, i) => (
-        <path key={i} d={s.d} fill="currentColor" stroke="currentColor" strokeWidth={MARK_STROKE} strokeLinejoin="round" opacity={s.opacity} />
-      ))}
+    <svg viewBox={MARK_VIEWBOX} className={className} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      {title ? <title>{title}</title> : null}
+      <path d={MARK_PATH} fill="currentColor" fillRule="evenodd" />
     </svg>
   );
 }

@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { FileX } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { WorkloopMark } from "@/components/brand/workloop-mark";
 import { DOC_CLASS } from "./doc-styles";
 
 type PublicPage = { title: string; icon: string | null; html: string; updated_at: string };
@@ -61,7 +62,7 @@ export function PublicDoc() {
       </main>
       <footer className="border-t py-5">
         <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 px-5 text-xs text-muted-foreground">
-          <span className="inline-flex size-4 items-center justify-center rounded bg-primary text-[9px] font-bold text-primary-foreground">W</span>
+          <span className="inline-flex size-4 items-center justify-center rounded bg-[#0c0c0e] text-white"><WorkloopMark className="size-3" /></span>
           Made with Workloop
         </div>
       </footer>

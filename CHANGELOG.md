@@ -8,6 +8,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ### Added
 - **Copy a link to one comment (WL-10).** Every comment's **⋯** menu has **Copy link**, for anyone who can see the ticket. Opening the link shows the ticket, scrolls to that comment and marks it for a moment, in the side panel or on the full page. If the comment was deleted, the ticket opens with a short note saying so.
 
+### Changed
+- **New Workloop logo**: two linked rounded loops, in place of the ring. It's in the browser tab, sidebar, sign-in pages, app icons, push notifications, the share image, the Slack and Teams app icons and the footer of public doc pages. A logo uploaded by your admin still takes its place inside your workspace.
+
 ## [0.3.2] - 2026-12-25
 
 ### Added
