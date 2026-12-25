@@ -7,7 +7,7 @@ export type PMNode = {
   marks?: { type: string; attrs?: Record<string, unknown> }[];
 };
 
-const BLOCK = new Set(["paragraph", "heading", "listItem", "taskItem", "codeBlock", "blockquote", "tableCell", "tableHeader"]);
+const BLOCK = new Set(["paragraph", "heading", "listItem", "taskItem", "codeBlock", "blockquote", "tableCell", "tableHeader", "detailsSummary", "blockMath"]);
 
 /** Plain text for search indexing (capped). */
 export function toPlainText(doc: unknown, max = 100_000): string {
@@ -21,6 +21,11 @@ export function toPlainText(doc: unknown, max = 100_000): string {
     } else if (n.type === "mention" && n.attrs?.label) {
       out.push(`@${String(n.attrs.label)}`);
     } else if (n.type === "hardBreak") out.push("\n");
+    else if ((n.type === "inlineMath" || n.type === "blockMath") && typeof n.attrs?.latex === "string") {
+      // Formulas are searchable by their LaTeX.
+      out.push(n.attrs.latex);
+      len += n.attrs.latex.length;
+    }
     if (Array.isArray(n.content)) n.content.forEach(walk);
     if (n.type && BLOCK.has(n.type)) out.push("\n");
   };

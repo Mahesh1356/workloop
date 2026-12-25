@@ -13,6 +13,8 @@ import { EditorImage, uploadingImages } from "./image-view";
 import { mentionSuggestions, useMentionPeople } from "./mentions";
 import { SlashCommand, slashItems } from "./slash-menu";
 import { TableMenu } from "./table-menu";
+import { ImageMenu } from "./image-menu";
+import { pastedFiles } from "./paste";
 import { EditorToolbar, LinkField } from "./toolbar";
 import { ToolButton, ToolDivider } from "./tool-button";
 
@@ -34,15 +36,17 @@ export const RICH_TEXT_CLASS = cn(
   "[&_ul[data-type=taskList]>li>label]:mt-[3px] [&_ul[data-type=taskList]>li>label]:shrink-0 [&_ul[data-type=taskList]>li>div]:flex-1",
   "[&_ul[data-type=taskList]>li_input]:size-3.5 [&_ul[data-type=taskList]>li_input]:accent-primary [&_ul[data-type=taskList]>li_input]:cursor-pointer",
   "[&_li[data-checked=true]>div]:text-muted-foreground [&_li[data-checked=true]>div]:line-through",
-  "[&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground",
-  "[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]",
-  "[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs [&_pre_code]:bg-transparent [&_pre_code]:p-0",
-  "[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_a]:decoration-primary/40 hover:[&_a]:decoration-primary",
+  // Quiet supporting colours from the theme: muted surfaces, grey lines, softer secondary text.
+  "[&_blockquote]:my-2 [&_blockquote]:border-l-[3px] [&_blockquote]:border-foreground/15 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground",
+  "[&_code]:rounded [&_code]:border [&_code]:border-border/70 [&_code]:bg-muted [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-foreground/85",
+  "[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:border [&_pre]:border-border/70 [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs [&_pre]:text-foreground/90 [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
+  "[&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-2 [&_a]:decoration-muted-foreground/50 hover:[&_a]:decoration-foreground",
   "[&_hr]:my-4 [&_hr]:border-border",
+  "[&_li::marker]:text-muted-foreground",
   "[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_table]:table-fixed [&_.tableWrapper]:overflow-x-auto",
-  "[&_td]:border [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_th]:border [&_th]:bg-muted/60 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium",
-  "[&_td>p]:my-0 [&_th>p]:my-0 [&_.selectedCell]:bg-primary/10",
-  "[&_.wl-mention]:rounded [&_.wl-mention]:bg-primary/10 [&_.wl-mention]:px-1 [&_.wl-mention]:py-px [&_.wl-mention]:font-medium [&_.wl-mention]:text-primary",
+  "[&_td]:border [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_th]:border [&_th]:bg-muted [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium [&_th]:text-muted-foreground",
+  "[&_td>p]:my-0 [&_th>p]:my-0 [&_.selectedCell]:bg-accent",
+  "[&_.wl-mention]:rounded [&_.wl-mention]:bg-accent [&_.wl-mention]:px-1 [&_.wl-mention]:py-px [&_.wl-mention]:font-medium [&_.wl-mention]:text-foreground",
   "[&_.wl-mention[data-kind=item]]:cursor-pointer [&_.wl-mention[data-kind=item]]:bg-muted [&_.wl-mention[data-kind=item]]:text-foreground",
   "[&_p.is-editor-empty:first-child::before]:pointer-events-none [&_p.is-editor-empty:first-child::before]:float-left [&_p.is-editor-empty:first-child::before]:h-0",
   "[&_p.is-editor-empty:first-child::before]:text-muted-foreground/70 [&_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
@@ -179,7 +183,7 @@ export function RichTextEditor({
     const uploading = uploadingImages(ed);
     const items = images.map((file) => ({ file, src: URL.createObjectURL(file) }));
     for (const it of items) uploading.add(it.src);
-    const nodes = items.map((it) => ({ type: "image", attrs: { src: it.src, alt: it.file.name || null, fileId: null } }));
+    const nodes = items.map((it) => ({ type: "image", attrs: { src: it.src, alt: null, fileId: null } }));
     const chain = ed.chain().focus();
     (typeof pos === "number" ? chain.insertContentAt(pos, nodes) : chain.insertContent(nodes)).run();
     // Inserting leaves the last image selected, so the next key typed would replace it.
@@ -243,7 +247,7 @@ export function RichTextEditor({
       },
       handlePaste: (_view, event) => {
         if (!uploadRef.current) return false;
-        const files = Array.from(event.clipboardData?.files ?? []);
+        const files = pastedFiles(event.clipboardData);
         if (!files.some((f) => f.type.startsWith("image/"))) return false;
         insertImages(files);
         return true;
@@ -328,6 +332,7 @@ export function RichTextEditor({
       ) : null}
       {editing && toolbar === "bubble" ? <SelectionMenu editor={editor} /> : null}
       {editing ? <TableMenu editor={editor} /> : null}
+      {editing ? <ImageMenu editor={editor} /> : null}
       <EditorContent editor={editor} className="min-h-[inherit]" />
       {editing && onUploadImage ? (
         <input

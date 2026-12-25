@@ -11,6 +11,15 @@ import { DOC_CLASS } from "./doc-styles";
 
 type PublicPage = { title: string; icon: string | null; html: string; updated_at: string };
 
+/**
+ * Twitch only plays inside sites named in its address (`parent=`). The server
+ * can't know this site's name, so name it here.
+ */
+function twitchHere(html: string) {
+  const host = encodeURIComponent(window.location.hostname);
+  return html.replace(/(https:\/\/(?:player|clips)\.twitch\.tv\/[^"]*?[?&;]parent=)localhost/g, `$1${host}`);
+}
+
 /** Clean reading layout for a public link. The HTML is sanitized on the server (allowlist). */
 export function PublicDoc() {
   const { token } = useParams<{ token: string }>();
@@ -24,7 +33,7 @@ export function PublicDoc() {
         const j = await r.json().catch(() => null);
         if (!alive) return;
         if (!r.ok) setError(r.status === 429 ? "Too many visits from your network. Please wait a minute and reload." : (j?.error?.message ?? "This link doesn't work."));
-        else setPage(j as PublicPage);
+        else setPage({ ...(j as PublicPage), html: twitchHere((j as PublicPage).html) });
       })
       .catch(() => alive && setError("You're offline, or the server can't be reached."));
     return () => {

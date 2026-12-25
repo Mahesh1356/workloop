@@ -2,6 +2,7 @@
 // @tiptap/html's server build needs happy-dom (a dev-only package and heavy
 // on CPU), so we hand ProseMirror's DOMSerializer a tiny string-building DOM.
 // The output always goes through cleanHtml (allowlist) afterwards.
+import katex from "katex";
 import { DOMSerializer, Node as PMNode } from "@tiptap/pm/model";
 import { toPlainText } from "@/lib/shared/tiptap";
 import { docSchema } from "./yjs";
@@ -55,6 +56,20 @@ const miniDocument = {
   createDocumentFragment: () => new MiniFragment(),
 };
 
+const unescAttr = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+/**
+ * Formulas are stored as LaTeX (an empty element with data-latex). Draw them as
+ * MathML, which browsers show by themselves, so public pages need no script.
+ */
+function drawMaths(html: string): string {
+  return html.replace(/<(span|div)((?:\s[^>]*)?)\sdata-type="(inline|block)-math"((?:\s[^>]*)?)><\/\1>/g, (whole, _tag, before: string, kind: string, after: string) => {
+    const latex = /\sdata-latex="([^"]*)"/.exec(`${before}${after}`)?.[1];
+    if (latex === undefined) return whole;
+    return katex.renderToString(unescAttr(latex), { output: "mathml", displayMode: kind === "block", throwOnError: false });
+  });
+}
+
 /** Unsanitized HTML of a Tiptap document. Falls back to plain paragraphs if the JSON doesn't fit the schema. */
 export function docToHtml(content: unknown): string {
   if (!content || typeof content !== "object") return "";
@@ -64,7 +79,7 @@ export function docToHtml(content: unknown): string {
     const frag = DOMSerializer.fromSchema(schema).serializeFragment(node.content, {
       document: miniDocument as unknown as Document,
     }) as unknown as MiniFragment;
-    return frag.inner();
+    return drawMaths(frag.inner());
   } catch {
     return toPlainText(content)
       .split(/\n+/)
