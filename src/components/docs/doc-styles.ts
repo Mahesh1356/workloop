@@ -1,14 +1,13 @@
 import { RICH_TEXT_CLASS } from "@/components/editor/rich-text-editor";
 import { cn } from "@/lib/utils";
 
-/** Docs typography on top of the shared rich-text look: roomier text, tables, images, live cursors. */
+/** Docs typography on top of the shared rich-text look: roomier text, images, live cursors. */
 export const DOC_CLASS = cn(
   RICH_TEXT_CLASS,
   "text-[15px] leading-7",
   "[&_p]:my-2 [&_h1]:mt-8 [&_h1]:text-[1.6rem] [&_h2]:mt-7 [&_h2]:text-xl [&_h3]:mt-5 [&_h3]:text-[1.05rem]",
-  "[&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_table]:table-fixed",
-  "[&_td]:border [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_th]:border [&_th]:bg-muted/60 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium",
-  "[&_td>p]:my-0 [&_th>p]:my-0 [&_.selectedCell]:bg-primary/10 [&_.tableWrapper]:overflow-x-auto",
+  // Tables get their look from RICH_TEXT_CLASS; pages give them more room.
+  "[&_table]:my-4",
   "[&_img]:my-3 [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-primary",
   "[&_.collaboration-carets__caret]:pointer-events-none [&_.collaboration-carets__caret]:relative [&_.collaboration-carets__caret]:-mx-px [&_.collaboration-carets__caret]:border-x [&_.collaboration-carets__caret]:break-normal",
   "[&_.collaboration-carets__label]:absolute [&_.collaboration-carets__label]:-top-[1.35em] [&_.collaboration-carets__label]:-left-px [&_.collaboration-carets__label]:rounded-[3px] [&_.collaboration-carets__label]:rounded-bl-none",

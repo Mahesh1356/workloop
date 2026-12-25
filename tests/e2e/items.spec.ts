@@ -177,14 +177,8 @@ test("opening and closing a ticket without editing writes no activity", async ({
   expect(activity.filter((a) => a.action === "update")).toEqual([]);
 });
 
-test("pasting a screenshot into the description shows it there and keeps it after reload", async ({ page }) => {
-  await signIn(page, alice);
-  const { key } = await createProjectViaApi(page, { method: "kanban" });
-  await createItemViaApi(page, key, { title: "Paste a screenshot" });
-  await page.goto(`/p/${key}/items/1`);
-  const box = page.getByRole("textbox", { name: /Add a description/ });
-  await box.click();
-  // A small PNG made in the page, pasted like Cmd+V would.
+/** Paste a small PNG made in the page into an editor, like Cmd+V would. */
+async function pasteScreenshot(box: Locator) {
   await box.evaluate(async (el) => {
     const c = document.createElement("canvas");
     c.width = 64;
@@ -197,12 +191,129 @@ test("pasting a screenshot into the description shows it there and keeps it afte
     dt.items.add(new File([blob], "screenshot.png", { type: "image/png" }));
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
   });
-  await expect(box.locator("img")).toHaveCount(1, { timeout: 20000 });
-  await expect(page.getByText("Image added")).toBeVisible();
-  // Saved with the description (autosave), still there after a reload.
-  await page.waitForTimeout(2500);
+}
+
+test("new ticket form: toolbar, a table from the / menu and a pasted screenshot are saved with the ticket", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, alice);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  await page.goto(`/p/${key}/board`);
+  await page.getByRole("button", { name: "New ticket" }).click();
+  const dialog = page.getByRole("dialog", { name: "New ticket" });
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Checkout breaks on Safari");
+
+  const toolbar = dialog.getByRole("toolbar", { name: "Formatting" });
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: "Table" })).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: "Image" })).toBeVisible();
+
+  const box = dialog.getByRole("textbox", { name: /Add a description/ });
+  await box.click();
+  await page.keyboard.type("Seen on these browsers:");
+  await page.keyboard.press("Enter");
+  // "/" opens the block menu inside the dialog; pick Table.
+  await page.keyboard.type("/table");
+  await expect(page.getByRole("listbox", { name: "Insert a block" })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(box.locator("table")).toBeVisible();
+  await expect(box.locator("th")).toHaveCount(3);
+  await page.keyboard.type("Browser");
   await page.keyboard.press("Tab");
-  await page.waitForTimeout(1500);
+  await page.keyboard.type("Result");
+
+  // A screenshot pasted before the ticket exists shows from a local preview.
+  await pasteScreenshot(box);
+  await expect(box.locator("img")).toHaveCount(1, { timeout: 10_000 });
+  await expect(box.locator("img")).toHaveAttribute("src", /^blob:/);
+
+  await dialog.getByRole("button", { name: "Create ticket" }).click();
+  await expect(dialog).toBeHidden({ timeout: 20_000 });
+
+  // Saved: the table and the uploaded image (now a stored file) are on the ticket.
+  await page.goto(`/p/${key}/items/1`);
+  const saved = page.getByRole("textbox", { name: /Add a description/ });
+  await expect(saved.locator("table")).toBeVisible({ timeout: 20_000 });
+  await expect(saved.locator("th").first()).toHaveText("Browser");
+  await expect(saved.locator("img")).toHaveAttribute("src", /^\/api\/v1\/files\//);
+});
+
+test("pasting a screenshot into the description shows it there and keeps it after reload", async ({ page }) => {
+  await signIn(page, alice);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  await createItemViaApi(page, key, { title: "Paste a screenshot" });
+  await page.goto(`/p/${key}/items/1`);
+  const box = page.getByRole("textbox", { name: /Add a description/ });
+  await box.click();
+  await pasteScreenshot(box);
+  // It shows straight away and writing carries on while it uploads.
+  await expect(box.locator("img")).toHaveCount(1, { timeout: 20000 });
+  await page.keyboard.type("Typed while the image uploads");
+  await expect(box).toContainText("Typed while the image uploads");
+  // Once uploaded, the local preview is swapped for the stored file.
+  await expect(box.locator("img")).toHaveAttribute("src", /^\/api\/v1\/files\//, { timeout: 20000 });
+  await expect(page.getByText("Uploading…")).toBeHidden();
+  // Saved with the description, still there after a reload.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeHidden();
   await page.reload();
   await expect(page.locator(".ProseMirror img").first()).toBeVisible({ timeout: 20000 });
+});
+
+test("description and comments: Save is greyed out until something changes, Cancel puts the saved text back", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, alice);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  await createItemViaApi(page, key, { title: "Save and cancel" });
+  await page.goto(`/p/${key}/items/1`);
+
+  // --- Description ---------------------------------------------------------------------------------------------
+  const box = page.getByRole("textbox", { name: /Add a description/ });
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+  await expect(save).toBeHidden(); // not editing yet
+  await box.click();
+  await expect(page.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.keyboard.type("First draft");
+  await expect(save).toBeEnabled();
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  // Changed back to the saved text: nothing to save.
+  for (let i = 0; i < "First draft".length; i++) await page.keyboard.press("Backspace");
+  await expect(save).toBeDisabled();
+
+  await page.keyboard.type("Thrown away");
+  await cancel.click();
+  await expect(box).not.toContainText("Thrown away");
+  await expect(save).toBeHidden();
+
+  await box.click();
+  await page.keyboard.type("Kept text");
+  await save.click();
+  await expect(save).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: /Add a description/ })).toContainText("Kept text", { timeout: 20_000 });
+
+  // --- Comments ------------------------------------------------------------------------------------------------
+  const send = page.getByRole("button", { name: "Comment", exact: true });
+  await expect(send).toBeDisabled();
+  await page.locator('p[data-placeholder^="Leave a comment"]').click();
+  await page.keyboard.type("Not this one");
+  await expect(send).toBeEnabled();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(send).toBeDisabled();
+  await expect(page.getByText("Not this one")).toHaveCount(0);
+
+  await page.locator('p[data-placeholder^="Leave a comment"]').click();
+  await page.keyboard.type("Looks good");
+  await send.click();
+  await expect(page.getByText("Looks good")).toBeVisible();
+
+  // Editing a comment: Save waits for a change.
+  await page.getByRole("button", { name: "Comment actions" }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await expect(save).toBeDisabled();
+  await page.keyboard.type(" to me");
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByText("Looks good to me")).toBeVisible();
 });

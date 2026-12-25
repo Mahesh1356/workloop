@@ -156,6 +156,7 @@ On a server without `/auth/app/web-session` (404), use the app's own editor and 
 
 - `GET /api/v1/me`: `user.role_name` (the person's workspace role, default or custom) and `dates` = `{ week_start, date_format, workspace_date_format, time_zone }`. `week_start` is 0 (Sunday) to 6; `date_format` is the person's own format, or the workspace's when they have none. These names stay put.
 - `GET /api/v1/my-work` answers an `ETag`. Send it back as `If-None-Match`; when nothing changed the answer is 304 with no body, so keep the saved list.
+- Ticket descriptions (`item.description`) and comment bodies (`comment.body`) are Tiptap JSON with the same blocks as Docs pages. Since the editor change after 0.3.1 they can also hold tables (`table` › `tableRow` › `tableHeader` / `tableCell` › paragraphs) and images (`image` with `src` = `/api/v1/files/{id}` and `fileId`). Show a table as a grid, or as rows of text if the app can't draw one yet; never drop it without a trace.
 
 ## 11. Not built yet
 

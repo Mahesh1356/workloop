@@ -136,7 +136,9 @@ export const SlashList = forwardRef<ListHandle, { items: SlashItem[]; command: (
 
 /**
  * Floating popup for a suggestion list (slash menu, mentions). Positioned
- * fixed next to the caret; flips above when there's no room below.
+ * fixed next to the caret; flips above when there's no room below. Inside a
+ * dialog or side sheet it mounts within it, so it stays clickable and a click
+ * on it doesn't count as a click outside.
  */
 export function popupRender<I, P extends { items: I[]; command: (i: I) => void }>(
   Component: React.ComponentType<P & React.RefAttributes<ListHandle>>,
@@ -149,8 +151,11 @@ export function popupRender<I, P extends { items: I[]; command: (i: I) => void }
       if (!box || !rect) return;
       const h = box.offsetHeight || 300;
       const below = rect.bottom + 6 + h < window.innerHeight;
-      box.style.top = `${below ? rect.bottom + 6 : Math.max(8, rect.top - h - 6)}px`;
-      box.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 296))}px`;
+      // A transformed ancestor (a centred dialog) becomes the containing block for position: fixed.
+      const host = box.parentElement;
+      const origin = host && host !== document.body && getComputedStyle(host).transform !== "none" ? host.getBoundingClientRect() : { top: 0, left: 0 };
+      box.style.top = `${(below ? rect.bottom + 6 : Math.max(8, rect.top - h - 6)) - origin.top}px`;
+      box.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 296)) - origin.left}px`;
     };
     const cleanup = () => {
       renderer?.destroy();
@@ -165,8 +170,9 @@ export function popupRender<I, P extends { items: I[]; command: (i: I) => void }
         box = document.createElement("div");
         box.style.position = "fixed";
         box.style.zIndex = "80";
+        box.style.pointerEvents = "auto";
         box.appendChild(renderer.element);
-        document.body.appendChild(box);
+        (p.editor.view.dom.closest("[role=dialog]") ?? document.body).appendChild(box);
         place(p.clientRect?.());
       },
       onUpdate: (p: SuggestionProps<I>) => {

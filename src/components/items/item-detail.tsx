@@ -33,10 +33,12 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { ProjectIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
+import { EditorActions } from "@/components/editor/editor-actions";
 import { uploadFile } from "@/lib/client/upload";
 import { ApiClientError } from "@/lib/client/api";
 import { usePeople } from "@/lib/client/hooks";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
+import { withoutLocalImages } from "@/lib/shared/tiptap";
 import { cn } from "@/lib/utils";
 import { ActivityRow, activityLines, type ActivityLine } from "./activity";
 import { CommentCard, CommentComposer } from "./comments";
@@ -347,39 +349,57 @@ function TitleEditor({ value, disabled, onSave, pending }: { value: string; disa
 }
 
 function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemDetail; disabled: boolean; onSave: (d: JSONContent | null) => Promise<unknown>; onOpen: Props["onOpen"] }) {
-  const [state, setState] = useState<"idle" | "dirty" | "saving" | "saved">("idle");
-  const latest = useRef<JSONContent | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saveNow = async () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    if (!latest.current) return;
-    const doc = latest.current;
-    latest.current = null;
-    setState("saving");
+  /** Edits not saved yet; null when the text is the saved one. */
+  const [draft, setDraft] = useState<JSONContent | null>(null);
+  const [saving, setSaving] = useState(false);
+  /** Images still uploading: Save waits for them. */
+  const [uploading, setUploading] = useState(false);
+  /** Bumped by Cancel: the editor starts again from the saved text. */
+  const [resetKey, setResetKey] = useState(0);
+  const unsaved = useRef<{ draft: JSONContent | null; onSave: typeof onSave }>({ draft: null, onSave });
+  useEffect(() => {
+    unsaved.current = { draft, onSave };
+  });
+  // Edits that weren't saved or cancelled are kept when the panel closes or another ticket opens.
+  useEffect(
+    () => () => {
+      const { draft: d, onSave: save } = unsaved.current;
+      // An image still uploading has only a local preview, so it's left out.
+      if (d) void save(withoutLocalImages(d)).catch(() => {});
+    },
+    [],
+  );
+  const leave = () => (document.activeElement as HTMLElement | null)?.blur();
+  const save = async () => {
+    if (!draft || saving || uploading) return;
+    setSaving(true);
     try {
-      await onSave(doc);
-      setState("saved");
+      await onSave(draft);
+      setDraft(null);
+      leave();
     } catch {
-      setState("idle");
+      // toasted by the mutation; the edits stay
+    } finally {
+      setSaving(false);
     }
   };
-  const saveRef = useRef(saveNow);
-  useEffect(() => {
-    saveRef.current = saveNow;
-  });
-  // Save pending edits when the sheet closes or the ticket changes.
-  useEffect(() => () => void (latest.current && saveRef.current()), []);
+  const cancel = () => {
+    setDraft(null);
+    setResetKey((k) => k + 1);
+    leave();
+  };
   const openByLabel = (label: string) => {
     const m = /^([A-Z][A-Z0-9]{1,5})-(\d+)$/.exec(label);
     if (m) onOpen(m[1]!, Number(m[2]));
   };
   return (
-    <div className="relative">
+    <div className="group/desc">
       <RichTextEditor
+        key={resetKey}
         value={detail.item.description}
         readOnly={disabled}
-        placeholder={disabled ? "No description" : "Add a description… Markdown shortcuts, @ to mention, # to link a ticket, paste images"}
+        placeholder={disabled ? "No description" : "Add a description… Type / for tables and images, @ to mention, # to link a ticket"}
+        toolbar="focus"
         onUploadImage={
           disabled
             ? undefined
@@ -391,27 +411,20 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
         className="-mx-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-accent/25 focus-within:bg-transparent"
         contentClassName="min-h-24"
         onItemMentionClick={openByLabel}
-        onChange={(json) => {
-          latest.current = json;
-          setState("dirty");
-          if (timer.current) clearTimeout(timer.current);
-          timer.current = setTimeout(() => saveRef.current(), 1500);
-        }}
-        onBlur={() => latest.current && saveRef.current()}
+        onChange={(json, _editor, changed) => setDraft(changed ? json : null)}
+        onUploadingChange={setUploading}
+        onSubmit={save}
       />
-      <div className="pointer-events-none absolute -top-5 right-0 text-[11px] text-muted-foreground">
-        {state === "saving" ? (
-          <span className="inline-flex items-center gap-1">
-            <PendingDot show /> Saving…
-          </span>
-        ) : state === "dirty" ? (
-          "Unsaved"
-        ) : state === "saved" ? (
-          "Saved"
-        ) : (
-          ""
-        )}
-      </div>
+      {disabled ? null : (
+        <EditorActions
+          className={cn("mt-2", draft ? "flex" : "hidden group-focus-within/desc:flex")}
+          canSave={!!draft && !uploading}
+          saving={saving}
+          onSave={save}
+          onCancel={cancel}
+          note={uploading ? "Uploading images…" : draft ? "Unsaved changes" : null}
+        />
+      )}
     </div>
   );
 }
@@ -623,6 +636,11 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
   const { item } = detail;
   const { data: people } = usePeople();
   const m = useCommentMutations(item.project_key, item.number, item.id);
+  // Images in comments are stored as the ticket's attachments, like images in the description.
+  const uploadImage = async (file: File) => {
+    const up = await uploadFile(file, { workItemId: item.id });
+    return { src: up.url, fileId: up.id };
+  };
   const older = useOlderActivity(item.id);
   const [extra, setExtra] = useState<Activity[]>([]);
   const [hasMore, setHasMore] = useState(detail.activity_has_more);
@@ -681,13 +699,13 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
         {entries.length === 0 ? <p className="relative bg-background py-2 pl-8 text-[13px] text-muted-foreground">No {filter === "all" ? "activity" : filter} yet.</p> : null}
         {entries.map((e) =>
           e.kind === "comment" ? (
-            <CommentCard key={`c-${e.comment.id}`} comment={e.comment} m={m} canModerate={canModerate} onItemMention={openByLabel} />
+            <CommentCard key={`c-${e.comment.id}`} comment={e.comment} m={m} canModerate={canModerate} onItemMention={openByLabel} onUploadImage={uploadImage} />
           ) : (
             <ActivityRow key={`a-${e.line.id}`} line={e.line} people={people} />
           ),
         )}
       </div>
-      {canComment ? <CommentComposer m={m} className="mt-3" /> : null}
+      {canComment ? <CommentComposer m={m} onUploadImage={uploadImage} className="mt-3" /> : null}
     </Section>
   );
 }

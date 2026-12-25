@@ -341,6 +341,37 @@ describe("tickets API", () => {
     expect((await r.anon.get(`/notifications`)).status).toBe(401);
   });
 
+  it("keeps tables and images in descriptions and comments, and finds text in table cells", async () => {
+    const cell = (type: string, text: string) => ({ type, content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
+    const rich = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Browsers checked:" }] },
+        {
+          type: "table",
+          content: [
+            { type: "tableRow", content: [cell("tableHeader", "Browser"), cell("tableHeader", "Result")] },
+            { type: "tableRow", content: [cell("tableCell", "Safari"), cell("tableCell", "zebracrossing")] },
+          ],
+        },
+        { type: "image", attrs: { src: "/api/v1/files/00000000-0000-0000-0000-000000000000", alt: "shot.png", fileId: null } },
+      ],
+    };
+    const c = await r.member.api.post(`/projects/${project.key}/items`, { title: "Table in the description", description: rich });
+    expect(c.status).toBe(201);
+    const d = await r.member.api.get(`/projects/${project.key}/items/${c.body.item.number}`);
+    expect(d.status).toBe(200);
+    expect(d.body.item.description).toEqual(rich);
+
+    const found = await r.member.api.get(`/projects/${project.key}/items?q=zebracrossing`);
+    expect(found.status).toBe(200);
+    expect(found.body.items.map((i: any) => i.id)).toContain(c.body.item.id);
+
+    const cm = await r.member.api.post(`/items/${c.body.item.id}/comments`, { body: rich });
+    expect(cm.status).toBe(201);
+    expect(cm.body.comment.body).toEqual(rich);
+  });
+
   it("reports CPU time", () => {
     const avg = (a: number[]) => (a.reduce((s, x) => s + x, 0) / a.length).toFixed(2);
     console.log(`[cpu] list avg ${avg(timings.list)} ms (n=${timings.list.length}), update avg ${avg(timings.update)} ms (n=${timings.update.length}), detail ${avg(timings.detail)} ms`);

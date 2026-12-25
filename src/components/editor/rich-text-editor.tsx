@@ -1,37 +1,19 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
-import { EditorContent, ReactRenderer, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
+import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import TaskList from "@tiptap/extension-task-list";
-import TaskItem from "@tiptap/extension-task-item";
-import Mention from "@tiptap/extension-mention";
-import { PluginKey } from "@tiptap/pm/state";
-import Image from "@tiptap/extension-image";
 import { toast } from "sonner";
-import type { SuggestionOptions, SuggestionProps } from "@tiptap/suggestion";
-import {
-  Bold,
-  Code,
-  Heading2,
-  Heading3,
-  Italic,
-  Link2,
-  List,
-  ListChecks,
-  ListOrdered,
-  Quote,
-  Strikethrough,
-  Check,
-  X,
-} from "lucide-react";
-import { get } from "@/lib/client/api";
-import { usePeople } from "@/lib/client/hooks";
-import type { PersonLite } from "@/lib/client/types";
+import { Bold, Code, Heading2, Heading3, Italic, Link2, List, ListChecks, ListOrdered, Quote, Strikethrough } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MentionList, type MentionItem, type MentionListHandle } from "./mention-list";
+import { richTextExtensions } from "./schema";
+import { EditorImage, uploadingImages } from "./image-view";
+import { mentionSuggestions, useMentionPeople } from "./mentions";
+import { SlashCommand, slashItems } from "./slash-menu";
+import { TableMenu } from "./table-menu";
+import { EditorToolbar, LinkField } from "./toolbar";
+import { ToolButton, ToolDivider } from "./tool-button";
 
 /**
  * Typography for Tiptap content (editor and read-only view). Exported so other
@@ -56,159 +38,44 @@ export const RICH_TEXT_CLASS = cn(
   "[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs [&_pre_code]:bg-transparent [&_pre_code]:p-0",
   "[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_a]:decoration-primary/40 hover:[&_a]:decoration-primary",
   "[&_hr]:my-4 [&_hr]:border-border",
+  "[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_table]:table-fixed [&_.tableWrapper]:overflow-x-auto",
+  "[&_td]:border [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_th]:border [&_th]:bg-muted/60 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium",
+  "[&_td>p]:my-0 [&_th>p]:my-0 [&_.selectedCell]:bg-primary/10",
   "[&_.wl-mention]:rounded [&_.wl-mention]:bg-primary/10 [&_.wl-mention]:px-1 [&_.wl-mention]:py-px [&_.wl-mention]:font-medium [&_.wl-mention]:text-primary",
   "[&_.wl-mention[data-kind=item]]:cursor-pointer [&_.wl-mention[data-kind=item]]:bg-muted [&_.wl-mention[data-kind=item]]:text-foreground",
   "[&_p.is-editor-empty:first-child::before]:pointer-events-none [&_p.is-editor-empty:first-child::before]:float-left [&_p.is-editor-empty:first-child::before]:h-0",
   "[&_p.is-editor-empty:first-child::before]:text-muted-foreground/70 [&_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
 );
 
-/** Mention node with a `kind` attribute: "user" (@person) or "item" (#ticket). */
-const WlMention = Mention.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      kind: {
-        default: "user",
-        parseHTML: (el: HTMLElement) => el.getAttribute("data-kind") ?? "user",
-        renderHTML: (attrs: { kind?: string }) => ({ "data-kind": attrs.kind ?? "user" }),
-      },
-    };
-  },
-});
+/** Image types the editor uploads (SVG is left out: it can carry scripts). */
+const IMAGE_ACCEPT = "image/png,image/jpeg,image/gif,image/webp";
+/** "/image" asks its own editor (by id) to open the file chooser. */
+const PICK_IMAGE = "wl:rte-pick-image";
 
-type SearchHit = { type: string; id: string; key: string | null; title: string };
-
-function makeRender(char: string) {
-  return () => {
-    let renderer: ReactRenderer<MentionListHandle, { items: MentionItem[]; command: (i: MentionItem) => void; char: string }> | null = null;
-    let box: HTMLDivElement | null = null;
-    const place = (rect?: DOMRect | null) => {
-      if (!box || !rect) return;
-      const h = box.offsetHeight || 280;
-      const below = rect.bottom + 6 + h < window.innerHeight;
-      // A transformed ancestor (centered dialog) becomes the containing block for position: fixed.
-      const host = box.parentElement;
-      const origin = host && host !== document.body && getComputedStyle(host).transform !== "none" ? host.getBoundingClientRect() : { top: 0, left: 0 };
-      box.style.top = `${(below ? rect.bottom + 6 : Math.max(8, rect.top - h - 6)) - origin.top}px`;
-      box.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 300)) - origin.left}px`;
-    };
-    const cleanup = () => {
-      renderer?.destroy();
-      box?.remove();
-      renderer = null;
-      box = null;
-    };
-    return {
-      onStart: (props: SuggestionProps<MentionItem>) => {
-        renderer = new ReactRenderer(MentionList, {
-          props: { items: props.items, command: (i: MentionItem) => props.command(i), char },
-          editor: props.editor,
-        });
-        box = document.createElement("div");
-        box.style.position = "fixed";
-        box.style.zIndex = "80";
-        box.style.pointerEvents = "auto";
-        box.appendChild(renderer.element);
-        // Inside a dialog/sheet, mount within it so clicks don't count as "outside".
-        const host = props.editor.view.dom.closest("[role=dialog]") ?? document.body;
-        host.appendChild(box);
-        place(props.clientRect?.());
-      },
-      onUpdate: (props: SuggestionProps<MentionItem>) => {
-        renderer?.updateProps({ items: props.items, command: (i: MentionItem) => props.command(i), char });
-        place(props.clientRect?.());
-      },
-      onKeyDown: ({ event }: { event: KeyboardEvent }) => {
-        if (event.key === "Escape") {
-          cleanup();
-          return true;
-        }
-        return renderer?.ref?.onKeyDown(event) ?? false;
-      },
-      onExit: cleanup,
-    };
-  };
+/** Resolves once the image at `src` is loaded (or failed, or after a few seconds), so swapping it in doesn't flash. */
+function preload(src: string) {
+  return new Promise<void>((resolve) => {
+    const img = new window.Image();
+    const done = () => resolve();
+    img.onload = done;
+    img.onerror = done;
+    setTimeout(done, 8000);
+    img.src = src;
+  });
 }
 
-type BuildOpts = { placeholder: string; readOnly: boolean };
-
-/** People for @mentions, shared by all editors (refreshed by whichever editor last saw the list). */
-let mentionPeople: PersonLite[] = [];
-
-/** Extensions are built once per editor instance (they read live values through getters). */
-/** Image with the stored file's id, so pasted screenshots stay linked to the ticket's attachment. */
-const TicketImage = Image.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      fileId: {
-        default: null,
-        parseHTML: (el: HTMLElement) => el.getAttribute("data-file-id"),
-        renderHTML: (attrs: { fileId?: string | null }) => (attrs.fileId ? { "data-file-id": attrs.fileId } : {}),
-      },
-    };
-  },
-});
-
-function buildExtensions({ placeholder, readOnly }: BuildOpts) {
-  const userSuggestion: Omit<SuggestionOptions<MentionItem>, "editor"> = {
-    char: "@",
-    pluginKey: new PluginKey("wl-mention-user"),
-    items: ({ query }) => {
-      const q = query.toLowerCase();
-      return mentionPeople
-        .filter((p) => !q || p.display_name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q))
-        .slice(0, 8)
-        .map((p) => ({ id: p.user_id, label: p.display_name, kind: "user" as const, detail: p.email, avatar_path: p.avatar_path }));
-    },
-    render: makeRender("@"),
-  };
-  const itemSuggestion: Omit<SuggestionOptions<MentionItem>, "editor"> = {
-    char: "#",
-    pluginKey: new PluginKey("wl-mention-item"),
-    items: async ({ query }) => {
-      if (!query.trim()) return [];
-      try {
-        const r = await get<{ results: SearchHit[] }>(`/search?q=${encodeURIComponent(query)}&limit=8`);
-        return r.results
-          .filter((h) => h.type === "work_item" && h.key)
-          .map((h) => ({ id: h.id, label: h.key!, kind: "item" as const, detail: h.title }));
-      } catch {
-        return [];
-      }
-    },
-    render: makeRender("#"),
-  };
-  return [
-    StarterKit.configure({
-      heading: { levels: [1, 2, 3] },
-      link: {
-        openOnClick: readOnly,
-        autolink: true,
-        defaultProtocol: "https",
-        HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" },
-      },
-    }),
-    Placeholder.configure({ placeholder }),
-    TicketImage.configure({ inline: false, allowBase64: false, HTMLAttributes: { loading: "lazy" } }),
-    TaskList,
-    TaskItem.configure({ nested: true }),
-    WlMention.configure({
-      HTMLAttributes: { class: "wl-mention" },
-      renderText: ({ node }) => `${node.attrs.kind === "item" ? "" : "@"}${node.attrs.label ?? node.attrs.id}`,
-      renderHTML: ({ node, options }) => [
-        "span",
-        { ...options.HTMLAttributes, "data-type": "mention", "data-id": node.attrs.id, "data-label": node.attrs.label, "data-kind": node.attrs.kind },
-        `${node.attrs.kind === "item" ? "" : "@"}${node.attrs.label ?? node.attrs.id}`,
-      ],
-      suggestions: [userSuggestion, itemSuggestion],
-    }),
-  ];
-}
+/**
+ * Where the formatting toolbar shows:
+ * - "bubble": only a small menu over selected text (the default);
+ * - "fixed": a toolbar above the text, always visible (the new-ticket form);
+ * - "focus": the toolbar above the text while the editor is being used (descriptions, comments).
+ */
+export type ToolbarMode = "bubble" | "fixed" | "focus";
 
 export type RichTextEditorProps = {
   value?: JSONContent | null;
-  onChange?: (json: JSONContent, editor: Editor) => void;
+  /** Every real edit. `changed` is true when the text differs from `value` (what's saved). */
+  onChange?: (json: JSONContent, editor: Editor, changed: boolean) => void;
   /** Accessible name for the editing area (defaults to the placeholder). */
   ariaLabel?: string;
   onBlur?: (json: JSONContent, editor: Editor) => void;
@@ -223,14 +90,18 @@ export type RichTextEditorProps = {
   editorRef?: Ref<Editor | null>;
   /** Called when a #ticket mention is clicked in read-only mode. */
   onItemMentionClick?: (label: string) => void;
-  /** Upload a pasted or dropped image and return its address; turns on image paste. */
-  onUploadImage?: (file: File) => Promise<{ src: string; fileId?: string }>;
+  /** Upload a pasted, dropped or chosen image and return its address; turns on images. */
+  onUploadImage?: (file: File) => Promise<{ src: string; fileId?: string | null }>;
+  /** True while images are uploading (don't save until it's false: the text still has local previews). */
+  onUploadingChange?: (uploading: boolean) => void;
+  toolbar?: ToolbarMode;
 };
 
 /**
- * Reusable rich-text editor (ticket descriptions, comments): StarterKit with
- * markdown shortcuts, links, checklists, @people and #ticket mentions, and a
- * floating toolbar on selection. Value is Tiptap JSON.
+ * Reusable rich-text editor (ticket descriptions, comments): markdown
+ * shortcuts, links, checklists, tables, images, @people and #ticket mentions,
+ * a "/" menu for blocks and a formatting toolbar. Value is Tiptap JSON with
+ * the same structure as docs pages.
  */
 export function RichTextEditor({
   value,
@@ -238,7 +109,7 @@ export function RichTextEditor({
   ariaLabel,
   onBlur,
   onSubmit,
-  placeholder = "Write something… Use @ to mention people and # to link tickets",
+  placeholder = "Write something… Type / for tables and more, @ to mention people, # to link tickets",
   readOnly = false,
   autoFocus = false,
   className,
@@ -246,46 +117,107 @@ export function RichTextEditor({
   editorRef,
   onItemMentionClick,
   onUploadImage,
+  onUploadingChange,
+  toolbar = "bubble",
 }: RichTextEditorProps) {
-  const { data: people } = usePeople();
+  useMentionPeople();
   const changeRef = useRef(onChange);
   const baselineRef = useRef<string | null>(null);
+  /** `value` as the editor holds it (Tiptap normalises content), to tell edits from the saved text. */
+  const savedRef = useRef<string | null>(null);
   const blurRef = useRef(onBlur);
   const uploadRef = useRef(onUploadImage);
   const editorInstance = useRef<Editor | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const uploadingChangeRef = useRef(onUploadingChange);
   useEffect(() => {
     changeRef.current = onChange;
     blurRef.current = onBlur;
     uploadRef.current = onUploadImage;
+    uploadingChangeRef.current = onUploadingChange;
   });
+  /** How many images are uploading right now. */
+  const [uploads, setUploads] = useState(0);
+  useEffect(() => {
+    uploadingChangeRef.current?.(uploads > 0);
+  }, [uploads]);
 
-  /** Upload images one by one and put each where it was pasted or dropped. */
-  const insertImages = useRef(async (files: File[], pos?: number) => {
+  /**
+   * Swap the image showing local preview `src` for its stored file, or take it
+   * out (`next` null). Not an undo step. Reported as an edit even when the
+   * editor isn't focused, since it finishes an edit made here.
+   */
+  const swapImage = useRef((src: string, next: { src: string; fileId: string | null } | null) => {
+    const ed = editorInstance.current;
+    if (!ed || ed.isDestroyed) return;
+    const { tr } = ed.state;
+    ed.state.doc.descendants((node, at) => {
+      if (node.type.name !== "image" || node.attrs.src !== src) return;
+      const from = tr.mapping.map(at);
+      if (next) tr.setNodeMarkup(from, undefined, { ...node.attrs, ...next });
+      else tr.delete(from, tr.mapping.map(at + node.nodeSize));
+    });
+    if (!tr.docChanged) return;
+    ed.view.dispatch(tr.setMeta("addToHistory", false));
+    if (!ed.isFocused) {
+      const json = ed.getJSON();
+      changeRef.current?.(json, ed, JSON.stringify(json) !== savedRef.current);
+    }
+  }).current;
+
+  /**
+   * Put images where they were pasted, dropped or chosen straight away, from a
+   * local preview with an "Uploading…" overlay, and upload them in the
+   * background while the person keeps writing.
+   */
+  const insertImages = useRef((files: File[], pos?: number) => {
     const upload = uploadRef.current;
+    const ed = editorInstance.current;
     const images = files.filter((f) => f.type.startsWith("image/") && f.type !== "image/svg+xml");
-    if (!upload || !images.length) return false;
-    for (const file of images) {
-      const t = toast.loading(`Uploading ${file.name || "image"}…`);
-      try {
-        const up = await upload(file);
-        const ed = editorInstance.current;
-        if (!ed || ed.isDestroyed) break;
-        const node = { type: "image", attrs: { src: up.src, alt: file.name || null, fileId: up.fileId ?? null } };
-        if (typeof pos === "number") ed.chain().focus().insertContentAt(pos, node).run();
-        else ed.chain().focus().insertContent(node).run();
-        toast.success("Image added", { id: t });
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Couldn't upload the image", { id: t });
-      }
+    if (!upload || !ed || ed.isDestroyed || !images.length) return false;
+    const uploading = uploadingImages(ed);
+    const items = images.map((file) => ({ file, src: URL.createObjectURL(file) }));
+    for (const it of items) uploading.add(it.src);
+    const nodes = items.map((it) => ({ type: "image", attrs: { src: it.src, alt: it.file.name || null, fileId: null } }));
+    const chain = ed.chain().focus();
+    (typeof pos === "number" ? chain.insertContentAt(pos, nodes) : chain.insertContent(nodes)).run();
+    setUploads((n) => n + items.length);
+    for (const { file, src } of items) {
+      upload(file)
+        .then(async (up) => {
+          await preload(up.src);
+          swapImage(src, { src: up.src, fileId: up.fileId ?? null });
+        })
+        .catch((e: unknown) => {
+          swapImage(src, null);
+          toast.error(e instanceof Error ? e.message : `Couldn't upload ${file.name || "the image"}`);
+        })
+        .finally(() => {
+          uploading.delete(src);
+          URL.revokeObjectURL(src);
+          setUploads((n) => n - 1);
+        });
     }
     return true;
   }).current;
+  const pickImage = useCallback(() => fileInput.current?.click(), []);
+  const pickerId = useId();
   useEffect(() => {
-    if (people?.length) mentionPeople = people;
-  }, [people]);
+    const onPick = (e: Event) => {
+      if ((e as CustomEvent).detail !== pickerId) return;
+      if (uploadRef.current) pickImage();
+      else toast.error("Images can't be added here");
+    };
+    document.addEventListener(PICK_IMAGE, onPick);
+    return () => document.removeEventListener(PICK_IMAGE, onPick);
+  }, [pickerId, pickImage]);
 
-  // Built once per editor; placeholder/readOnly changes after mount are rare.
-  const [extensions] = useState(() => buildExtensions({ placeholder, readOnly }));
+  // Built once per editor. The "/" menu stays attached: it only opens while typing, so it
+  // does nothing while read-only and works as soon as the editor becomes editable.
+  const [extensions] = useState(() => {
+    const blocks = slashItems(() => document.dispatchEvent(new CustomEvent(PICK_IMAGE, { detail: pickerId })));
+    return [...richTextExtensions({ readOnly, suggestions: mentionSuggestions("wl"), image: EditorImage }), Placeholder.configure({ placeholder }), SlashCommand(() => blocks)];
+  });
 
   const editor = useEditor({
     extensions,
@@ -304,7 +236,7 @@ export function RichTextEditor({
         if (!uploadRef.current) return false;
         const files = Array.from(event.clipboardData?.files ?? []);
         if (!files.some((f) => f.type.startsWith("image/"))) return false;
-        void insertImages(files);
+        insertImages(files);
         return true;
       },
       handleDrop: (view, event, _slice, moved) => {
@@ -313,14 +245,14 @@ export function RichTextEditor({
         if (!files.some((f) => f.type.startsWith("image/"))) return false;
         event.preventDefault();
         const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-        void insertImages(files, pos);
+        insertImages(files, pos);
         return true;
       },
     },
     // Tiptap normalises loaded content and can fire an update without a real edit;
     // only report changes that differ from the last known document.
     onCreate: ({ editor }) => {
-      baselineRef.current = JSON.stringify(editor.getJSON());
+      baselineRef.current = savedRef.current = JSON.stringify(editor.getJSON());
     },
     onUpdate: ({ editor }) => {
       const json = editor.getJSON();
@@ -329,7 +261,7 @@ export function RichTextEditor({
       baselineRef.current = s;
       // Changes made while nobody is typing here (content loading, normalising) are not edits.
       if (!editor.isFocused) return;
-      changeRef.current?.(json, editor);
+      changeRef.current?.(json, editor, s !== savedRef.current);
     },
     onBlur: ({ editor }) => blurRef.current?.(editor.getJSON(), editor),
   });
@@ -344,19 +276,24 @@ export function RichTextEditor({
     editor?.setEditable(!readOnly);
   }, [editor, readOnly]);
 
-  // Follow outside changes (another person saved) while not being edited here.
+  // Follow outside changes (another person saved) while not being edited here and holding no
+  // unsaved edits. When `value` becomes what the editor already shows (it was just saved from
+  // here), that's the saved text now.
   useEffect(() => {
-    if (!editor || editor.isFocused) return;
+    if (!editor) return;
     const next = value ?? { type: "doc", content: [] };
-    if (JSON.stringify(editor.getJSON()) !== JSON.stringify(next)) {
+    const current = JSON.stringify(editor.getJSON());
+    if (current === JSON.stringify(next)) savedRef.current = current;
+    else if (!editor.isFocused && current === savedRef.current) {
       editor.commands.setContent(next, { emitUpdate: false });
-      baselineRef.current = JSON.stringify(editor.getJSON());
+      baselineRef.current = savedRef.current = JSON.stringify(editor.getJSON());
     }
   }, [editor, value]);
 
+  const editing = !!editor && !readOnly;
   return (
     <div
-      className={cn(RICH_TEXT_CLASS, "relative", className)}
+      className={cn(RICH_TEXT_CLASS, "group/rte relative", className)}
       onKeyDownCapture={(e) => {
         // Cmd/Ctrl + Enter submits (before ProseMirror turns it into a line break).
         if (onSubmit && e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -373,8 +310,32 @@ export function RichTextEditor({
         }
       }}
     >
-      {editor && !readOnly ? <Toolbar editor={editor} /> : null}
+      {editing && toolbar !== "bubble" ? (
+        <EditorToolbar
+          editor={editor}
+          onPickImage={onUploadImage ? pickImage : undefined}
+          className={cn("sticky top-0 z-10 -mx-1 mb-2 bg-background", toolbar === "focus" && "hidden group-focus-within/rte:flex")}
+        />
+      ) : null}
+      {editing && toolbar === "bubble" ? <SelectionMenu editor={editor} /> : null}
+      {editing ? <TableMenu editor={editor} /> : null}
       <EditorContent editor={editor} className="min-h-[inherit]" />
+      {editing && onUploadImage ? (
+        <input
+          ref={fileInput}
+          type="file"
+          accept={IMAGE_ACCEPT}
+          multiple
+          className="hidden"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            insertImages(files);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -390,34 +351,15 @@ export function isEmptyDoc(doc: JSONContent | null | undefined): boolean {
   if (!doc?.content?.length) return true;
   const walk = (n: JSONContent): boolean => {
     if (n.type === "text" && n.text?.trim()) return false;
-    if (n.type && ["mention", "image", "horizontalRule", "taskItem"].includes(n.type)) return false;
+    if (n.type && ["mention", "image", "horizontalRule", "taskItem", "table"].includes(n.type)) return false;
     return (n.content ?? []).every(walk);
   };
   return walk(doc);
 }
 
-function ToolBtn({ active, onClick, label, children }: { active?: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      aria-pressed={active}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      className={cn(
-        "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-3.5",
-        active && "bg-accent text-foreground",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Toolbar({ editor }: { editor: Editor }) {
+/** Small menu over selected text (editors without the full toolbar). */
+function SelectionMenu({ editor }: { editor: Editor }) {
   const [linkMode, setLinkMode] = useState(false);
-  const [url, setUrl] = useState("");
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -434,84 +376,51 @@ function Toolbar({ editor }: { editor: Editor }) {
       quote: e.isActive("blockquote"),
     }),
   });
-  const applyLink = () => {
-    const v = url.trim();
-    if (!v) editor.chain().focus().extendMarkRange("link").unsetLink().run();
-    else editor.chain().focus().extendMarkRange("link").setLink({ href: /^(https?:|mailto:)/i.test(v) ? v : `https://${v}` }).run();
-    setLinkMode(false);
-  };
   return (
     <BubbleMenu
       editor={editor}
       options={{ placement: "top", offset: 8 }}
-      shouldShow={({ editor: e, from, to }) => e.isEditable && from !== to && !e.isActive("codeBlock")}
+      shouldShow={({ editor: e, from, to }) => e.isEditable && from !== to && !e.isActive("codeBlock") && !e.isActive("image")}
       className="z-50 flex items-center gap-0.5 rounded-lg border bg-popover p-1 shadow-lg"
     >
       {linkMode ? (
-        <div className="flex items-center gap-1">
-          <input
-            autoFocus
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                applyLink();
-              } else if (e.key === "Escape") setLinkMode(false);
-            }}
-            placeholder="Paste a link"
-            className="h-7 w-52 rounded-md bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
-          />
-          <ToolBtn label="Apply link" onClick={applyLink}>
-            <Check />
-          </ToolBtn>
-          <ToolBtn label="Cancel" onClick={() => setLinkMode(false)}>
-            <X />
-          </ToolBtn>
-        </div>
+        <LinkField editor={editor} onDone={() => setLinkMode(false)} />
       ) : (
         <>
-          <ToolBtn label="Bold" active={s.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
+          <ToolButton label="Bold" active={s.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
             <Bold />
-          </ToolBtn>
-          <ToolBtn label="Italic" active={s.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
+          </ToolButton>
+          <ToolButton label="Italic" active={s.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
             <Italic />
-          </ToolBtn>
-          <ToolBtn label="Strikethrough" active={s.strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
+          </ToolButton>
+          <ToolButton label="Strikethrough" active={s.strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
             <Strikethrough />
-          </ToolBtn>
-          <ToolBtn label="Inline code" active={s.code} onClick={() => editor.chain().focus().toggleCode().run()}>
+          </ToolButton>
+          <ToolButton label="Inline code" active={s.code} onClick={() => editor.chain().focus().toggleCode().run()}>
             <Code />
-          </ToolBtn>
-          <ToolBtn
-            label="Link"
-            active={s.link}
-            onClick={() => {
-              setUrl((editor.getAttributes("link").href as string | undefined) ?? "");
-              setLinkMode(true);
-            }}
-          >
+          </ToolButton>
+          <ToolButton label="Link" active={s.link} onClick={() => setLinkMode(true)}>
             <Link2 />
-          </ToolBtn>
-          <span className="mx-0.5 h-4 w-px bg-border" />
-          <ToolBtn label="Heading" active={s.h2} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}>
+          </ToolButton>
+          <ToolDivider />
+          <ToolButton label="Heading" active={s.h2} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}>
             <Heading2 />
-          </ToolBtn>
-          <ToolBtn label="Subheading" active={s.h3} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}>
+          </ToolButton>
+          <ToolButton label="Subheading" active={s.h3} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}>
             <Heading3 />
-          </ToolBtn>
-          <ToolBtn label="Bulleted list" active={s.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()}>
+          </ToolButton>
+          <ToolButton label="Bulleted list" active={s.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()}>
             <List />
-          </ToolBtn>
-          <ToolBtn label="Numbered list" active={s.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
+          </ToolButton>
+          <ToolButton label="Numbered list" active={s.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
             <ListOrdered />
-          </ToolBtn>
-          <ToolBtn label="Checklist" active={s.task} onClick={() => editor.chain().focus().toggleTaskList().run()}>
+          </ToolButton>
+          <ToolButton label="Checklist" active={s.task} onClick={() => editor.chain().focus().toggleTaskList().run()}>
             <ListChecks />
-          </ToolBtn>
-          <ToolBtn label="Quote" active={s.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
+          </ToolButton>
+          <ToolButton label="Quote" active={s.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
             <Quote />
-          </ToolBtn>
+          </ToolButton>
         </>
       )}
     </BubbleMenu>

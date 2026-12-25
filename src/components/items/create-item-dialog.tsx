@@ -14,11 +14,13 @@ import { Kbd } from "@/components/ui/kbd";
 import { ProjectIcon } from "@/components/common/item-meta";
 import { RichTextEditor, isEmptyDoc } from "@/components/editor/rich-text-editor";
 import { useProjects } from "@/lib/client/hooks";
+import { withoutLocalImages } from "@/lib/shared/tiptap";
 import { cn } from "@/lib/utils";
-import { useCreateItem, useProjectMeta } from "./hooks";
+import { useCreateItem, useProjectMeta, useUpdateItem } from "./hooks";
 import { useItemSheet } from "./item-sheet";
+import { useStagedImages } from "./staged-images";
 import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, Picker, PointsPicker, PriorityPicker, PropButton, SprintPicker, StatusPicker, TypePicker } from "./pickers";
-import type { Priority } from "./types";
+import type { ItemRow, Priority } from "./types";
 
 type Fields = {
   type_id: string | null;
@@ -69,6 +71,12 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const editorRef = useRef<Editor | null>(null);
   const create = useCreateItem();
+  const update = useUpdateItem();
+  const staged = useStagedImages();
+  /** True from pressing Create until the ticket and its images are saved. */
+  const [saving, setSaving] = useState(false);
+  /** Images still being added to the description: Create waits for them. */
+  const [uploading, setUploading] = useState(false);
   const sheet = useItemSheet();
 
   // Fill in the project defaults (first "to do" status, Task type) once its config is loaded.
@@ -93,16 +101,21 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
 
   const submit = async () => {
     const t = title.trim();
-    if (!t || !key || create.isPending) {
+    if (!t || !key || saving || uploading) {
       if (!t) titleRef.current?.focus();
       return;
     }
-    const description = editorRef.current?.getJSON() ?? desc;
+    const doc = editorRef.current?.getJSON() ?? desc;
+    const description = doc && !isEmptyDoc(doc) ? doc : undefined;
+    // Images in the form upload once the ticket exists; until then the ticket gets the text without them.
+    const withImages = staged.pending(description);
+    const first = description ? withoutLocalImages(description) : description;
+    setSaving(true);
     try {
       const { item } = await create.mutateAsync({
         projectKey: key,
         title: t,
-        description: description && !isEmptyDoc(description) ? description : undefined,
+        description: first && !isEmptyDoc(first) ? first : undefined,
         type_id: typeId ?? undefined,
         status_id: statusId ?? undefined,
         priority: f.priority,
@@ -114,6 +127,8 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
         milestone_id: f.milestone_id,
         parent_id: f.parent_id,
       });
+      if (description && withImages) await addImages(item, description);
+      staged.clear();
       toast.success(`Created ${item.key}`, {
         description: item.title,
         action: { label: "Open", onClick: () => sheet.open(item.project_key, item.number) },
@@ -126,6 +141,19 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
       } else onOpenChange(false);
     } catch (e) {
       toast.error(errorText(e, "Couldn't create ticket"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Upload the form's images to the new ticket and save its full description. */
+  const addImages = async (item: ItemRow, description: JSONContent) => {
+    try {
+      const { doc, failed } = await staged.uploadTo(description, item.id);
+      await update.mutateAsync({ item, patch: { description: withoutLocalImages(doc) } });
+      if (failed.length) toast.error(`${item.key} was created, but ${failed.length === 1 ? `${failed[0]} couldn't be uploaded` : `${failed.length} images couldn't be uploaded`}`);
+    } catch (e) {
+      toast.error(errorText(e, `${item.key} was created, but its images couldn't be added`));
     }
   };
 
@@ -199,9 +227,12 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
             editorRef={editorRef}
             onChange={setDesc}
             onSubmit={submit}
-            placeholder="Add a description… @ to mention, # to link a ticket"
-            className="mt-1 max-h-[40vh] overflow-y-auto"
-            contentClassName="min-h-20"
+            onUploadImage={staged.stage}
+            onUploadingChange={setUploading}
+            toolbar="fixed"
+            placeholder="Add a description… Type / for tables and images, @ to mention, # to link a ticket"
+            className="mt-2 max-h-[45vh] overflow-y-auto rounded-md border px-2.5 pb-2"
+            contentClassName="min-h-24"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3 pb-4">
@@ -225,7 +256,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
             <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <PendingButton size="sm" onClick={submit} disabled={!title.trim() || !key} pending={create.isPending} className={cn("gap-2")}>
+            <PendingButton size="sm" onClick={submit} disabled={!title.trim() || !key || uploading} pending={saving} className={cn("gap-2")}>
               Create ticket
               <span className="hidden items-center gap-0.5 sm:inline-flex">
                 <Kbd className="bg-primary-foreground/15 text-primary-foreground">⌘</Kbd>
