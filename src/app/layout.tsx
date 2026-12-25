@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   description: "Open source work tracker: boards, sprints, milestones and live docs, on your own Vercel and Supabase.",
   applicationName: "Workloop",
   manifest: "/manifest.webmanifest",
+  // The browser tab uses app/favicon.ico (added by Next.js from the file).
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/favicon-32.png", sizes: "32x32", type: "image/png" }],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
   },
   robots: { index: false, follow: false },
