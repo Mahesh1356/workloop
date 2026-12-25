@@ -206,8 +206,11 @@ test("WL-12: formulas, collapsible sections, emoji, colour, find and outline on 
   await page.getByRole("option", { name: /:rocket:/ }).click();
   await expect(editor(page)).toContainText("Ship it 🚀");
 
-  // Highlight the word "Ship" from the toolbar over the selection.
-  await editor(page).getByText("Ship it").dblclick();
+  // Highlight the word "Ship" from the toolbar over the selection. Select it
+  // with the keyboard: a double-click on the line lands past the text.
+  await editor(page).getByText("Ship it").click();
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+ArrowRight");
   await page.getByRole("button", { name: "Colour and highlight" }).click();
   await page.getByRole("button", { name: "Highlight: Yellow" }).click();
   await expect(editor(page).locator("mark")).toHaveText("Ship");
