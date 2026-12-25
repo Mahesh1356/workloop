@@ -14,6 +14,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { cronToken } from "../src/lib/server/cron-token";
 import { loadEnvConfig } from "@next/env";
 
 // Read .env, .env.local etc. the same way Next.js does (real environment variables win),
@@ -90,6 +91,7 @@ async function main() {
     const pending = pendingMigrations(all, applied);
     if (!pending.length) {
       console.log(`[migrate] Database is up to date (${all.length} migrations).`);
+      if (!dryRun) await setupScheduler(client, process.env);
       return;
     }
     console.log(`[migrate] ${pending.length} pending: ${pending.map((m) => m.file).join(", ")}`);
@@ -111,9 +113,52 @@ async function main() {
         return;
       }
     }
+    await setupScheduler(client, process.env);
   } finally {
     await client.query("select pg_advisory_unlock($1)", [LOCK_KEY]).catch(() => {});
     await client.end();
+  }
+}
+
+/** The site's public address, as the app works it out (APP_URL, then Vercel's production address). */
+export function schedulerBase(env: Record<string, string | undefined>): string | null {
+  const v = [env.APP_URL, env.NEXT_PUBLIC_APP_URL, env.VERCEL_PROJECT_PRODUCTION_URL].map((x) => x?.trim()).find(Boolean);
+  if (!v) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+    // A database in the cloud can't call a computer's localhost.
+    if (/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(u.hostname)) return null;
+    return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Asks the database to call /api/v1/cron/notifications every 2 minutes (Supabase's
+ * pg_cron and pg_net), so retries and grouped notification emails go out while nobody
+ * is using the app. Runs on every deploy and updates the job in place. Optional: if the
+ * extensions aren't available, sending still happens after each change in the app.
+ */
+export async function setupScheduler(client: pg.Client, env: Record<string, string | undefined>): Promise<void> {
+  const base = schedulerBase(env);
+  const secret = env.WORKLOOP_SECRET?.trim();
+  if (!base || !secret) {
+    console.log("[migrate] Notification scheduler skipped (no public site address or WORKLOOP_SECRET).");
+    return;
+  }
+  try {
+    await client.query("create extension if not exists pg_net");
+    await client.query("create extension if not exists pg_cron");
+    await client.query(
+      `select cron.schedule($1, '*/2 * * * *',
+         format('select net.http_get(url := %L, headers := jsonb_build_object(%L, %L), timeout_milliseconds := 30000)',
+                $2::text, 'Authorization', $3::text))`,
+      ["workloop-notifications", `${base}/api/v1/cron/notifications`, `Bearer ${cronToken(secret)}`],
+    );
+    console.log(`[migrate] Notification scheduler: every 2 minutes -> ${base}/api/v1/cron/notifications`);
+  } catch (e) {
+    console.warn(`[migrate] Couldn't set up the notification scheduler (${(e as Error).message}). Notifications still go out after each change in the app.`);
   }
 }
 

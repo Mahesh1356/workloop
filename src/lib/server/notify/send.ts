@@ -35,8 +35,8 @@ export function isPrivateAddress(ip: string): boolean {
   return true;
 }
 
-/** Private targets are allowed only outside production (local testing). */
-const allowPrivate = () => testHooksOn() && process.env.WORKLOOP_BLOCK_PRIVATE_WEBHOOKS !== "1";
+/** Private targets are allowed only outside production (local testing). Also used for email servers. */
+export const allowPrivate = () => testHooksOn() && process.env.WORKLOOP_BLOCK_PRIVATE_WEBHOOKS !== "1";
 
 async function assertPublic(url: URL) {
   if (allowPrivate()) return;
@@ -103,7 +103,7 @@ export function signWebhook(secret: string, timestamp: string, body: string): st
 }
 
 /** The address links point to (see app-url.ts). */
-async function siteBase(): Promise<string> {
+export async function siteBase(): Promise<string> {
   return (await appUrl()) ?? "http://localhost:3000";
 }
 
@@ -148,6 +148,9 @@ export function flushNotifications(limit = 25): Promise<number> {
       }
     }
     sent += await flushAppOutbox(svc, limit);
+    // Notification emails ride along; they never throw.
+    const { flushEmail } = await import("@/lib/server/email/deliver");
+    sent += await flushEmail(limit);
     return sent;
   })().finally(() => {
     running = null;

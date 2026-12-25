@@ -9,6 +9,10 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 export type NotificationPrefs = {
   sounds: boolean;
   kinds: Record<NotificationKind, boolean>;
+  /** Emails at all (the unsubscribe link turns this off). */
+  email: boolean;
+  /** Which kinds come by email. */
+  emailKinds: Record<NotificationKind, boolean>;
 };
 
 export const KIND_LABELS: Record<NotificationKind, { label: string; hint: string }> = {
@@ -18,11 +22,21 @@ export const KIND_LABELS: Record<NotificationKind, { label: string; hint: string
   watched_changed: { label: "Watched changes", hint: "Status changes on tickets you watch" },
 };
 
+function kindMap(v: unknown): Record<NotificationKind, boolean> {
+  const k = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  return Object.fromEntries(NOTIFICATION_KINDS.map((x) => [x, k[x] !== false])) as Record<NotificationKind, boolean>;
+}
+
 export function normalizePrefs(raw: unknown): NotificationPrefs {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const k = o.kinds && typeof o.kinds === "object" ? (o.kinds as Record<string, unknown>) : {};
-  const kinds = Object.fromEntries(NOTIFICATION_KINDS.map((x) => [x, k[x] !== false])) as Record<NotificationKind, boolean>;
-  return { sounds: o.sounds !== false, kinds };
+  return { sounds: o.sounds !== false, kinds: kindMap(o.kinds), email: o.email !== false, emailKinds: kindMap(o.email_kinds) };
+}
+
+/** Should this kind come by email for this person? Unknown kinds follow "on". */
+export function wantsEmail(prefs: unknown, kind: string): boolean {
+  const p = normalizePrefs(prefs);
+  if (!p.email) return false;
+  return (NOTIFICATION_KINDS as readonly string[]).includes(kind) ? p.emailKinds[kind as NotificationKind] : true;
 }
 
 /** Should this person get a push / live toast for this kind? Unknown kinds follow "on". */
@@ -40,6 +54,8 @@ export function notificationVerb(kind: string): string {
       return "mentioned you in";
     case "commented":
       return "commented on";
+    case "email_failing":
+      return "";
     default:
       return "updated";
   }
@@ -57,11 +73,13 @@ export type NotificationLinkInput = {
 export function notificationUrl(n: NotificationLinkInput): string {
   if (n.entity_type === "work_item" && n.project_key && n.item_number) return `/p/${n.project_key}/items/${n.item_number}`;
   if (n.entity_type === "doc" && n.doc_space_id) return `/docs/${n.doc_space_id}/${n.entity_id}`;
+  if (n.entity_type === "email") return "/settings/email";
   return "/inbox";
 }
 
 /** Headline for a toast or push: "Asha assigned you" (or a neutral fallback). */
 export function notificationHeadline(kind: string, actorName?: string | null): string {
+  if (kind === "email_failing") return "Email sending stopped";
   const verb = notificationVerb(kind);
   if (actorName) return `${actorName} ${verb}`;
   switch (kind) {

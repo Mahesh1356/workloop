@@ -18,7 +18,7 @@ import { useMe } from "@/lib/client/hooks";
 import { addDays, formatPlainDate, relativeTime, todayUtc } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import type { ItemRow } from "@/components/items/types";
-import { notificationText } from "@/components/items/notifications";
+import { noticeActor, notificationText } from "@/components/items/notifications";
 
 type Bucket = "overdue" | "today" | "week" | "later" | "none";
 const BUCKETS: { id: Bucket; label: string; icon: typeof Sun; tone: string }[] = [
@@ -180,7 +180,7 @@ function RecentNotifications() {
                 <UserAvatar user={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="xs" className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-[13px] leading-snug">
-                    <span className="font-medium">{n.actor_name ?? "Someone"}</span> {notificationText(n.kind)}{" "}
+                    <span className="font-medium">{noticeActor(n)}</span> {notificationText(n.kind)}{" "}
                     <span className="text-muted-foreground">{n.project_key && n.item_number ? `${n.project_key}-${n.item_number}` : n.title}</span>
                   </span>
                   <span className="text-[11px] text-muted-foreground">{relativeTime(n.created_at)}</span>

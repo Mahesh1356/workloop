@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { isRankKey } from "@/lib/shared/rank";
 import { must } from "@/lib/api/route";
 import { ApiError, badRequest, fromDbError, notFound } from "@/lib/api/errors";
 import type { Db } from "@/lib/server/supabase";
@@ -76,7 +77,7 @@ export const itemFields = {
   due_date: plainDate.nullable(),
   is_blocked: z.boolean(),
   pr_url: prUrl.nullable().or(z.literal("").transform(() => null)),
-  rank: z.string().min(1).max(200),
+  rank: z.string().min(1).max(200).refine(isRankKey, "Not a valid position. Leave rank out and Workloop places the ticket."),
 };
 
 const customValues = z.record(z.string(), z.unknown()).refine((o) => Object.keys(o).length <= 100, "Too many fields");

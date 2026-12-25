@@ -93,17 +93,29 @@ The signing secret is shown once when you add the channel. Make a new one from t
 
 ### Delivery, retries and the log
 
-Workloop queues a notification in the same database change that caused it, so changes from the app, the API, the AI connection and GitHub or Bitbucket all notify the same way. It sends right after the request that made the change. A failure is retried after 1, 5 and 30 minutes, then 2 and 12 hours. A `404`, `410`, `401` or `403` answer stops retries at once, because it usually means the webhook was deleted.
+Workloop queues a notification in the same database change that caused it, so changes from the app, the API, the AI connection and GitHub or Bitbucket all notify the same way. It sends right after the request that made the change. A failure is retried after 1, 5 and 30 minutes, then 2 hours, then stops. A `404`, `410`, `401` or `403` answer stops retries at once, because it usually means the webhook was deleted.
 
-Retries go out the next time anyone changes something in Workloop or opens a delivery log, and in the daily cron run. To send retries on time while nobody is using the app, call this every few minutes from any scheduler:
+Retries also go out on a schedule: on every deploy, the migration step asks the database (Supabase's `pg_cron` and `pg_net`) to call `/api/v1/cron/notifications` every 2 minutes. There's nothing to set up; it uses a key made from `WORKLOOP_SECRET`. If those extensions aren't available, retries go out the next time anyone changes something in Workloop. To call it from your own scheduler, or right now:
 
 ```bash
+npm run notify:send
+# or, with CRON_SECRET set:
 curl -H "Authorization: Bearer $CRON_SECRET" https://YOUR-SITE/api/v1/cron/notifications
 ```
 
 Each channel's **Delivery log** shows the last 50 deliveries with the app's answer, and **Send again** for failed ones. Sent entries are kept 30 days.
 
 Workloop refuses webhook addresses that point to private or local networks in production. Plain `http://localhost` works for the generic webhook only when running `npm run dev`.
+
+## Notification emails
+
+An admin connects one email account (SMTP) for the whole workspace in **Settings → Email**; the [email guide](https://workloop.seozial.com/docs/email) has steps for each provider. Then:
+
+- **What's sent:** the same notices as the inbox (assigned, mentions, comments and changes on tickets you watch), as transactional emails. Nothing is sent for your own changes.
+- **Grouping:** at most one email per person every 5 minutes. Notices you read in the app before the email goes out are left out; if nothing is left, no email is sent. Notices from before the connection was set up, or older than a day, are never emailed.
+- **Each person chooses** in **Settings → Notifications → Email**: emails on or off, and which kinds. Every email has an unsubscribe link (and the one-click unsubscribe headers Gmail and Yahoo use); unsubscribing turns emails off, and the same switch turns them back on.
+- **Retries:** 1, 5 and 30 minutes, then 2 hours. An address the server refuses affects only that email.
+- **If the connection breaks** (a wrong or changed password, a revoked key), the connection shows **Failing**, sending pauses and admins get a notice in the app. Waiting emails go out once an admin fixes it in **Settings → Email**.
 
 ## Chat apps: Slack, Microsoft Teams and Intercom (two-way)
 

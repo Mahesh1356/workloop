@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { UserAvatar } from "@/components/common/user-avatar";
 import { useMarkRead, useNotifications } from "@/components/items/hooks";
 import { useItemSheet } from "@/components/items/item-sheet";
-import { notificationIcon, notificationText } from "@/components/items/notifications";
+import { notificationIcon, noticeActor, notificationText } from "@/components/items/notifications";
 import type { Notification } from "@/components/items/types";
 import { useMe } from "@/lib/client/hooks";
 import { relativeTime } from "@/lib/shared/dates";
@@ -85,6 +85,7 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
     onClose();
     if (n.entity_type === "work_item" && n.project_key && n.item_number) sheet.open(n.project_key, n.item_number);
     else if (n.entity_type === "doc" && n.doc_space_id) router.push(`/docs/${n.doc_space_id}/${n.entity_id}`);
+    else if (n.entity_type === "email") router.push("/settings/email");
     else toast.info("This item is no longer available");
   };
 
@@ -157,7 +158,7 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13px] leading-snug text-muted-foreground">
-                      <span className="font-medium text-foreground">{n.actor_name ?? "Someone"}</span> {notificationText(n.kind)}
+                      <span className="font-medium text-foreground">{noticeActor(n)}</span> {notificationText(n.kind)}
                     </span>
                     <span className={cn("mt-0.5 block truncate text-[13px] leading-snug", n.read_at ? "text-muted-foreground" : "font-medium text-foreground")}>
                       {n.project_key && n.item_number ? <span className="mr-1 font-mono text-[11px] text-muted-foreground">{`${n.project_key}-${n.item_number}`}</span> : null}

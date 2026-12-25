@@ -211,9 +211,9 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
 
 export type RouteMeta = { auth: Auth; body?: ZodType; query?: ZodType; params?: ZodType };
 
-/** After a successful write, send browser pushes for new notifications (only when VAPID keys are set). */
+/** After a successful write, send browser pushes for new notifications (keys come from WORKLOOP_SECRET). */
 function schedulePush(req: NextRequest) {
-  if (!process.env.VAPID_PRIVATE_KEY || !process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) return;
+  if (!env.workloopSecret && !(process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY)) return;
   if (/\/api\/v1\/(auth|push|notifications)\//.test(req.nextUrl.pathname)) return;
   try {
     after(() => import("@/lib/server/push").then((m) => m.dispatchPendingPush()));

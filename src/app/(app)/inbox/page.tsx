@@ -14,7 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useMarkRead, useNotifications } from "@/components/items/hooks";
 import { useItemSheet } from "@/components/items/item-sheet";
-import { dayLabel, notificationIcon, notificationText } from "@/components/items/notifications";
+import { dayLabel, notificationIcon, noticeActor, notificationText } from "@/components/items/notifications";
 import type { Notification } from "@/components/items/types";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
@@ -44,6 +44,7 @@ export default function InboxPage() {
     if (!n.read_at) mark.mutate({ ids: [n.id] });
     if (n.entity_type === "work_item" && n.project_key && n.item_number) sheet.open(n.project_key, n.item_number);
     else if (n.entity_type === "doc" && n.doc_space_id) router.push(`/docs/${n.doc_space_id}/${n.entity_id}`);
+    else if (n.entity_type === "email") router.push("/settings/email");
     else toast.info("This item is no longer available");
   };
 
@@ -116,7 +117,7 @@ export default function InboxPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm leading-snug">
-                            <span className="font-medium">{n.actor_name ?? "Someone"}</span> <span className="text-muted-foreground">{notificationText(n.kind)}</span>{" "}
+                            <span className="font-medium">{noticeActor(n)}</span> <span className="text-muted-foreground">{notificationText(n.kind)}</span>{" "}
                             {n.project_key && n.item_number ? <span className="font-medium tabular-nums">{`${n.project_key}-${n.item_number}`}</span> : null}
                           </p>
                           <p className="truncate text-sm text-muted-foreground">{n.item_title ?? n.title}</p>

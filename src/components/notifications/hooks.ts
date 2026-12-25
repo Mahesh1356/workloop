@@ -26,7 +26,12 @@ export function useNotificationPrefs() {
   });
 }
 
-export type PrefsPatch = { sounds?: boolean; kinds?: Partial<Record<NotificationKind, boolean>> };
+export type PrefsPatch = {
+  sounds?: boolean;
+  kinds?: Partial<Record<NotificationKind, boolean>>;
+  email?: boolean;
+  email_kinds?: Partial<Record<NotificationKind, boolean>>;
+};
 
 export function useSaveNotificationPrefs() {
   const qc = useQueryClient();
@@ -36,7 +41,12 @@ export function useSaveNotificationPrefs() {
       await qc.cancelQueries({ queryKey: notifKeys.prefs });
       const prev = qc.getQueryData<NotificationPrefs>(notifKeys.prefs);
       if (prev) {
-        const next = { sounds: body.sounds ?? prev.sounds, kinds: { ...prev.kinds, ...body.kinds } };
+        const next: NotificationPrefs = {
+          sounds: body.sounds ?? prev.sounds,
+          kinds: { ...prev.kinds, ...body.kinds },
+          email: body.email ?? prev.email,
+          emailKinds: { ...prev.emailKinds, ...body.email_kinds },
+        };
         qc.setQueryData(notifKeys.prefs, next);
         setProfileSounds(next.sounds);
       }

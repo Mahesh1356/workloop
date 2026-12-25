@@ -165,3 +165,9 @@ On a server without `/auth/app/web-session` (404), use the app's own editor and 
 - Push alerts for phones (`features.push` is false). The `app_sessions` table already has a `push_token` column for it.
 - Links that open in the app (`/.well-known/apple-app-site-association` and `assetlinks.json`).
 - SSO (`signIn.sso` stays empty).
+
+## Notification emails (WL-5)
+
+- `GET/PATCH /api/v1/notifications/prefs` now also has `email` (true/false) and `emailKinds` (per kind) in the answer; send `email` and `email_kinds` to change them. Missing means on. A settings screen in the app can show the same switches as the web's Settings → Notifications → Email.
+- A new notice kind, `email_failing` (entity_type `email`), goes to admins when notification emails stop. It has no actor; show it as "Workloop paused notification emails" with its `title`, and open the web's Settings → Email (or just the inbox) when tapped.
+

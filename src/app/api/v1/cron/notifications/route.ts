@@ -1,19 +1,18 @@
 import { NextResponse, connection, type NextRequest } from "next/server";
-import { timingSafeEqual } from "node:crypto";
+import { cronAuthorized } from "@/lib/server/cron-token";
 import { flushNotifications } from "@/lib/server/notify/send";
+import { dispatchPendingPush } from "@/lib/server/push";
 
 /**
- * Sends due chat and webhook notifications, including retries. Workloop already sends
- * after every change; call this every few minutes from any scheduler if you want retries
- * to go out while nobody is using the app. Needs "Authorization: Bearer <CRON_SECRET>".
+ * Sends due chat, webhook, email and browser notifications, including retries. Workloop already
+ * sends after every change; the database scheduler (pg_cron, set up by scripts/migrate.ts
+ * on deploy) calls this every 2 minutes so retries and grouped emails go out while nobody
+ * is using the app. Needs "Authorization: Bearer <key>": CRON_SECRET, or the key made
+ * from WORKLOOP_SECRET (see cron-token.ts).
  */
 export async function GET(req: NextRequest) {
   await connection();
-  const secret = process.env.CRON_SECRET;
-  const got = req.headers.get("authorization") ?? "";
-  const want = `Bearer ${secret ?? ""}`;
-  const ok = !!secret && got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want));
-  if (!ok) return NextResponse.json({ error: { code: "unauthorized", message: "Not allowed" } }, { status: 401 });
+  if (!cronAuthorized(req.headers.get("authorization"))) return NextResponse.json({ error: { code: "unauthorized", message: "Not allowed" } }, { status: 401 });
   try {
     let sent = 0;
     for (let i = 0; i < 4; i++) {
@@ -21,6 +20,10 @@ export async function GET(req: NextRequest) {
       sent += n;
       if (n < 50) break;
     }
+    // Browser notifications too: notices made by changes that didn't send them (the AI
+    // connection, GitHub, database jobs) go out within 2 minutes instead of waiting for
+    // the next change in the app.
+    await dispatchPendingPush().catch((e) => console.error("[cron] push failed:", e));
     return NextResponse.json({ ok: true, sent }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("[cron] notifications failed:", e);
