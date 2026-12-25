@@ -2,21 +2,11 @@
 
 import { AtSign, Bell, CircleDot, MessageSquare, UserPlus } from "lucide-react";
 import type { ReactNode } from "react";
+import { notificationVerb } from "@/lib/shared/notification-prefs";
 
-/** Verb phrase for a notification kind ("mentioned you in"). */
-export function notificationText(kind: string): string {
-  switch (kind) {
-    case "assigned":
-      return "assigned you";
-    case "mentioned":
-      return "mentioned you in";
-    case "commented":
-      return "commented on";
-    case "watched_changed":
-      return "updated";
-    default:
-      return "updated";
-  }
+/** Verb phrase for a notification ("mentioned you in", "changed the title of"). */
+export function notificationText(kind: string, changes?: readonly string[] | null): string {
+  return notificationVerb(kind, changes);
 }
 
 export function notificationIcon(kind: string): ReactNode {

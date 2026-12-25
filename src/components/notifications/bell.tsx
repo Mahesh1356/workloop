@@ -157,7 +157,7 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13px] leading-snug text-muted-foreground">
-                      <span className="font-medium text-foreground">{n.actor_name ?? "Someone"}</span> {notificationText(n.kind)}
+                      <span className="font-medium text-foreground">{n.actor_name ?? "Someone"}</span> {notificationText(n.kind, n.changes)}
                     </span>
                     <span className={cn("mt-0.5 block truncate text-[13px] leading-snug", n.read_at ? "text-muted-foreground" : "font-medium text-foreground")}>
                       {n.project_key && n.item_number ? <span className="mr-1 font-mono text-[11px] text-muted-foreground">{`${n.project_key}-${n.item_number}`}</span> : null}

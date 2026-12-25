@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from "@/components/app/link";
 import type { JSONContent } from "@tiptap/react";
 import {
-  Bell,
-  BellOff,
   ChevronRight,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   GitPullRequest,
   Link as LinkIcon,
   Maximize2,
@@ -202,7 +202,7 @@ function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDet
       <Tooltip>
         <TooltipTrigger asChild>
           <PendingButton variant="ghost" size="icon-sm" pending={watch.isPending} onClick={() => watch.mutate(!detail.watching)} aria-label={detail.watching ? "Stop watching" : "Watch"} aria-pressed={detail.watching}>
-            {detail.watching ? <Bell className="text-primary" /> : <BellOff />}
+            {detail.watching ? <Eye className="text-emerald-600 dark:text-emerald-400" /> : <EyeOff />}
           </PendingButton>
         </TooltipTrigger>
         <TooltipContent>{detail.watching ? "Watching: you get updates" : "Watch for updates"}</TooltipContent>

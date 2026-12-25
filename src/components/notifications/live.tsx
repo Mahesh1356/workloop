@@ -33,6 +33,7 @@ export type LiveNotification = {
   project_key?: string | null;
   item_number?: number | null;
   doc_space_id?: string | null;
+  changes?: string[] | null;
 };
 
 type TokenRes = { token: string; expiresAt: string; topic: string; supabaseUrl: string; publishableKey: string; prefs: NotificationPrefs };
@@ -85,7 +86,7 @@ export function NotificationsLive({ children }: { children: ReactNode }) {
     const prefs = qc.getQueryData<NotificationPrefs>(notifKeys.prefs) ?? prefsRef.current;
     if (!wantsKind(prefs, n.kind)) return;
     if (document.visibilityState !== "visible") return; // browser push covers hidden tabs
-    toast(notificationHeadline(n.kind, n.actor_name), {
+    toast(notificationHeadline(n.kind, n.actor_name, n.changes), {
       id: `notif-${n.id}`,
       description: n.title,
       action: { label: "Open", onClick: () => handlers.current.open(n) },

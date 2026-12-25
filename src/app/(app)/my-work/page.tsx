@@ -180,7 +180,7 @@ function RecentNotifications() {
                 <UserAvatar user={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="xs" className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-[13px] leading-snug">
-                    <span className="font-medium">{n.actor_name ?? "Someone"}</span> {notificationText(n.kind)}{" "}
+                    <span className="font-medium">{n.actor_name ?? "Someone"}</span> {notificationText(n.kind, n.changes)}{" "}
                     <span className="text-muted-foreground">{n.project_key && n.item_number ? `${n.project_key}-${n.item_number}` : n.title}</span>
                   </span>
                   <span className="text-[11px] text-muted-foreground">{relativeTime(n.created_at)}</span>

@@ -186,6 +186,8 @@ export type Notification = {
   item_number: number | null;
   item_title: string | null;
   doc_space_id: string | null;
+  /** For "watched_changed": what changed ("title", "description", "status", "deleted", "restored"). */
+  changes?: string[] | null;
 };
 
 export type SavedView = {

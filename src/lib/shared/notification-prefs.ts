@@ -15,7 +15,7 @@ export const KIND_LABELS: Record<NotificationKind, { label: string; hint: string
   assigned: { label: "Assigned to me", hint: "Someone assigns a ticket to you" },
   mentioned: { label: "Mentions", hint: "Someone @mentions you in a ticket, comment or doc" },
   commented: { label: "Comments", hint: "New comments on tickets you watch" },
-  watched_changed: { label: "Watched changes", hint: "Status changes on tickets you watch" },
+  watched_changed: { label: "Watched changes", hint: "Title, description and status changes on tickets you watch" },
 };
 
 export function normalizePrefs(raw: unknown): NotificationPrefs {
@@ -31,8 +31,34 @@ export function wantsKind(prefs: unknown, kind: string): boolean {
   return (NOTIFICATION_KINDS as readonly string[]).includes(kind) ? p.kinds[kind as NotificationKind] : true;
 }
 
-/** Verb phrase for a notification ("assigned you"). */
-export function notificationVerb(kind: string): string {
+/** What a watched ticket's notice says changed, as stored in notifications.changes. */
+export type ItemChange = "title" | "description" | "status" | "deleted" | "restored";
+
+const CHANGE_NOUNS: Partial<Record<string, string>> = { title: "title", description: "description", status: "status" };
+
+/** "title", "title and status", "title, description and status". */
+function listOf(words: string[]): string {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+}
+
+/**
+ * Verb phrase for what happened to a watched ticket, from its changes:
+ * "changed the title of", "edited the description of", "changed the title and status of",
+ * "deleted", "restored". Falls back to "updated" for old notices without changes.
+ */
+export function watchedVerb(changes?: readonly string[] | null): string {
+  const c = changes ?? [];
+  if (c.includes("deleted")) return "deleted";
+  if (c.includes("restored")) return "restored";
+  const nouns = c.map((x) => CHANGE_NOUNS[x]).filter((x): x is string => !!x);
+  if (!nouns.length) return "updated";
+  if (nouns.length === 1 && nouns[0] === "description") return "edited the description of";
+  return `changed the ${listOf(nouns)} of`;
+}
+
+/** Verb phrase for a notification ("assigned you", "changed the title of"). */
+export function notificationVerb(kind: string, changes?: readonly string[] | null): string {
   switch (kind) {
     case "assigned":
       return "assigned you";
@@ -40,6 +66,8 @@ export function notificationVerb(kind: string): string {
       return "mentioned you in";
     case "commented":
       return "commented on";
+    case "watched_changed":
+      return watchedVerb(changes);
     default:
       return "updated";
   }
@@ -61,8 +89,8 @@ export function notificationUrl(n: NotificationLinkInput): string {
 }
 
 /** Headline for a toast or push: "Asha assigned you" (or a neutral fallback). */
-export function notificationHeadline(kind: string, actorName?: string | null): string {
-  const verb = notificationVerb(kind);
+export function notificationHeadline(kind: string, actorName?: string | null, changes?: readonly string[] | null): string {
+  const verb = notificationVerb(kind, changes);
   if (actorName) return `${actorName} ${verb}`;
   switch (kind) {
     case "assigned":
