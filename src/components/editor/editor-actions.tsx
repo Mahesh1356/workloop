@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Save and Cancel under a rich-text editor (ticket description, comments).
- * Save is greyed out until there's something to save.
+ * Save is greyed out until there's something to save. Pressing a button
+ * doesn't take focus from the editor; Save and Cancel decide where it goes.
  */
 export function EditorActions({
   saveLabel = "Save",
@@ -29,7 +30,12 @@ export function EditorActions({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div
+      className={cn("flex items-center gap-2", className)}
+      // Keep the editor focused while a button is pressed: losing focus hides the toolbar above,
+      // which moves these buttons up so the click would land beside them.
+      onMouseDown={(e) => e.preventDefault()}
+    >
       <PendingButton size="xs" onClick={onSave} pending={saving} disabled={!canSave}>
         {saveLabel}
       </PendingButton>
