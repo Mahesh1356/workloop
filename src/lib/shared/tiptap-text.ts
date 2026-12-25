@@ -50,7 +50,7 @@ function block(n: Node, indent = ""): string {
   }
 }
 
-/** A Markdown table: the first row is the header, short rows are padded, "|" in a cell is escaped. */
+/** A Markdown table: the first row is the header, short rows are padded, "\\" and "|" in a cell are escaped. */
 function table(n: Node): string {
   const rows = (n.content ?? []).map((row) =>
     (row.content ?? []).map((cell) =>
@@ -59,7 +59,8 @@ function table(n: Node): string {
         .filter(Boolean)
         .join(" ")
         .replace(/\n/g, " ")
-        .replace(/\|/g, "\\|"),
+        // Backslashes first, so a cell ending in "\\" can't turn the next "|" into text.
+        .replace(/[\\|]/g, "\\$&"),
     ),
   );
   const width = Math.max(0, ...rows.map((r) => r.length));

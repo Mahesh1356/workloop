@@ -24,6 +24,11 @@ describe("tiptap text", () => {
     };
     expect(tiptapToText(doc)).toBe("| Step | Owner |\n| --- | --- |\n| Design | Priya \\| Sam |\n| Build |  |");
   });
+  it("escapes backslashes in a cell so they can't break the table", () => {
+    const row = (...texts: string[]) => ({ type: "tableRow", content: texts.map((text) => ({ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })) });
+    const doc = { type: "doc", content: [{ type: "table", content: [row("Path", "Note"), row("C:\\temp\\", "a\\|b")] }] };
+    expect(tiptapToText(doc)).toBe("| Path | Note |\n| --- | --- |\n| C:\\\\temp\\\\ | a\\\\\\|b |");
+  });
   it("writes nothing for an empty table", () => {
     expect(tiptapToText({ type: "doc", content: [{ type: "table", content: [] }] })).toBe("");
   });
