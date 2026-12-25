@@ -61,6 +61,22 @@ describe("media library API", () => {
     expect((await makeApi().get("/media")).status).toBe(401);
   });
 
+  it("says which space a doc is in, so a file's source is clear", async () => {
+    const space = (await r.member.api.post("/spaces", { name: "Media space" })).body.space;
+    const page = (await r.member.api.post("/docs", { space_id: space.id })).body.doc;
+    const named = (await r.member.api.post("/docs", { space_id: space.id, title: "Release notes" })).body.doc;
+    const onPage = (await uploadSmall(r.member, { docId: page.id }, { name: "phone-shot.png", mime: "image/png", kind: "image", bytes: PNG_1x1 })).file;
+    const link = await r.member.api.post(`/media/${onPage.id}/links`, { docId: named.id });
+    expect(link.status, JSON.stringify(link.body)).toBe(201);
+
+    const detail = await r.member.api.get(`/media/${onPage.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.file.used_in).toEqual([
+      expect.objectContaining({ type: "doc", via: "parent", id: page.id, space_id: space.id, space_name: "Media space", title: "Untitled" }),
+      expect.objectContaining({ type: "doc", via: "link", id: named.id, space_name: "Media space", title: "Release notes" }),
+    ]);
+  });
+
   it("filters by type, size and sorts by size", async () => {
     const imgs = await r.owner.api.get(`/media?scope=all&kind=image&project_id=${project.id}`);
     expect(imgs.body.items.map((i: any) => i.id)).toEqual([fileImg.id]);

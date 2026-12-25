@@ -4,8 +4,9 @@ import { useParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProject, useProjectSummary } from "@/components/projects/hooks";
 import {
-  ActiveSprintCard, ActivityFeed, EmptyProject, MilestonesCard, OverviewHeader, StatCards, StatCardsSkeleton, StatusChart, WorkloadCard,
+  ActiveSprintCard, EmptyProject, MilestonesCard, OverviewHeader, StatCards, StatCardsSkeleton, StatusChart, WorkloadCard,
 } from "@/components/projects/overview";
+import { ActivityFeed } from "@/components/projects/activity-feed";
 
 /** Project overview: header, stats, active sprint, status chart, milestones, workload and activity. */
 export default function ProjectOverviewPage() {

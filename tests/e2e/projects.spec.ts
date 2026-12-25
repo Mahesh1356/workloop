@@ -1,5 +1,5 @@
 import { suggestKey } from "../../src/lib/shared/schemas";
-import { test, expect, createUser, signIn, uniqueKey, type E2EUser } from "./fixtures";
+import { test, expect, createItemViaApi, createProjectViaApi, createUser, signIn, uniqueKey, type E2EUser } from "./fixtures";
 
 let user: E2EUser;
 
@@ -32,4 +32,31 @@ test("journey 2: create a Scrum project in the New project dialog and land on it
   await expect(page.getByText("No sprint is running")).toBeVisible();
   // It shows up in the sidebar.
   await expect(page.getByRole("button", { name }).first()).toBeVisible();
+});
+
+test("overview: Recent activity shows the latest 10; Show more opens the full history in a side panel, a page at a time", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, user);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  // More than one page of the panel (30 at a time).
+  for (let i = 1; i <= 35; i++) await createItemViaApi(page, key, { title: `Activity ticket ${i} with a long title that wraps onto a second line in the card` });
+
+  await page.goto(`/p/${key}`);
+  const card = page.locator('[data-slot="card"]', { hasText: "Recent activity" });
+  await expect(card.getByRole("listitem")).toHaveCount(10, { timeout: 20_000 });
+  await expect(card.getByText(`${key}-35`)).toBeVisible();
+
+  await card.getByRole("button", { name: "Show more" }).click();
+  const panel = page.getByTestId("activity-panel");
+  await expect(panel.getByRole("heading", { name: "Activity" })).toBeVisible();
+  await expect(panel.getByRole("listitem")).toHaveCount(30, { timeout: 20_000 });
+  await panel.getByRole("button", { name: "Show more" }).click();
+  await expect(panel.getByRole("link", { name: new RegExp(`^${key}-1 `) }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(panel.getByText("That's everything.")).toBeVisible();
+  expect(await panel.getByRole("listitem").count()).toBeGreaterThan(30);
+
+  // A ticket opens in its own side panel and the activity panel closes.
+  await panel.getByRole("link", { name: new RegExp(`^${key}-35 `) }).first().click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("dialog").getByText("Activity ticket 35", { exact: false }).first()).toBeVisible();
 });

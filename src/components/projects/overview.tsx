@@ -5,7 +5,7 @@ import Link from "@/components/app/link";
 import { useMemo } from "react";
 import { Cell, Label as ChartLabel, Pie, PieChart } from "recharts";
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, CircleDashed, CircleDot, Flag, Gauge, History, Kanban, ListTodo, Plus, Settings, Target, Timer, Zap,
+  AlertTriangle, CalendarClock, CheckCircle2, CircleDashed, CircleDot, Flag, Gauge, Kanban, ListTodo, Plus, Settings, Target, Timer, Zap,
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,12 +17,9 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
-import { useItemSheet } from "@/components/items/item-sheet";
-import { usePeople } from "@/lib/client/hooks";
-import { formatPlainDate, relativeTime, todayUtc } from "@/lib/shared/dates";
+import { formatPlainDate, todayUtc } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
-import { describeActivity, makeLookup } from "./activity";
-import { canEdit, useProjectActivity, type ProjectDetail, type ProjectSummaryPayload } from "./hooks";
+import { canEdit, type ProjectDetail, type ProjectSummaryPayload } from "./hooks";
 import { ProjectBadge } from "./pickers";
 
 // ---------------------------------------------------------------------------
@@ -335,58 +332,6 @@ export function WorkloadCard({ workload, estimates }: { workload: ProjectSummary
             <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-status-progress" /> In progress</span>
             <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-400/70" /> To do</span>
           </div>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Activity feed
-// ---------------------------------------------------------------------------
-export function ActivityFeed({ detail }: { detail: ProjectDetail }) {
-  const key = detail.project.key;
-  const { data, isPending, fetchNextPage, hasNextPage, isFetchingNextPage } = useProjectActivity(key);
-  const { data: people = [] } = usePeople();
-  const sheet = useItemSheet();
-  const lookup = useMemo(() => makeLookup(detail, people), [detail, people]);
-  const rows = data?.pages.flatMap((p) => p.activity) ?? [];
-  return (
-    <Card className="gap-4 py-5">
-      <CardHeader className="px-5">
-        <CardTitle className="flex items-center gap-2 text-sm"><History className="size-4 text-muted-foreground" /> Recent activity</CardTitle>
-      </CardHeader>
-      <CardContent className="px-5">
-        {isPending ? (
-          <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div>
-        ) : rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing has happened here yet.</p>
-        ) : (
-          <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[11px] before:w-px before:bg-border">
-            {rows.map((a) => {
-              const d = describeActivity(a, lookup);
-              return (
-                <li key={a.id} className="relative flex gap-3 text-sm">
-                  <UserAvatar user={a.actor_id ? { user_id: a.actor_id, display_name: a.actor_name, avatar_path: a.actor_avatar } : null} size="sm" className="ring-4 ring-card" />
-                  <div className="min-w-0 flex-1 leading-6">
-                    <span className="font-medium">{a.actor_name ?? "System"}</span>{" "}
-                    <span className="text-muted-foreground">{d.text}</span>{" "}
-                    {d.itemKey ? (
-                      <button type="button" onClick={() => sheet.open(key, a.item_number!)} className="inline font-medium hover:underline">
-                        <span className="font-mono text-xs text-muted-foreground">{d.itemKey}</span> {d.itemTitle}
-                      </button>
-                    ) : null}
-                    <div className="text-xs text-muted-foreground" title={new Date(a.created_at).toLocaleString()}>{relativeTime(a.created_at)}</div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-        {hasNextPage ? (
-          <Button variant="ghost" size="sm" className="mt-3 w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
-            {isFetchingNextPage ? "Loading…" : "Show more"}
-          </Button>
         ) : null}
       </CardContent>
     </Card>
