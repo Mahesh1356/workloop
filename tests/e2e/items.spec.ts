@@ -317,3 +317,46 @@ test("description and comments: Save is greyed out until something changes, Canc
   await save.click();
   await expect(page.getByText("Looks good to me")).toBeVisible();
 });
+
+test("WL-10: anyone can copy a link to one comment; the link scrolls to it and marks it", async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await signIn(page, alice);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  const item = await createItemViaApi(page, key, { title: "Linked comment" });
+  const say = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
+  // Enough comments that the linked one starts off screen.
+  const ids: string[] = [];
+  for (let i = 1; i <= 12; i++) {
+    const r = await api(page).post<{ comment: { id: string } }>(`/items/${item.id}/comments`, { body: say(`Comment number ${i}`) });
+    ids.push(r.comment.id);
+  }
+  const gone = await api(page).post<{ comment: { id: string } }>(`/items/${item.id}/comments`, { body: say("Soon deleted") });
+  await api(page).del(`/comments/${gone.comment.id}`);
+
+  // Bob didn't write these but still gets Copy link (and no Edit or Delete).
+  await signIn(page, bob);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/p/${key}/items/${item.number}`);
+  const third = page.locator(`#comment-${ids[2]}`);
+  await third.hover();
+  await third.getByRole("button", { name: "Comment actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Edit" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Copy link" }).click();
+  await expect(page.getByText("Link to comment copied")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(new RegExp(`/p/${key}/items/${item.number}#comment-${ids[2]}$`));
+
+  // Opening the link scrolls to that comment and marks it for a moment.
+  await page.goto(`/p/${key}/items/${item.number}`);
+  await page.goto(copied);
+  const target = page.locator(`#comment-${ids[2]}`);
+  await expect(target.locator("[data-highlighted]")).toBeVisible();
+  await expect(target).toBeInViewport();
+  await expect(target.locator("[data-highlighted]")).toHaveCount(0, { timeout: 6000 });
+
+  // A link to a deleted comment opens the ticket with a short note.
+  await page.goto(`/p/${key}/items/${item.number}#comment-${gone.comment.id}`);
+  await expect(page.getByText("That comment isn't here any more")).toBeVisible();
+  await expect(page.getByText("Linked comment").first()).toBeVisible();
+});

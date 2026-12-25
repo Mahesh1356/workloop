@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "@/components/app/link";
 import type { JSONContent } from "@tiptap/react";
 import {
@@ -41,7 +41,7 @@ import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { withoutLocalImages } from "@/lib/shared/tiptap";
 import { cn } from "@/lib/utils";
 import { ActivityRow, activityLines, type ActivityLine } from "./activity";
-import { CommentCard, CommentComposer } from "./comments";
+import { CommentCard, CommentComposer, commentAnchor, commentIdFromHash } from "./comments";
 import { useCommentMutations, useItem, useOlderActivity, useProjectMeta, useRestoreItem, useTrashItem, useUpdateItem, useWatch, usePendingItem } from "./hooks";
 import {
   AssigneePicker,
@@ -636,6 +636,7 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
   const { item } = detail;
   const { data: people } = usePeople();
   const m = useCommentMutations(item.project_key, item.number, item.id);
+  const ticketUrl = typeof window !== "undefined" ? `${window.location.origin}/p/${item.project_key}/items/${item.number}` : "";
   // Images in comments are stored as the ticket's attachments, like images in the description.
   const uploadImage = async (file: File) => {
     const up = await uploadFile(file, { workItemId: item.id });
@@ -644,7 +645,39 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
   const older = useOlderActivity(item.id);
   const [extra, setExtra] = useState<Activity[]>([]);
   const [hasMore, setHasMore] = useState(detail.activity_has_more);
-  const [filter, setFilter] = useState<"all" | "comments" | "activity">("all");
+  const [chosenFilter, setFilter] = useState<"all" | "comments" | "activity">("all");
+
+  // A link to one comment (…/items/12#comment-<id>): scroll to it and mark it for a moment.
+  // Only the ticket the address belongs to reacts (not another ticket open in the side panel).
+  const linkedComment = useCallback(
+    () => (typeof window !== "undefined" && window.location.pathname === `/p/${item.project_key}/items/${item.number}` ? commentIdFromHash(window.location.hash) : null),
+    [item.project_key, item.number],
+  );
+  const [target, setTarget] = useState<string | null>(linkedComment);
+  const targetFound = !!target && detail.comments.some((c) => c.id === target);
+  // Comments are hidden under the "Activity" filter; show them while pointing at one.
+  const filter = targetFound && chosenFilter === "activity" ? "all" : chosenFilter;
+  useEffect(() => {
+    const onHash = () => setTarget(linkedComment());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [linkedComment]);
+  useEffect(() => {
+    if (!target) return;
+    if (!targetFound) {
+      toast.info("That comment isn't here any more", { description: "It may have been deleted." });
+      const t = setTimeout(() => setTarget(null), 0);
+      return () => clearTimeout(t);
+    }
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(commentAnchor(target))?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+    const t = setTimeout(() => setTarget(null), 3000);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(t);
+    };
+  }, [target, targetFound]);
 
   const entries = useMemo(() => {
     const ctx = { meta, people };
@@ -699,7 +732,16 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
         {entries.length === 0 ? <p className="relative bg-background py-2 pl-8 text-[13px] text-muted-foreground">No {filter === "all" ? "activity" : filter} yet.</p> : null}
         {entries.map((e) =>
           e.kind === "comment" ? (
-            <CommentCard key={`c-${e.comment.id}`} comment={e.comment} m={m} canModerate={canModerate} onItemMention={openByLabel} onUploadImage={uploadImage} />
+            <CommentCard
+              key={`c-${e.comment.id}`}
+              comment={e.comment}
+              m={m}
+              canModerate={canModerate}
+              onItemMention={openByLabel}
+              onUploadImage={uploadImage}
+              ticketUrl={ticketUrl}
+              highlighted={targetFound && e.comment.id === target}
+            />
           ) : (
             <ActivityRow key={`a-${e.line.id}`} line={e.line} people={people} />
           ),
