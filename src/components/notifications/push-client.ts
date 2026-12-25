@@ -15,18 +15,22 @@ export function pushPermission(): NotificationPermission | "unsupported" {
 }
 
 /**
- * The service worker that handles pushes: the app's own /sw.js (which loads
- * /sw-push.js) when there is one, otherwise /sw-push.js on its own.
+ * The service worker that handles pushes: in production the app's own /sw.js
+ * (which loads /sw-push.js) when there is one, otherwise /sw-push.js on its
+ * own. Development always uses /sw-push.js, which caches nothing, so the dev
+ * server's code is never served stale.
  */
 async function registration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration("/");
   if (existing) return existing;
   let script = "/sw-push.js";
-  try {
-    const r = await fetch("/sw.js", { method: "HEAD", cache: "no-store" });
-    if (r.ok && (r.headers.get("content-type") ?? "").includes("javascript")) script = "/sw.js";
-  } catch {
-    /* offline: use the push worker */
+  if (process.env.NODE_ENV === "production") {
+    try {
+      const r = await fetch("/sw.js", { method: "HEAD", cache: "no-store" });
+      if (r.ok && (r.headers.get("content-type") ?? "").includes("javascript")) script = "/sw.js";
+    } catch {
+      /* offline: use the push worker */
+    }
   }
   await navigator.serviceWorker.register(script, { scope: "/" });
   return navigator.serviceWorker.ready;

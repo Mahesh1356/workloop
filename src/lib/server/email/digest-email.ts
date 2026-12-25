@@ -1,4 +1,5 @@
-import { notificationHeadline, notificationUrl } from "@/lib/shared/notification-prefs";
+import { notificationUrl } from "@/lib/shared/notification-prefs";
+import { emailLayout, esc, oneLine } from "./layout";
 import type { OutgoingEmail } from "./smtp";
 
 /** One notice in an email, as public.email_digest_claim returns it. */
@@ -17,6 +18,8 @@ export type DigestItem = {
 
 export type DigestInput = {
   to: string;
+  /** The person's display name, for "Hi Priya,". */
+  name?: string | null;
   items: DigestItem[];
   base: string;
   links: { page: string; oneClick: string };
@@ -26,65 +29,99 @@ function itemKey(i: DigestItem): string | null {
   return i.project_key && i.item_number ? `${i.project_key}-${i.item_number}` : null;
 }
 
-/** "Priya assigned you WL-12 Fix login" */
-function line(i: DigestItem): string {
+/** "WL-12: Fix login", or the page name. Notices store "WL-12 Fix login", so the key isn't repeated. */
+export function digestLabel(i: DigestItem): string {
   const key = itemKey(i);
-  return `${notificationHeadline(i.kind, i.actor_name)} ${key ? `${key} ` : ""}${i.title}`.trim();
+  const t = oneLine(i.title, 200);
+  if (!key) return t;
+  return `${key}: ${t.startsWith(`${key} `) ? t.slice(key.length + 1) : t}`;
 }
 
-function oneLine(s: string, max: number): string {
-  const t = s.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
-  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+/** The verb and what it's about: ["assigned you", "a ticket"]. */
+function parts(i: DigestItem): [verb: string, thing: string] {
+  const thing = i.entity_type === "doc" ? "a page" : "a ticket";
+  switch (i.kind) {
+    case "assigned":
+      return ["assigned you", thing];
+    case "mentioned":
+      return ["mentioned you in", thing];
+    case "commented":
+      return ["commented on", thing];
+    case "watched_changed":
+      return ["changed", `${thing} you're watching`];
+    default:
+      return ["updated", thing];
+  }
 }
 
+/** What happened, for the card: "Priya assigned you a ticket". */
+export function digestAction(i: DigestItem): string {
+  if (i.kind === "email_failing") return "Notification emails are paused";
+  const [verb, thing] = parts(i);
+  return `${i.actor_name || "Someone"} ${verb} ${thing}`;
+}
+
+/** What happened, naming it: "Priya assigned you WL-12: Fix login". */
+function digestLine(i: DigestItem): string {
+  if (i.kind === "email_failing") return digestAction(i);
+  return `${i.actor_name || "Someone"} ${parts(i)[0]} ${digestLabel(i)}`;
+}
+
+/** The subject: one notice, or the newest plus "and 2 more". */
 export function digestSubject(items: DigestItem[]): string {
-  const first = oneLine(line(items[0]!), 110);
+  const first = oneLine(digestLine(items[0]!), 110);
   return items.length === 1 ? first : `${first}, and ${items.length - 1} more`;
 }
 
-function esc(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
 /**
- * A notification email: plain, with a text version, a link to each ticket or doc, and
- * unsubscribe in the footer and the headers mail apps use for one-click unsubscribe.
- * No tracking pixels and no rewritten links.
+ * A notification email: who did what, on which ticket or page, with a link to
+ * each, a text version, and unsubscribe in the footer and in the headers mail
+ * apps use for one-click unsubscribe.
  */
-export function digestEmail({ to, items, base, links }: DigestInput): OutgoingEmail {
+export function digestEmail({ to, name, items, base, links }: DigestInput): OutgoingEmail {
   const settings = `${base}/settings/notifications`;
-  const rows = items.map((i) => ({ text: line(i), url: `${base}${notificationUrl(i)}` }));
-  const heading = items.length === 1 ? "You have a new notification" : `You have ${items.length} new notifications`;
+  const rows = items.map((i) => ({
+    action: digestAction(i),
+    label: i.kind === "email_failing" ? oneLine(i.title, 300) : digestLabel(i),
+    open: i.kind === "email_failing" ? "Open email settings" : i.entity_type === "doc" ? "Open page" : "Open ticket",
+    url: `${base}${notificationUrl(i)}`,
+  }));
+  const single = rows.length === 1;
+  const heading = single ? rows[0]!.action : `You have ${rows.length} new notifications`;
+  const first = name ? `Hi ${oneLine(name, 60)}, here's` : "Here's";
+  const intro = single
+    ? `${first} what happened in Workloop while you were away.`
+    : `${first} what happened in Workloop while you were away. You haven't seen these in the app yet.`;
+  const why = "You're getting this because email notifications are on for your Workloop account.";
 
   const text = [
-    `${heading} in Workloop.`,
+    heading,
     "",
-    ...rows.map((r) => `- ${oneLine(r.text, 300)}\n  ${r.url}`),
+    intro,
     "",
-    `Open your inbox: ${base}/inbox`,
-    "",
+    ...rows.flatMap((r) => (single ? [r.label, `${r.open}: ${r.url}`, ""] : [`- ${r.action}`, `  ${r.label}`, `  ${r.open}: ${r.url}`, ""])),
+    ...(single ? [] : [`See everything in your inbox: ${base}/inbox`, ""]),
     "--",
+    why,
     `Choose which emails you get: ${settings}`,
     `Unsubscribe from all Workloop emails: ${links.page}`,
   ].join("\n");
 
-  const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f4f4f5">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:24px 12px">
-<tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e4e4e7;border-radius:10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#18181b">
-<tr><td style="padding:24px 24px 8px;font-size:16px;font-weight:600">${esc(heading)}</td></tr>
-${rows
-  .map(
-    (r) =>
-      `<tr><td style="padding:8px 24px"><a href="${esc(r.url)}" style="display:block;padding:12px 14px;border:1px solid #e4e4e7;border-radius:8px;color:#18181b;text-decoration:none;font-size:14px;line-height:1.45">${esc(oneLine(r.text, 300))}</a></td></tr>`,
-  )
-  .join("\n")}
-<tr><td style="padding:16px 24px 24px"><a href="${esc(`${base}/inbox`)}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:9px 16px;border-radius:7px">Open your inbox</a></td></tr>
-</table>
-<p style="max-width:560px;margin:16px auto 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#71717a">
-Sent by Workloop to ${esc(to)}. <a href="${esc(settings)}" style="color:#71717a">Choose which emails you get</a> · <a href="${esc(links.page)}" style="color:#71717a">Unsubscribe</a>
-</p>
-</td></tr></table></body></html>`;
+  const card = (r: (typeof rows)[number]) =>
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e4e4e7;border-radius:8px;margin:0 0 10px"><tr><td style="padding:14px 16px">` +
+    (single ? "" : `<div style="font-size:13px;line-height:1.4;color:#71717a;padding-bottom:4px">${esc(r.action)}</div>`) +
+    `<div style="font-size:15px;line-height:1.45;font-weight:600;color:#18181b">${esc(r.label)}</div>` +
+    `<div style="padding-top:10px"><a href="${esc(r.url)}" style="font-size:14px;font-weight:500;color:#18181b">${esc(r.open)} &rarr;</a></div>` +
+    `</td></tr></table>`;
+
+  const html = emailLayout({
+    preview: single ? rows[0]!.label : rows.map((r) => r.action).join(" · "),
+    heading,
+    intro,
+    body: rows.map(card).join("\n"),
+    button: single ? undefined : { label: "Open your inbox", url: `${base}/inbox` },
+    footer: `${esc(why)} Sent to ${esc(to)}.<br><a href="${esc(settings)}" style="color:#71717a">Choose which emails you get</a> · <a href="${esc(links.page)}" style="color:#71717a">Unsubscribe</a>`,
+  });
 
   return {
     to,

@@ -15,8 +15,20 @@ describe("notification email", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("says what happened in the subject", () => {
-    expect(digestSubject([item({})])).toBe("Priya assigned you WL-12 Fix login");
-    expect(digestSubject([item({}), item({ kind: "mentioned" }), item({ kind: "commented" })])).toBe("Priya assigned you WL-12 Fix login, and 2 more");
+    expect(digestSubject([item({})])).toBe("Priya assigned you WL-12: Fix login");
+    expect(digestSubject([item({}), item({ kind: "mentioned" }), item({ kind: "commented" })])).toBe("Priya assigned you WL-12: Fix login, and 2 more");
+    expect(digestSubject([item({ kind: "watched_changed" })])).toBe("Priya changed WL-12: Fix login");
+  });
+
+  it("doesn't repeat the ticket key that notices already start with", () => {
+    const n = item({ kind: "watched_changed", title: "WL-12 Fix login" });
+    expect(digestSubject([n])).toBe("Priya changed WL-12: Fix login");
+    const m = digestEmail({ to: "a@example.com", name: "Mahesh", items: [n], base: "https://w.example", links });
+    expect(m.html).not.toContain("WL-12 WL-12");
+    expect(m.html).toContain("Priya changed a ticket you&#39;re watching");
+    expect(m.html).toContain("WL-12: Fix login");
+    expect(m.text).toContain("Hi Mahesh,");
+    expect(m.text).toContain("Open ticket: https://w.example/p/WL/items/12");
   });
 
   it("links each notice, has a text version, and carries one-click unsubscribe headers", () => {
@@ -75,5 +87,12 @@ describe("email choices", () => {
     expect(wantsEmail({ email_kinds: { assigned: false } }, "assigned")).toBe(false);
     expect(wantsEmail({ email: false }, "mentioned")).toBe(false);
     expect(wantsEmail({ kinds: { assigned: false } }, "assigned")).toBe(true);
+  });
+
+  it("read the same whether stored or already read once (the API's answer)", () => {
+    const once = normalizePrefs({ email_kinds: { commented: false } });
+    expect(once.emailKinds.commented).toBe(false);
+    expect(normalizePrefs(once).emailKinds.commented).toBe(false);
+    expect(normalizePrefs(once)).toEqual(once);
   });
 });

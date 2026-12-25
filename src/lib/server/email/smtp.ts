@@ -3,6 +3,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
 import { allowPrivate, isPrivateAddress } from "@/lib/server/notify/send";
+import { emailLayout, esc } from "./layout";
 
 /** What's needed to talk to the workspace's mail server. */
 export type SmtpSettings = {
@@ -130,22 +131,40 @@ export async function sendEmail(s: SmtpSettings, m: OutgoingEmail): Promise<void
 }
 
 /** The email sent while connecting, so the admin sees it really arrives. */
+/** The email sent when an admin connects or presses "Send a test email". */
 export function testEmail(to: string, siteUrl: string | null): OutgoingEmail {
-  const where = siteUrl ? ` at ${siteUrl}` : "";
+  const why = "You're getting this because you pressed Connect or Send a test email in Workloop's email settings.";
+  const steps = [
+    "Notification emails (assigned, mentioned, comments and changes to watched tickets) will now be sent from this address.",
+    "Each person can choose which emails they get in Settings → Notifications.",
+    "If this email landed in spam, add the SPF and DKIM records from your email provider to your domain. The email guide shows how.",
+  ];
+  const settings = siteUrl ? `${siteUrl.replace(/\/$/, "")}/settings/email` : null;
   return {
     to,
-    subject: "Workloop can send email",
-    text:
-      `This is a test from Workloop${where}.\n\n` +
-      "Your email connection works. Notification emails will come from this address.\n\n" +
-      "If this landed in spam, see the email guide for the SPF and DKIM records your domain needs.",
-    html:
-      `<p>This is a test from Workloop${where ? ` at <a href="${encodeURI(siteUrl!)}">${escapeHtml(siteUrl!)}</a>` : ""}.</p>` +
-      "<p>Your email connection works. Notification emails will come from this address.</p>" +
-      "<p style=\"color:#71717a\">If this landed in spam, see the email guide for the SPF and DKIM records your domain needs.</p>",
+    subject: "Your Workloop email connection works",
+    text: [
+      "Your Workloop email connection works",
+      "",
+      `This is a test email from Workloop${siteUrl ? ` (${siteUrl})` : ""}. It reached you, so Workloop can send email with these settings.`,
+      "",
+      "What happens next:",
+      ...steps.map((s) => `- ${s}`),
+      "",
+      ...(settings ? [`Email settings: ${settings}`, ""] : []),
+      "--",
+      why,
+    ].join("\n"),
+    html: emailLayout({
+      preview: "Workloop can send email with these settings.",
+      heading: "Your Workloop email connection works",
+      intro: `This is a test email from Workloop${siteUrl ? ` (${siteUrl})` : ""}. It reached you, so Workloop can send email with these settings.`,
+      body:
+        `<div style="font-size:14px;font-weight:600;padding-bottom:6px">What happens next</div>` +
+        `<ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.55;color:#3f3f46">${steps.map((s) => `<li style="padding-bottom:6px">${esc(s)}</li>`).join("")}</ul>`,
+      button: settings ? { label: "Open email settings", url: settings } : undefined,
+      footer: `${esc(why)} Sent to ${esc(to)}.`,
+    }),
   };
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}

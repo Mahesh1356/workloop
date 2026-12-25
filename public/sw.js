@@ -3,6 +3,8 @@
  * - Page navigations: network first; offline falls back to the cached page, then to any cached app shell.
  * - /api/*: never cached, except GET /api/v1/files/<id> (images and thumbnails, cached by id).
  * - Other origins: not touched.
+ * - On localhost nothing is cached and old caches are cleared, so a dev server
+ *   never serves stale code (push still works).
  */
 const VERSION = "v1";
 const STATIC = `wl-static-${VERSION}`;
@@ -11,8 +13,13 @@ const FILES = `wl-files-${VERSION}`;
 const SHELL_ROUTES = ["/my-work", "/projects", "/inbox"];
 const MAX_FILES = 300;
 const MAX_PAGES = 60;
+const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 
 self.addEventListener("install", (event) => {
+  if (LOCAL) {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   event.waitUntil(
     caches
       .open(PAGES)
@@ -25,7 +32,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("wl-") && ![STATIC, PAGES, FILES].includes(k)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("wl-") && (LOCAL || ![STATIC, PAGES, FILES].includes(k))).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -70,7 +77,7 @@ async function networkFirstPage(request) {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
+  if (LOCAL || request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 

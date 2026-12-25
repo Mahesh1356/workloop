@@ -372,7 +372,7 @@ function EmailSection() {
                   <span className="flex items-center gap-2">
                     <PendingDot show={save.isPending && !!save.variables?.email_kinds && k in save.variables.email_kinds} />
                     <Switch
-                      checked={prefs.data?.emailKinds[k] ?? true}
+                      checked={prefs.data?.emailKinds?.[k] ?? true}
                       onCheckedChange={(v) => save.mutate({ email_kinds: { [k]: v } })}
                       aria-label={`Email: ${KIND_LABELS[k].label}`}
                     />

@@ -59,7 +59,7 @@ export async function flushEmail(limit = 20): Promise<number> {
         }
         try {
           mailer ??= await openMailer({ ...conn, password: conn.password });
-          await mailer.send(digestEmail({ to: d.email, items, base, links: unsubscribeLinks(base, d.user_id) }));
+          await mailer.send(digestEmail({ to: d.email, name: d.display_name, items, base, links: unsubscribeLinks(base, d.user_id) }));
           await result(d.id, { ok: true });
           sent++;
         } catch (e) {

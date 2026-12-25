@@ -27,9 +27,13 @@ function kindMap(v: unknown): Record<NotificationKind, boolean> {
   return Object.fromEntries(NOTIFICATION_KINDS.map((x) => [x, k[x] !== false])) as Record<NotificationKind, boolean>;
 }
 
+/**
+ * Reads stored preferences (profiles.notification_prefs, "email_kinds") or ones already
+ * read once (the API's answer, "emailKinds"), so reading twice changes nothing.
+ */
 export function normalizePrefs(raw: unknown): NotificationPrefs {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  return { sounds: o.sounds !== false, kinds: kindMap(o.kinds), email: o.email !== false, emailKinds: kindMap(o.email_kinds) };
+  return { sounds: o.sounds !== false, kinds: kindMap(o.kinds), email: o.email !== false, emailKinds: kindMap(o.email_kinds ?? o.emailKinds) };
 }
 
 /** Should this kind come by email for this person? Unknown kinds follow "on". */

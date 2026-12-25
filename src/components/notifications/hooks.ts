@@ -22,6 +22,9 @@ export function useNotificationPrefs() {
   return useQuery({
     queryKey: notifKeys.prefs,
     queryFn: ({ signal }) => get<{ prefs: NotificationPrefs }>("/notifications/prefs", signal).then((r) => normalizePrefs(r.prefs)),
+    // Whatever is cached (an older shape after an update, or one set by the live
+    // connection) is read through the same normalizer, so new fields are always there.
+    select: normalizePrefs,
     staleTime: 5 * 60_000,
   });
 }
@@ -39,7 +42,8 @@ export function useSaveNotificationPrefs() {
     mutationFn: (body: PrefsPatch) => patch<{ prefs: NotificationPrefs }>("/notifications/prefs", body),
     onMutate: async (body) => {
       await qc.cancelQueries({ queryKey: notifKeys.prefs });
-      const prev = qc.getQueryData<NotificationPrefs>(notifKeys.prefs);
+      const cached = qc.getQueryData<NotificationPrefs>(notifKeys.prefs);
+      const prev = cached ? normalizePrefs(cached) : undefined;
       if (prev) {
         const next: NotificationPrefs = {
           sounds: body.sounds ?? prev.sounds,
