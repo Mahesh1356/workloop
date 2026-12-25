@@ -52,6 +52,42 @@ export function mentionedItemIds(doc: unknown): string[] {
   return [...ids];
 }
 
+/** The address of every image in a document, in order. */
+export function imageSources(doc: unknown): string[] {
+  const out: string[] = [];
+  const walk = (n: PMNode | undefined) => {
+    if (!n) return;
+    if (n.type === "image" && typeof n.attrs?.src === "string") out.push(n.attrs.src);
+    n.content?.forEach(walk);
+  };
+  walk(doc as PMNode);
+  return out;
+}
+
+/**
+ * A copy of the document with each image's attributes replaced by what `fn`
+ * returns, or the image taken out when it returns null. Everything else is copied unchanged.
+ */
+export function mapImages<T extends PMNode>(doc: T, fn: (attrs: Record<string, unknown>) => Record<string, unknown> | null): T {
+  const walk = (n: PMNode): PMNode | null => {
+    if (n.type === "image") {
+      const attrs = fn(n.attrs ?? {});
+      return attrs ? { ...n, attrs } : null;
+    }
+    if (!n.content) return n;
+    return { ...n, content: n.content.map(walk).filter((c): c is PMNode => c !== null) };
+  };
+  return walk(doc) as T;
+}
+
+/**
+ * A copy without images that only exist in this browser: local "blob:"
+ * previews of images still uploading. Nobody else could ever load them.
+ */
+export function withoutLocalImages<T extends PMNode>(doc: T): T {
+  return mapImages(doc, (a) => (String(a.src ?? "").startsWith("blob:") ? null : a));
+}
+
 export function isTiptapDoc(v: unknown): v is PMNode {
   return !!v && typeof v === "object" && (v as PMNode).type === "doc";
 }

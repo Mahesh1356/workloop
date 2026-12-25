@@ -44,10 +44,29 @@ function block(n: Node, indent = ""): string {
     case "image":
       return `![${String(n.attrs?.alt ?? "image")}](${String(n.attrs?.src ?? "")})`;
     case "table":
-      return (n.content ?? []).map((row) => "| " + (row.content ?? []).map((cell) => (cell.content ?? []).map((c) => inline(c.content)).join(" ")).join(" | ") + " |").join("\n");
+      return table(n);
     default:
       return n.content ? n.content.map((c) => block(c, indent)).join("\n\n") : inline([n]);
   }
+}
+
+/** A Markdown table: the first row is the header, short rows are padded, "\\" and "|" in a cell are escaped. */
+function table(n: Node): string {
+  const rows = (n.content ?? []).map((row) =>
+    (row.content ?? []).map((cell) =>
+      (cell.content ?? [])
+        .map((c) => inline(c.content))
+        .filter(Boolean)
+        .join(" ")
+        .replace(/\n/g, " ")
+        // Backslashes first, so a cell ending in "\\" can't turn the next "|" into text.
+        .replace(/[\\|]/g, "\\$&"),
+    ),
+  );
+  const width = Math.max(0, ...rows.map((r) => r.length));
+  if (!rows.length || !width) return "";
+  const line = (cells: string[]) => `| ${Array.from({ length: width }, (_, i) => cells[i] ?? "").join(" | ")} |`;
+  return [line(rows[0]!), line(Array<string>(width).fill("---")), ...rows.slice(1).map(line)].join("\n");
 }
 
 function listItem(li: Node, bullet: string, indent: string): string {

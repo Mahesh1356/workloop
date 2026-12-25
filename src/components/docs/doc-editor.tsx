@@ -6,8 +6,6 @@ import { BubbleMenu } from "@tiptap/react/menus";
 import Placeholder from "@tiptap/extension-placeholder";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
-import { PluginKey } from "@tiptap/pm/state";
-import type { SuggestionOptions } from "@tiptap/suggestion";
 import type * as Y from "yjs";
 import type { Awareness } from "y-protocols/awareness";
 import { toast } from "sonner";
@@ -15,7 +13,6 @@ import {
   Bold,
   Check,
   Code,
-  Columns3,
   Heading1,
   Heading2,
   Italic,
@@ -23,16 +20,14 @@ import {
   List,
   ListChecks,
   Quote,
-  Rows3,
   Strikethrough,
-  Trash2,
   X,
 } from "lucide-react";
-import { get } from "@/lib/client/api";
-import { usePeople } from "@/lib/client/hooks";
 import { uploadFile } from "@/lib/client/upload";
-import type { PersonLite } from "@/lib/client/types";
-import { MentionList, type MentionItem } from "@/components/editor/mention-list";
+import { mentionSuggestions, useMentionPeople } from "@/components/editor/mentions";
+import { SlashCommand, slashItems } from "@/components/editor/slash-menu";
+import { TableMenu } from "@/components/editor/table-menu";
+import { ToolButton as Btn } from "@/components/editor/tool-button";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { cn } from "@/lib/utils";
 import { docSchemaExtensions, YDOC_FIELD } from "./doc-schema";
@@ -40,48 +35,9 @@ import { DOC_CLASS } from "./doc-styles";
 import { BlockHandle } from "./block-handle";
 import { PICK_IMAGE_EVENT, pickDocImage } from "./doc-help";
 import "./doc-editor.css";
-import { popupRender, SlashCommand, slashItems, type ListHandle } from "./slash-menu";
 import type { LiveUser } from "./use-live-doc";
 
 export { DOC_CLASS } from "./doc-styles";
-
-type SearchHit = { type: string; id: string; key: string | null; title: string };
-
-/** People for @mentions (refreshed from usePeople). */
-let mentionPeople: PersonLite[] = [];
-
-const MentionPopup = (props: { items: MentionItem[]; command: (i: MentionItem) => void; char: string } & React.RefAttributes<ListHandle>) => <MentionList {...props} />;
-
-function mentionSuggestions(): Omit<SuggestionOptions<MentionItem>, "editor">[] {
-  return [
-    {
-      char: "@",
-      pluginKey: new PluginKey("wl-doc-mention-user"),
-      items: ({ query }) => {
-        const q = query.toLowerCase();
-        return mentionPeople
-          .filter((p) => !q || p.display_name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q))
-          .slice(0, 8)
-          .map((p) => ({ id: p.user_id, label: p.display_name, kind: "user" as const, detail: p.email, avatar_path: p.avatar_path }));
-      },
-      render: popupRender(MentionPopup, { char: "@" }),
-    },
-    {
-      char: "#",
-      pluginKey: new PluginKey("wl-doc-mention-item"),
-      items: async ({ query }) => {
-        if (!query.trim()) return [];
-        try {
-          const r = await get<{ results: SearchHit[] }>(`/search?q=${encodeURIComponent(query)}&limit=8`);
-          return r.results.filter((h) => h.type === "work_item" && h.key).map((h) => ({ id: h.id, label: h.key!, kind: "item" as const, detail: h.title }));
-        } catch {
-          return [];
-        }
-      },
-      render: popupRender(MentionPopup, { char: "#" }),
-    },
-  ];
-}
 
 export type DocEditorProps = {
   docId: string;
@@ -95,12 +51,9 @@ export type DocEditorProps = {
 
 /** The full docs editor: collaborative Tiptap with slash menu, mentions, tables, images and a bubble toolbar. */
 export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, className }: DocEditorProps) {
-  const { data: people } = usePeople();
+  useMentionPeople();
   const sheet = useItemSheet();
   const fileInput = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (people?.length) mentionPeople = people;
-  }, [people]);
 
   const editorRef = useRef<Editor | null>(null);
   /** Opens the link field in the format bubble (set by FormatBubble). */
@@ -131,7 +84,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, cl
   );
 
   const [extensions] = useState(() => [
-    ...docSchemaExtensions({ collaborative: true, suggestions: mentionSuggestions() }),
+    ...docSchemaExtensions({ collaborative: true, suggestions: mentionSuggestions("wl-doc") }),
     // A hint on whichever empty line the cursor is on (list, to-do and quote wording comes from doc-editor.css).
     Placeholder.configure({
       placeholder: ({ editor: ed, node }) => {
@@ -221,7 +174,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, cl
     >
       {editor && editable ? <FormatBubble editor={editor} openLinkRef={openLinkRef} /> : null}
       {editor && editable ? <BlockHandle editor={editor} /> : null}
-      {editor && editable ? <TableBubble editor={editor} /> : null}
+      {editor && editable ? <TableMenu editor={editor} pluginKey="wlDocTable" /> : null}
       <EditorContent editor={editor} />
       <input
         ref={fileInput}
@@ -236,25 +189,6 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, cl
         }}
       />
     </div>
-  );
-}
-
-function Btn({ active, onClick, label, shortcut, children }: { active?: boolean; onClick: () => void; label: string; shortcut?: string; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={shortcut ? `${label} (Ctrl/⌘ ${shortcut})` : label}
-      aria-pressed={active}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      className={cn(
-        "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-3.5",
-        active && "bg-accent text-foreground",
-      )}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -342,29 +276,6 @@ function FormatBubble({ editor, openLinkRef }: { editor: Editor; openLinkRef: Re
           <Btn label="Quote" active={s.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote /></Btn>
         </>
       )}
-    </BubbleMenu>
-  );
-}
-
-function TableBubble({ editor }: { editor: Editor }) {
-  return (
-    <BubbleMenu
-      editor={editor}
-      pluginKey="wlDocTable"
-      options={{ placement: "top-start", offset: 8 }}
-      shouldShow={({ editor: e, from, to }) => e.isEditable && from === to && e.isActive("table")}
-      className="z-40 flex items-center gap-0.5 rounded-lg border bg-popover p-1 text-xs shadow-lg"
-    >
-      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().addRowAfter().run()} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-muted-foreground hover:bg-accent hover:text-foreground">
-        <Rows3 className="size-3.5" /> Row
-      </button>
-      <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().addColumnAfter().run()} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-muted-foreground hover:bg-accent hover:text-foreground">
-        <Columns3 className="size-3.5" /> Column
-      </button>
-      <span className="mx-0.5 h-4 w-px bg-border" />
-      <Btn label="Delete row" onClick={() => editor.chain().focus().deleteRow().run()}><Rows3 className="text-destructive" /></Btn>
-      <Btn label="Delete column" onClick={() => editor.chain().focus().deleteColumn().run()}><Columns3 className="text-destructive" /></Btn>
-      <Btn label="Delete table" onClick={() => editor.chain().focus().deleteTable().run()}><Trash2 className="text-destructive" /></Btn>
     </BubbleMenu>
   );
 }

@@ -3,11 +3,10 @@
 import { useRef, useState } from "react";
 import type { Editor, JSONContent } from "@tiptap/react";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { RichTextEditor, RichTextView, isEmptyDoc } from "@/components/editor/rich-text-editor";
+import { RichTextEditor, RichTextView, isEmptyDoc, type RichTextEditorProps } from "@/components/editor/rich-text-editor";
+import { EditorActions } from "@/components/editor/editor-actions";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
-import { PendingButton } from "@/components/common/pending-button";
-import { Kbd } from "@/components/ui/kbd";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useMe } from "@/lib/client/hooks";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
@@ -16,14 +15,32 @@ import type { Comment } from "./types";
 import type { useCommentMutations } from "./hooks";
 
 type Mutations = ReturnType<typeof useCommentMutations>;
+type UploadImage = RichTextEditorProps["onUploadImage"];
 
-export function CommentCard({ comment, m, canModerate, onItemMention }: { comment: Comment; m: Mutations; canModerate: boolean; onItemMention: (label: string) => void }) {
+export function CommentCard({
+  comment,
+  m,
+  canModerate,
+  onItemMention,
+  onUploadImage,
+}: {
+  comment: Comment;
+  m: Mutations;
+  canModerate: boolean;
+  onItemMention: (label: string) => void;
+  onUploadImage?: UploadImage;
+}) {
   const { data: me } = useMe();
   const mine = me?.user.user_id === comment.author_id;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<JSONContent>(comment.body);
+  /** True when the draft differs from the saved comment. */
+  const [changed, setChanged] = useState(false);
+  /** Images still uploading: Save waits for them. */
+  const [uploading, setUploading] = useState(false);
+  const canSave = changed && !uploading && !isEmptyDoc(draft);
   const save = async () => {
-    if (isEmptyDoc(draft)) return;
+    if (!canSave || m.edit.isPending) return;
     try {
       await m.edit.mutateAsync({ id: comment.id, body: draft, version: comment.version });
       setEditing(false);
@@ -53,6 +70,7 @@ export function CommentCard({ comment, m, canModerate, onItemMention }: { commen
                   <DropdownMenuItem
                     onSelect={() => {
                       setDraft(comment.body);
+                      setChanged(false);
                       setEditing(true);
                     }}
                   >
@@ -69,15 +87,26 @@ export function CommentCard({ comment, m, canModerate, onItemMention }: { commen
         <div className="px-3 pt-1 pb-2.5">
           {editing ? (
             <div className="space-y-2">
-              <RichTextEditor value={comment.body} onChange={setDraft} onSubmit={save} autoFocus className="min-h-16 rounded-md border px-2.5 py-2" />
-              <div className="flex justify-end gap-2">
-                <Button size="xs" variant="ghost" onClick={() => setEditing(false)}>
-                  Cancel
-                </Button>
-                <PendingButton size="xs" onClick={save} pending={m.edit.isPending} disabled={isEmptyDoc(draft)}>
-                  Save
-                </PendingButton>
-              </div>
+              <RichTextEditor
+                value={comment.body}
+                onChange={(json, _editor, c) => {
+                  setDraft(json);
+                  setChanged(c);
+                }}
+                onSubmit={save}
+                onUploadImage={onUploadImage}
+                onUploadingChange={setUploading}
+                toolbar="fixed"
+                autoFocus
+                className="min-h-16 rounded-md border px-2.5 pb-2"
+              />
+              <EditorActions
+                canSave={canSave}
+                saving={m.edit.isPending}
+                onSave={save}
+                onCancel={() => setEditing(false)}
+                note={uploading ? "Uploading images…" : null}
+              />
             </div>
           ) : (
             <RichTextView value={comment.body} onItemMentionClick={onItemMention} />
@@ -88,15 +117,17 @@ export function CommentCard({ comment, m, canModerate, onItemMention }: { commen
   );
 }
 
-export function CommentComposer({ m, className }: { m: Mutations; className?: string }) {
+export function CommentComposer({ m, onUploadImage, className }: { m: Mutations; onUploadImage?: UploadImage; className?: string }) {
   const { data: me } = useMe();
   const editorRef = useRef<Editor | null>(null);
   const [doc, setDoc] = useState<JSONContent | null>(null);
   const [focused, setFocused] = useState(false);
+  /** Images still uploading: Comment waits for them. */
+  const [uploading, setUploading] = useState(false);
   const empty = isEmptyDoc(doc);
   const send = async () => {
     const body = editorRef.current?.getJSON();
-    if (!body || isEmptyDoc(body)) return;
+    if (!body || isEmptyDoc(body) || uploading || m.add.isPending) return;
     try {
       await m.add.mutateAsync(body);
     } catch {
@@ -104,6 +135,12 @@ export function CommentComposer({ m, className }: { m: Mutations; className?: st
     }
     editorRef.current?.commands.clearContent(true);
     setDoc(null);
+  };
+  /** Throw the draft away and leave the box. */
+  const cancel = () => {
+    editorRef.current?.commands.clearContent();
+    setDoc(null);
+    (document.activeElement as HTMLElement | null)?.blur();
   };
   return (
     <div className={cn("flex gap-2.5", className)}>
@@ -117,18 +154,22 @@ export function CommentComposer({ m, className }: { m: Mutations; className?: st
           editorRef={editorRef}
           onChange={setDoc}
           onSubmit={send}
-          placeholder="Leave a comment… @ to mention, # to link a ticket"
+          onUploadImage={onUploadImage}
+          onUploadingChange={setUploading}
+          toolbar="focus"
+          placeholder="Leave a comment… Type / for tables and images, @ to mention, # to link a ticket"
           className="px-3 pt-2.5"
           contentClassName="min-h-10"
         />
-        <div className="flex items-center justify-end gap-2 px-2 pt-1 pb-2">
-          <span className="hidden text-xs text-muted-foreground sm:inline">
-            <Kbd>⌘</Kbd> <Kbd>Enter</Kbd> to send
-          </span>
-          <PendingButton size="xs" onClick={send} pending={m.add.isPending} disabled={empty}>
-            Comment
-          </PendingButton>
-        </div>
+        <EditorActions
+          className="px-3 pt-1 pb-2"
+          saveLabel="Comment"
+          canSave={!empty && !uploading}
+          saving={m.add.isPending}
+          onSave={send}
+          onCancel={empty ? undefined : cancel}
+          note={uploading ? "Uploading images…" : null}
+        />
       </div>
     </div>
   );
