@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react";
 import type { Editor, JSONContent } from "@tiptap/react";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Link as LinkIcon, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { RichTextEditor, RichTextView, isEmptyDoc, type RichTextEditorProps } from "@/components/editor/rich-text-editor";
 import { EditorActions } from "@/components/editor/editor-actions";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useMe } from "@/lib/client/hooks";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
@@ -17,18 +18,32 @@ import type { useCommentMutations } from "./hooks";
 type Mutations = ReturnType<typeof useCommentMutations>;
 type UploadImage = RichTextEditorProps["onUploadImage"];
 
+/** The part of a ticket address that points at one comment: `#comment-<id>`. */
+export const commentAnchor = (id: string) => `comment-${id}`;
+
+/** The comment id in the page address (`#comment-<id>`), or null. */
+export function commentIdFromHash(hash: string): string | null {
+  return /^#comment-([0-9a-f-]{36})$/i.exec(hash)?.[1]?.toLowerCase() ?? null;
+}
+
 export function CommentCard({
   comment,
   m,
   canModerate,
   onItemMention,
   onUploadImage,
+  ticketUrl,
+  highlighted = false,
 }: {
   comment: Comment;
   m: Mutations;
   canModerate: boolean;
   onItemMention: (label: string) => void;
   onUploadImage?: UploadImage;
+  /** The ticket's full address; the comment's link adds `#comment-<id>`. */
+  ticketUrl: string;
+  /** Briefly marked when someone opened a link to this comment. */
+  highlighted?: boolean;
 }) {
   const { data: me } = useMe();
   const mine = me?.user.user_id === comment.author_id;
@@ -48,17 +63,26 @@ export function CommentCard({
       /* toasted by the mutation */
     }
   };
+  const copyLink = () => {
+    navigator.clipboard?.writeText(`${ticketUrl}#${commentAnchor(comment.id)}`).then(
+      () => toast.success("Link to comment copied"),
+      () => toast.error("Couldn't copy"),
+    );
+  };
   return (
-    <div className="group relative flex gap-2.5 py-2">
+    <div id={commentAnchor(comment.id)} className="group relative flex scroll-mt-16 gap-2.5 py-2">
       <UserAvatar user={comment.author} size="sm" className="relative z-10 mt-0.5 ring-4 ring-background" />
-      <div className="min-w-0 flex-1 rounded-lg border bg-card shadow-xs">
+      <div
+        data-highlighted={highlighted || undefined}
+        className="min-w-0 flex-1 rounded-lg border bg-card shadow-xs transition-[box-shadow,background-color] duration-700 data-[highlighted]:bg-accent/60 data-[highlighted]:ring-2 data-[highlighted]:ring-ring/40 motion-reduce:transition-none"
+      >
         <div className="flex items-center gap-2 px-3 pt-2 text-[13px]">
           <span className="font-medium">{comment.author?.display_name ?? "Former member"}</span>
           <time dateTime={comment.created_at} title={formatMoment(comment.created_at)} className="text-muted-foreground">
             {relativeTime(comment.created_at)}
           </time>
           {comment.edited_at ? <span className="text-xs text-muted-foreground" title={formatMoment(comment.edited_at)}>(edited)</span> : null}
-          {(mine || canModerate) && !editing ? (
+          {!editing ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon-xs" className="ml-auto opacity-60 group-hover:opacity-100 focus-visible:opacity-100" aria-label="Comment actions">
@@ -66,6 +90,10 @@ export function CommentCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={copyLink}>
+                  <LinkIcon /> Copy link
+                </DropdownMenuItem>
+                {mine || canModerate ? <DropdownMenuSeparator /> : null}
                 {mine ? (
                   <DropdownMenuItem
                     onSelect={() => {
@@ -77,9 +105,11 @@ export function CommentCard({
                     <Pencil /> Edit
                   </DropdownMenuItem>
                 ) : null}
-                <DropdownMenuItem variant="destructive" onSelect={() => m.remove.mutate(comment.id)}>
-                  <Trash2 /> Delete
-                </DropdownMenuItem>
+                {mine || canModerate ? (
+                  <DropdownMenuItem variant="destructive" onSelect={() => m.remove.mutate(comment.id)}>
+                    <Trash2 /> Delete
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
           ) : null}
