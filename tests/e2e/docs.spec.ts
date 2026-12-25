@@ -186,8 +186,10 @@ test("WL-12: formulas, collapsible sections, emoji, colour, find and outline on 
   await page.keyboard.type("/formula");
   await page.getByRole("option", { name: /^Formula/ }).click();
   const ask = page.getByRole("group", { name: "Formula" });
-  await ask.getByRole("textbox").fill("E = mc^2");
-  await ask.getByRole("textbox").press("Enter");
+  // Typing goes straight into the box, not into the page behind it.
+  await expect(ask.getByRole("textbox")).toBeFocused();
+  await page.keyboard.type("E = mc^2");
+  await page.keyboard.press("Enter");
   await expect(editor(page).locator(".katex").first()).toBeVisible();
 
   // A collapsible section.

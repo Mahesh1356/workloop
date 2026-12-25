@@ -8,6 +8,12 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import {
+  absolutePositionToRelativePosition,
+  relativePositionToAbsolutePosition,
+  ySyncPluginKey,
+} from "@tiptap/y-tiptap";
+import type * as Y from "yjs";
 
 type Meta = { add: { id: string; pos: number; src: string } } | { remove: string };
 
@@ -61,14 +67,41 @@ export const UploadPlaceholder = Extension.create({
   },
 });
 
+type YSync = { doc: Y.Doc; type: Y.XmlFragment; binding: { mapping: Map<unknown, unknown> } };
+
+/**
+ * When someone else edits the same paragraph, live editing rebuilds that
+ * paragraph and the preview goes with it. A live-editing position survives
+ * that, so each upload keeps one as a backup.
+ */
+const livePositions = new Map<string, Y.RelativePosition>();
+
+function liveSync(state: EditorState): YSync | null {
+  const y = ySyncPluginKey.getState(state) as YSync | undefined;
+  return y?.doc && y.type && y.binding ? y : null;
+}
+
 /** Where the preview for `id` is now, after everything typed since; null if it's gone. */
 function placeholderPos(state: EditorState, id: string): number | null {
   const found = key.getState(state)?.find(undefined, undefined, (spec) => spec.id === id);
-  return found?.length ? found[0]!.from : null;
+  if (found?.length) return found[0]!.from;
+  const rel = livePositions.get(id);
+  const y = liveSync(state);
+  if (!rel || !y) return null;
+  const pos = relativePositionToAbsolutePosition(y.doc, y.type, rel, y.binding.mapping as never);
+  return pos === null ? null : Math.min(Math.max(pos, 0), state.doc.content.size);
 }
 
 export function showUploadPreview(editor: Editor, id: string, src: string, pos?: number) {
   const at = typeof pos === "number" ? pos : editor.state.selection.from;
+  const y = liveSync(editor.state);
+  if (y) {
+    try {
+      livePositions.set(id, absolutePositionToRelativePosition(at, y.type, y.binding.mapping as never));
+    } catch {
+      // No backup; the preview's own position still works in almost every case.
+    }
+  }
   editor.view.dispatch(editor.state.tr.setMeta(key, { add: { id, pos: at, src } } satisfies Meta));
 }
 
@@ -79,6 +112,7 @@ export function showUploadPreview(editor: Editor, id: string, src: string, pos?:
 export function finishUploadPreview(editor: Editor, id: string, node: Record<string, unknown> | null) {
   if (editor.isDestroyed) return;
   const pos = placeholderPos(editor.state, id);
+  livePositions.delete(id);
   const remove = () => editor.view.dispatch(editor.state.tr.setMeta(key, { remove: id } satisfies Meta));
   if (pos === null || !node) return remove();
   editor.chain().insertContentAt(pos, node, { updateSelection: false }).run();

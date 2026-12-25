@@ -15,6 +15,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
   - **Writing help** in the page header: an **Outline** of the headings that jumps to each one, **Find and replace** (Ctrl/⌘ F), and a **View** menu with focus mode, showing spaces and line breaks, and the word and character count.
   - Public page links, version history, search and the AI connection all understand the new blocks: formulas read as `$…$`, sections as their title and text, videos as links. Public pages only play videos from YouTube and Twitch.
 
+### Fixed
+- Pasting cells from Excel, Word, Numbers or Google Sheets into a ticket, comment or doc page pastes the text again, instead of uploading the picture of the cells those apps add to the clipboard.
+
 ## [0.3.2] - 2026-12-25
 
 ### Added

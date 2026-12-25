@@ -186,6 +186,20 @@ export function DocAskBox({ editor, ask, onClose }: { editor: Editor; ask: DocAs
   const [error, setError] = useState<string | null>(null);
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  // The "/" entry asks Tiptap to focus the editor, and Tiptap does that a frame
+  // later. Focus the box after that, or typing would go into the page.
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => input.current?.focus());
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const place = () => {
@@ -199,12 +213,17 @@ export function DocAskBox({ editor, ask, onClose }: { editor: Editor; ask: DocAs
     return () => window.removeEventListener("resize", place);
   }, [editor]);
 
+  // Clicking away cancels. Start listening only after the press that opened the
+  // box (a "/" menu entry) is over, or that same press would close it at once.
   useEffect(() => {
-    const away = (e: MouseEvent) => {
+    const away = (e: PointerEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) onClose();
     };
-    document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
+    const t = setTimeout(() => document.addEventListener("pointerdown", away), 0);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("pointerdown", away);
+    };
   }, [onClose]);
 
   const save = () => {
@@ -224,6 +243,7 @@ export function DocAskBox({ editor, ask, onClose }: { editor: Editor; ask: DocAs
       <label className="mb-1 block px-0.5 text-xs font-medium text-muted-foreground" htmlFor="wl-doc-ask">{ask.title}</label>
       <input
         id="wl-doc-ask"
+        ref={input}
         autoFocus
         value={value}
         placeholder={ask.placeholder}

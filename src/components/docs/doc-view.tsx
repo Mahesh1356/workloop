@@ -8,7 +8,7 @@ import { DOC_CLASS } from "./doc-styles";
 
 /** Read-only rendering of a page's Tiptap JSON (version previews, pages without live state). */
 export function DocView({ content, className }: { content: JSONContent | null | undefined; className?: string }) {
-  const [extensions] = useState(() => docSchemaExtensions({ readOnly: true }));
+  const [extensions] = useState(() => docSchemaExtensions({ readOnly: true, embedHost: typeof window === "undefined" ? undefined : window.location.hostname }));
   const editor = useEditor({ extensions, content: content ?? { type: "doc", content: [] }, editable: false, immediatelyRender: false });
   useEffect(() => {
     if (editor && !editor.isDestroyed) editor.commands.setContent(content ?? { type: "doc", content: [] }, { emitUpdate: false });

@@ -26,6 +26,7 @@ import { DocAskBox, docSlashItems, editMath, type DocAsk } from "./doc-blocks";
 import { DocFormatBubble } from "./doc-format-bubble";
 import { EmojiSuggest } from "./emoji-suggest";
 import { finishUploadPreview, showUploadPreview, UploadPlaceholder } from "./upload-placeholder";
+import { pastedFiles } from "@/components/editor/paste";
 import "./doc-editor.css";
 import type { LiveUser } from "./use-live-doc";
 
@@ -169,7 +170,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
     editorProps: {
       attributes: { class: "min-h-[50vh] pb-32 outline-none", spellcheck: "true", "aria-label": "Page content" },
       handlePaste: (_view, event) => {
-        const files = Array.from(event.clipboardData?.files ?? []);
+        const files = pastedFiles(event.clipboardData);
         if (!files.length) return false;
         addFiles(files);
         return true;

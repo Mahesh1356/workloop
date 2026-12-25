@@ -14,6 +14,7 @@ import { mentionSuggestions, useMentionPeople } from "./mentions";
 import { SlashCommand, slashItems } from "./slash-menu";
 import { TableMenu } from "./table-menu";
 import { ImageMenu } from "./image-menu";
+import { pastedFiles } from "./paste";
 import { EditorToolbar, LinkField } from "./toolbar";
 import { ToolButton, ToolDivider } from "./tool-button";
 
@@ -246,7 +247,7 @@ export function RichTextEditor({
       },
       handlePaste: (_view, event) => {
         if (!uploadRef.current) return false;
-        const files = Array.from(event.clipboardData?.files ?? []);
+        const files = pastedFiles(event.clipboardData);
         if (!files.some((f) => f.type.startsWith("image/"))) return false;
         insertImages(files);
         return true;
