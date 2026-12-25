@@ -6,6 +6,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [Unreleased]
 
 ### Added
+- **Reply to a comment** (WL-15). Every comment has a Reply button; replies show in one box under it, oldest first, and long threads fold to the latest replies. Replying to a reply stays in the same thread, quotes the reply you answered (click the quote to jump to it) and starts with an @mention of that person. Viewers can reply too. The API takes `parent_id` when you comment, and returns `reply_to_id`, the comment that was answered.
+- **Double-click your own comment to edit it** (WL-15), or double-tap on a phone. Edit in the comment's menu still works.
 - **Much more in Docs pages (WL-12).** Pages get every free Tiptap feature:
   - **Text:** underline, text colour and highlight (colours that read in light and dark mode), subscript and superscript, alignment, and a reading shown above text (ruby). The toolbar over selected text has a **colour** button and a **More** button for alignment and the rest. Smart quotes, dashes and arrows as you type.
   - **Blocks** in the **/** menu: **collapsible sections**, **formulas** (LaTeX, on their own line or inside a sentence; click one to edit it), **YouTube** and **Twitch** videos (or just paste the link), **audio** from a link, and **any file** as a link (paste or drop it too). Code blocks get syntax colours.
@@ -20,6 +22,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - **Notifications go out on a schedule without setup.** Each deploy asks Supabase to send what's due every 2 minutes (pg_cron), so retries, emails and browser notifications go out even when nobody has Workloop open (before, a browser notification for a change made by the AI connection or GitHub waited for the next change in the app). `npm run notify:send` does it by hand.
 
 ### Changed
+- **A ticket's activity shows the newest first** (WL-13). The comment box is at the top, the latest comment or change is right under it, and Show older activity is at the bottom.
 - Chat, webhook and email retries stop after 2 hours (1, 5, 30 minutes, 2 hours); the 12-hour retry is gone.
 - **Browser notifications work without setup.** Workloop makes their keys from `WORKLOOP_SECRET`, so there are no VAPID keys to generate or add to Vercel. Your own keys are still used if you set them. If `WORKLOOP_SECRET` changes, everyone turns browser notifications on again; Settings → Notifications says so.
 - **New Workloop logo**: two linked rounded loops, in place of the ring. It's in the browser tab, sidebar, sign-in pages, app icons, push notifications, the share image, the Slack and Teams app icons and the footer of public doc pages. A logo uploaded by your admin still takes its place inside your workspace.

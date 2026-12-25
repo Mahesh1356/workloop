@@ -41,7 +41,7 @@ import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { withoutLocalImages } from "@/lib/shared/tiptap";
 import { cn } from "@/lib/utils";
 import { ActivityRow, activityLines, type ActivityLine } from "./activity";
-import { CommentCard, CommentComposer, commentAnchor, commentIdFromHash } from "./comments";
+import { CommentComposer, CommentThread, commentAnchor, commentIdFromHash } from "./comments";
 import { useCommentMutations, useItem, useOlderActivity, useProjectMeta, useRestoreItem, useTrashItem, useUpdateItem, useWatch, usePendingItem } from "./hooks";
 import {
   AssigneePicker,
@@ -630,7 +630,7 @@ function PrUrlField({ value, disabled, onSave }: { value: string | null; disable
 
 /* ------------------------------------------------------------------ comments + activity */
 
-type Entry = { kind: "comment"; at: string; comment: Comment } | { kind: "activity"; at: string; line: ActivityLine };
+type Entry = { kind: "comment"; at: string; comment: Comment; replies: Comment[] } | { kind: "activity"; at: string; line: ActivityLine };
 
 function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: ItemDetail; meta: ProjectMeta | undefined; canModerate: boolean; canComment: boolean; onOpen: Props["onOpen"] }) {
   const { item } = detail;
@@ -683,11 +683,24 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
     const ctx = { meta, people };
     const seen = new Set<string>();
     const acts = [...detail.activity, ...extra].filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true)));
+    // Replies sit under their comment, oldest first. A reply whose comment was deleted
+    // stands on its own.
+    const ids = new Set(detail.comments.map((c) => c.id));
+    const replies = new Map<string, Comment[]>();
+    for (const c of detail.comments) {
+      if (c.parent_id && ids.has(c.parent_id)) replies.set(c.parent_id, [...(replies.get(c.parent_id) ?? []), c]);
+    }
+    const byTime = (a: { created_at: string }, b: { created_at: string }) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0);
     const list: Entry[] = [
-      ...(filter !== "activity" ? detail.comments.map((c) => ({ kind: "comment" as const, at: c.created_at, comment: c })) : []),
+      ...(filter !== "activity"
+        ? detail.comments
+            .filter((c) => !c.parent_id || !ids.has(c.parent_id))
+            .map((c) => ({ kind: "comment" as const, at: c.created_at, comment: c, replies: (replies.get(c.id) ?? []).sort(byTime) }))
+        : []),
       ...(filter !== "comments" ? acts.flatMap((a) => activityLines(a, ctx)).map((line) => ({ kind: "activity" as const, at: line.at, line })) : []),
     ];
-    return list.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    // Newest first (WL-13): the latest change or comment is at the top, under the comment box.
+    return list.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   }, [detail.activity, detail.comments, extra, meta, people, filter]);
 
   const openByLabel = (label: string) => {
@@ -722,32 +735,34 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
         </div>
       }
     >
-      {hasMore && filter !== "comments" ? (
-        <Button variant="ghost" size="xs" className="mb-1 text-muted-foreground" onClick={loadOlder} disabled={older.isPending}>
-          {older.isPending ? "Loading…" : "Show older activity"}
-        </Button>
-      ) : null}
+      {canComment ? <CommentComposer m={m} onUploadImage={uploadImage} className="mb-3" /> : null}
       <div className="relative">
         <div className="absolute top-2 bottom-2 left-[11px] w-px bg-border" aria-hidden />
         {entries.length === 0 ? <p className="relative bg-background py-2 pl-8 text-[13px] text-muted-foreground">No {filter === "all" ? "activity" : filter} yet.</p> : null}
         {entries.map((e) =>
           e.kind === "comment" ? (
-            <CommentCard
+            <CommentThread
               key={`c-${e.comment.id}`}
               comment={e.comment}
+              replies={e.replies}
               m={m}
               canModerate={canModerate}
+              canReply={canComment}
               onItemMention={openByLabel}
               onUploadImage={uploadImage}
               ticketUrl={ticketUrl}
-              highlighted={targetFound && e.comment.id === target}
+              highlightedId={targetFound ? target : null}
             />
           ) : (
             <ActivityRow key={`a-${e.line.id}`} line={e.line} people={people} />
           ),
         )}
       </div>
-      {canComment ? <CommentComposer m={m} onUploadImage={uploadImage} className="mt-3" /> : null}
+      {hasMore && filter !== "comments" ? (
+        <Button variant="ghost" size="xs" className="mt-1 text-muted-foreground" onClick={loadOlder} disabled={older.isPending}>
+          {older.isPending ? "Loading…" : "Show older activity"}
+        </Button>
+      ) : null}
     </Section>
   );
 }

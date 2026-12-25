@@ -329,14 +329,14 @@ isOneToOne: false
                   ]
                 },"comments": {
                   Row: {
-                    "author_id": string,"body": NonNullable<Json>,"body_text": string | null,"created_at": string,"deleted_at": string | null,"edited_at": string | null,"id": string,"updated_at": string,"version": number,"work_item_id": string
+                    "author_id": string,"body": NonNullable<Json>,"body_text": string | null,"created_at": string,"deleted_at": string | null,"edited_at": string | null,"id": string,"parent_id": string | null,"reply_to_id": string | null,"updated_at": string,"version": number,"work_item_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"body": NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"updated_at"?: string,"version"?: number,"work_item_id": string
+                    "author_id": string,"body": NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"reply_to_id"?: string | null,"updated_at"?: string,"version"?: number,"work_item_id": string
                   }
                   Update: {
-                    "author_id"?: string,"body"?: NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"updated_at"?: string,"version"?: number,"work_item_id"?: string
+                    "author_id"?: string,"body"?: NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"reply_to_id"?: string | null,"updated_at"?: string,"version"?: number,"work_item_id"?: string
                   }
                   Relationships: [
                     {

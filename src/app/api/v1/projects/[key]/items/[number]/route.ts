@@ -68,7 +68,7 @@ export const GET = route({ params }, async ({ db, params, user }) => {
     db.from("doc_links").select("doc_id,created_at,doc:docs(id,title,icon,space_id,deleted_at)").eq("work_item_id", id).limit(100),
     db
       .from("comments")
-      .select(`id,body,author_id,edited_at,version,created_at,author:profiles!comments_author_id_fkey(${PERSON})`)
+      .select(`id,body,author_id,parent_id,reply_to_id,edited_at,version,created_at,author:profiles!comments_author_id_fkey(${PERSON})`)
       .eq("work_item_id", id)
       .is("deleted_at", null)
       .order("created_at")

@@ -8,7 +8,7 @@ import type { Json } from "@/lib/db/types";
 import { notifyNewMentions } from "../../items/_lib/items";
 
 const params = z.object({ id: uuid });
-const COLS = "id,body,author_id,edited_at,version,created_at,work_item_id";
+const COLS = "id,body,author_id,parent_id,reply_to_id,edited_at,version,created_at,work_item_id";
 
 /** Edit my own comment (versioned). Mentions added in the edit notify those people. */
 export const PATCH = route({ params, body: z.object({ body: tiptapDoc, version: z.number().int().min(1) }) }, async ({ db, params, body, user }) => {

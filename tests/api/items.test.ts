@@ -255,6 +255,36 @@ describe("tickets API", () => {
     expect(d.body.comments.find((x: any) => x.id === c.body.comment.id)).toBeUndefined();
   });
 
+  it("WL-15: replies stay on the ticket, one level deep, and never answer a deleted comment", async () => {
+    const top = await r.member.api.post(`/items/${item1.id}/comments`, { body: doc("Can we ship this?") });
+    expect(top.status).toBe(201);
+    expect(top.body.comment.parent_id).toBeNull();
+
+    // Viewers can reply too.
+    const reply = await r.guest.api.post(`/items/${item1.id}/comments`, { body: doc("Yes"), parent_id: top.body.comment.id });
+    expect(reply.status).toBe(201);
+    expect(reply.body.comment.parent_id).toBe(top.body.comment.id);
+
+    // A reply to a reply joins the same thread.
+    const nested = await r.member2.api.post(`/items/${item1.id}/comments`, { body: doc("Agreed"), parent_id: reply.body.comment.id });
+    expect(nested.status).toBe(201);
+    expect(nested.body.comment.parent_id).toBe(top.body.comment.id);
+    // …and remembers which reply it answered, so the app can quote it.
+    expect(nested.body.comment.reply_to_id).toBe(reply.body.comment.id);
+    expect(reply.body.comment.reply_to_id).toBe(top.body.comment.id);
+
+    const d = await r.member.api.get(`/projects/${project.key}/items/1`);
+    expect(d.body.comments.filter((x: any) => x.parent_id === top.body.comment.id).map((x: any) => x.id)).toEqual([reply.body.comment.id, nested.body.comment.id]);
+
+    // Not on another ticket, and not under a deleted comment.
+    const other = await r.member.api.post(`/items/${item2.id}/comments`, { body: doc("Wrong place"), parent_id: top.body.comment.id });
+    expect(other.status).toBe(400);
+    const gone = await r.member.api.post(`/items/${item1.id}/comments`, { body: doc("Soon gone") });
+    expect((await r.member.api.del(`/comments/${gone.body.comment.id}`)).status).toBe(200);
+    const late = await r.member.api.post(`/items/${item1.id}/comments`, { body: doc("Too late"), parent_id: gone.body.comment.id });
+    expect(late.status).toBe(400);
+  });
+
   it("links tickets both ways and removes links", async () => {
     const l = await r.member.api.post(`/items/${item1.id}/links`, { kind: "blocks", target_key: `${project.key}-2` });
     expect(l.status).toBe(201);

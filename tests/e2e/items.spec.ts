@@ -360,3 +360,54 @@ test("WL-10: anyone can copy a link to one comment; the link scrolls to it and m
   await expect(page.getByText("That comment isn't here any more")).toBeVisible();
   await expect(page.getByText("Linked comment").first()).toBeVisible();
 });
+
+test("WL-13 and WL-15: newest activity first, replies under a comment, double-click to edit", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, alice);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  const item = await createItemViaApi(page, key, { title: "Threads" });
+  const say = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
+  await api(page).post(`/items/${item.id}/comments`, { body: say("Older comment") });
+  await api(page).post(`/items/${item.id}/comments`, { body: say("Newer comment") });
+  await page.goto(`/p/${key}/items/${item.number}`);
+
+  // Newest first: the comment box is on top, then the latest comment.
+  const newer = page.locator("[id^=comment-]", { hasText: "Newer comment" });
+  const older = page.locator("[id^=comment-]", { hasText: "Older comment" });
+  await expect(newer).toBeVisible();
+  const [yNewer, yOlder, yBox] = await Promise.all([
+    newer.boundingBox().then((b) => b!.y),
+    older.boundingBox().then((b) => b!.y),
+    page.locator('p[data-placeholder^="Leave a comment"]').boundingBox().then((b) => b!.y),
+  ]);
+  expect(yBox).toBeLessThan(yNewer);
+  expect(yNewer).toBeLessThan(yOlder);
+
+  // Reply to the older comment: it shows under it, inside its thread.
+  await older.getByRole("button", { name: "Reply" }).click();
+  await page.keyboard.type("A reply");
+  const thread = page.getByRole("group", { name: /Replies to/ });
+  await thread.getByRole("button", { name: "Reply", exact: true }).last().click();
+  await expect(thread.getByText("A reply")).toBeVisible();
+  await expect(page.locator('p[data-placeholder="Write a reply…"]')).toHaveCount(0);
+
+  // Answering that reply quotes it, so it's clear who answered whom.
+  await thread.getByRole("button", { name: "Reply" }).first().click();
+  await expect(thread.getByText("Replying to")).toBeVisible();
+  await page.keyboard.type("Answer to the reply");
+  await thread.getByRole("button", { name: "Reply", exact: true }).last().click();
+  const answer = thread.locator("[id^=comment-]", { hasText: "Answer to the reply" });
+  await expect(answer.getByRole("button", { name: /A reply/ })).toBeVisible();
+
+  // Double-click your own comment to edit it.
+  await newer.getByText("Newer comment").dblclick();
+  await page.keyboard.press("End");
+  await page.keyboard.type(", edited");
+  await newer.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Newer comment, edited")).toBeVisible();
+
+  // Both survive a reload.
+  await page.reload();
+  await expect(page.getByRole("group", { name: /Replies to/ }).getByText("A reply")).toBeVisible();
+  await expect(page.getByText("Newer comment, edited")).toBeVisible();
+});
