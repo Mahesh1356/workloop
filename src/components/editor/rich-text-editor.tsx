@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, t
 import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import Placeholder from "@tiptap/extension-placeholder";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { toast } from "sonner";
 import { Bold, Code, Heading2, Heading3, Italic, Link2, List, ListChecks, ListOrdered, Quote, Strikethrough } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -181,6 +182,14 @@ export function RichTextEditor({
     const nodes = items.map((it) => ({ type: "image", attrs: { src: it.src, alt: it.file.name || null, fileId: null } }));
     const chain = ed.chain().focus();
     (typeof pos === "number" ? chain.insertContentAt(pos, nodes) : chain.insertContent(nodes)).run();
+    // Inserting leaves the last image selected, so the next key typed would replace it.
+    // Put the cursor in the text after the images instead, adding a line if there's none.
+    const { selection } = ed.state;
+    if (selection instanceof NodeSelection) {
+      const after = selection.$to.nodeAfter;
+      if (after?.isTextblock) ed.view.dispatch(ed.state.tr.setSelection(TextSelection.create(ed.state.doc, selection.to + 1)));
+      else ed.commands.createParagraphNear();
+    }
     setUploads((n) => n + items.length);
     for (const { file, src } of items) {
       upload(file)
