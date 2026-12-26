@@ -1,118 +1,302 @@
 "use client";
 
-import { useState } from "react";
-import { ExternalLink, GitBranch, GitCommitHorizontal, GitMerge, GitPullRequest, GitPullRequestClosed, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ChevronRight, ExternalLink, GitBranch, GitCommitHorizontal, GitMerge, GitPullRequest, GitPullRequestClosed, Pencil, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Section } from "@/components/items/relations";
+import { PendingDot } from "@/components/common/pending";
 import { branchName } from "./branch-name";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { CopyField } from "./copy-field";
 import { useGitRefs, useUnlinkRef } from "./hooks";
+import { groupCommitsByDay } from "./group-commits";
 import type { GitRef } from "./types";
 
-const STATE = {
-  open: { label: "Open", icon: GitPullRequest, className: "border-success/30 bg-success/10 text-success" },
-  merged: { label: "Merged", icon: GitMerge, className: "border-status-review/30 bg-status-review/10 text-status-review" },
-  closed: { label: "Closed", icon: GitPullRequestClosed, className: "border-destructive/30 bg-destructive/10 text-destructive" },
-} as const;
+type PrState = "open" | "merged" | "closed";
+
+const STATE: Record<PrState, { label: string; icon: typeof GitPullRequest; text: string; pill: string }> = {
+  open: { label: "Open", icon: GitPullRequest, text: "text-success", pill: "border-success/30 bg-success/10 text-success" },
+  merged: { label: "Merged", icon: GitMerge, text: "text-status-review", pill: "border-status-review/30 bg-status-review/10 text-status-review" },
+  closed: { label: "Closed", icon: GitPullRequestClosed, text: "text-destructive", pill: "border-destructive/30 bg-destructive/10 text-destructive" },
+};
+
+type DevProps = { itemId: string; itemKey: string; title: string; prUrl: string | null; canEdit: boolean; onSavePrUrl: (v: string | null) => void; prUrlPending?: boolean };
+
+/** The hand-pasted PR link, unless a webhook already linked the same pull request. */
+function manualLink(prUrl: string | null, prs: GitRef[]) {
+  return prUrl && /^https:\/\//.test(prUrl) && !prs.some((p) => p.url === prUrl) ? prUrl : null;
+}
+
+function split(refs: GitRef[] | undefined) {
+  const all = refs ?? [];
+  return {
+    prs: all.filter((r) => r.kind === "pr"),
+    branches: all.filter((r) => r.kind === "branch"),
+    commits: all.filter((r) => r.kind === "commit"),
+  };
+}
 
 /**
- * Ticket "Development" section: linked pull requests, branches and commits from GitHub or Bitbucket
- * webhooks, the manually pasted PR link, and a suggested branch name to copy.
+ * Ticket Properties › Development: a one-line summary of the linked pull requests, branches
+ * and commits (from GitHub or Bitbucket webhooks). Clicking it opens the side panel with
+ * everything grouped by kind.
  */
-export function DevelopmentSection({ itemId, itemKey, title, prUrl, canEdit }: { itemId: string; itemKey: string; title: string; prUrl: string | null; canEdit: boolean }) {
-  const { data: refs, isPending } = useGitRefs(itemId);
-  const unlink = useUnlinkRef(itemId);
-  const [allCommits, setAllCommits] = useState(false);
-  const prs = (refs ?? []).filter((r) => r.kind === "pr");
-  const branches = (refs ?? []).filter((r) => r.kind === "branch");
-  const commits = (refs ?? []).filter((r) => r.kind === "commit");
-  const manual = prUrl && /^https:\/\//.test(prUrl) && !prs.some((p) => p.url === prUrl) ? prUrl : null;
-  const suggested = branchName(itemKey, title);
-  const count = prs.length + branches.length + commits.length + (manual ? 1 : 0);
+export function DevelopmentProperty(props: DevProps) {
+  const { data: refs, isPending } = useGitRefs(props.itemId);
+  const [open, setOpen] = useState(false);
+  const { prs, branches, commits } = split(refs);
+  const manual = manualLink(props.prUrl, prs);
+  const has = (s: PrState) => prs.some((p) => (p.state ?? "open") === s);
+  const prCount = prs.length + (manual ? 1 : 0);
+  const empty = prCount + branches.length + commits.length === 0;
+  const lead: PrState | null = has("open") ? "open" : has("merged") ? "merged" : prs.length ? "closed" : null;
 
   return (
-    <Section title="Development" count={count || undefined}>
-      <div className="space-y-3">
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Open development details"
+        className="group flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent"
+      >
         {isPending ? (
-          <Skeleton className="h-9 w-full" />
-        ) : count === 0 ? (
-          <p className="text-ui text-muted-foreground">
-            Mention <code className="rounded bg-muted px-1 font-mono text-xs">{itemKey}</code> in a branch, commit or pull request title and it shows up here.
-          </p>
+          <Skeleton className="h-4 w-28" />
+        ) : empty ? (
+          <span className="flex items-center gap-2 text-muted-foreground"><GitBranch className="size-4" /> {props.canEdit ? "Start work" : "Nothing linked"}</span>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-lg border">
-            {prs.map((r) => <PrRow key={r.id} r={r} canEdit={canEdit} onUnlink={() => unlink.mutate(r.id)} />)}
-            {manual ? (
-              <li className="flex items-center gap-2.5 px-3 py-2 text-ui">
-                <GitPullRequest className="size-4 shrink-0 text-muted-foreground" />
-                <a href={manual} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 flex-1 truncate hover:underline">{manual.replace(/^https:\/\//, "")}</a>
-                <span className="shrink-0 text-xs text-muted-foreground">Linked by hand</span>
-              </li>
+          <span className="flex min-w-0 items-center gap-2.5 text-ui">
+            {prCount ? (
+              <Summary icon={lead ? STATE[lead].icon : GitPullRequest} className={lead ? STATE[lead].text : "text-success"} title="Pull requests">
+                {prCount}
+                {lead ? <span className={cn("ml-0.5 rounded-full border px-1.5 text-2xs font-medium", STATE[lead].pill)}>{STATE[lead].label}</span> : null}
+              </Summary>
             ) : null}
-            {branches.map((r) => (
-              <RefRow key={r.id} r={r} icon={<GitBranch className="size-4 text-muted-foreground" />} canEdit={canEdit} onUnlink={() => unlink.mutate(r.id)}>
-                <span className="font-mono text-xs">{r.title}</span>
-                {r.state === "closed" ? <span className="ml-1.5 text-xs text-muted-foreground">deleted</span> : null}
-              </RefRow>
-            ))}
-            {(allCommits ? commits : commits.slice(0, 5)).map((r) => (
-              <RefRow key={r.id} r={r} icon={<GitCommitHorizontal className="size-4 text-muted-foreground" />} canEdit={canEdit} onUnlink={() => unlink.mutate(r.id)}>
-                <code className="mr-1.5 text-2xs text-muted-foreground">{r.sha?.slice(0, 7)}</code>
-                {r.title}
-              </RefRow>
-            ))}
-            {commits.length > 5 ? (
-              <li>
-                <button type="button" className="w-full px-3 py-1.5 text-left text-xs text-muted-foreground hover:text-foreground" onClick={() => setAllCommits((v) => !v)}>
-                  {allCommits ? "Show fewer commits" : `Show ${commits.length - 5} more commits`}
-                </button>
-              </li>
-            ) : null}
-          </ul>
+            {branches.length ? <Summary icon={GitBranch} title="Branches">{branches.length}</Summary> : null}
+            {commits.length ? <Summary icon={GitCommitHorizontal} title="Commits">{commits.length}</Summary> : null}
+          </span>
         )}
-        <div>
-          <p className="mb-1 text-xs text-muted-foreground">Branch name</p>
-          <CopyField value={suggested} label="Branch name" className="max-w-md" />
+        <PendingDot show={!!props.prUrlPending} />
+        <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
+      </button>
+      <DevelopmentSheet {...props} open={open} onOpenChange={setOpen} refs={refs} isPending={isPending} />
+    </>
+  );
+}
+
+function Summary({ icon: Icon, className, title, children }: { icon: typeof GitBranch; className?: string; title: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 tabular-nums" title={title}>
+      <Icon className={cn("size-4 text-muted-foreground", className)} />
+      {children}
+    </span>
+  );
+}
+
+function DevelopmentSheet({ itemId, itemKey, title, prUrl, canEdit, onSavePrUrl, open, onOpenChange, refs, isPending }: DevProps & { open: boolean; onOpenChange: (v: boolean) => void; refs: GitRef[] | undefined; isPending: boolean }) {
+  const unlink = useUnlinkRef(itemId);
+  const { prs, branches, commits } = split(refs);
+  const manual = manualLink(prUrl, prs);
+  const first = prs.length || manual ? "prs" : branches.length ? "branches" : commits.length ? "commits" : "prs";
+  const onUnlink = (r: GitRef) => unlink.mutate(r.id);
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-lg">
+        <SheetHeader className="border-b p-4 md:px-5">
+          <SheetTitle className="flex items-center gap-2"><GitBranch className="size-4" /> Development</SheetTitle>
+          <SheetDescription>Pull requests, branches and commits that mention {itemKey}.</SheetDescription>
+        </SheetHeader>
+        <div className="space-y-5 p-4 md:p-5">
+          {isPending ? (
+            <div className="space-y-2"><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" /></div>
+          ) : (
+            <Tabs defaultValue={first}>
+              <TabsList className="w-full">
+                <TabsTrigger value="prs">Pull requests <Count n={prs.length + (manual ? 1 : 0)} /></TabsTrigger>
+                <TabsTrigger value="branches">Branches <Count n={branches.length} /></TabsTrigger>
+                <TabsTrigger value="commits">Commits <Count n={commits.length} /></TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="prs" className="mt-4 space-y-4">
+                {(["open", "merged", "closed"] as const).map((s) => {
+                  const list = prs.filter((p) => (p.state ?? "open") === s);
+                  return list.length ? (
+                    <Group key={s} title={STATE[s].label} count={list.length}>
+                      <ByRepo refs={list} render={(r) => <PrRow key={r.id} r={r} canEdit={canEdit} onUnlink={() => onUnlink(r)} />} />
+                    </Group>
+                  ) : null;
+                })}
+                {manual ? (
+                  <Group title="Linked by hand" count={1}>
+                    <ul className="divide-y overflow-hidden rounded-lg border">
+                      <li className="flex items-center gap-2.5 px-3 py-2.5 text-ui">
+                        <GitPullRequest className="size-4 shrink-0 text-muted-foreground" />
+                        <a href={manual} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 flex-1 truncate hover:underline">{manual.replace(/^https:\/\//, "")}</a>
+                      </li>
+                    </ul>
+                  </Group>
+                ) : null}
+                {!prs.length && !manual ? <EmptyNote itemKey={itemKey} what="a pull request title or its branch" /> : null}
+                <PrLinkField key={prUrl ?? ""} value={prUrl} disabled={!canEdit} onSave={onSavePrUrl} />
+              </TabsContent>
+
+              <TabsContent value="branches" className="mt-4 space-y-4">
+                {branches.length ? (
+                  <ByRepo
+                    refs={branches}
+                    render={(r) => (
+                      <RefRow key={r.id} r={r} icon={<GitBranch className="size-4 text-muted-foreground" />} canEdit={canEdit} onUnlink={() => onUnlink(r)}>
+                        <span className="font-mono text-xs">{r.title}</span>
+                        {r.state === "closed" ? <span className="ml-1.5 text-xs text-muted-foreground">deleted</span> : null}
+                      </RefRow>
+                    )}
+                  />
+                ) : (
+                  <EmptyNote itemKey={itemKey} what="a branch name" />
+                )}
+              </TabsContent>
+
+              <TabsContent value="commits" className="mt-4 space-y-4">
+                {commits.length ? (
+                  groupCommitsByDay(commits).map(([day, list]) => (
+                    <Group key={day} title={day} count={list.length}>
+                      <ByRepo
+                        refs={list}
+                        render={(r) => (
+                          <RefRow key={r.id} r={r} icon={<GitCommitHorizontal className="size-4 text-muted-foreground" />} canEdit={canEdit} onUnlink={() => onUnlink(r)}>
+                            <code className="mr-1.5 text-2xs text-muted-foreground">{r.sha?.slice(0, 7)}</code>
+                            {r.title}
+                          </RefRow>
+                        )}
+                      />
+                    </Group>
+                  ))
+                ) : (
+                  <EmptyNote itemKey={itemKey} what="a commit message" />
+                )}
+              </TabsContent>
+            </Tabs>
+          )}
+
+          <section className="space-y-1.5 border-t pt-4">
+            <h3 className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Start work</h3>
+            <p className="text-xs text-muted-foreground">Make a branch with this name, or mention {itemKey} in a commit or pull request, and it shows up here.</p>
+            <CopyField value={branchName(itemKey, title)} label="Branch name" />
+          </section>
         </div>
-      </div>
-    </Section>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Count({ n }: { n: number }) {
+  return <span className="ml-1 rounded-full bg-foreground/[0.07] px-1.5 text-2xs tabular-nums text-muted-foreground">{n}</span>;
+}
+
+function Group({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="flex items-center gap-1.5 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
+        {title} <span className="font-normal tabular-nums">{count}</span>
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** One list, or one list per repository when the refs come from more than one. */
+function ByRepo({ refs, render }: { refs: GitRef[]; render: (r: GitRef) => ReactNode }) {
+  const repos = [...new Set(refs.map((r) => r.repo ?? ""))];
+  if (repos.length <= 1) return <ul className="divide-y overflow-hidden rounded-lg border">{refs.map(render)}</ul>;
+  return (
+    <div className="space-y-2">
+      {repos.map((repo) => (
+        <div key={repo} className="space-y-1">
+          <p className="font-mono text-2xs text-muted-foreground">{repo || "Other"}</p>
+          <ul className="divide-y overflow-hidden rounded-lg border">{refs.filter((r) => (r.repo ?? "") === repo).map(render)}</ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EmptyNote({ itemKey, what }: { itemKey: string; what: string }) {
+  return (
+    <p className="rounded-lg border border-dashed px-3 py-4 text-center text-ui text-muted-foreground">
+      Nothing yet. Put <code className="rounded bg-muted px-1 font-mono text-xs">{itemKey}</code> in {what} and it shows up here.
+    </p>
+  );
+}
+
+function PrLinkField({ value, disabled, onSave }: { value: string | null; disabled: boolean; onSave: (v: string | null) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value ?? "");
+  if (disabled) return null;
+  if (!editing) {
+    return (
+      <button type="button" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" onClick={() => setEditing(true)}>
+        <Pencil className="size-3" /> {value ? "Change the pull request link" : "Paste a pull request link by hand"}
+      </button>
+    );
+  }
+  return (
+    <form
+      className="flex items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const v = draft.trim();
+        if (v && !/^https?:\/\/\S+$/i.test(v)) {
+          toast.error("Paste a full link starting with https://");
+          return;
+        }
+        setEditing(false);
+        if ((v || null) !== value) onSave(v || null);
+      }}
+    >
+      <Input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} placeholder="https://github.com/…/pull/42" className="h-8" aria-label="Pull request link" />
+      <Button type="submit" size="sm">Save</Button>
+    </form>
   );
 }
 
 function PrRow({ r, canEdit, onUnlink }: { r: GitRef; canEdit: boolean; onUnlink: () => void }) {
   const st = STATE[r.state ?? "open"];
   return (
-    <RefRow r={r} canEdit={canEdit} onUnlink={onUnlink} icon={<st.icon className={cn("size-4", st.className.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" "))} />}
-      badge={<span className={cn("inline-flex h-5 shrink-0 items-center rounded-full border px-1.5 text-2xs font-medium", st.className)}>{st.label}</span>}>
+    <RefRow r={r} canEdit={canEdit} onUnlink={onUnlink} icon={<st.icon className={cn("size-4", st.text)} />}
+      badge={<span className={cn("inline-flex h-5 shrink-0 items-center rounded-full border px-1.5 text-2xs font-medium", st.pill)}>{st.label}</span>}>
       <span className="mr-1 text-muted-foreground">#{r.number}</span>
       {r.title}
     </RefRow>
   );
 }
 
-function RefRow({ r, icon, badge, children, canEdit, onUnlink }: { r: GitRef; icon: React.ReactNode; badge?: React.ReactNode; children: React.ReactNode; canEdit: boolean; onUnlink: () => void }) {
-  const body = <span className="min-w-0 flex-1 truncate">{children}</span>;
+function RefRow({ r, icon, badge, children, canEdit, onUnlink }: { r: GitRef; icon: ReactNode; badge?: ReactNode; children: ReactNode; canEdit: boolean; onUnlink: () => void }) {
+  const body = <span className="line-clamp-2 min-w-0 break-words">{children}</span>;
   return (
-    <li className="group flex items-center gap-2.5 px-3 py-2 text-ui">
-      <span className="flex shrink-0">{icon}</span>
-      {r.url ? (
-        <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="flex min-w-0 flex-1 items-center gap-1 hover:underline">
-          {body}
-          <ExternalLink className="size-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
-        </a>
-      ) : body}
+    <li className="group flex items-start gap-2.5 px-3 py-2.5 text-ui">
+      <span className="mt-0.5 flex shrink-0">{icon}</span>
+      <div className="min-w-0 flex-1">
+        {r.url ? (
+          <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex max-w-full items-start gap-1 hover:underline">
+            {body}
+            <ExternalLink className="mt-1 size-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
+          </a>
+        ) : body}
+        <p className="mt-0.5 truncate text-xs text-muted-foreground" title={formatMoment(r.updated_at)}>
+          {[r.author, relativeTime(r.updated_at), r.kind !== "branch" ? r.branch : null].filter(Boolean).join(" · ")}
+        </p>
+      </div>
       {badge}
-      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline" title={formatMoment(r.updated_at)}>
-        {r.author ? `${r.author} · ` : ""}{relativeTime(r.updated_at)}
-      </span>
       {canEdit ? (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button size="icon" variant="ghost" className="size-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label="Unlink" onClick={onUnlink}>
+            <Button size="icon" variant="ghost" className="size-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-60" aria-label="Unlink" onClick={onUnlink}>
               <X className="size-3.5" />
             </Button>
           </TooltipTrigger>

@@ -9,12 +9,10 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  GitPullRequest,
   Link as LinkIcon,
   Maximize2,
   MoreHorizontal,
   OctagonAlert,
-  Pencil,
   Trash2,
   Undo2,
   X,
@@ -60,7 +58,7 @@ import { DocsSection, LinksSection, Section, SubtasksSection } from "./relations
 import { FileAttachments } from "@/components/files/file-attachments";
 import { FormBadge, FromFormBlock } from "@/components/forms/form-source";
 import { IntercomSection } from "@/components/integrations/intercom-section";
-import { DevelopmentSection } from "@/components/integrations/development-section";
+import { DevelopmentProperty } from "@/components/integrations/development-section";
 import type { Activity, Comment, ItemDetail, ItemPatch, ProjectMeta } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
 
@@ -143,7 +141,6 @@ function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; m
             <LinksSection detail={detail} canEdit={canEdit} onOpen={onOpen} />
             <FileAttachments target={{ workItemId: item.id }} canEdit={canEdit} />
             <DocsSection docs={detail.docs} />
-            <DevelopmentSection itemId={item.id} itemKey={`${detail.project.key}-${item.number}`} title={item.title} prUrl={item.pr_url} canEdit={canEdit} />
             <IntercomSection itemId={item.id} canEdit={canEdit} />
             <Timeline detail={detail} meta={meta} canModerate={role === "admin"} canComment={!!role && !item.deleted_at} onOpen={onOpen} />
           </div>
@@ -512,13 +509,16 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
           <PendingDot show={pf.has("is_blocked")} />
         </label>
       </Row>
-      <Row label="Pull request">
-        <div className="flex items-center gap-1">
-          <div className="min-w-0 flex-1">
-            <PrUrlField value={item.pr_url} disabled={d} onSave={(pr_url) => set({ pr_url })} />
-          </div>
-          <PendingDot show={pf.has("pr_url")} className="mr-2" />
-        </div>
+      <Row label="Development">
+        <DevelopmentProperty
+          itemId={item.id}
+          itemKey={`${detail.project.key}-${item.number}`}
+          title={item.title}
+          prUrl={item.pr_url}
+          canEdit={canEdit}
+          onSavePrUrl={(pr_url) => set({ pr_url })}
+          prUrlPending={pf.has("pr_url")}
+        />
       </Row>
       <div className="my-2 border-t" />
       <Row label="Watchers">
@@ -559,71 +559,6 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
         </span>
       </Row>
     </div>
-  );
-}
-
-function PrUrlField({ value, disabled, onSave }: { value: string | null; disabled: boolean; onSave: (v: string | null) => void }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value ?? "");
-  if (editing) {
-    return (
-      <form
-        className="px-1"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const v = draft.trim();
-          if (v && !/^https?:\/\/\S+$/i.test(v)) {
-            toast.error("Paste a full link starting with https://");
-            return;
-          }
-          setEditing(false);
-          if ((v || null) !== value) onSave(v || null);
-        }}
-      >
-        <input
-          autoFocus
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={(e) => e.currentTarget.form?.requestSubmit()}
-          onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
-          placeholder="https://github.com/…/pull/42"
-          className="h-8 w-full rounded-md border bg-background px-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
-        />
-      </form>
-    );
-  }
-  if (value) {
-    let label = value;
-    try {
-      const u = new URL(value);
-      const m = /\/pull\/(\d+)/.exec(u.pathname);
-      label = m ? `${u.pathname.split("/")[2] ?? u.host} #${m[1]}` : u.host + u.pathname;
-    } catch {
-      /* keep raw */
-    }
-    return (
-      <div className="group flex h-8 items-center gap-1 px-2">
-        <GitPullRequest className="size-4 shrink-0 text-success" />
-        <a href={value} target="_blank" rel="noopener noreferrer nofollow" className="truncate text-sm text-primary hover:underline">
-          {label}
-        </a>
-        {!disabled ? (
-          <Button variant="ghost" size="icon-xs" className="ml-auto opacity-0 group-hover:opacity-100 max-sm:opacity-60" aria-label="Edit pull request link" onClick={() => (setDraft(value), setEditing(true))}>
-            <Pencil />
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => (setDraft(""), setEditing(true))}
-      className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-muted-foreground hover:bg-accent disabled:hover:bg-transparent"
-    >
-      <GitPullRequest className="size-4" /> {disabled ? "None" : "Add link"}
-    </button>
   );
 }
 
