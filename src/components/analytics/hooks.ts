@@ -35,10 +35,10 @@ export function useAnalyticsOptions(enabled = true) {
 }
 
 /** Numbers for one widget kind and filter. */
-export function useAnalytics<T>(kind: string, filter: AnalyticsFilter, opts: { enabled?: boolean; limit?: number } = {}) {
+export function useAnalytics<T>(kind: string, filter: AnalyticsFilter, opts: { enabled?: boolean; limit?: number; group?: string } = {}) {
   return useQuery({
-    queryKey: [...ak.query(kind, filter), opts.limit ?? null],
-    queryFn: () => post<{ kind: string; data: T }>("/analytics/query", { kind, filter, limit: opts.limit }).then((r) => r.data),
+    queryKey: [...ak.query(kind, filter), opts.limit ?? null, opts.group ?? null],
+    queryFn: () => post<{ kind: string; data: T }>("/analytics/query", { kind, filter, limit: opts.limit, group: opts.group }).then((r) => r.data),
     enabled: opts.enabled ?? true,
     staleTime: 60_000,
     placeholderData: keepPreviousData,

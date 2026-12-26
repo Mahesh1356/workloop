@@ -40,7 +40,25 @@ export const WIDGETS = [
     sizes: ["m", "l", "xl"], defaultSize: "xl", anyOf: PEOPLE_PERMISSIONS,
     needs: "Your role needs one of the people analytics permissions to see other people's workload.",
   },
+  { kind: "cycle_time", label: "Cycle time", description: "How long finished tickets took from first being started to done: 50th, 85th and 95th percentile, and the spread.", sizes: ["m", "l", "xl"], defaultSize: "m" },
+  { kind: "ageing", label: "Ageing work", description: "Tickets in progress, oldest first, against how long finished work usually takes.", sizes: ["m", "l", "xl"], defaultSize: "m" },
+  { kind: "cfd", label: "Cumulative flow", description: "Tickets to do, in progress and done at the end of each day. A widening middle band means work is piling up.", sizes: ["m", "l", "xl"], defaultSize: "l" },
+  { kind: "sprints", label: "Sprint report", description: "Per sprint: committed at the start, added, removed, done and carried over. Filter by sprint to pick sprints.", sizes: ["m", "l", "xl"], defaultSize: "xl" },
+  { kind: "breakdown", label: "Breakdown", description: "Open and done tickets grouped by any field: status, priority, type, project, assignee, label, sprint, milestone or a custom field.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
 ] as const satisfies readonly WidgetDef[];
+
+/** What a Breakdown widget can group by (custom fields are added as field:<id>). */
+export const BREAKDOWN_GROUPS = [
+  { value: "status", label: "Status" },
+  { value: "status_category", label: "Status group" },
+  { value: "priority", label: "Priority" },
+  { value: "type", label: "Type" },
+  { value: "project", label: "Project" },
+  { value: "assignee", label: "Assignee" },
+  { value: "label", label: "Label" },
+  { value: "sprint", label: "Sprint" },
+  { value: "milestone", label: "Milestone" },
+] as const;
 
 export type WidgetKind = (typeof WIDGETS)[number]["kind"];
 const KINDS = WIDGETS.map((w) => w.kind) as [WidgetKind, ...WidgetKind[]];
@@ -65,6 +83,8 @@ export const widgetSchema = z
     kind: z.enum(KINDS),
     size: z.enum(WIDGET_SIZES.map((s) => s.value) as [WidgetSize, ...WidgetSize[]]),
     title: z.string().trim().max(80).optional(),
+    /** Breakdown: what to group by. */
+    group: z.string().regex(/^(status|status_category|priority|type|project|assignee|label|sprint|milestone|field:[0-9a-f-]{36})$/).optional(),
     /** Added to the dashboard's filter: its own dates win, conditions are added. */
     filter: z.object({ range: rangeSchema.optional(), where: z.array(conditionSchema).max(30).optional() }).optional(),
   })
@@ -81,10 +101,13 @@ export function newWidgetId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-/** The widgets a new dashboard starts with: everything the person may see. */
+/** Kinds a new dashboard starts with; the rest are added from Add widget. */
+export const DEFAULT_KINDS = ["kpis", "health", "throughput", "overdue", "workload"] as const;
+
+/** The widgets a new dashboard starts with: the usual ones the person may see. */
 export function defaultWidgets(perms: readonly string[]): DashboardWidget[] {
   return (WIDGETS as readonly WidgetDef[])
-    .filter((w) => canUseWidget(w.kind, perms))
+    .filter((w) => (DEFAULT_KINDS as readonly string[]).includes(w.kind) && canUseWidget(w.kind, perms))
     .map((w) => ({ id: w.kind, kind: w.kind as WidgetKind, size: w.defaultSize }));
 }
 

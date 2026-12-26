@@ -2187,6 +2187,9 @@ isOneToOne: false
 "dashboard_set_shares":
 { Args: { "p_everyone": boolean,"p_id": string,"p_teams": string[],"p_users": string[] }; Returns: Json
                            },
+"analytics_flow":
+{ Args: { "p_from"?: string,"p_group"?: string,"p_kind": string,"p_limit"?: number,"p_to"?: string,"p_where"?: Json }; Returns: Json
+                           },
 "analytics_options":
 { Args: never; Returns: Json
                            },

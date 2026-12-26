@@ -15,6 +15,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 - WL-20: shared dashboards. Share a dashboard with people, teams or everyone from the Share side panel. Others find it under Shared with you, see their own numbers in it, can change its filter for themselves and make a copy; only the owner changes it. Sharing with teams or everyone needs the Share dashboards permission. Admins can make one dashboard the default that new people start from.
 
+- WL-21: flow widgets. Cycle time (85% of work done within N days), Ageing work (what's been in progress too long), Cumulative flow, Sprint report (committed, added, removed, done, carried over) and Breakdown by any field, including custom fields. Status and sprint changes are now kept for these, even with history switched off.
+
 ### Changed
 
 - The dashboard is now one view for everyone who may see it, instead of a personal and a team view. Workload shows only the people your role lets you see, and people who can't see others' numbers start with their own tickets. The filter is saved with each dashboard instead of in the page address.

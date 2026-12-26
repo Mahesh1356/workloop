@@ -48,6 +48,11 @@ it; they can share it (see below).
 | Throughput | Finished and created per week | See the dashboard |
 | Overdue | Open tickets past their due date | See the dashboard |
 | Workload | Open work and points per person | One of the people analytics permissions |
+| Cycle time | 50th, 85th and 95th percentile from first started to done, spread, slowest tickets, lead time | See the dashboard |
+| Ageing work | Tickets in progress, oldest first, marked when older than 85% of finished work | See the dashboard |
+| Cumulative flow | To do, in progress and done at the end of each day (each week past 120 days) | See the dashboard |
+| Sprint report | Per sprint: committed, added, removed, done (with points) and carried over | See the dashboard |
+| Breakdown | Open and done grouped by status, status group, priority, type, project, assignee, label, sprint, milestone or a custom field | See the dashboard; people you can't see are grouped as "Other people" |
 
 A widget your role can't see can't be added. If your role changes, a widget you can no longer
 see stays in place and says "You don't have access to this widget", so you can remove it. The
@@ -72,6 +77,30 @@ their own version. Only the owner can change, share or delete it. Every widget s
 viewer's own numbers: the same dashboard can show a manager their whole team and a member only
 what their role allows. Deleting a dashboard removes it for everyone it was shared with.
 
+## Flow widgets (WL-21)
+
+New dashboards start with the usual five widgets; add these from **Add widget**.
+
+- **Cycle time** counts from the first time a ticket entered an in-progress status to when it
+  was done. Tickets that went straight to done are listed separately; lead time counts from
+  creation. Percentiles are easier to plan with than averages: "85% of our work is done within
+  9 days".
+- **Ageing work** lists open in-progress tickets by how long ago they were started, and marks
+  those already older than 85% of the finished work in the period.
+- **Cumulative flow** stacks to do, in progress and done. Even bands mean steady flow; a
+  widening in-progress band means more is started than finished.
+- **Sprint report** shows the latest started sprints in view, or the sprints picked with a
+  sprint filter. Committed means in the sprint when it started (a 15 minute grace for last
+  changes), added means it joined later, removed means it left before the end, carried over
+  means still open at the end (for a running sprint: not done yet).
+- **Breakdown** groups open tickets and tickets done in the period by any field. Choose the
+  field with **Group by** in Customise.
+
+Status and sprint changes are kept in `work_item_events`, written by a trigger on every
+ticket change, even with history switched off. Existing tickets were filled in from the
+activity log when this update ran. Sprint moves weren't logged before, so for older sprints a
+ticket counts from when it or the sprint was created.
+
 ### API
 
 | Method | Path | Does |
@@ -85,4 +114,5 @@ what their role allows. Deleting a dashboard removes it for everyone it was shar
 | PUT | `/api/v1/dashboards/{id}/shares` | `{ everyone, teams: [ids], people: [ids] }`, replaces the list (owner only) |
 | PUT | `/api/v1/dashboards/default` | `{ id \| null }`: the dashboard new people start from (admins) |
 
-A widget is `{ id, kind, size: "s" | "m" | "l" | "xl", title?, filter?: { range?, where? } }`.
+A widget is `{ id, kind, size: "s" | "m" | "l" | "xl", title?, group?, filter?: { range?, where? } }`.
+Flow numbers come from `POST /api/v1/analytics/query` with kind `cycle_time`, `ageing`, `cfd`, `sprints` or `breakdown` (with `group`).

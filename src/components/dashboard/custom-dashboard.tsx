@@ -13,7 +13,7 @@ import {
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-  Check, ChevronDown, Copy, Eye, Filter, Globe, Share2, Users, Gauge, GripVertical, HeartHandshake, LayoutGrid, Lock, Maximize2, Pencil, Plus, Trash2, X,
+  Check, ChevronDown, Copy, Eye, Filter, Globe, Share2, Users, Gauge, GripVertical, HeartHandshake, LayoutGrid, Lock, Maximize2, Pencil, Plus, Rows3, Trash2, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +45,7 @@ import { cn } from "@/lib/utils";
 import { formatPlainDate, todayUtc } from "@/lib/shared/dates";
 import { mergeFilters, rangeLabel, resolveRange, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
 import {
-  MAX_DASHBOARDS, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, newWidgetId, widgetDef,
+  BREAKDOWN_GROUPS, MAX_DASHBOARDS, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, newWidgetId, widgetDef,
   type DashboardWidget, type WidgetDef, type WidgetKind, type WidgetSize,
 } from "@/lib/shared/dashboard-widgets";
 import {
@@ -53,6 +53,7 @@ import {
   useSwitchDashboard, type Dashboard,
 } from "./hooks";
 import type { Overdue, ProjectHealth, Throughput, WorkloadRow } from "./types";
+import { AgeingWidget, BreakdownWidget, CfdWidget, CycleTimeWidget, SprintsWidget, groupLabel } from "./flow-widgets";
 import { HEALTH_RULE, HealthGrid, KpiRow, OverdueList, ThroughputChart, Widget, WidgetError, WorkloadTable } from "./widgets";
 
 /** Tailwind needs whole class names, so each size spells out its columns. */
@@ -416,6 +417,7 @@ function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWidget; da
             <GripVertical className="size-4" />
           </button>
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{label}</span>
+          {w.kind === "breakdown" ? <GroupMenu w={w} onChange={onChange} /> : null}
           <WidgetFilter w={w} dash={dash} onChange={onChange} />
           <SizeMenu w={w} def={def} onChange={onChange} />
           <Tooltip>
@@ -522,6 +524,7 @@ function WidgetBody({ w, filter }: { w: DashboardWidget; filter: AnalyticsFilter
     case "throughput": return <ThroughputWidget w={w} filter={filter} label={label} />;
     case "overdue": return <OverdueWidget w={w} filter={filter} label={label} />;
     case "workload": return <WorkloadWidget w={w} filter={filter} label={label} />;
+    default: return <FlowBody w={w} filter={filter} label={label} />;
   }
 }
 
@@ -807,5 +810,55 @@ function ShareForm({ dash, canShareWide, admin, myId, onDone }: { dash: Dashboar
         </Button>
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ WL-21: flow widgets */
+
+function FlowBody({ w, filter, label }: { w: DashboardWidget; filter: AnalyticsFilter; label: string }) {
+  const own = useOwnFilterText(w);
+  const { data: options } = useAnalyticsOptions(w.kind === "breakdown" && !!w.group?.startsWith("field:"));
+  const description = (base: ReactNode) => withOwn(base, own);
+  switch (w.kind) {
+    case "cycle_time": return <CycleTimeWidget filter={filter} label={label} description={description} />;
+    case "ageing": return <AgeingWidget filter={filter} label={label} description={description} />;
+    case "cfd": return <CfdWidget filter={filter} label={label} description={description} />;
+    case "sprints": return <SprintsWidget filter={filter} label={label} description={description} />;
+    case "breakdown": {
+      const group = w.group ?? "status";
+      return <BreakdownWidget filter={filter} label={label} group={group} groupName={groupLabel(group, options?.fields)} description={description} />;
+    }
+    default: return <NoAccess label={label} />;
+  }
+}
+
+/** Breakdown: what to group by, including custom fields. */
+function GroupMenu({ w, onChange }: { w: DashboardWidget; onChange: (w: DashboardWidget) => void }) {
+  const { data: options } = useAnalyticsOptions();
+  const fields = [...new Map((options?.fields ?? []).map((f) => [f.id, f])).values()];
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-7" aria-label="Group by"><Rows3 /></Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent>Group by</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Group by</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={w.group ?? "status"} onValueChange={(group) => onChange({ ...w, group })}>
+          {BREAKDOWN_GROUPS.map((g) => <DropdownMenuRadioItem key={g.value} value={g.value}>{g.label}</DropdownMenuRadioItem>)}
+          {fields.length ? <DropdownMenuSeparator /> : null}
+          {fields.map((f) => (
+            <DropdownMenuRadioItem key={f.id} value={`field:${f.id}`}>
+              <span className="truncate">{f.name}</span>
+              <span className="ml-auto pl-3 text-xs text-muted-foreground">{f.project_key}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

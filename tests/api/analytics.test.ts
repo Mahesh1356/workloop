@@ -102,3 +102,70 @@ describe("saved filters", () => {
     expect((await guest.api.post("/analytics/filters", { name: "x", filter })).status).toBe(403);
   });
 });
+
+describe("flow widgets (WL-21)", () => {
+  const flow = (u: TestUser, kind: string, where: unknown[] = [], extra: Record<string, unknown> = {}) =>
+    u.api.post("/analytics/query", { kind, filter: { range: { preset: "90d" }, where }, ...extra });
+
+  it("records status moves and works out cycle time, ageing and flow", async () => {
+    const F = await makeProject(owner.id, [], "FL");
+    const a = await addItem(F, owner.id, { assignee_id: owner.id });
+    const b = await addItem(F, owner.id, {});
+    await admin.from("work_items").update({ status_id: F.statuses.progress }).eq("id", a.id);
+    await admin.from("work_items").update({ status_id: F.statuses.done, completed_at: new Date().toISOString() }).eq("id", a.id);
+    await admin.from("work_items").update({ status_id: F.statuses.progress }).eq("id", b.id);
+    const events = await admin.from("work_item_events").select("kind,to_category").eq("work_item_id", a.id).order("at");
+    expect(events.data!.map((e) => e.to_category)).toEqual(["todo", "in_progress", "done"]);
+
+    const where = [{ field: "project", op: "is", values: [F.id] }];
+    const ct = await flow(owner, "cycle_time", where);
+    expect(ct.status).toBe(200);
+    expect(ct.body.data).toMatchObject({ count: 1, not_started: 0 });
+    expect(ct.body.data.slowest[0].key).toBe(`${F.key}-${a.number}`);
+
+    const ag = await flow(owner, "ageing", where);
+    expect(ag.body.data.total).toBe(1);
+    expect(ag.body.data.items[0].key).toBe(`${F.key}-${b.number}`);
+
+    const cfd = await flow(owner, "cfd", where);
+    expect(cfd.body.data.grain).toBe("day");
+    expect(cfd.body.data.points.at(-1)).toMatchObject({ todo: 0, in_progress: 1, done: 1 });
+  });
+
+  it("reports sprints: committed, added, done and carried over", async () => {
+    const S = await makeProject(owner.id, [], "SR");
+    const sprint = await admin.from("sprints").insert({ project_id: S.id, name: "SR 1", state: "planned" } as never).select("id").single();
+    const sid = sprint.data!.id as string;
+    const x = await addItem(S, owner.id, { sprint_id: sid, story_points: 3 });
+    const y = await addItem(S, owner.id, { sprint_id: sid, story_points: 5 });
+    // Started an hour ago; then one more ticket joins, one is finished.
+    const started = new Date(Date.now() - 3600_000).toISOString();
+    await admin.from("work_item_events").update({ at: new Date(Date.now() - 7200_000).toISOString() }).in("work_item_id", [x.id, y.id]);
+    await admin.from("sprints").update({ state: "active", started_at: started } as never).eq("id", sid);
+    const z = await addItem(S, owner.id, {});
+    await admin.from("work_items").update({ sprint_id: sid }).eq("id", z.id);
+    await admin.from("work_items").update({ status_id: S.statuses.done, completed_at: new Date().toISOString() }).eq("id", x.id);
+
+    const r = await flow(owner, "sprints", [{ field: "sprint", op: "is", values: [sid] }]);
+    expect(r.status).toBe(200);
+    expect(r.body.data.sprints).toHaveLength(1);
+    expect(r.body.data.sprints[0]).toMatchObject({ committed: 2, committed_points: 8, added: 1, removed: 0, done: 1, done_points: 3, carried_over: 2 });
+  });
+
+  it("breaks down by any field, hiding people the viewer can't see", async () => {
+    const where = [{ field: "project", op: "is", values: [P.id] }];
+    const byPrio = await flow(owner, "breakdown", where, { group: "priority" });
+    expect(byPrio.status).toBe(200);
+    expect(byPrio.body.data.rows.find((r: { key: string }) => r.key === "high")).toMatchObject({ open: 1 });
+    expect((await flow(owner, "breakdown", where)).status).toBe(400);
+    expect((await flow(owner, "breakdown", where, { group: "nope" })).status).toBe(400);
+
+    // A member without people analytics sees others grouped as "Other people".
+    const byPerson = await flow(member, "breakdown", where, { group: "assignee" });
+    expect(byPerson.status).toBe(200);
+    const keys = byPerson.body.data.rows.map((r: { key: string }) => r.key);
+    expect(keys).not.toContain(member2.id);
+    expect(keys).toContain("others");
+    expect((await flow(guest, "cycle_time")).status).toBe(403);
+  });
+});
