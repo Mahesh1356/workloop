@@ -11,14 +11,14 @@ import { WEBSITE_DOCS_URL } from "@/lib/shared/config";
 
 export type WqlProblem = { message: string; start: number; end: number };
 
-/** Query colours in the app's own greys: fields stand out, keywords are bold, the rest is quieter. */
+/** Code-editor colours, mixed toward the text colour so they read well in light and dark mode. */
 export const PIECE_CLASS: Record<PieceKind, string> = {
-  field: "font-semibold text-foreground",
-  keyword: "font-bold text-foreground/80",
-  op: "font-semibold text-foreground/75",
-  value: "font-medium text-foreground",
-  func: "font-medium italic text-foreground",
-  punct: "font-medium text-foreground/70",
+  field: "font-medium text-[color-mix(in_oklab,var(--tone-blue)_78%,var(--foreground))]",
+  keyword: "font-semibold text-[color-mix(in_oklab,var(--tone-violet)_78%,var(--foreground))]",
+  op: "font-medium text-muted-foreground",
+  value: "font-medium text-[color-mix(in_oklab,var(--tone-green)_78%,var(--foreground))]",
+  func: "font-medium text-[color-mix(in_oklab,var(--tone-orange)_78%,var(--foreground))]",
+  punct: "text-muted-foreground",
   space: "",
 };
 const KIND_LABEL: Record<Suggestion["kind"], string> = { field: "Field", op: "Operator", value: "Value", func: "Function", keyword: "Keyword" };
