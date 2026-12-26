@@ -203,10 +203,7 @@ function DoneRing({ pct, color }: { pct: number; color: string }) {
         <circle cx="28" cy="28" r={R} fill="none" stroke="var(--muted)" strokeWidth="6" />
         {pct > 0 ? <circle cx="28" cy="28" r={R} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} /> : null}
       </svg>
-      <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="text-xs font-semibold tabular-nums">{pct}%</span>
-        <span className="mt-0.5 text-[9px] text-muted-foreground">done</span>
-      </span>
+      <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold tabular-nums">{pct}%</span>
     </div>
   );
 }
