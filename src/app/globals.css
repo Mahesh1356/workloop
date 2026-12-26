@@ -192,6 +192,15 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /*
+   * The strip the browser shows when you pull past the top or bottom (the elastic bounce on
+   * Mac and phones) takes the page's root colour. In the app, make it the left menu's colour,
+   * so it blends with the menu instead of flashing white. Sign-in and public pages keep theirs.
+   */
+  html:has([data-sidebar="sidebar"]) {
+    background-color: var(--sidebar);
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);

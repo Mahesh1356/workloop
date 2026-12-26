@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "@/components/app/link";
 import type { JSONContent } from "@tiptap/react";
 import {
-  Bell,
-  BellOff,
   ChevronRight,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   GitPullRequest,
   Link as LinkIcon,
   Maximize2,
@@ -202,7 +202,7 @@ function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDet
       <Tooltip>
         <TooltipTrigger asChild>
           <PendingButton variant="ghost" size="icon-sm" pending={watch.isPending} onClick={() => watch.mutate(!detail.watching)} aria-label={detail.watching ? "Stop watching" : "Watch"} aria-pressed={detail.watching}>
-            {detail.watching ? <Bell className="text-primary" /> : <BellOff />}
+            {detail.watching ? <Eye className="text-emerald-600 dark:text-emerald-400" /> : <EyeOff />}
           </PendingButton>
         </TooltipTrigger>
         <TooltipContent>{detail.watching ? "Watching: you get updates" : "Watch for updates"}</TooltipContent>
@@ -649,30 +649,28 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
 
   // A link to one comment (…/items/12#comment-<id>): scroll to it and mark it for a moment.
   // Only the ticket the address belongs to reacts (not another ticket open in the side panel).
-  const linkedComment = useCallback(
-    () => (typeof window !== "undefined" && window.location.pathname === `/p/${item.project_key}/items/${item.number}` ? commentIdFromHash(window.location.hash) : null),
-    [item.project_key, item.number],
-  );
-  const [target, setTarget] = useState<string | null>(linkedComment);
+  // The address is read with useSyncExternalStore, which checks it again when it starts
+  // listening, so a #comment change made while the page was still loading isn't missed.
+  const hash = useSyncExternalStore(subscribeToHash, readHash, noHash);
+  const onThisTicket = typeof window !== "undefined" && window.location.pathname === `/p/${item.project_key}/items/${item.number}`;
+  const linked = onThisTicket ? commentIdFromHash(hash) : null;
+  // The link that has had its moment; it stays in the address but isn't marked again.
+  const [shown, setShown] = useState<string | null>(null);
+  const target = linked && linked !== shown ? linked : null;
   const targetFound = !!target && detail.comments.some((c) => c.id === target);
   // Comments are hidden under the "Activity" filter; show them while pointing at one.
   const filter = targetFound && chosenFilter === "activity" ? "all" : chosenFilter;
   useEffect(() => {
-    const onHash = () => setTarget(linkedComment());
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, [linkedComment]);
-  useEffect(() => {
     if (!target) return;
     if (!targetFound) {
       toast.info("That comment isn't here any more", { description: "It may have been deleted." });
-      const t = setTimeout(() => setTarget(null), 0);
+      const t = setTimeout(() => setShown(target), 0);
       return () => clearTimeout(t);
     }
     const frame = requestAnimationFrame(() =>
       document.getElementById(commentAnchor(target))?.scrollIntoView({ behavior: "smooth", block: "center" }),
     );
-    const t = setTimeout(() => setTarget(null), 3000);
+    const t = setTimeout(() => setShown(target), 3000);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(t);
@@ -767,4 +765,14 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
   );
 }
 
-
+// The address's #… part, for comment links. Back and forward fire popstate, not hashchange.
+function subscribeToHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  window.addEventListener("popstate", onChange);
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+    window.removeEventListener("popstate", onChange);
+  };
+}
+const readHash = () => window.location.hash;
+const noHash = () => "";

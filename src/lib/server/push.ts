@@ -29,15 +29,18 @@ export type PushRow = {
   doc_space_id: string | null;
   prefs: unknown;
   subscriptions: unknown;
+  changes?: string[] | null;
 };
 
 export type PushPayload = { title: string; body: string; url: string; tag: string; id: string };
 export type Delivery = { sub: PushSub; payload: PushPayload };
 
-export function pushPayload(row: Pick<PushRow, "id" | "kind" | "title" | "entity_type" | "entity_id" | "actor_name" | "project_key" | "item_number" | "doc_space_id">): PushPayload {
+export function pushPayload(
+  row: Pick<PushRow, "id" | "kind" | "title" | "entity_type" | "entity_id" | "actor_name" | "project_key" | "item_number" | "doc_space_id" | "changes">,
+): PushPayload {
   return {
     id: row.id,
-    title: notificationHeadline(row.kind, row.actor_name),
+    title: notificationHeadline(row.kind, row.actor_name, row.changes),
     body: row.title.slice(0, 180),
     url: notificationUrl(row),
     tag: `${row.entity_type}:${row.entity_id}`,

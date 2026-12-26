@@ -100,6 +100,8 @@ export type UpdateLink = {
   connectedAt: string | null;
   run: UpdateRun | null;
   tokenUrl: string;
+  /** Set right after connecting when Workloop added the "Update Workloop" workflow file. */
+  addedWorkflow?: boolean;
 };
 
 export type Profile = {

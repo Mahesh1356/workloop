@@ -2,23 +2,11 @@
 
 import { AtSign, Bell, CircleDot, MailWarning, MessageSquare, UserPlus } from "lucide-react";
 import type { ReactNode } from "react";
+import { notificationVerb } from "@/lib/shared/notification-prefs";
 
-/** Verb phrase for a notification kind ("mentioned you in"). */
-export function notificationText(kind: string): string {
-  switch (kind) {
-    case "assigned":
-      return "assigned you";
-    case "mentioned":
-      return "mentioned you in";
-    case "commented":
-      return "commented on";
-    case "watched_changed":
-      return "updated";
-    case "email_failing":
-      return "paused notification emails";
-    default:
-      return "updated";
-  }
+/** Verb phrase for a notification ("mentioned you in", "changed the title of"). */
+export function notificationText(kind: string, changes?: readonly string[] | null): string {
+  return kind === "email_failing" ? "paused notification emails" : notificationVerb(kind, changes);
 }
 
 /** Who a notice is from: a person, or Workloop itself for notices like "emails paused". */

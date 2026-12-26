@@ -18,27 +18,38 @@ You can also check in **Settings → Updates** (with a "Check now" button).
 
 ## One-click updates (recommended)
 
-Connect GitHub once, and **Update now** in the banner or in **Settings → Updates** installs a release from inside Workloop.
+Press **Update now** in the banner or in **Settings → Updates**. A side panel opens:
 
-1. In **Settings → Updates → One-click updates**, press **Create a GitHub token**. GitHub opens its form with **Actions: Read and write** already chosen.
+- **GitHub not connected yet:** the panel asks for a token (steps below). Press **Connect and update to 1.3.0**, and the update starts as soon as GitHub is connected.
+- **Already connected:** the update starts at once.
+
+Either way the panel shows the progress (merging, deploying) and offers to reload when the new version is live. While GitHub is still merging, **Cancel update** stops it and nothing changes; once the merge is done, Vercel is deploying the release, so the button turns grey and says **Can't cancel now**. To connect before a release is out (for example to turn on automatic updates), use **Connect** under the update card in **Settings → Updates**. Once connected, it shows "Connected to GitHub" with a **Manage** button (disconnect, automatic updates).
+
+If the saved token stops working (it expired or was deleted on GitHub), Workloop forgets it and the update panel asks for a new one, then carries on.
+
+To get the token:
+
+1. Press **Create a GitHub token**. GitHub opens its form with **Actions**, **Contents** and **Workflows** read and write already chosen.
 2. Under **Repository access**, pick **Only select repositories** and choose your copy of Workloop. Generate the token.
-3. Paste it into Workloop with your repository's name (on Vercel it's filled in for you) and press **Connect GitHub**.
+3. Paste it into Workloop with your repository's name (on Vercel it's filled in for you) and press **Connect and update**.
 
-Workloop checks the token, keeps it encrypted (with `WORKLOOP_SECRET`) and never shows it again. The token can only start and read GitHub Actions in that one repository: it can't change your code. When you press **Update now**, Workloop starts the same **Update Workloop** action described below and shows its progress; when the new version is live, it offers to reload.
+Workloop checks the token, keeps it encrypted (with `WORKLOOP_SECRET`) and never shows it again. If your repository doesn't have the **Update Workloop** action yet (Vercel's copy can leave it out), Workloop adds `.github/workflows/update-workloop.yml` with the token, copied from the official repository at the version you run, as one commit on your default branch. That's what Contents and Workflows are for; Workloop changes no other file with the token. Afterwards you can remove Contents and Workflows from the token on GitHub: Update needs only Actions. A token made earlier with only Actions still works when the action is already there. The update itself is the same **Update Workloop** action described below, started for you.
 
-**Automatic updates** (off by default): once connected, you can turn on **Install new releases automatically**. Then the daily job (Vercel Cron, which needs `CRON_SECRET`) installs the newest release once a day if there is one.
+**Automatic updates** (off by default): once connected, under **Manage** you can turn on **Install new releases automatically**. Then the daily job (Vercel Cron, which needs `CRON_SECRET`) installs the newest release once a day if there is one.
 
 Limits:
 - It works when your Workloop deploys from a GitHub repository, as Vercel's one-click deploy sets up. Hosts that don't build from GitHub need the manual way.
 - If a release changes files under `.github/workflows/`, the action still needs `WORKLOOP_UPDATE_TOKEN` once (see the known limit below); the release notes say so.
 - If you changed Workloop's code and the release conflicts, the action opens a pull request instead of merging. Merge it on GitHub to finish.
-- To stop, press **Disconnect**, and delete the token on GitHub too.
+- To stop, press **Manage → Disconnect** in Settings → Updates, and delete the token on GitHub too.
 
 ## Installing an update by hand
 
 Vercel copied Workloop into your GitHub account, so updates are merged into *your* copy by a GitHub Action that ships with Workloop: **Update Workloop** (`.github/workflows/update-workloop.yml`).
 
-1. Click **Update** in the banner. If `WORKLOOP_DEPLOY_REPO` is set (e.g. `acme/workloop`), this opens the action's page in your repo. Otherwise open your repo on GitHub → **Actions** → **Update Workloop**.
+Workloop's screens no longer show these steps; they link to the [website guide](https://workloop.seozial.com/docs/manual-update) instead.
+
+1. Open your repo on GitHub → **Actions** → **Update Workloop**.
 2. Click **Run workflow**, type the version from the banner (e.g. `1.3.0`) and run it.
 3. The action fetches the release tag and merges it into your default branch. Vercel sees the new commit, runs the database migrations and deploys.
 
@@ -54,7 +65,7 @@ Your changes are kept when they don't touch the same lines as the release. If th
 
 ### First time: add the action and allow it to run
 
-1. **Add the workflow file.** Vercel's copy can leave out the `.github/workflows` folder, so your repository may not have the **Update Workloop** action yet. If **Actions** shows no "Update Workloop", add the file once: in your repository, **Add file → Create new file**, name it `.github/workflows/update-workloop.yml`, paste the contents of [update-workloop.yml](https://github.com/Mahesh1356/workloop/blob/main/.github/workflows/update-workloop.yml) and commit it to `main`. Settings → Updates tells you if it's missing.
+1. **Add the workflow file.** Vercel's copy can leave out the `.github/workflows` folder, so your repository may not have the **Update Workloop** action yet. Connecting GitHub in the update panel adds it for you. To do it by hand instead, if **Actions** shows no "Update Workloop", add the file once: in your repository, **Add file → Create new file**, name it `.github/workflows/update-workloop.yml`, paste the contents of [update-workloop.yml](https://github.com/Mahesh1356/workloop/blob/main/.github/workflows/update-workloop.yml) and commit it to `main`.
 2. **Allow it to run.** Go to your repo → **Actions** and enable workflows if asked. Check **Settings → Actions → General → Workflow permissions** is set to **Read and write permissions**, with "Allow GitHub Actions to create and approve pull requests" ticked (for the conflict case).
 
 ### Workflow files and the built-in token

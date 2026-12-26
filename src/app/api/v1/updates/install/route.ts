@@ -2,7 +2,7 @@ import { z } from "zod";
 import { route } from "@/lib/api/route";
 import { ApiError } from "@/lib/api/errors";
 import { got } from "../../admin/_lib/save";
-import { linkState, startUpdate } from "@/lib/server/github-update";
+import { cancelUpdate, linkState, startUpdate } from "@/lib/server/github-update";
 import { CURRENT_VERSION, isNewer, latestRelease, releasesRepo } from "../_lib/check";
 import { guard } from "../_lib/one-click";
 
@@ -28,3 +28,9 @@ export const POST = route(
     return { run, current: CURRENT_VERSION };
   },
 );
+
+/** Cancel the update while GitHub is still merging it. Once it has merged, Vercel is deploying it and it can't be stopped. */
+export const DELETE = route({ auth: "admin", perm: "settings.manage" }, async () => {
+  await guard(() => cancelUpdate());
+  return { cancelled: true };
+});

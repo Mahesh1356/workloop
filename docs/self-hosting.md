@@ -37,7 +37,7 @@ Fill it in. See [Where to find each value](#where-to-find-each-value-in-supabase
 | `APP_URL` | Optional | Your site's public address (for example `https://work.example.com`). Without it, Workloop saves the address you set it up on, and after a move to a new domain an admin gets a "Use this address" prompt. You can also change it in **Settings → General → Site address**. |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional | Your own key pair for browser push notifications. Not needed: without them Workloop makes the keys from `WORKLOOP_SECRET`. |
 | `CRON_SECRET` | Optional | Lets the daily Vercel Cron job empty the trash (see "Trash" below). Notifications don't need it: the database scheduler set up on deploy uses a key made from `WORKLOOP_SECRET` ([notifications](integrations.md#delivery-retries-and-the-log)). Make one with `openssl rand -hex 32`. |
-| `WORKLOOP_DEPLOY_REPO` | Optional | Your copy of the repo on GitHub (`owner/repo`), so the Update button opens its Actions page. |
+| `WORKLOOP_DEPLOY_REPO` | Optional | Your copy of the repo on GitHub (`owner/repo`). Set it if Workloop can't tell which repository it was deployed from, so one-click update finds it. |
 
 The JWKS URL that Supabase shows next to the JWT keys is **not** used by Workloop. Leave it out.
 

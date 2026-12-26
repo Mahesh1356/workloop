@@ -2,6 +2,7 @@ import "server-only";
 import { seal, unseal } from "@/lib/server/seal";
 import { createServiceClient } from "@/lib/server/supabase";
 import { testHooksOn } from "@/lib/server/env";
+import pkg from "../../../package.json";
 
 /** The workflow that ships with Workloop and merges a release into the admin's own copy. */
 export const WORKFLOW = "update-workloop.yml";
@@ -9,9 +10,18 @@ export const WORKFLOW = "update-workloop.yml";
 const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.\.?$)[A-Za-z0-9_.-]+$/;
 
 export class UpdateError extends Error {
-  constructor(message: string, readonly status = 400) {
+  constructor(message: string, readonly status = 400, readonly details?: { reconnect: true }) {
     super(message);
   }
+}
+
+/**
+ * The saved token stopped working (expired or deleted on GitHub): forget it, so Workloop shows
+ * "not connected" and Update asks for a new token instead of failing the same way every time.
+ */
+async function tokenRefused(): Promise<UpdateError> {
+  await save({ token_sealed: null, token_hint: null });
+  return new UpdateError("GitHub didn't accept the saved token. It may have expired or been deleted on GitHub. Paste a new token to carry on.", 400, { reconnect: true });
 }
 
 function api(): string {
@@ -43,14 +53,14 @@ export function isRepo(v: string) {
   return REPO_RE.test(v);
 }
 
-async function gh<T = unknown>(token: string, path: string, init: { method?: string; body?: unknown } = {}): Promise<{ status: number; body: T | null }> {
+async function gh<T = unknown>(token: string | null, path: string, init: { method?: string; body?: unknown } = {}): Promise<{ status: number; body: T | null }> {
   let res: Response;
   try {
     res = await fetch(`${api()}${path}`, {
       method: init.method ?? "GET",
       headers: {
         Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         "User-Agent": "workloop-update",
         "X-GitHub-Api-Version": "2022-11-28",
         ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
@@ -81,7 +91,16 @@ function explain(status: number, what: string, repo: string): UpdateError {
   return new UpdateError(`GitHub answered ${status} when trying to ${what}.`, 502);
 }
 
-export type Link = { repo: string | null; tokenHint: string | null; connected: boolean; autoUpdate: boolean; connectedAt: string | null; run: RunInfo | null };
+export type Link = {
+  repo: string | null;
+  tokenHint: string | null;
+  connected: boolean;
+  autoUpdate: boolean;
+  connectedAt: string | null;
+  run: RunInfo | null;
+  /** Set by connect when Workloop added the missing "Update Workloop" workflow file. */
+  addedWorkflow?: boolean;
+};
 export type RunInfo = { id: number | null; version: string | null; url: string | null; startedAt: string | null; status: string | null; conclusion: string | null };
 
 type Row = {
@@ -133,16 +152,15 @@ export async function connect(rawToken: string, repoInput: string | null, userId
   const t = rawToken.trim();
   const repo = (repoInput?.trim() || detectRepo()) ?? null;
   if (!repo || !isRepo(repo)) throw new UpdateError("Enter your Workloop repository as owner/name, for example acme/workloop.");
-  const r = await gh(t, `/repos/${repo}`);
+  const r = await gh<{ default_branch?: string }>(t, `/repos/${repo}`);
   if (r.status !== 200) throw explain(r.status, "read the repository", repo);
   const wf = await gh(t, `/repos/${repo}/actions/workflows/${WORKFLOW}`);
+  let addedWorkflow = false;
   if (wf.status === 404) {
-    // Vercel's copy can leave out workflow files, so the update workflow may be missing.
-    throw new UpdateError(
-      `${repo} doesn't have the "Update Workloop" workflow yet. Add the file .github/workflows/${WORKFLOW} from https://github.com/${upstreamRepo()}/blob/main/.github/workflows/${WORKFLOW} to your repository once, then connect again.`,
-    );
-  }
-  if (wf.status !== 200) throw explain(wf.status, "see the update workflow", repo);
+    // Vercel's copy can leave out workflow files, so the update workflow may be missing: add it.
+    await addWorkflow(t, repo, r.body?.default_branch || "main");
+    addedWorkflow = true;
+  } else if (wf.status !== 200) throw explain(wf.status, "see the update workflow", repo);
   await save({
     repo,
     token_sealed: seal(t),
@@ -150,7 +168,38 @@ export async function connect(rawToken: string, repoInput: string | null, userId
     connected_by: userId,
     connected_at: new Date().toISOString(),
   });
-  return linkState(false);
+  return { ...(await linkState(false)), addedWorkflow };
+}
+
+/**
+ * Add .github/workflows/update-workloop.yml to the admin's repository, copied from the
+ * official repository at the release this server runs (or main, for a build between
+ * releases). Needs a token with Contents and Workflows write; the error says so if not.
+ */
+async function addWorkflow(t: string, repo: string, branch: string) {
+  const path = `.github/workflows/${WORKFLOW}`;
+  const upstream = upstreamRepo();
+  let file: { content?: string; encoding?: string } | null = null;
+  for (const ref of [`v${pkg.version}`, "main"]) {
+    const f = await gh<{ content?: string; encoding?: string }>(null, `/repos/${upstream}/contents/${path}?ref=${encodeURIComponent(ref)}`);
+    if (f.status === 200 && f.body?.content && f.body.encoding === "base64") {
+      file = f.body;
+      break;
+    }
+  }
+  const manual = `Add the file ${path} from https://github.com/${upstream}/blob/main/${path} to ${repo} once, then connect again.`;
+  if (!file?.content) throw new UpdateError(`Workloop couldn't get the "Update Workloop" workflow from ${upstream}. ${manual}`, 502);
+  const put = await gh(t, `/repos/${repo}/contents/${path}`, {
+    method: "PUT",
+    body: { message: "Add the Update Workloop workflow (added by Workloop)", content: file.content.replace(/\s+/g, ""), branch },
+  });
+  if (put.status === 403 || put.status === 404) {
+    throw new UpdateError(
+      `${repo} doesn't have the "Update Workloop" workflow yet, and this token can't add it. Create a token with "Contents" and "Workflows" read and write (the Create a GitHub token link chooses them), or ${manual.charAt(0).toLowerCase()}${manual.slice(1)}`,
+    );
+  }
+  if (put.status === 422) throw new UpdateError(`GitHub refused to add ${path} to ${repo} (the branch ${branch} may be protected). ${manual}`);
+  if (put.status !== 200 && put.status !== 201) throw explain(put.status, "add the update workflow", repo);
 }
 
 export async function disconnect() {
@@ -172,7 +221,13 @@ export async function startUpdate(version: string, upstream: string, userId: str
   if (r.run_started_at && r.run_version === version && Date.now() - new Date(r.run_started_at).getTime() < 2 * 60_000) {
     throw new UpdateError(`The update to ${version} started a moment ago. Wait for it to finish.`, 409);
   }
+  if (r.run_started_at && r.run_version === version && Date.now() - new Date(r.run_started_at).getTime() < 6 * 60 * 60_000) {
+    // Opened again while it runs (another tab or admin, or the panel was closed): don't start it twice.
+    const cur = await refreshRun(t, repo, r, { id: r.run_id, version: r.run_version, url: r.run_url, startedAt: r.run_started_at, status: null, conclusion: null });
+    if (cur.status !== "completed") throw new UpdateError(`The update to ${version} is already running. Follow it here or on GitHub.`, 409);
+  }
   const repoInfo = await gh<{ default_branch?: string }>(t, `/repos/${repo}`);
+  if (repoInfo.status === 401) throw await tokenRefused();
   if (repoInfo.status !== 200) throw explain(repoInfo.status, "read the repository", repo);
   const ref = repoInfo.body?.default_branch ?? "main";
   const startedAt = new Date().toISOString();
@@ -180,11 +235,35 @@ export async function startUpdate(version: string, upstream: string, userId: str
     method: "POST",
     body: { ref, inputs: { version, upstream } },
   });
+  if (d.status === 401) throw await tokenRefused();
   if (d.status !== 200 && d.status !== 204) throw explain(d.status, "start the update workflow", repo);
   const id = d.body?.workflow_run_id ?? null;
   const url = d.body?.html_url ?? `https://github.com/${repo}/actions/workflows/${WORKFLOW}`;
   await save({ run_id: id, run_version: version, run_url: url, run_started_at: startedAt, run_by: userId });
   return { id, version, url, startedAt, status: "queued", conclusion: null };
+}
+
+/**
+ * Stop the update that's running: GitHub cancels the "Update Workloop" run. Only while it's
+ * waiting or merging; once it has finished, the release is merged and Vercel is deploying it.
+ * The run is forgotten, so Update can start again straight away.
+ */
+export async function cancelUpdate(): Promise<void> {
+  const r = await row();
+  const t = token(r);
+  const repo = r.repo ?? detectRepo();
+  if (!t || !repo) throw new UpdateError("Connect GitHub first, in Settings → Updates.");
+  if (!r.run_started_at) throw new UpdateError("No update is running.", 409);
+  const run = await refreshRun(t, repo, r, { id: r.run_id, version: r.run_version, url: r.run_url, startedAt: r.run_started_at, status: null, conclusion: null });
+  if (run.status === "completed") throw new UpdateError("The update already finished on GitHub, so it can't be cancelled. Vercel is deploying it now.", 409);
+  if (run.id) {
+    const c = await gh(t, `/repos/${repo}/actions/runs/${run.id}/cancel`, { method: "POST" });
+    if (c.status === 401) throw await tokenRefused();
+    if (c.status === 409) throw new UpdateError("The update already finished on GitHub, so it can't be cancelled. Vercel is deploying it now.", 409);
+    if (c.status !== 202 && c.status !== 200) throw explain(c.status, "cancel the update workflow", repo);
+  }
+  // No run id yet: GitHub hasn't queued the run, so there's nothing to stop on its side.
+  await save({ run_id: null, run_version: null, run_url: null, run_started_at: null, run_by: null });
 }
 
 type GhRun = { id: number; status: string; conclusion: string | null; html_url: string; created_at: string };
