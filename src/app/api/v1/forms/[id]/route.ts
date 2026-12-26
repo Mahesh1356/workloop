@@ -20,6 +20,7 @@ const patchBody = z
     fields: formBody.fields.optional(),
     access: formBody.access.optional(),
     access_project_id: formBody.access_project_id.optional(),
+    access_project_ids: formBody.access_project_ids.optional(),
     accepting: formBody.accepting.optional(),
     thank_you: formBody.thank_you.optional(),
     ticket_enabled: formBody.ticket_enabled.optional(),
@@ -50,7 +51,10 @@ export const PATCH = route({ params: formParams, body: patchBody }, async ({ db,
     patch.draft = stable(next) === stable({ title: cur.title, description: cur.description, fields: cur.fields }) ? null : next;
   } else Object.assign(patch, content);
   const next = { ...cur, ...patch } as FormRow;
-  if (next.access === "project" && !next.access_project_id) throw badRequest("Pick the project whose members can fill this form");
+  // Projects: the list wins; an older client may send just one project.
+  const projectIds =
+    settings.access_project_ids ?? (settings.access_project_id !== undefined ? (settings.access_project_id ? [settings.access_project_id] : []) : (cur.access_project_ids ?? []));
+  if (next.access === "project" && projectIds.length === 0) throw badRequest("Pick the projects whose members can fill this form");
   if (next.ticket_enabled && !next.ticket_project_id) throw badRequest("Pick the project where tickets go");
   // A new project clears the status and type unless they were sent too.
   if (patch.ticket_project_id !== undefined && patch.ticket_project_id !== cur.ticket_project_id) {

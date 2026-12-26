@@ -5,7 +5,10 @@ export type FormSummaryRow = {
   title: string;
   description: string;
   access: FormAccess;
+  /** The first of access_project_ids (kept for older clients). */
   access_project_id: string | null;
+  /** access "project": members of any of these projects can fill the form. */
+  access_project_ids: string[];
   slug: string;
   accepting: boolean;
   ticket_enabled: boolean;

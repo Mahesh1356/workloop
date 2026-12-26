@@ -23,8 +23,10 @@ Every form has one link, `/f/<code>`, which never changes. In the **Sharing** ta
 | Choice | Who can fill it |
 | --- | --- |
 | Workspace members | Anyone signed in to your workspace, except guests |
-| One project's members | People who can see the project you pick, guests included |
+| Members of chosen projects | People who can see any of the projects you pick (up to 20), guests included |
 | Anyone with the link | Anyone, without signing in |
+
+API: `access_project_ids` holds the projects. `access_project_id` is still returned (the first project) and still accepted (it sets a list of one), so older apps keep working.
 
 Public visitors see a thank-you page only. A hidden spam-trap field quietly drops bot submissions, and each sender (person or address) can send at most 10 responses every 10 minutes per form. You can close a form at any time; its link then says it isn't taking responses.
 

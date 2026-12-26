@@ -12,6 +12,7 @@ export type FillForm = {
   fields: FormField[];
   access: "workspace" | "project" | "public";
   access_project_id: string | null;
+  access_project_ids: string[];
   accepting: boolean;
   thank_you: string;
   deleted_at: string | null;

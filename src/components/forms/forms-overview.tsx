@@ -24,9 +24,15 @@ import { cn } from "@/lib/utils";
 import { useCreateForm, useForms, useRestoreForm } from "./hooks";
 import type { FormSummaryRow } from "./types";
 
+/** Which projects can fill a form, in a few words: the project's name, or "3 projects". */
+function projectsLabel(f: Pick<FormSummaryRow, "access_project_id" | "access_project_ids">, projectName: (id: string | null) => string | undefined) {
+  const ids = f.access_project_ids?.length ? f.access_project_ids : f.access_project_id ? [f.access_project_id] : [];
+  return ids.length > 1 ? `${ids.length} projects` : projectName(ids[0] ?? null);
+}
+
 export function AccessBadge({ form, projectName }: { form: Pick<FormSummaryRow, "access">; projectName?: string }) {
   const Icon = form.access === "public" ? Globe : form.access === "project" ? FolderKanban : Users;
-  const label = form.access === "public" ? "Public link" : form.access === "project" ? (projectName ?? "One project") : "Workspace";
+  const label = form.access === "public" ? "Public link" : form.access === "project" ? (projectName ?? "Chosen projects") : "Workspace";
   return (
     <span className="inline-flex max-w-40 items-center gap-1 truncate text-xs text-muted-foreground">
       <Icon className="size-3.5 shrink-0" /> <span className="truncate">{label}</span>
@@ -62,7 +68,7 @@ function FormCard({ f, projectName, starred }: { f: FormSummaryRow; projectName:
         <p className="mt-1 line-clamp-2 min-h-10 text-ui leading-5 text-muted-foreground">{f.description || "No description"}</p>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <AccessBadge form={f} projectName={projectName(f.access_project_id)} />
+        <AccessBadge form={f} projectName={projectsLabel(f, projectName)} />
         {f.ticket_enabled ? <span className="inline-flex items-center gap-1 text-xs text-info"><Ticket className="size-3.5" /> Makes tickets</span> : null}
       </div>
       <div className="mt-auto flex items-end justify-between gap-2 border-t pt-3">
@@ -118,7 +124,7 @@ function FormRow({ f, projectName, starred }: { f: FormSummaryRow; projectName: 
           ) : (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span className="size-1.5 rounded-full bg-muted-foreground/50" /> Closed</span>
           )}
-          <AccessBadge form={f} projectName={projectName(f.access_project_id)} />
+          <AccessBadge form={f} projectName={projectsLabel(f, projectName)} />
           {f.ticket_enabled ? <span className="inline-flex items-center gap-1 text-xs text-info"><Ticket className="size-3.5" /> Makes tickets</span> : null}
         </div>
       </div>
@@ -243,7 +249,7 @@ export function FormsOverview() {
                   <span className="tint flex size-8 shrink-0 items-center justify-center rounded-md border [&_svg]:size-4" style={{ "--tint": hueColor(f.id) } as CSSProperties} aria-hidden><ClipboardList /></span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{f.title}</div>
-                    <AccessBadge form={f} projectName={projectName(f.access_project_id)} />
+                    <AccessBadge form={f} projectName={projectsLabel(f, projectName)} />
                   </div>
                   <Button size="sm" variant="outline" asChild>
                     <a href={`/f/${f.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> Fill</a>

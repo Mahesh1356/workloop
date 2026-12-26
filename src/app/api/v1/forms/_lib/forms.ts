@@ -15,11 +15,11 @@ export const responseParams = z.object({ id: uuid, rid: uuid });
 export const slugParams = z.object({ slug: z.string().regex(/^[A-Za-z0-9_-]{16,32}$/) });
 
 export const FORM_COLS =
-  "id,title,description,fields,access,access_project_id,slug,accepting,thank_you,ticket_enabled,ticket_project_id," +
+  "id,title,description,fields,access,access_project_id,access_project_ids,slug,accepting,thank_you,ticket_enabled,ticket_project_id," +
   "ticket_status_id,ticket_type_id,ticket_map,response_count,last_response_at,created_by,version,created_at,updated_at,deleted_at,published_at,draft";
 
 /** What a person filling a form gets (no ticket settings, no counts). */
-export const FILL_COLS = "id,title,description,fields,access,access_project_id,accepting,thank_you,deleted_at,published_at";
+export const FILL_COLS = "id,title,description,fields,access,access_project_id,access_project_ids,accepting,thank_you,deleted_at,published_at";
 
 export const RESPONSE_COLS =
   "id,form_id,number,answers,submitted_by,source,source_meta,created_at,work_item_id,ticket_created_by,ticket_created_at," +
@@ -31,7 +31,10 @@ export type FormRow = {
   description: string;
   fields: FormField[];
   access: "workspace" | "project" | "public";
+  /** The first of access_project_ids (kept for older clients). */
   access_project_id: string | null;
+  /** access "project": members of any of these projects can fill the form. */
+  access_project_ids: string[];
   slug: string;
   accepting: boolean;
   thank_you: string;
@@ -91,6 +94,7 @@ export const formBody = {
   fields: formFields,
   access: z.enum(["workspace", "project", "public"]),
   access_project_id: uuid.nullable(),
+  access_project_ids: z.array(uuid).max(20, "Pick up to 20 projects"),
   accepting: z.boolean(),
   thank_you: z.string().max(1000),
   ticket_enabled: z.boolean(),

@@ -41,7 +41,13 @@ export function useSaveForm(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationKey: formKeys.save(id),
-    mutationFn: ({ version, ...changes }: Partial<Form> & { version: number }) => patch<{ form: Form }>(`/forms/${id}`, { version, ...changes }).then((r) => r.form),
+    // One save at a time per form, each with the newest version this browser has, so two
+    // quick changes (a setting, then another) don't collide with each other.
+    scope: { id: `form-save-${id}` },
+    mutationFn: ({ version, ...changes }: Partial<Form> & { version: number }) => {
+      const latest = Math.max(version, qc.getQueryData<Form>(formKeys.one(id))?.version ?? 0);
+      return patch<{ form: Form }>(`/forms/${id}`, { version: latest, ...changes }).then((r) => r.form);
+    },
     onSuccess: (form) => {
       qc.setQueryData(formKeys.one(id), form);
       qc.invalidateQueries({ queryKey: formKeys.all, exact: true });

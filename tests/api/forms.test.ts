@@ -108,6 +108,29 @@ describe("forms", () => {
     expect((await outsider.api.post(`/public/forms/${form.slug}/submit`, { answers: { q1title: "hi" } })).status).toBe(404);
   });
 
+  it("WL-30: a form can be for the members of several projects", async () => {
+    // The older single-project field still works, and fills the list.
+    const form = await newForm(owner, { access: "project", access_project_id: projectId });
+    expect(form.access_project_ids).toEqual([projectId]);
+    // A second private project that only the outsider is in (besides the owner).
+    const key2 = uniqueKey("FN");
+    const p2 = await owner.api.post("/projects", { key: key2, name: `Forms ${key2}`, visibility: "private", method: "kanban" });
+    expect((await owner.api.post(`/projects/${key2}/members`, { user_id: outsider.id, role: "member" })).status).toBe(201);
+    const both = await owner.api.patch(`/forms/${form.id}`, { version: form.version, access_project_ids: [projectId, p2.body.project.id] });
+    expect(both.status, JSON.stringify(both.body)).toBe(200);
+    expect(both.body.form.access_project_ids).toHaveLength(2);
+    expect(both.body.form.access_project_id).toBe(projectId);
+    expect((await member.api.get(`/public/forms/${form.slug}`)).status).toBe(200);
+    expect((await outsider.api.get(`/public/forms/${form.slug}`)).status).toBe(200);
+    expect((await guest.api.get(`/public/forms/${form.slug}`)).status).toBe(404);
+    // The list can't be empty while the form is for chosen projects.
+    expect((await owner.api.patch(`/forms/${form.id}`, { version: both.body.form.version, access_project_ids: [] })).status).toBe(400);
+    // Leaving project access clears the list.
+    const ws = await owner.api.patch(`/forms/${form.id}`, { version: both.body.form.version, access: "workspace" });
+    expect(ws.body.form.access_project_ids).toEqual([]);
+    expect(ws.body.form.access_project_id).toBeNull();
+  });
+
   it("public forms: no sign-in, spam trap and a per-sender limit", async () => {
     const form = await newForm(owner, { access: "public", thank_you: "Got it, we'll be in touch." });
     const g = await anon.get(`/public/forms/${form.slug}`);
