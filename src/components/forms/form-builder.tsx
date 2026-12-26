@@ -147,26 +147,25 @@ function QuestionCard({
   const changeType = (t: FieldType) =>
     onChange({ ...f, type: t, options: t === "dropdown" || t === "checkbox" ? (f.options.length ? f.options : ["Option 1"]) : f.options });
   return (
+    <div className="relative">
+    {/* The question's number, outside its card: in the left margin on wide screens, above the card on small ones. */}
+    <span
+      className="mb-1.5 inline-flex size-6 items-center justify-center rounded-md border bg-muted text-xs font-semibold text-foreground tabular-nums xl:absolute xl:top-5 xl:right-full xl:mr-3 xl:mb-0 xl:size-8"
+      title={`Question ${index + 1}`}
+      data-testid="question-number"
+    >
+      {index + 1}
+    </span>
     <div className="group/q rounded-xl border bg-card p-4 shadow-(--card-shadow) focus-within:border-foreground/25 md:p-5" data-testid="question-editor">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        <div className="flex min-w-0 flex-1 gap-2">
-          <span
-            className="tint flex h-10 shrink-0 items-center justify-center rounded-md border px-2.5 text-xs font-semibold tabular-nums"
-            style={{ "--tint": FIELD_TINT[f.type] } as React.CSSProperties}
-            title={`Question ${index + 1}`}
-            data-testid="question-number"
-          >
-            Q{index + 1}
-          </span>
-          <Input
-            value={f.label}
-            onChange={(e) => onChange({ ...f, label: e.target.value })}
-            placeholder="Question"
-            aria-label={`Question ${index + 1}`}
-            maxLength={300}
-            className={cn("h-10 min-w-0 flex-1 bg-muted/30 text-[15px] font-medium", !f.label.trim() && "border-warning/50")}
-          />
-        </div>
+        <Input
+          value={f.label}
+          onChange={(e) => onChange({ ...f, label: e.target.value })}
+          placeholder="Question"
+          aria-label={`Question ${index + 1}`}
+          maxLength={300}
+          className={cn("h-10 flex-1 bg-muted/30 text-[15px] font-medium", !f.label.trim() && "border-warning/50")}
+        />
         <Select value={f.type} onValueChange={(v) => changeType(v as FieldType)}>
           <SelectTrigger className="h-10 w-full sm:w-44" aria-label="Question type">
             <SelectValue />
@@ -215,6 +214,7 @@ function QuestionCard({
           <Switch checked={f.required} onCheckedChange={(required) => onChange({ ...f, required })} aria-label="Required" />
         </label>
       </div>
+    </div>
     </div>
   );
 }

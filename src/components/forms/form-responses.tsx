@@ -26,7 +26,6 @@ import { BrandIcon } from "@/components/integrations/brand-icons";
 import { SOURCE_LABEL, answerText, type FileAnswer, type FormField } from "@/lib/shared/forms";
 import { cn } from "@/lib/utils";
 import { PAGE_SIZE, useDeleteResponse, useFormSummary, useResponses, useResponseTicket } from "./hooks";
-import { FieldTypeIcon } from "./field-type-icon";
 import { FormIcon } from "./form-icon";
 import type { FieldSummary, Form, FormResponse } from "./types";
 
@@ -259,9 +258,9 @@ function ResponseSheet({ form, id, onClose, onOpen }: { form: Form; id: string |
               <ol className="divide-y rounded-xl border bg-card">
                 {form.fields.map((f, i) => (
                   <li key={f.id} className="flex gap-3 p-4">
-                    <FieldTypeIcon type={f.type} />
+                    <span className="inline-flex shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-semibold text-foreground tabular-nums size-7" aria-hidden>{i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/70 tabular-nums">Q{i + 1}</span> · {f.label || "Untitled question"}</p>
+                      <p className="text-xs text-muted-foreground"><span className="sr-only">Question {i + 1}: </span>{f.label || "Untitled question"}</p>
                       <div className="mt-1 text-sm break-words whitespace-pre-wrap text-foreground">
                         <AnswerView form={form} field={f} r={r} />
                       </div>
@@ -394,9 +393,9 @@ function FieldCard({ f, n, total }: { f: FieldSummary; n: number; total: number 
   return (
     <div className="rounded-xl border bg-card p-4">
       <div className="flex items-start gap-2">
-        <FieldTypeIcon type={f.type} />
+        <span className="inline-flex shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-semibold text-foreground tabular-nums size-7" aria-hidden>{n}</span>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium"><span className="mr-1.5 text-xs font-semibold text-muted-foreground tabular-nums">Q{n}</span>{f.label}</div>
+          <div className="text-sm font-medium">{f.label}</div>
           <div className="text-xs text-muted-foreground">{f.answered} of {total} answered{f.type === "rating" && f.average != null ? ` · average ${f.average}` : ""}</div>
         </div>
       </div>
