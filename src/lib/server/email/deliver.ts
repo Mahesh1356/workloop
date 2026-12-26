@@ -6,6 +6,7 @@ import { digestEmail, type DigestItem } from "./digest-email";
 import { EmailError, openMailer } from "./smtp";
 import { loadEmail, recordEmailResult } from "./store";
 import { unsubscribeLinks } from "./unsubscribe";
+import { weeklyEmail, type WeeklyHighlights } from "./weekly-email";
 
 /**
  * Notification emails: group waiting notices into emails (public.email_digest_build),
@@ -86,6 +87,62 @@ export async function flushEmail(limit = 20): Promise<number> {
     return sent;
   } catch (e) {
     console.error("[email] sending failed:", e);
+    return 0;
+  }
+}
+
+/**
+ * The Monday summary (WL-22) for people who see other people's numbers. The database picks
+ * who is due (public.weekly_email_claim, once per person per week) and works the numbers
+ * out as each person. Same rules as above: never throws, retries passing problems, pauses
+ * when the connection is broken, gives up only on a refused address.
+ */
+export async function flushWeekly(limit = 20): Promise<number> {
+  try {
+    const conn = await loadEmail();
+    if (!conn || !conn.enabled || conn.status !== "ok" || !conn.password) return 0;
+    const svc = createServiceClient();
+    const { data, error } = await svc.rpc("weekly_email_claim", { p_limit: limit });
+    if (error) throw error;
+    if (!data?.length) return 0;
+    const result = (d: { user_id: string; week: string }, r: { ok?: boolean; error?: string; giveUp?: boolean; requeue?: boolean }) =>
+      svc.rpc("weekly_email_result", {
+        p_user: d.user_id, p_week: d.week, p_ok: !!r.ok, p_error: r.error ?? "", p_give_up: !!r.giveUp, p_requeue: !!r.requeue,
+      });
+
+    const base = await siteBase();
+    let mailer: Awaited<ReturnType<typeof openMailer>> | null = null;
+    let sent = 0;
+    try {
+      for (let i = 0; i < data.length; i++) {
+        const d = data[i]!;
+        try {
+          mailer ??= await openMailer({ ...conn, password: conn.password });
+          await mailer.send(weeklyEmail({ to: d.email, name: d.display_name, h: d.highlights as unknown as WeeklyHighlights, base, links: unsubscribeLinks(base, d.user_id) }));
+          await result(d, { ok: true });
+          sent++;
+        } catch (e) {
+          const err = e instanceof EmailError ? e : new EmailError(e instanceof Error ? e.message : "The email couldn't be sent.", false);
+          if (err.recipient) {
+            await result(d, { error: err.message, giveUp: true });
+          } else if (err.permanent) {
+            await Promise.all(data.slice(i).map((x) => result(x, { requeue: true })));
+            await recordEmailResult({ ok: false, message: err.message, permanent: true });
+            break;
+          } else {
+            await result(d, { error: err.message });
+            mailer?.close();
+            mailer = null;
+          }
+        }
+      }
+    } finally {
+      mailer?.close();
+    }
+    if (sent) await recordEmailResult({ ok: true });
+    return sent;
+  } catch (e) {
+    console.error("[email] weekly summary failed:", e);
     return 0;
   }
 }

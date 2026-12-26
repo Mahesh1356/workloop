@@ -1983,6 +1983,14 @@ isOneToOne: false
 "email_digest_result":
 { Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean,"p_requeue"?: boolean,"p_skipped"?: boolean }; Returns: undefined
                            },
+"weekly_email_claim":
+{ Args: { "p_limit"?: number }; Returns: {
+              "display_name": string,"email": string,"highlights": Json,"user_id": string,"week": string
+            }[]
+                           },
+"weekly_email_result":
+{ Args: { "p_error"?: string,"p_give_up"?: boolean,"p_ok": boolean,"p_requeue"?: boolean,"p_user": string,"p_week": string }; Returns: undefined
+                           },
 "email_unsubscribe":
 { Args: { "p_user": string }; Returns: undefined
                            },

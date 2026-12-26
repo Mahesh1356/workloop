@@ -34,6 +34,7 @@ export type PrefsPatch = {
   kinds?: Partial<Record<NotificationKind, boolean>>;
   email?: boolean;
   email_kinds?: Partial<Record<NotificationKind, boolean>>;
+  weekly?: boolean;
 };
 
 export function useSaveNotificationPrefs() {
@@ -50,6 +51,7 @@ export function useSaveNotificationPrefs() {
           kinds: { ...prev.kinds, ...body.kinds },
           email: body.email ?? prev.email,
           emailKinds: { ...prev.emailKinds, ...body.email_kinds },
+          weekly: body.weekly ?? prev.weekly,
         };
         qc.setQueryData(notifKeys.prefs, next);
         setProfileSounds(next.sounds);

@@ -342,6 +342,8 @@ function EmailSection() {
   // Only people who can manage settings can open Settings › Email, so only they get the button.
   const { data: me } = useMe();
   const canSetUp = can(me, "settings.manage");
+  // The Monday summary goes to people whose role sees other people's numbers (WL-22).
+  const getsWeekly = can(me, "dashboard.view") && ["analytics.people_all", "analytics.people_teams", "analytics.people_projects"].some((p) => can(me, p));
   return (
     <Section
       title="Email"
@@ -401,6 +403,18 @@ function EmailSection() {
                 </label>
               ))
             : null}
+          {on && getsWeekly ? (
+            <label className="flex cursor-pointer items-center gap-3 py-3.5 pl-4">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm">Weekly summary</div>
+                <p className="mt-0.5 text-xs text-muted-foreground">On Mondays: last week’s numbers from your dashboard, projects that are slipping and the oldest overdue tickets</p>
+              </div>
+              <span className="flex items-center gap-2">
+                <PendingDot show={save.isPending && save.variables?.weekly !== undefined} />
+                <Switch checked={prefs.data?.weekly ?? true} onCheckedChange={(v) => save.mutate({ weekly: v })} aria-label="Email: Weekly summary" />
+              </span>
+            </label>
+          ) : null}
         </div>
       )}
     </Section>

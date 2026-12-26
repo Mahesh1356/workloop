@@ -128,6 +128,23 @@ with today's assignee from when the ticket was created, so older months are appr
 `POST /api/v1/analytics/person` with `{ user_id, group: "sprint" | "month" | "year", filter }`
 (the range defaults to the last 12 months).
 
+## Weekly summary email (WL-22)
+
+On Mondays from 07:00 UTC, people whose role has **dashboard.view** and a people-analytics
+permission get an email with last week's numbers (done, new, open, overdue, average days from
+start to done), projects that are slipping or at risk, and the five oldest overdue tickets.
+
+- The numbers are worked out as that person, with the same rules as their dashboard, so it
+  never shows more than they may see. If nothing is in view, no email is sent that week.
+- It goes through the workspace's email connection (Settings → Email), from the scheduler
+  that already runs every 2 minutes (`/api/v1/cron/notifications`). Without an email
+  connection nothing is sent.
+- `weekly_emails` keeps one row per person per week, so it goes out once. Passing problems
+  are retried (1, 5, 30 minutes, 2 hours); a broken connection pauses it without using up a
+  try; a refused address gives up for that week.
+- Each person can turn it off under Settings → Notifications → Email ("Weekly summary"), or
+  with the email's unsubscribe link, which stops all Workloop emails.
+
 ### API
 
 | Method | Path | Does |
