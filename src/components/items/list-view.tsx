@@ -33,6 +33,8 @@ import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, Picker, Poin
 import type { ItemFilters, ItemRow, ProjectMeta, SavedView } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
 import { SavedViewsMenu } from "./saved-views-menu";
+import { ExportListButton } from "./export-tickets";
+import type { TicketCsvColumn } from "@/lib/shared/tickets-csv";
 
 const features = tableFeatures({ rowSelectionFeature, columnVisibilityFeature });
 const col = createColumnHelper<typeof features, ItemRow>();
@@ -229,6 +231,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
                 payload={{ filters: { ...prefs.filters, groupBy: prefs.groupBy } as Record<string, unknown>, columns: prefs.columns, view_type: "list" }}
                 onApply={(v) => setPrefs(v ? prefsFromView(v) : { ...prefs, viewId: null })}
               />
+              <ExportListButton projectKey={projectKey} filters={filters} meta={m} columns={columns.filter((c) => visibility[c]) as TicketCsvColumn[]} />
               <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">{list.data ? `${list.data.total} ticket${list.data.total === 1 ? "" : "s"}` : ""}</span>
             </>
           }

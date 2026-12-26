@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportMyWorkButton } from "@/components/items/export-tickets";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   AlarmClock, ArrowRight, CalendarDays, CalendarRange, Check, CheckCircle2, Inbox as InboxIcon, LayoutGrid, ListFilter, RotateCcw, Search, Sun,
@@ -178,6 +179,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
           <SelectTrigger size="sm" className="order-5 min-w-0 flex-1 sm:order-none sm:w-auto sm:flex-none" aria-label="Sort by"><span className="text-muted-foreground">Sort:</span> <SelectValue /></SelectTrigger>
           <SelectContent>{MY_WORK_SORTS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
         </Select>
+        <div className="order-6 sm:order-none"><ExportMyWorkButton rows={shown} title={w.title || scopeLabel} /></div>
       </div>
       <div className="space-y-4 pt-3">
         {isPending ? (

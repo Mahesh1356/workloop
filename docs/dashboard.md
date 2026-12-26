@@ -85,6 +85,14 @@ Each widget kind has plain column names (Key, Title, Status, Assignee, Days over
 
 Who can: people with **Export analytics** (and See the dashboard). Owner and Admin always have it; give it to others with a custom role in Settings › Roles. API: `POST /api/v1/analytics/export` with the same body as `/analytics/query` plus an optional `title` for the file name.
 
+## Export tickets as CSV (WL-33)
+
+**Export** in a project's **List** view downloads the tickets you see as a CSV file (for example `WL tickets 2026-12-26.csv`): the same filters, search and sort, and the same columns as on screen (Key, Type and Title always come first, Blocked last). Names are written out: status, the project's own priority name, assignee, labels, sprint and milestone. It reads the list API page by page, up to 5,000 tickets; if there are more, a note says so and a filter gets the rest.
+
+On **My work**, the download button on each ticket list exports the tickets shown in that list, with its filters and search (Key, Project, Title, Status, Priority, Due date, Blocked, Created, Updated, Done on).
+
+Anyone who can see the tickets can export them; it uses the same access as the screen. Files are UTF-8 and formula-safe, like the dashboard export.
+
 ## Flow widgets (WL-21)
 
 New dashboards start with the usual five widgets; add these from **Add widget**.

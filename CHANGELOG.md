@@ -6,6 +6,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [Unreleased]
 
 ### Added
+- **Export tickets as CSV (WL-33).** **Export** in a project's List view downloads the tickets on screen, with the same filters, sort and columns (up to 5,000). Each ticket list on My work has a download button too.
 - **Export dashboard widgets as CSV (WL-23).** **Export** at the top of a dashboard downloads any widget's numbers at once, with the same filters and dates as on screen. A new **Export analytics** permission decides who can; Owner and Admin have it, and others can get it through a custom role.
 - **Forms for several projects (WL-30).** In a form's Sharing tab, **Members of chosen projects** lets you pick more than one project (up to 20) from a searchable list; anyone who can see one of them can fill the form. Forms set to one project keep working as before.
 - **Publish forms.** A new form is a draft until you press **Publish**; its link doesn't work before that. Once a form is live, edits to its title, description and questions are still saved as you type but stay unpublished until **Publish changes**, so people filling it never see a half-edited form. **Discard changes** goes back to the published version, and **Preview** lets you try your unpublished version. Forms made before this update count as published.
