@@ -14,6 +14,10 @@ export const WORKSPACE_PERMISSIONS: PermissionInfo[] = [
   { key: "spaces.create", label: "Create docs spaces", hint: "Start new docs spaces.", area: "Projects and docs" },
   { key: "forms.create", label: "Create forms", hint: "Make forms and see their responses.", area: "Projects and docs" },
   { key: "dashboard.view", label: "See the dashboard", hint: "Workload and progress across projects.", area: "Projects and docs" },
+  { key: "analytics.people_teams", label: "See people analytics: teams they lead", hint: "Numbers for people in teams where they're a lead.", area: "Analytics" },
+  { key: "analytics.people_projects", label: "See people analytics: projects they lead", hint: "Numbers for people in projects where they're the lead.", area: "Analytics" },
+  { key: "analytics.people_all", label: "See people analytics: everyone", hint: "Numbers for everyone in the workspace.", area: "Analytics" },
+  { key: "dashboards.share", label: "Share dashboards", hint: "Share a dashboard with teams or the whole workspace.", area: "Analytics" },
   { key: "people.manage", label: "Manage people and roles", hint: "Invite people, change roles, turn accounts off, edit roles.", area: "People" },
   { key: "teams.manage", label: "Manage teams", hint: "Create teams and change who's in them.", area: "People" },
   { key: "settings.manage", label: "Change workspace settings", hint: "Name, logo, security, history and updates.", area: "Workspace" },
@@ -46,7 +50,10 @@ export const ALLOWED: { workspace: Record<WorkspaceBase, string[]>; project: Rec
   workspace: {
     owner: ALL_WS,
     admin: ALL_WS,
-    member: ["projects.create", "spaces.create", "forms.create", "dashboard.view", "ai.use"],
+    member: [
+      "projects.create", "spaces.create", "forms.create", "dashboard.view", "ai.use",
+      "analytics.people_teams", "analytics.people_projects", "analytics.people_all", "dashboards.share",
+    ],
     guest: ["ai.use"],
   },
   project: {
@@ -55,6 +62,12 @@ export const ALLOWED: { workspace: Record<WorkspaceBase, string[]>; project: Rec
     viewer: ["comments.add"],
   },
 };
+
+/** People analytics and sharing (WL-17). Members can hold them, but only through a custom role. */
+export const ANALYTICS_PERMISSIONS = ["analytics.people_teams", "analytics.people_projects", "analytics.people_all", "dashboards.share"];
+
+/** What the built-in Member role holds: everything a member may have except analytics. */
+export const MEMBER_DEFAULT = ALLOWED.workspace.member.filter((k) => !ANALYTICS_PERMISSIONS.includes(k));
 
 export const BASE_LABEL: Record<string, string> = {
   owner: "Owner",

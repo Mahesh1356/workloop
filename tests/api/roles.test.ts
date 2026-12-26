@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeAll, describe, expect, it } from "vitest";
 import { admin, type TestUser } from "../helpers/users";
-import { ALLOWED } from "@/lib/shared/permissions";
+import { ALLOWED, MEMBER_DEFAULT } from "@/lib/shared/permissions";
 import { makeProject, user, type Fixture } from "./integrations-fixtures";
 
 let owner: TestUser;
@@ -32,7 +32,8 @@ describe("roles", () => {
     expect(sys.filter((r) => r.scope === "workspace").map((r) => r.key)).toEqual(["owner", "admin", "member", "guest"]);
     expect(sys.filter((r) => r.scope === "project").map((r) => r.key)).toEqual(["project_admin", "developer", "reporter", "viewer"]);
     expect(sorted(role("workspace", "admin").permissions)).toEqual(sorted(ALLOWED.workspace.admin));
-    expect(sorted(role("workspace", "member").permissions)).toEqual(sorted(ALLOWED.workspace.member));
+    // The built-in Member role doesn't see other people's numbers; admins tick that on a custom role.
+    expect(sorted(role("workspace", "member").permissions)).toEqual(sorted(MEMBER_DEFAULT));
     expect(sorted(role("workspace", "guest").permissions)).toEqual(sorted(ALLOWED.workspace.guest));
     expect(sorted(role("project", "project_admin").permissions)).toEqual(sorted(ALLOWED.project.admin));
     expect(sorted(role("project", "developer").permissions)).toEqual(sorted(ALLOWED.project.member));
@@ -40,7 +41,7 @@ describe("roles", () => {
     const { data } = await admin.from("profiles").select("user_id,role_id,workspace_role").in("user_id", [owner.id, adminUser.id, dev.id]);
     for (const p of data!) expect(p.role_id).toBe(role("workspace", p.workspace_role).id);
     const me = await dev.api.get("/me");
-    expect(sorted(me.body.permissions)).toEqual(sorted(ALLOWED.workspace.member));
+    expect(sorted(me.body.permissions)).toEqual(sorted(MEMBER_DEFAULT));
   });
 
   it("keeps Owner locked and permissions within the access level", async () => {

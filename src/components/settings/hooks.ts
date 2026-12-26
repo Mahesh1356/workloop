@@ -54,7 +54,7 @@ export type AdminPerson = {
   version: number;
 };
 
-export type TeamMember = { user_id: string; display_name: string; email: string; avatar_path: string | null };
+export type TeamMember = { user_id: string; display_name: string; email: string; avatar_path: string | null; is_lead: boolean };
 export type Team = { id: string; name: string; description: string | null; version: number; created_at: string; members: TeamMember[]; project_count: number };
 
 export type Invite = {

@@ -12,9 +12,10 @@ import { PageHeader, PageIcon } from "@/components/common/page";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { StorageMeter } from "@/components/media/storage-meter";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
-import { isAdmin, useMe, usePeople, useProjects } from "@/lib/client/hooks";
+import { useMe, useProjects } from "@/lib/client/hooks";
+import { can } from "@/components/settings/roles-hooks";
 import { addDays, formatPlainDate, todayUtc } from "@/lib/shared/dates";
-import { useHealth, useMyDashboard, useOverdue, useThroughput, useWorkload } from "./hooks";
+import { useDashPeople, useHealth, useMyDashboard, useOverdue, useThroughput, useWorkload } from "./hooks";
 import { HEALTH_RULE, HealthGrid, Kpi, KpiRow, OverdueList, ThroughputChart, Widget, WidgetError, WorkloadTable } from "./widgets";
 
 const RANGES = [
@@ -50,7 +51,10 @@ export function DashboardView() {
   const { data: me } = useMe();
   useCrumbs([{ label: "Dashboard" }]);
   if (!me) return null;
-  return isAdmin(me) ? <AdminDashboard /> : <PersonalDashboard />;
+  // The team view is for people whose role lets them see others' numbers (WL-17).
+  // The server checks this again on every request.
+  const seesOthers = can(me, "dashboard.view") && PEOPLE_PERMS.some((p) => can(me, p));
+  return seesOthers ? <TeamDashboard /> : <PersonalDashboard />;
 }
 
 function Header({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {
@@ -75,17 +79,20 @@ function RangeToggle({ value, onChange }: { value: RangeValue; onChange: (v: Ran
   );
 }
 
-function AdminDashboard() {
+const PEOPLE_PERMS = ["analytics.people_all", "analytics.people_teams", "analytics.people_projects"];
+
+function TeamDashboard() {
   const { range, filters, set } = useDashParams();
   const { data: projects } = useProjects();
-  const { data: people } = usePeople();
+  const { data: visible } = useDashPeople();
   const health = useHealth(filters.project);
   const throughput = useThroughput(filters);
   const workload = useWorkload(filters);
   const overdue = useOverdue(filters);
   const period = `${formatPlainDate(filters.from)} – ${formatPlainDate(filters.to)}`;
   const activeProjects = (projects ?? []).filter((p) => !p.archived_at);
-  const members = (people ?? []).filter((p) => p.workspace_role !== "guest");
+  const members = visible?.people ?? [];
+  const everyoneLabel = visible?.scope === "some" ? "Everyone I lead" : "Everyone";
 
   return (
     <>
@@ -101,9 +108,9 @@ function AdminDashboard() {
           </SelectContent>
         </Select>
         <Select value={filters.person ?? "all"} onValueChange={(v) => set("person", v === "all" ? undefined : v)}>
-          <SelectTrigger size="sm" className="w-[calc(50%-4px)] sm:w-44" aria-label="Person"><SelectValue placeholder="Everyone" /></SelectTrigger>
+          <SelectTrigger size="sm" className="w-[calc(50%-4px)] sm:w-44" aria-label="Person"><SelectValue placeholder={everyoneLabel} /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Everyone</SelectItem>
+            <SelectItem value="all">{everyoneLabel}</SelectItem>
             <SelectSeparator />
             {members.map((p) => (
               <SelectItem key={p.user_id} value={p.user_id}><UserAvatar user={p} size="xs" /> {p.display_name}</SelectItem>
@@ -145,6 +152,7 @@ function AdminDashboard() {
         description={
           <span className="inline-flex items-center gap-1.5">
             <HeartHandshake className="size-3.5" /> Use this to balance work, not to score people. Sorted by name.
+            {visible?.scope === "some" ? " Shows you and the people in teams and projects you lead." : null}
           </span>
         }
         refreshing={workload.isPlaceholderData}

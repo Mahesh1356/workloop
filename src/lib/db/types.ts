@@ -1353,14 +1353,14 @@ isOneToOne: false
                   ]
                 },"team_members": {
                   Row: {
-                    "created_at": string,"team_id": string,"user_id": string
+                    "created_at": string,"is_lead": boolean,"team_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"team_id": string,"user_id": string
+                    "created_at"?: string,"is_lead"?: boolean,"team_id": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"team_id"?: string,"user_id"?: string
+                    "created_at"?: string,"is_lead"?: boolean,"team_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -2129,6 +2129,9 @@ isOneToOne: false
                            },
 "dashboard_me":
 { Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
+                           },
+"dashboard_people":
+{ Args: never; Returns: Json
                            },
 "dashboard_overdue":
 { Args: { "p_limit"?: number,"p_person"?: string,"p_project"?: string }; Returns: Json

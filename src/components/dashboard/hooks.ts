@@ -2,9 +2,17 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { get, qs } from "@/lib/client/api";
-import type { DashFilters, MyDashboard, Overdue, ProjectHealth, Throughput, WorkloadRow } from "./types";
+import type { DashFilters, DashPeople, MyDashboard, Overdue, ProjectHealth, Throughput, WorkloadRow } from "./types";
 
-
+/** Whose numbers I may see (WL-17), and those people for the Person filter. */
+export function useDashPeople(enabled = true) {
+  return useQuery({
+    queryKey: ["dashboard", "people"],
+    queryFn: ({ signal }) => get<DashPeople>("/dashboard/people", signal),
+    enabled,
+    staleTime: 60_000,
+  });
+}
 
 export function useHealth(project?: string, enabled = true) {
   return useQuery<ProjectHealth[]>({

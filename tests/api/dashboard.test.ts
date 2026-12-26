@@ -44,15 +44,19 @@ afterAll(() => {
 });
 
 describe("access", () => {
-  it("admin-only widgets are 403 for members and guests, 401 signed out", async () => {
+  it("guests get 403 and signed-out visitors 401; members without people analytics see only their own numbers", async () => {
     for (const w of ["workload", "throughput", "overdue"]) {
-      expect((await member.api.get(`/dashboard/${w}`)).status).toBe(403);
+      expect((await member.api.get(`/dashboard/${w}?project=${P1.id}`)).status).toBe(200);
+      expect((await member.api.get(`/dashboard/${w}?person=${member2.id}`)).status).toBe(403);
       expect((await guest.api.get(`/dashboard/${w}`)).status).toBe(403);
       expect((await makeApi().get(`/dashboard/${w}`)).status).toBe(401);
       expect((await adminU.api.get(`/dashboard/${w}?project=${P1.id}`)).status).toBe(200);
     }
     expect((await guest.api.get("/dashboard/health")).status).toBe(403);
     expect((await guest.api.get("/dashboard/me")).status).toBe(403);
+    const mine = await member.api.get(`/dashboard/workload?project=${P1.id}`);
+    expect(mine.body.people.map((p: { user_id: string }) => p.user_id)).toEqual([member.id]);
+    expect((await member.api.get("/dashboard/people")).body).toMatchObject({ scope: "me", people: [{ user_id: member.id }] });
   });
 
   it("validates filters", async () => {
@@ -130,5 +134,72 @@ describe("numbers on a seeded project", () => {
     expect(r.body.workload.open).toBeGreaterThanOrEqual(3);
     expect(r.body.overdue.items.every((i: { assignee_id: string }) => i.assignee_id === member.id)).toBe(true);
     expect(r.body.throughput.totals.done).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("WL-17: who sees whose numbers", () => {
+  const ids = (r: { body: { people: { user_id: string }[] } }) => r.body.people.map((p) => p.user_id).sort();
+  const version = async (id: string) => (await admin.from("profiles").select("version").eq("user_id", id).single()).data!.version;
+
+  it("a team lead with \"teams they lead\" sees their team, and loses it when no longer lead", async () => {
+    const made = await owner.api.post("/roles", {
+      scope: "workspace", name: `Team lead ${Date.now()}`, base: "member",
+      permissions: ["dashboard.view", "analytics.people_teams"],
+    });
+    expect(made.status).toBe(201);
+    expect((await owner.api.patch(`/admin/people/${member.id}`, { version: await version(member.id), role_id: made.body.role.id })).status).toBe(200);
+    const team = await owner.api.post("/teams", { name: `WL-17 ${Date.now()}`, user_ids: [member.id, member2.id] });
+    expect(team.status).toBe(201);
+    const t = team.body.team.id as string;
+
+    // Only admins choose leads.
+    expect((await member.api.patch(`/teams/${t}/members/${member.id}`, { is_lead: true })).status).toBe(403);
+    expect((await owner.api.patch(`/teams/${t}/members/${guest.id}`, { is_lead: true })).status).toBe(404);
+    // In the team but not its lead: still only their own numbers.
+    expect((await member.api.get(`/dashboard/workload?person=${member2.id}`)).status).toBe(403);
+
+    const lead = await owner.api.patch(`/teams/${t}/members/${member.id}`, { is_lead: true });
+    expect(lead.status).toBe(200);
+    expect(lead.body.member).toMatchObject({ user_id: member.id, is_lead: true });
+    const listed = (await owner.api.get("/teams")).body.teams.find((x: { id: string }) => x.id === t);
+    expect(listed.members[0]).toMatchObject({ user_id: member.id, is_lead: true });
+
+    const people = await member.api.get("/dashboard/people");
+    expect(people.body.scope).toBe("some");
+    expect(people.body.people.map((p: { user_id: string }) => p.user_id).sort()).toEqual([member.id, member2.id].sort());
+    expect(ids(await member.api.get(`/dashboard/workload?project=${P1.id}`))).toEqual([member.id, member2.id].sort());
+    expect((await member.api.get(`/dashboard/workload?project=${P1.id}&person=${member2.id}`)).status).toBe(200);
+    // Someone outside the team stays hidden.
+    expect((await member.api.get(`/dashboard/workload?person=${adminU.id}`)).status).toBe(403);
+
+    expect((await owner.api.patch(`/teams/${t}/members/${member.id}`, { is_lead: false })).status).toBe(200);
+    expect((await member.api.get(`/dashboard/workload?person=${member2.id}`)).status).toBe(403);
+    expect(ids(await member.api.get(`/dashboard/workload?project=${P1.id}`))).toEqual([member.id]);
+
+    // "Everyone" sees everyone, team or not.
+    expect((await owner.api.patch(`/roles/${made.body.role.id}`, {
+      version: made.body.role.version, permissions: ["dashboard.view", "analytics.people_all"],
+    })).status).toBe(200);
+    expect((await member.api.get(`/dashboard/workload?person=${adminU.id}`)).status).toBe(200);
+    expect((await member.api.get("/dashboard/people")).body.scope).toBe("everyone");
+
+    // Put things back for the rest of the file.
+    const memberRole = (await owner.api.get("/roles")).body.roles.find((r: { scope: string; key: string }) => r.scope === "workspace" && r.key === "member");
+    expect((await owner.api.patch(`/admin/people/${member.id}`, { version: await version(member.id), role_id: memberRole.id })).status).toBe(200);
+    await owner.api.del(`/teams/${t}`);
+  });
+
+  it("a project lead with \"projects they lead\" sees that project's people", async () => {
+    const made = await owner.api.post("/roles", {
+      scope: "workspace", name: `Project lead ${Date.now()}`, base: "member",
+      permissions: ["dashboard.view", "analytics.people_projects"],
+    });
+    expect((await owner.api.patch(`/admin/people/${member2.id}`, { version: await version(member2.id), role_id: made.body.role.id })).status).toBe(200);
+    expect((await member2.api.get(`/dashboard/workload?person=${member.id}`)).status).toBe(403);
+    await admin.from("projects").update({ lead_id: member2.id }).eq("id", P1.id);
+    expect((await member2.api.get(`/dashboard/workload?person=${member.id}`)).status).toBe(200);
+    expect((await member2.api.get(`/dashboard/workload?person=${adminU.id}`)).status).toBe(403);
+    await admin.from("projects").update({ lead_id: owner.id }).eq("id", P1.id);
+    expect((await member2.api.get(`/dashboard/workload?person=${member.id}`)).status).toBe(403);
   });
 });

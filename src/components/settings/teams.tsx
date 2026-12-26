@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, MoreHorizontal, Pencil, Plus, Trash2, UserPlus, UsersRound, X } from "lucide-react";
+import { Check, Crown, MoreHorizontal, Pencil, Plus, Trash2, UserPlus, UsersRound, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +22,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { del, patch, post } from "@/lib/client/api";
 import { qk, usePeople } from "@/lib/client/hooks";
@@ -33,7 +35,7 @@ export function TeamsSettings() {
   return (
     <SettingsPage
       title="Teams"
-      description="Groups of people. Add a team to a project and everyone in it gets that role."
+      description="Groups of people. Add a team to a project and everyone in it gets that role. A team's leads can see its people's numbers on the dashboard if their role allows it."
       actions={<Button size="sm" onClick={() => setEditing("new")}><Plus /> New team</Button>}
     >
       {isLoading ? (
@@ -69,6 +71,15 @@ function TeamCard({ team, onEdit }: { team: Team; onEdit: () => void }) {
     mutationFn: (userId: string) => del(`/teams/${team.id}/members/${userId}`),
     onSuccess: () => toast.success(`Removed from ${team.name}`),
     onError: (e) => toast.error(errorText(e, "Couldn't remove from the team")),
+    onSettled: refresh,
+  });
+  const lead = useMutation({
+    mutationFn: ({ userId, isLead }: { userId: string; isLead: boolean }) => patch(`/teams/${team.id}/members/${userId}`, { is_lead: isLead }),
+    onSuccess: (_r, v) => {
+      const name = team.members.find((m) => m.user_id === v.userId)?.display_name ?? "They";
+      toast.success(v.isLead ? `${name} now leads ${team.name}` : `${name} is no longer a lead of ${team.name}`);
+    },
+    onError: (e) => toast.error(errorText(e, "Couldn't change the team lead")),
     onSettled: refresh,
   });
   const add = useMutation({
@@ -109,8 +120,29 @@ function TeamCard({ team, onEdit }: { team: Team; onEdit: () => void }) {
           team.members.map((m) => (
             <li key={m.user_id} {...pendingProps(remove.isPending && remove.variables === m.user_id)} className={cn("group flex items-center gap-2.5 px-4 py-2", pendingClass(remove.isPending && remove.variables === m.user_id))}>
               <UserAvatar user={m} size="sm" />
-              <span className="min-w-0 flex-1 truncate text-sm">{m.display_name}</span>
-              <span className="hidden max-w-[50%] min-w-0 truncate text-xs text-muted-foreground sm:inline">{m.email}</span>
+              <span className="min-w-0 truncate text-sm">{m.display_name}</span>
+              {m.is_lead ? <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-[10px] font-medium">Lead</Badge> : null}
+              <span className="flex-1" />
+              <span className="hidden max-w-[45%] min-w-0 truncate text-xs text-muted-foreground sm:inline">{m.email}</span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <PendingButton
+                    variant="ghost"
+                    size="icon-xs"
+                    className={cn(
+                      "data-[pending]:opacity-100 md:focus-visible:opacity-100",
+                      m.is_lead ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground opacity-100 md:opacity-0 md:group-hover:opacity-100",
+                    )}
+                    aria-label={m.is_lead ? `Remove ${m.display_name} as lead` : `Make ${m.display_name} a lead`}
+                    aria-pressed={m.is_lead}
+                    pending={lead.isPending && lead.variables?.userId === m.user_id}
+                    onClick={() => lead.mutate({ userId: m.user_id, isLead: !m.is_lead })}
+                  >
+                    <Crown />
+                  </PendingButton>
+                </TooltipTrigger>
+                <TooltipContent>{m.is_lead ? "Lead · click to remove" : "Make lead"}</TooltipContent>
+              </Tooltip>
               <PendingButton
                 variant="ghost"
                 size="icon-xs"
