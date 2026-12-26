@@ -34,5 +34,9 @@ describe("Bitbucket payloads", () => {
     expect(pr("pullrequest:fulfilled", "MERGED").refs[0]).toMatchObject({ state: "merged", move_on_merge: true });
     expect(pr("pullrequest:rejected", "DECLINED").refs[0]).toMatchObject({ state: "closed", move_on_merge: false });
     expect(pr("pullrequest:comment_created", "OPEN").refs).toEqual([]);
+    const noKeys = (event: string, state: string) =>
+      parseBitbucket(event, { repository, pullrequest: { id: 42, title: "Tidy up", state, description: "", author: { display_name: "Asha" }, source: { branch: { name: "tidy" } } } });
+    expect(noKeys("pullrequest:fulfilled", "MERGED").refs[0]).toMatchObject({ kind: "pr", keys: [], branch: "tidy", move_on_merge: true });
+    expect(noKeys("pullrequest:created", "OPEN").refs).toEqual([]);
   });
 });

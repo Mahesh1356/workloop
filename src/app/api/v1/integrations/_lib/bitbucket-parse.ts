@@ -99,11 +99,14 @@ export function parseBitbucket(eventKey: string, payload: unknown): ParsedDelive
     const st = str(pr.state);
     const merged = eventKey === "pullrequest:fulfilled" || st === "MERGED";
     const state = merged ? "merged" : eventKey === "pullrequest:rejected" || st === "DECLINED" || st === "SUPERSEDED" ? "closed" : "open";
+    const moveOnMerge = eventKey === "pullrequest:fulfilled";
     return {
       event,
       action,
       repo,
-      refs: keys.length
+      // A merged PR is sent even without keys: the database also closes tickets named in
+      // the commits pushed to its branch.
+      refs: keys.length || (moveOnMerge && head)
         ? [{
             kind: "pr",
             ref_key: String(number),
@@ -114,7 +117,7 @@ export function parseBitbucket(eventKey: string, payload: unknown): ParsedDelive
             author: person(pr.author),
             branch: head?.slice(0, 255),
             keys,
-            move_on_merge: eventKey === "pullrequest:fulfilled",
+            move_on_merge: moveOnMerge,
           }]
         : [],
     };

@@ -5,6 +5,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Fixed
+
+- A merged pull request now also closes tickets named only in its commit messages (for example several tickets in one pull request), not just those in its title, branch name or description. Only commits pushed to its branch since that branch was last merged count, so long-lived branches don't close everything they ever mentioned. Works for GitHub and Bitbucket, when "Move tickets to Done when the pull request merges" is on.
+
 ## [0.3.4] - 2026-12-26
 
 ### Changed
