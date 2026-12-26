@@ -915,14 +915,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"created_at": string,"emailed_at": string | null,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"title": string,"user_id": string
+                    "actor_id": string | null,"changes": string[],"created_at": string,"emailed_at": string | null,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"created_at"?: string,"emailed_at"?: string | null,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"title": string,"user_id": string
+                    "actor_id"?: string | null,"changes"?: string[],"created_at"?: string,"emailed_at"?: string | null,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"title": string,"user_id": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"created_at"?: string,"emailed_at"?: string | null,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                    "actor_id"?: string | null,"changes"?: string[],"created_at"?: string,"emailed_at"?: string | null,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1722,7 +1722,7 @@ isOneToOne: false
                   ]
                 },"my_notifications": {
                   Row: {
-                    "actor_avatar_path": string | null,"actor_id": string | null,"actor_name": string | null,"created_at": string,"doc_space_id": string | null,"entity_id": string,"entity_type": string,"id": string,"item_number": number | null,"item_title": string | null,"kind": string,"project_key": string | null,"read_at": string | null,"title": string,"user_id": string
+                    "actor_avatar_path": string | null,"actor_id": string | null,"actor_name": string | null,"changes": string[] | null,"created_at": string,"doc_space_id": string | null,"entity_id": string,"entity_type": string,"id": string,"item_number": number | null,"item_title": string | null,"kind": string,"project_key": string | null,"read_at": string | null,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2013,7 +2013,7 @@ isOneToOne: false
       } },
 "claim_push_batch":
 { Args: { "p_limit"?: number }; Returns: {
-              "actor_name": string,"created_at": string,"doc_space_id": string,"entity_id": string,"entity_type": string,"id": string,"item_number": number,"kind": string,"prefs": Json,"project_key": string,"subscriptions": Json,"title": string,"user_id": string
+              "actor_name": string,"changes": string[],"created_at": string,"doc_space_id": string,"entity_id": string,"entity_type": string,"id": string,"item_number": number,"kind": string,"prefs": Json,"project_key": string,"subscriptions": Json,"title": string,"user_id": string
             }[]
                            },
 "complete_sprint":

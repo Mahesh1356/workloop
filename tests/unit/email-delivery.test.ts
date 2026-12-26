@@ -18,6 +18,8 @@ describe("notification email", () => {
     expect(digestSubject([item({})])).toBe("Priya assigned you WL-12: Fix login");
     expect(digestSubject([item({}), item({ kind: "mentioned" }), item({ kind: "commented" })])).toBe("Priya assigned you WL-12: Fix login, and 2 more");
     expect(digestSubject([item({ kind: "watched_changed" })])).toBe("Priya changed WL-12: Fix login");
+    expect(digestSubject([item({ kind: "watched_changed", changes: ["title"] })])).toBe("Priya changed the title of WL-12: Fix login");
+    expect(digestSubject([item({ kind: "watched_changed", changes: ["description"] })])).toBe("Priya edited the description of WL-12: Fix login");
   });
 
   it("doesn't repeat the ticket key that notices already start with", () => {

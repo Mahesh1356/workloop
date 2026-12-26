@@ -1,4 +1,4 @@
-import { notificationUrl } from "@/lib/shared/notification-prefs";
+import { notificationUrl, watchedVerb } from "@/lib/shared/notification-prefs";
 import { emailLayout, esc, oneLine } from "./layout";
 import type { OutgoingEmail } from "./smtp";
 
@@ -14,6 +14,8 @@ export type DigestItem = {
   project_key: string | null;
   item_number: number | null;
   doc_space_id: string | null;
+  /** For watched changes: what changed (title, description, status, deleted, restored). */
+  changes?: string[] | null;
 };
 
 export type DigestInput = {
@@ -47,8 +49,11 @@ function parts(i: DigestItem): [verb: string, thing: string] {
       return ["mentioned you in", thing];
     case "commented":
       return ["commented on", thing];
-    case "watched_changed":
-      return ["changed", `${thing} you're watching`];
+    case "watched_changed": {
+      // "changed the title of", "edited the description of"; plain "changed" when we don't know what.
+      const v = watchedVerb(i.changes);
+      return [v === "updated" ? "changed" : v, `${thing} you're watching`];
+    }
     default:
       return ["updated", thing];
   }

@@ -5,6 +5,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Changed
+- **Watchers hear what changed (WL-8).** Editing a ticket's title or description now tells the people watching it, not just status changes, and the notice says what happened: "Priya changed the title of WL-2", "Priya edited the description of WL-2", "Priya changed the title and status of WL-2", "deleted" or "restored". Quick edits by the same person within 10 minutes join the notice that's already there (moved to the top, no second pop-up) until it's read. The same words show in the bell, Inbox, My work, pop-ups and browser push. Board moves and other small changes don't notify, and you're never told about your own edits. Settings › Notifications › Watched changes turns these on or off. The **Watch** button at the top of a ticket is now an eye, green while you're watching and crossed out when you're not, so it's no longer mistaken for notifications.
+- **Dropping cards on the board is easier.** The whole column takes the card, its header and **Add ticket** row included, and the column you're dragging into lights up while the card is over any part of it. The nearest card in that column decides the spot, so cards no longer jump to a neighbouring column near the edges.
+
 ## [0.3.3] - 2026-12-26
 
 ### Added

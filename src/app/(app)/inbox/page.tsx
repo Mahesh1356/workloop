@@ -117,7 +117,7 @@ export default function InboxPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm leading-snug">
-                            <span className="font-medium">{noticeActor(n)}</span> <span className="text-muted-foreground">{notificationText(n.kind)}</span>{" "}
+                            <span className="font-medium">{noticeActor(n)}</span> <span className="text-muted-foreground">{notificationText(n.kind, n.changes)}</span>{" "}
                             {n.project_key && n.item_number ? <span className="font-medium tabular-nums">{`${n.project_key}-${n.item_number}`}</span> : null}
                           </p>
                           <p className="truncate text-sm text-muted-foreground">{n.item_title ?? n.title}</p>
