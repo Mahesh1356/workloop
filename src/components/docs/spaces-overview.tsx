@@ -38,45 +38,53 @@ function SpaceCard({ s, starred }: { s: SpaceOverviewRow; starred: boolean }) {
     onError: (e) => toast.error(errorText(e, "Couldn't restore the space")),
   });
   const hue = hueColor(s.id);
+  const edited = s.last_edited_at ? formatDistanceToNow(new Date(s.last_edited_at), { addSuffix: true }) : "No pages yet";
+  // A space is a pile of pages: a faint second sheet peeks out under the card.
   const body = (
     <>
-      <span className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-[0.09] transition-opacity group-hover:opacity-[0.15]" style={{ background: `linear-gradient(180deg, ${hue}, transparent)` }} />
-      <div className="relative flex items-start gap-3">
-        <span className="tint flex size-10 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-5" style={{ "--tint": hue } as CSSProperties} aria-hidden>
+      <div className="flex items-start justify-between gap-2">
+        <span className="tint flex size-10 items-center justify-center rounded-lg border [&_svg]:size-5" style={{ "--tint": hue } as CSSProperties} aria-hidden>
           <DynamicIcon name={s.icon || "book-open"} />
         </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h3 className="truncate text-sm font-semibold">{s.name}</h3>
-            {s.visibility === "private" ? <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Private" /> : null}
-          </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {s.last_edited_at ? `Edited ${formatDistanceToNow(new Date(s.last_edited_at), { addSuffix: true })}` : "No pages yet"}
-          </p>
+        <div className="flex items-center gap-1">
+          {s.archived_at ? <Badge variant="secondary" className="gap-1"><Archive className="size-3" /> Archived</Badge> : null}
+          {s.deleted_at ? <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge> : null}
+          {!s.deleted_at && !s.archived_at ? <StarButton kind="space" id={s.id} name={s.name} starred={starred} className="-mt-1 -mr-1" /> : null}
         </div>
-        {s.archived_at ? <Badge variant="secondary" className="gap-1"><Archive className="size-3" /> Archived</Badge> : null}
-        {s.deleted_at ? <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge> : null}
-        {!s.deleted_at && !s.archived_at ? <StarButton kind="space" id={s.id} name={s.name} starred={starred} className="-mt-1 -mr-1" /> : null}
       </div>
-      <p className="relative line-clamp-2 min-h-10 text-ui leading-5 text-muted-foreground">{s.description || "No description"}</p>
-      <div className="relative mt-auto flex items-end justify-between border-t pt-3">
-        <span>
-          <span className="block text-xl font-semibold tabular-nums">{s.doc_count}</span>
-          <span className="text-xs text-muted-foreground">{s.doc_count === 1 ? "page" : "pages"}</span>
-        </span>
-        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title="Members"><Users className="size-3.5" /> {s.member_count}</span>
+      <div className="min-w-0">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+          <span className="truncate">{s.name}</span>
+          {s.visibility === "private" ? <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Private" /> : null}
+        </h3>
+        <p className="mt-1 line-clamp-2 min-h-10 text-ui leading-5 text-muted-foreground">{s.description || "No description"}</p>
       </div>
+      <dl className="mt-auto grid grid-cols-3 divide-x border-t pt-3 text-xs">
+        <div className="pr-2">
+          <dt className="text-2xs text-muted-foreground">Pages</dt>
+          <dd className="mt-0.5 inline-flex items-center gap-1 font-semibold tabular-nums"><FileText className="size-3.5" style={{ color: hue }} aria-hidden /> {s.doc_count}</dd>
+        </div>
+        <div className="px-3">
+          <dt className="text-2xs text-muted-foreground">Members</dt>
+          <dd className="mt-0.5 inline-flex items-center gap-1 font-semibold tabular-nums"><Users className="size-3.5 text-muted-foreground" aria-hidden /> {s.member_count}</dd>
+        </div>
+        <div className="min-w-0 pl-3">
+          <dt className="text-2xs text-muted-foreground">Edited</dt>
+          <dd className="mt-0.5 truncate font-medium" title={edited}>{edited.replace(/^about /, "")}</dd>
+        </div>
+      </dl>
     </>
   );
   const cls = cn(
-    "group relative flex flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 shadow-xs transition-all focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+    "group relative flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition-all focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+    "isolate after:absolute after:inset-x-3 after:-bottom-[6px] after:-z-10 after:h-[6px] after:rounded-b-lg after:border after:border-t-0 after:border-border after:bg-muted",
     s.deleted_at ? "opacity-70" : "hover:-translate-y-px hover:border-foreground/15 hover:shadow-md",
   );
   if (s.deleted_at) {
     return (
       <div className={cls}>
         {body}
-        <PendingButton variant="outline" size="sm" className="relative" onClick={() => restore.mutate()} pending={restore.isPending}><RotateCcw /> Restore space</PendingButton>
+        <div className="px-4 pb-4"><PendingButton variant="outline" size="sm" className="w-full" onClick={() => restore.mutate()} pending={restore.isPending}><RotateCcw /> Restore space</PendingButton></div>
       </div>
     );
   }
@@ -148,7 +156,7 @@ export function SpacesOverview() {
       {list.map((s) => <SpaceRow key={s.id} s={s} starred={g.isStarred(s.id)} />)}
     </ul>
   ) : (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {list.map((s) => <SpaceCard key={s.id} s={s} starred={g.isStarred(s.id)} />)}
       {withNew && canCreate ? (
         <button

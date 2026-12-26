@@ -37,43 +37,43 @@ export function AccessBadge({ form, projectName }: { form: Pick<FormSummaryRow, 
 function FormCard({ f, projectName, starred }: { f: FormSummaryRow; projectName: (id: string | null) => string | undefined; starred: boolean }) {
   const restore = useRestoreForm();
   const hue = hueColor(f.id);
+  const status = f.deleted_at ? (
+    <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge>
+  ) : f.accepting ? (
+    <span className="tint inline-flex h-5 items-center gap-1.5 rounded-full border px-2 text-2xs font-medium [--tint:var(--tone-green)]"><span className="size-1.5 rounded-full bg-current" /> Open</span>
+  ) : (
+    <span className="inline-flex h-5 items-center gap-1.5 rounded-full border bg-muted px-2 text-2xs font-medium text-muted-foreground"><span className="size-1.5 rounded-full bg-current opacity-60" /> Closed</span>
+  );
   const body = (
     <>
-      <span className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-[0.09] transition-opacity group-hover:opacity-[0.15]" style={{ background: `linear-gradient(180deg, ${hue}, transparent)` }} />
-      <div className="relative flex items-start gap-3">
-        <span className="tint flex size-10 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-5" style={{ "--tint": hue } as CSSProperties} aria-hidden>
+      <div className="flex items-start justify-between gap-2">
+        <span className="tint flex size-10 items-center justify-center rounded-lg border [&_svg]:size-5" style={{ "--tint": hue } as CSSProperties} aria-hidden>
           <ClipboardList />
         </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-semibold">{f.title}</h3>
-          <div className="mt-0.5 flex items-center gap-2">
-            {f.deleted_at ? (
-              <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge>
-            ) : f.accepting ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-success"><span className="size-1.5 rounded-full bg-success" /> Accepting responses</span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span className="size-1.5 rounded-full bg-muted-foreground/50" /> Closed</span>
-            )}
-          </div>
+        <div className="flex items-center gap-1">
+          {status}
+          {!f.deleted_at ? <StarButton kind="form" id={f.id} name={f.title} starred={starred} className="-my-1 -mr-1" /> : null}
         </div>
-        {!f.deleted_at ? <StarButton kind="form" id={f.id} name={f.title} starred={starred} className="-mt-1 -mr-1" /> : null}
       </div>
-      <p className="relative line-clamp-2 min-h-10 text-ui leading-5 text-muted-foreground">{f.description || "No description"}</p>
-      <div className="relative flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="min-w-0">
+        <h3 className="truncate text-sm font-semibold">{f.title}</h3>
+        <p className="mt-1 line-clamp-2 min-h-10 text-ui leading-5 text-muted-foreground">{f.description || "No description"}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <AccessBadge form={f} projectName={projectName(f.access_project_id)} />
         {f.ticket_enabled ? <span className="inline-flex items-center gap-1 text-xs text-info"><Ticket className="size-3.5" /> Makes tickets</span> : null}
       </div>
-      <div className="relative mt-auto flex items-end justify-between border-t pt-3">
-        <span>
-          <span className="block text-xl font-semibold tabular-nums">{f.response_count}</span>
-          <span className="text-xs text-muted-foreground">{f.response_count === 1 ? "response" : "responses"}</span>
-        </span>
-        <span className="truncate text-xs text-muted-foreground">{f.last_response_at ? `Last ${formatDistanceToNow(new Date(f.last_response_at), { addSuffix: true })}` : "No responses yet"}</span>
+      <div className="mt-auto flex items-end justify-between gap-2 border-t pt-3">
+        <div>
+          <div className="text-xl leading-none font-semibold tabular-nums">{f.response_count}</div>
+          <div className="mt-1 text-2xs text-muted-foreground">{f.response_count === 1 ? "response" : "responses"}</div>
+        </div>
+        <span className="truncate text-2xs text-muted-foreground">{f.last_response_at ? `Last ${formatDistanceToNow(new Date(f.last_response_at), { addSuffix: true })}` : "None yet"}</span>
       </div>
     </>
   );
   const cls = cn(
-    "group relative flex flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 shadow-xs transition-all focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+    "group relative flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition-all focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
     f.deleted_at ? "opacity-70" : "hover:-translate-y-px hover:border-foreground/15 hover:shadow-md",
   );
   if (f.deleted_at) {
