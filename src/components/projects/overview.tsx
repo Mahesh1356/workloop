@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { progressColor } from "@/lib/shared/progress-tone";
 import { canEdit, type ProjectDetail, type ProjectSummaryPayload } from "./hooks";
 import { ProjectBadge } from "./pickers";
+import { TONE } from "@/lib/shared/tones";
 
 // ---------------------------------------------------------------------------
 // Header
@@ -96,14 +97,14 @@ export function StatCards({ s, showPoints }: { s: ProjectSummaryPayload["summary
   const open = s.todo + s.in_progress;
   const pts = s.points_total ? Math.round((s.points_done / s.points_total) * 100) : 0;
   const items = [
-    { label: "Open", value: open, icon: CircleDashed, tone: "var(--tone-blue)", hint: `${s.todo} not started` },
+    { label: "Open", value: open, icon: CircleDashed, tone: TONE.neutral, hint: `${s.todo} not started` },
     { label: "In progress", value: s.in_progress, icon: CircleDot, tone: "var(--status-progress)", hint: open ? `${Math.round((s.in_progress / open) * 100)}% of open work` : "Nothing started" },
     { label: "Done", value: s.done, icon: CheckCircle2, tone: "var(--status-done)", hint: s.total ? `${Math.round((s.done / s.total) * 100)}% of all tickets` : "—" },
-    { label: "Blocked", value: s.blocked, icon: AlertTriangle, tone: "var(--tone-red)", hint: s.blocked ? "Needs attention" : "All clear", alert: s.blocked > 0 },
-    { label: "Overdue", value: s.overdue, icon: CalendarClock, tone: "var(--priority-high)", hint: s.overdue ? "Past their due date" : "On schedule", alert: s.overdue > 0 },
+    { label: "Blocked", value: s.blocked, icon: AlertTriangle, tone: s.blocked ? TONE.danger : TONE.neutral, hint: s.blocked ? "Needs attention" : "All clear", alert: s.blocked > 0 },
+    { label: "Overdue", value: s.overdue, icon: CalendarClock, tone: s.overdue ? TONE.danger : TONE.neutral, hint: s.overdue ? "Past their due date" : "On schedule", alert: s.overdue > 0 },
     ...(showPoints
-      ? [{ label: "Points done", value: `${s.points_done}/${s.points_total}`, icon: Gauge, tone: "var(--tone-cyan)", hint: `${pts}% of estimated work` }]
-      : [{ label: "Total", value: s.total, icon: ListTodo, tone: "var(--tone-violet)", hint: "Tickets in this project" }]),
+      ? [{ label: "Points done", value: `${s.points_done}/${s.points_total}`, icon: Gauge, tone: TONE.neutral, hint: `${pts}% of estimated work` }]
+      : [{ label: "Total", value: s.total, icon: ListTodo, tone: TONE.neutral, hint: "Tickets in this project" }]),
   ];
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
@@ -128,10 +129,10 @@ export function StatCardsSkeleton() {
 export function StatusChart({ data }: { data: ProjectSummaryPayload["by_status"] }) {
   const total = data.reduce((n, d) => n + d.count, 0);
   const config = useMemo(
-    () => Object.fromEntries(data.map((d) => [d.status_id, { label: d.name, color: d.color ?? "#94a3b8" }])) satisfies ChartConfig,
+    () => Object.fromEntries(data.map((d) => [d.status_id, { label: d.name, color: d.color ?? "#c4c4ca" }])) satisfies ChartConfig,
     [data],
   );
-  const rows = data.map((d) => ({ ...d, fill: d.color ?? "#94a3b8", key: d.status_id }));
+  const rows = data.map((d) => ({ ...d, fill: d.color ?? "#c4c4ca", key: d.status_id }));
   return (
     <Card className="gap-4 py-4 md:py-5">
       <CardHeader className="px-4 md:px-5">
@@ -160,7 +161,7 @@ export function StatusChart({ data }: { data: ProjectSummaryPayload["by_status"]
         <ul className="w-full min-w-0 space-y-1.5">
           {data.map((d) => (
             <li key={d.status_id} className="flex items-center gap-2 text-sm">
-              <span className="size-2.5 shrink-0 rounded-full" style={{ background: d.color ?? "#94a3b8" }} />
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: d.color ?? "#c4c4ca" }} />
               <span className="min-w-0 flex-1 truncate">{d.name}</span>
               <span className="text-muted-foreground tabular-nums">{d.count}</span>
               <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{total ? Math.round((d.count / total) * 100) : 0}%</span>

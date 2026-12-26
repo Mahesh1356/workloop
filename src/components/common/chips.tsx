@@ -18,7 +18,7 @@ export type ChipTone = "default" | "danger" | "warning" | "success" | "primary" 
 const TONES: Record<ChipTone, string> = {
   default: "border-border/80 bg-muted/50 text-muted-foreground",
   danger: "tint [--tint:var(--destructive)]",
-  warning: "tint [--tint:var(--status-progress)]",
+  warning: "tint [--tint:var(--tone-yellow)]",
   success: "tint [--tint:var(--status-done)]",
   primary: "border-foreground/10 bg-foreground/[0.06] text-foreground",
   /** Caller sets --tint (e.g. a label colour) through style. */

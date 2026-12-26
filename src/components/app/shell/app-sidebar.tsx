@@ -6,8 +6,8 @@ import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mar
 import { can } from "@/components/settings/roles-hooks";
 import { useTheme } from "next-themes";
 import {
-  BookOpen, ChevronRight, ClipboardList, ListFilter, ChevronsUpDown, CircleUser, FolderKanban, Inbox, LayoutDashboard, LogOut, Monitor, Moon,
-  Plus, Search, Settings, Sun, Target, ListTodo, Rows3, GanttChart, UsersRound, Kanban, Zap, Flag, Images, Lightbulb, Gauge, Star, MoreHorizontal,
+  BookOpen, ChevronRight, ClipboardList, ListFilter, ChevronsUpDown, CircleUser, FolderKanban, LayoutDashboard, LogOut, Monitor, Moon,
+  Plus, Search, Settings, Sun, Target, ListTodo, Rows3, GanttChart, UsersRound, Kanban, Zap, Flag, Lightbulb, Gauge, Star, MoreHorizontal,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarSeparator,
@@ -23,7 +23,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { DynamicIcon, ProjectIcon } from "@/components/common/item-meta";
 import { hueIconColor } from "@/lib/shared/item-color";
-import { isAdmin, useMe, useProjects, useSpaces } from "@/lib/client/hooks";
+import { useMe, useProjects, useSpaces } from "@/lib/client/hooks";
 import { post } from "@/lib/client/api";
 import { clearCache } from "@/lib/client/query";
 import { useCommandMenu } from "./command-menu";
@@ -62,8 +62,8 @@ export function AppSidebar() {
   const { data: shortcuts } = useShortcuts();
   useTrackRecent(targetOf(pathname, (key) => projects?.find((p) => p.key === key)?.id));
   const liveProjects = (projects ?? []).filter((p) => !p.archived_at);
-  const sortedProjects = orderByShortcuts(liveProjects, "project", (p) => p.id, shortcuts);
-  const sortedSpaces = orderByShortcuts(spaces ?? [], "space", (x) => x.id, shortcuts);
+  const sortedProjects = orderByShortcuts(liveProjects, "project", (p) => p.id, shortcuts, (p) => p.name);
+  const sortedSpaces = orderByShortcuts(spaces ?? [], "space", (x) => x.id, shortcuts, (x) => x.name);
 
   return (
     <Sidebar collapsible="icon" variant="inset">
@@ -111,12 +111,6 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ) : null}
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={active("/inbox")} tooltip="Inbox">
-                  <Link href="/inbox" onClick={close}><Inbox /><span>Inbox</span></Link>
-                </SidebarMenuButton>
-                {me?.unreadNotifications ? <SidebarMenuBadge className="bg-primary/10 text-primary">{me.unreadNotifications > 99 ? "99+" : me.unreadNotifications}</SidebarMenuBadge> : null}
-              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -219,19 +213,6 @@ export function AppSidebar() {
 
         <FormsGroup active={active} close={close} />
 
-        {isAdmin(me) ? (
-          <SidebarGroup className="mt-auto">
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={active("/settings/media")} tooltip="Media library">
-                    <Link href="/settings/media" onClick={close}><Images /><span>Media library</span></Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ) : null}
       </SidebarContent>
 
       <SidebarFooter>
@@ -259,7 +240,7 @@ function FormsGroup({ active, close }: { active: (href: string) => boolean; clos
   const create = useCreateForm();
   const { data: shortcuts } = useShortcuts();
   const all = (data?.managed ?? []).filter((f) => !f.deleted_at);
-  const sorted = orderByShortcuts(all, "form", (f) => f.id, shortcuts);
+  const sorted = orderByShortcuts(all, "form", (f) => f.id, shortcuts, (f) => f.title);
   const forms = sorted.list.slice(0, SIDEBAR_LIMIT);
   return (
     <SidebarGroup>

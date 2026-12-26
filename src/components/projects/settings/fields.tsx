@@ -130,7 +130,7 @@ function OptionsEditor({ options, onChange, disabled }: { options: FieldOption[]
     <div className="flex flex-wrap items-center gap-1.5">
       {options.map((o) => (
         <span key={o.id} className="inline-flex h-6 items-center gap-1.5 rounded-full border bg-background pr-1 pl-2 text-xs">
-          <span className="size-2 rounded-full" style={{ background: o.color ?? "#94a3b8" }} />
+          <span className="size-2 rounded-full" style={{ background: o.color ?? "#c4c4ca" }} />
           {o.label}
           {!disabled && options.length > 1 ? (
             <button type="button" className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={`Remove ${o.label}`} onClick={() => onChange(options.filter((x) => x.id !== o.id))}>

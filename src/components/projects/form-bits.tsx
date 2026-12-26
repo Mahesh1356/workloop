@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from "react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
-import { Check, ChevronsUpDown, Users } from "lucide-react";
+import { Check, Users } from "lucide-react";
+import { PickerCheck, PickerTrigger } from "@/components/ui/picker-trigger";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Button } from "@/components/ui/button";
+
 import { UserAvatar } from "@/components/common/user-avatar";
 import { cn } from "@/lib/utils";
 import type { PersonLite } from "@/lib/client/types";
@@ -83,17 +84,16 @@ export function PersonPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={disabled}>
-        <Button type="button" variant="outline" role="combobox" aria-expanded={open} className={cn("w-full justify-between font-normal", className)}>
+        <PickerTrigger aria-expanded={open} placeholder={!current} className={className}>
           {current ? (
-            <span className="flex min-w-0 items-center gap-2">
+            <>
               <UserAvatar user={current} size="xs" />
               <span className="truncate">{current.display_name}</span>
-            </span>
+            </>
           ) : (
-            <span className="text-muted-foreground">{placeholder}</span>
+            placeholder
           )}
-          <ChevronsUpDown className="size-4 opacity-50" />
-        </Button>
+        </PickerTrigger>
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) min-w-64 p-0" align="start">
         <Command>
@@ -110,7 +110,7 @@ export function PersonPicker({
                 <CommandItem key={p.user_id} value={`${p.display_name} ${p.email}`} onSelect={() => { onChange(p.user_id); setOpen(false); }}>
                   <UserAvatar user={p} size="xs" />
                   <span className="min-w-0 flex-1 truncate">{p.display_name}</span>
-                  <Check className={cn("size-4", value === p.user_id ? "opacity-100" : "opacity-0")} />
+                  <PickerCheck on={value === p.user_id} />
                 </CommandItem>
               ))}
             </CommandGroup>

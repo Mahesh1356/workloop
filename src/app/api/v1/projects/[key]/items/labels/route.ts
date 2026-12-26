@@ -7,7 +7,7 @@ const body = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 
-const PALETTE = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#6366f1", "#a855f7", "#ec4899", "#64748b"];
+const PALETTE = ["#e5534b", "#ec8a4b", "#e8a93b", "#22a06b", "#2a9db0", "#4c84ec", "#5b6ee0", "#6e5bf0", "#e0679a", "#71717a"];
 
 /** Quick label creation from the ticket label picker (project editors; RLS checks). */
 export const POST = route({ params: keyParam, body }, async ({ db, params, body }) => {

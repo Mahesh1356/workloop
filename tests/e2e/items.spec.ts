@@ -160,6 +160,13 @@ test("journey 3: create a ticket, edit it in the side sheet, sub-task, link, com
   await expect(note).toBeVisible();
   await expect(note).toContainText(alice.name);
   await expect(note).toContainText("Checkout button does nothing on Safari");
+
+  // The bell's "See all" opens the same list in a side panel
+  await bobPage.goto("/my-work");
+  await bobPage.getByRole("button", { name: /^Notifications/ }).first().click();
+  await bobPage.getByRole("button", { name: "See all" }).first().click();
+  const panel = bobPage.getByTestId("inbox-panel");
+  await expect(panel.getByRole("button").filter({ hasText: "mentioned you in" }).filter({ hasText: itemKey })).toBeVisible();
 });
 
 test("opening and closing a ticket without editing writes no activity", async ({ page }) => {

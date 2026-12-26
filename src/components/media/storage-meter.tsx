@@ -14,6 +14,7 @@ export { StorageHint, STORAGE_HINTS, type StorageHintKind } from "./storage-hint
 const TABLE_LABELS: Record<string, string> = {
   activity_log: "Activity history",
   work_items: "Tickets",
+  work_item_events: "Ticket events",
   doc_versions: "Doc versions",
   docs: "Docs",
   comments: "Comments",
@@ -22,39 +23,40 @@ const TABLE_LABELS: Record<string, string> = {
   profiles: "People",
 };
 
-function tone(pct: number) {
-  if (pct >= 90) return { bar: "bg-destructive", text: "text-destructive" };
-  if (pct >= 70) return { bar: "bg-(--tone-yellow)", text: "text-warning" };
-  return { bar: "bg-primary", text: "text-muted-foreground" };
+function tone(pct: number, base: string) {
+  if (pct >= 90) return { bar: "var(--destructive)", text: "text-destructive", pill: "bg-destructive/10 text-destructive" };
+  if (pct >= 70) return { bar: "var(--tone-yellow)", text: "text-warning", pill: "bg-warning/10 text-warning" };
+  return { bar: base, text: "text-muted-foreground", pill: "bg-muted text-muted-foreground" };
 }
 
-function Meter({ icon, label, used, limit, detail }: { icon: React.ReactNode; label: string; used: number; limit: number; detail?: string }) {
+/** One limit as a tile: the amount big, the limit small, a bar and the share used. */
+function Meter({ icon, label, used, limit, detail, color }: { icon: React.ReactNode; label: string; used: number; limit: number; detail?: string; color: string }) {
   const pct = limit ? Math.min(100, (used / limit) * 100) : 0;
-  const t = tone(pct);
+  const t = tone(pct, color);
   return (
-    <div className="space-y-2">
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-background p-4">
       <div className="flex items-center gap-2 text-ui">
-        <span className="flex size-6 items-center justify-center rounded-md bg-muted text-muted-foreground [&_svg]:size-3.5">{icon}</span>
+        <span className="tint flex size-7 items-center justify-center rounded-lg [&_svg]:size-3.5" style={{ "--tint": t.bar } as React.CSSProperties}>{icon}</span>
         <span className="font-medium">{label}</span>
-        <span className="ml-auto tabular-nums">
-          <span className="font-medium">{prettyBytes(used)}</span>
-          <span className="text-muted-foreground"> of {prettyBytes(limit)}</span>
-        </span>
+        <span className={cn("ml-auto rounded-md px-1.5 py-0.5 text-2xs font-medium tabular-nums", t.pill)}>{pct < 1 && used > 0 ? "<1" : Math.round(pct)}% used</span>
       </div>
-      <div
-        className="h-2 overflow-hidden rounded-full bg-muted"
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={limit}
-        aria-valuenow={used}
-      >
-        <div className={cn("h-full rounded-full transition-[width] duration-500", t.bar)} style={{ width: `${Math.max(pct, used > 0 ? 1 : 0)}%` }} />
+      <p className="tabular-nums">
+        <span className="text-2xl font-semibold tracking-tight">{prettyBytes(used)}</span>
+        <span className="ml-1 text-sm text-muted-foreground">of {prettyBytes(limit)}</span>
+      </p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
+        <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(pct, used > 0 ? 1 : 0)}%`, background: t.bar }} />
       </div>
-      <div className="flex justify-between text-xs">
-        <span className="text-muted-foreground">{detail}</span>
-        <span className={cn("tabular-nums", t.text)}>{pct < 1 && used > 0 ? "<1" : Math.round(pct)}% used</span>
-      </div>
+      {detail ? <p className="text-xs text-muted-foreground">{detail}</p> : null}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">
+      <p className="truncate text-xs text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-sm font-semibold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -67,7 +69,7 @@ export function StorageMeter({ compact = false, className }: { compact?: boolean
   const q = useStorageStats();
   const s = q.data;
   return (
-    <div className={cn("rounded-xl border bg-card p-4", className)}>
+    <div className={cn("rounded-xl border bg-card p-4 md:p-5", className)}>
       <div className="mb-4 flex items-center gap-2">
         <div>
           <h3 className="text-sm font-semibold">Storage</h3>
@@ -103,50 +105,49 @@ function StorageBody({ s, compact }: { s: StorageStats; compact: boolean }) {
   const top = s.tables.slice(0, compact ? 0 : 6);
   const maxTable = Math.max(1, ...top.map((t) => t.bytes));
   return (
-    <div className="space-y-5">
-      <Meter icon={<Database />} label="Database" used={s.database_bytes} limit={s.limits.database_bytes} detail="Tickets, docs, history and settings" />
-      <Meter
-        icon={<HardDrive />}
-        label="File storage"
-        used={s.storage_bytes}
-        limit={s.limits.storage_bytes}
-        detail={`${s.storage_objects.toLocaleString()} stored ${s.storage_objects === 1 ? "object" : "objects"}`}
-      />
+    <div className="space-y-4">
+      <div className={cn("grid gap-3", !compact && "sm:grid-cols-2")}>
+        <Meter icon={<Database />} label="Database" color="var(--brand)" used={s.database_bytes} limit={s.limits.database_bytes} detail="Tickets, docs, history and settings" />
+        <Meter
+          icon={<HardDrive />}
+          label="File storage"
+          color="var(--tone-blue)"
+          used={s.storage_bytes}
+          limit={s.limits.storage_bytes}
+          detail={`${s.storage_objects.toLocaleString()} stored ${s.storage_objects === 1 ? "object" : "objects"}`}
+        />
+      </div>
       {!compact ? (
-        <div className="grid items-start gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border bg-muted/20 p-3">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">Files</p>
-            <dl className="grid grid-cols-2 gap-y-1.5 text-ui">
-              <dt className="text-muted-foreground">Images</dt>
-              <dd className="text-right tabular-nums">{a.images.toLocaleString()} · {prettyBytes(a.image_bytes)}</dd>
-              <dt className="text-muted-foreground">Other files</dt>
-              <dd className="text-right tabular-nums">{(a.ready - a.images).toLocaleString()} · {prettyBytes(a.file_bytes)}</dd>
-              <dt className="text-muted-foreground">Average image</dt>
-              <dd className="text-right tabular-nums">{a.images ? prettyBytes(a.avg_image_bytes) : "—"}</dd>
-              <dt className="text-muted-foreground">Removed (notes kept)</dt>
-              <dd className="text-right tabular-nums">{a.removed.toLocaleString()}</dd>
-            </dl>
-          </div>
-          <div className="rounded-lg border bg-muted/20 p-3">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">Largest tables</p>
-            <ul className="space-y-1.5">
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          <section className="rounded-xl border p-4">
+            <h4 className="mb-3 text-ui font-medium">Files</h4>
+            <div className="grid grid-cols-2 gap-2">
+              <Stat label="Images" value={`${a.images.toLocaleString()} · ${prettyBytes(a.image_bytes)}`} />
+              <Stat label="Other files" value={`${(a.ready - a.images).toLocaleString()} · ${prettyBytes(a.file_bytes)}`} />
+              <Stat label="Average image" value={a.images ? prettyBytes(a.avg_image_bytes) : "—"} />
+              <Stat label="Removed (notes kept)" value={a.removed.toLocaleString()} />
+            </div>
+          </section>
+          <section className="rounded-xl border p-4">
+            <h4 className="mb-3 text-ui font-medium">Largest tables</h4>
+            <ul className="space-y-2.5">
               {top.map((t) => (
                 <li key={t.name} className="text-ui">
                   <div className="flex items-center gap-2">
                     <span className="truncate" title={t.name}>{TABLE_LABELS[t.name] ?? t.name.replaceAll("_", " ")}</span>
-                    <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{prettyBytes(t.bytes)}</span>
+                    <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{prettyBytes(t.bytes)}</span>
                   </div>
-                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-foreground/25" style={{ width: `${(t.bytes / maxTable) * 100}%` }} />
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-(--brand)/60" style={{ width: `${(t.bytes / maxTable) * 100}%` }} />
                   </div>
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         </div>
       ) : null}
-      <div className="flex gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-        <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-(--tone-yellow)" />
+      <div className="flex gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+        <Lightbulb className="mt-px size-3.5 shrink-0 text-(--tone-yellow)" />
         <p>
           Images and docs use the most space; delete old media in the{" "}
           <Link href="/settings/media" className="inline-flex items-center gap-0.5 font-medium text-foreground underline-offset-2 hover:underline">

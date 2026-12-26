@@ -1,8 +1,9 @@
 "use client";
 
-import { NodeViewWrapper, ReactNodeViewRenderer, type Editor, type ReactNodeViewProps } from "@tiptap/react";
+import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type Editor, type ReactNodeViewProps } from "@tiptap/react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ImageAltBar } from "./image-menu";
 import { WlImage } from "./schema";
 
 type UploadStorage = { uploading: Set<string> };
@@ -12,11 +13,16 @@ export function uploadingImages(editor: Editor): Set<string> {
   return (editor.storage as unknown as { image: UploadStorage }).image.uploading;
 }
 
-function ImageView({ node, editor, selected }: ReactNodeViewProps) {
+function ImageView({ node, editor, selected, updateAttributes }: ReactNodeViewProps) {
   const src = String(node.attrs.src ?? "");
   const uploading = uploadingImages(editor).has(src);
+  // While editing, every image shows its alt text bar, so it's always visible and easy to change.
+  const { editable, focused } = useEditorState({ editor, selector: ({ editor: e }) => ({ editable: e.isEditable, focused: e.isFocused }) });
+  // A picture at the very start of the text is "selected" as soon as the editor loads,
+  // so the selection outline only shows while someone is actually in the editor.
+  const active = selected && focused;
   return (
-    <NodeViewWrapper as="figure" className="relative my-2 w-fit max-w-full">
+    <NodeViewWrapper as="figure" className={cn("relative my-2 w-fit max-w-full rounded-md", active && "ring-2 ring-ring/40")}>
       {/* A local preview or a signed-in file address: next/image can't optimise either. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -27,7 +33,7 @@ function ImageView({ node, editor, selected }: ReactNodeViewProps) {
         draggable={false}
         className={cn(
           "!my-0 block max-h-[480px] max-w-full rounded-md border transition-[filter,opacity] duration-300",
-          selected && "ring-2 ring-ring/40",
+          editable && !uploading && "rounded-b-none",
           uploading && "opacity-60 blur-[1px]",
         )}
       />
@@ -40,6 +46,13 @@ function ImageView({ node, editor, selected }: ReactNodeViewProps) {
             Uploading…
           </span>
         </span>
+      ) : null}
+      {editable && !uploading ? (
+        <ImageAltBar
+          editor={editor}
+          alt={(node.attrs.alt as string | null) ?? ""}
+          setAlt={(alt) => updateAttributes({ alt })}
+        />
       ) : null}
     </NodeViewWrapper>
   );

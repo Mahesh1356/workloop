@@ -13,7 +13,6 @@ import { EditorImage, uploadingImages } from "./image-view";
 import { mentionSuggestions, useMentionPeople } from "./mentions";
 import { SlashCommand, slashItems } from "./slash-menu";
 import { TableMenu } from "./table-menu";
-import { ImageMenu } from "./image-menu";
 import { pastedFiles } from "./paste";
 import { EditorToolbar, LinkField } from "./toolbar";
 import { ToolButton, ToolDivider } from "./tool-button";
@@ -331,7 +330,6 @@ export function RichTextEditor({
       ) : null}
       {editing && toolbar === "bubble" ? <SelectionMenu editor={editor} /> : null}
       {editing ? <TableMenu editor={editor} /> : null}
-      {editing ? <ImageMenu editor={editor} /> : null}
       <EditorContent editor={editor} className="min-h-[inherit]" />
       {editing && onUploadImage ? (
         <input

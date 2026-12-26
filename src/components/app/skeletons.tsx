@@ -27,12 +27,11 @@ export function LoadingRegion({ children, className, label = "Loading" }: { chil
 /** Mirrors `PageHeader`: icon, title, description and an optional action on the right. */
 export function PageHeaderSkeleton({ action = true, toolbar, wideAction }: { action?: boolean; toolbar?: ReactNode; wideAction?: boolean }) {
   return (
-    <div className="flex shrink-0 flex-col gap-3 border-b px-4 py-3 md:px-6 md:py-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex shrink-0 flex-col gap-4 px-4 pt-5 pb-3 md:px-6 md:pt-7 md:pb-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <Skeleton className="size-8 shrink-0 rounded-lg md:size-9" />
-          <div className="min-w-0 space-y-1.5">
-            <Skeleton className="h-5 w-36" />
+          <div className="min-w-0 space-y-2">
+            <Skeleton className="h-7 w-40" />
             <Skeleton className="h-3.5 w-56 max-w-[60vw]" />
           </div>
         </div>
@@ -294,6 +293,52 @@ export function ListRowsSkeleton({ count = 10 }: { count?: number }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Loading rows inside a real table: the table and its header stay, and each
+ * cell shimmers where its value will be. The first cell is the wide one
+ * (key and title). `hidden` gives a cell's responsive classes so the shimmer
+ * hides with its column.
+ */
+export function TableRowsSkeleton({ columns, rows = 10, hidden = [], firstClassName = "pl-4 md:pl-6", cellClassName = "h-10 border-b px-2" }: { columns: number; rows?: number; hidden?: string[]; firstClassName?: string; cellClassName?: string }) {
+  return (
+    <>
+      {Array.from({ length: rows }, (_, r) => (
+        <tr key={r} data-loading-skeleton="">
+          {Array.from({ length: columns }, (_, c) => (
+            <td key={c} className={cn(cellClassName, "align-middle", c === 0 && firstClassName, hidden[c])}>
+              {c === 0 ? (
+                <span className="flex items-center gap-2">
+                  <Skeleton className="h-3.5 w-14 shrink-0" />
+                  <Skeleton className="h-3.5" style={{ width: `${35 + ((r * 37) % 45)}%` }} />
+                </span>
+              ) : (
+                <Skeleton className="h-3.5" style={{ width: `${50 + ((r * 13 + c * 29) % 40)}%` }} />
+              )}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
+  );
+}
+
+/** Loading rows for a list of tickets: status dot, key, title and avatar where they will be. */
+export function TicketRowsSkeleton({ rows = 5, className, rowClassName = "py-2" }: { rows?: number; className?: string; rowClassName?: string }) {
+  return (
+    <ul className={cn("divide-y", className)} role="status" aria-label="Loading" aria-busy="true" data-loading-skeleton="">
+      {Array.from({ length: rows }, (_, i) => (
+        <li key={i} className={cn("flex items-center gap-2", rowClassName)}>
+          <Skeleton className="size-3.5 shrink-0 rounded-full" />
+          <Skeleton className="h-3.5 w-14 shrink-0" />
+          <Skeleton className="h-3.5" style={{ width: `${35 + ((i * 37) % 40)}%` }} />
+          <span className="flex-1" />
+          <Skeleton className="size-5 shrink-0 rounded-full" />
+        </li>
+      ))}
+    </ul>
   );
 }
 

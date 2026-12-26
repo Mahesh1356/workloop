@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { UserAvatar } from "@/components/common/user-avatar";
+import { ActorAvatar } from "@/components/common/user-avatar";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { usePeople } from "@/lib/client/hooks";
 import { relativeTime } from "@/lib/shared/dates";
@@ -114,9 +114,9 @@ function ActivityList({ rows, detail, onOpenTicket }: { rows: ActivityRow[]; det
         const d = describeActivity(a, lookup);
         return (
           <li key={a.id} className="relative flex gap-3 text-sm">
-            <UserAvatar user={a.actor_id ? { user_id: a.actor_id, display_name: a.actor_name, avatar_path: a.actor_avatar } : null} size="sm" className="ring-4 ring-card" />
+            <ActorAvatar actor={a.actor_id ? { user_id: a.actor_id, display_name: a.actor_name, avatar_path: a.actor_avatar } : null} size="sm" className="ring-4 ring-card" />
             <div className="min-w-0 flex-1 leading-6">
-              <span className="font-medium">{a.actor_name ?? "System"}</span> <span className="text-muted-foreground">{d.text}</span>{" "}
+              <span className="font-medium">{a.actor_name ?? "Workloop"}</span> <span className="text-muted-foreground">{d.text}</span>{" "}
               {d.itemKey && a.item_number ? (
                 // An inline link (not a button), so a long title wraps under the key, left-aligned.
                 <Link

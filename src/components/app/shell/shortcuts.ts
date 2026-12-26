@@ -75,16 +75,24 @@ export function useTrackRecent(target: { kind: ShortcutKind; id: string } | null
  * Order a sidebar list: starred first (in the order they were starred), then recently opened
  * (latest first), then the rest as they came.
  */
-export function orderByShortcuts<T>(items: T[], kind: ShortcutKind, idOf: (x: T) => string, s: Shortcuts | undefined): { list: T[]; starred: Set<string> } {
+export function orderByShortcuts<T>(
+  items: T[],
+  kind: ShortcutKind,
+  idOf: (x: T) => string,
+  s: Shortcuts | undefined,
+  /** Given: starred first, then the rest A–Z by this name (recently opened is ignored). */
+  nameOf?: (x: T) => string,
+): { list: T[]; starred: Set<string> } {
   const starredIds = (s?.starred ?? []).filter((m) => m.kind === kind).map((m) => m.id);
-  const recentIds = (s?.recent ?? []).filter((m) => m.kind === kind).map((m) => m.id);
+  const recentIds = nameOf ? [] : (s?.recent ?? []).filter((m) => m.kind === kind).map((m) => m.id);
   const starred = new Set(starredIds);
   const rank = new Map<string, number>();
   starredIds.forEach((id, i) => rank.set(id, i));
   recentIds.forEach((id, i) => { if (!rank.has(id)) rank.set(id, 10_000 + i); });
+  const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
   const list = items
-    .map((x, i) => ({ x, r: rank.get(idOf(x)) ?? 100_000 + i }))
-    .sort((a, b) => a.r - b.r)
+    .map((x, i) => ({ x, i, r: rank.get(idOf(x)) ?? 100_000 }))
+    .sort((a, b) => a.r - b.r || (nameOf && a.r === 100_000 ? collator.compare(nameOf(a.x), nameOf(b.x)) : 0) || a.i - b.i)
     .map((e) => e.x);
   return { list, starred };
 }

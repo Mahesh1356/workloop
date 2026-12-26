@@ -11,13 +11,14 @@ import { WEBSITE_DOCS_URL } from "@/lib/shared/config";
 
 export type WqlProblem = { message: string; start: number; end: number };
 
-const PIECE_CLASS: Record<PieceKind, string> = {
-  field: "text-[var(--tone-blue)]",
-  keyword: "font-semibold text-[var(--tone-blue)]",
-  op: "text-foreground",
-  value: "text-foreground",
-  func: "text-[var(--tone-violet)]",
-  punct: "text-muted-foreground",
+/** Query colours in the app's own greys: fields stand out, keywords are bold, the rest is quieter. */
+export const PIECE_CLASS: Record<PieceKind, string> = {
+  field: "font-semibold text-foreground",
+  keyword: "font-bold text-foreground/80",
+  op: "font-semibold text-foreground/75",
+  value: "font-medium text-foreground",
+  func: "font-medium italic text-foreground",
+  punct: "font-medium text-foreground/70",
   space: "",
 };
 const KIND_LABEL: Record<Suggestion["kind"], string> = { field: "Field", op: "Operator", value: "Value", func: "Function", keyword: "Keyword" };
@@ -152,7 +153,7 @@ export function WqlInput({
         className={cn(
           "flex items-start rounded-md border bg-background shadow-xs transition-[color,box-shadow]",
           "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
-          shown && "border-[var(--tone-red)]",
+          shown && "border-destructive",
         )}
       >
         <div className="relative min-w-0 flex-1 overflow-hidden">
@@ -160,7 +161,7 @@ export function WqlInput({
             {pieces.map((p, i) => (
               <Colored key={i} text={p.text} start={p.start} cls={PIECE_CLASS[p.kind]} problem={shown} />
             ))}
-            {shown && shown.start >= draft.length ? <span className="underline decoration-[var(--tone-red)] decoration-wavy">{"\u00a0"}</span> : null}
+            {shown && shown.start >= draft.length ? <span className="underline decoration-destructive decoration-wavy">{"\u00a0"}</span> : null}
           </div>
           <textarea
             ref={ta}
@@ -221,8 +222,8 @@ export function WqlInput({
             onClick={run}
             data-testid="wql-run"
             className={cn(
-              "flex size-7 items-center justify-center rounded-md border transition-colors [&_svg]:size-4",
-              draft.trim() !== value.trim() ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90" : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+              "flex size-7 items-center justify-center rounded-md transition-colors [&_svg]:size-4",
+              draft.trim() !== value.trim() ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
             <Search />
@@ -231,7 +232,7 @@ export function WqlInput({
       </div>
 
       {shown ? (
-        <p id="wql-problem" role="alert" className="mt-1 text-xs text-[var(--tone-red)]" data-testid="wql-problem">
+        <p id="wql-problem" role="alert" className="mt-1 text-xs text-destructive" data-testid="wql-problem">
           {shown.message}
         </p>
       ) : null}
@@ -256,7 +257,7 @@ export function WqlInput({
               onMouseEnter={() => setActive(i)}
               className={cn("flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5", i === activeIdx && "bg-accent text-accent-foreground")}
             >
-              <span className={cn("max-w-[65%] shrink-0 truncate font-mono text-[13px]", s.kind === "field" && "text-[var(--tone-blue)]", s.kind === "func" && "text-[var(--tone-violet)]", s.kind === "keyword" && "font-semibold text-[var(--tone-blue)]")}>{s.label}</span>
+              <span className={cn("max-w-[65%] shrink-0 truncate font-mono text-[13px]", s.kind === "field" && "font-medium text-foreground", s.kind === "func" && "italic text-foreground", s.kind === "keyword" && "font-semibold text-muted-foreground")}>{s.label}</span>
               <span className="ml-auto min-w-0 truncate pl-2 text-xs text-muted-foreground">{s.hint ?? KIND_LABEL[s.kind]}</span>
             </li>
           ))}
@@ -276,7 +277,7 @@ function Colored({ text, start, cls, problem }: { text: string; start: number; c
   return (
     <span className={cls}>
       {text.slice(0, a)}
-      <span className="underline decoration-[var(--tone-red)] decoration-wavy underline-offset-4">{text.slice(a, b)}</span>
+      <span className="underline decoration-destructive decoration-wavy underline-offset-4">{text.slice(a, b)}</span>
       {text.slice(b)}
     </span>
   );
@@ -303,9 +304,9 @@ export function WqlHelp({ onPick }: { onPick?: (q: string) => void }) {
       <div className="border-b px-4 py-3">
         <p className="font-medium">WQL: Workloop Query Language</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          <span className="font-mono text-[var(--tone-blue)]">field</span> <span className="font-mono">operator</span> <span className="font-mono">value</span>, joined with{" "}
-          <span className="font-mono font-semibold text-[var(--tone-blue)]">AND</span> / <span className="font-mono font-semibold text-[var(--tone-blue)]">OR</span>, brackets and{" "}
-          <span className="font-mono font-semibold text-[var(--tone-blue)]">ORDER BY</span>. Put values with spaces in quotes. Ctrl + Space shows suggestions.
+          <span className="font-mono font-medium text-foreground">field</span> <span className="font-mono">operator</span> <span className="font-mono">value</span>, joined with{" "}
+          <span className="font-mono font-semibold">AND</span> / <span className="font-mono font-semibold">OR</span>, brackets and{" "}
+          <span className="font-mono font-semibold">ORDER BY</span>. Put values with spaces in quotes. Ctrl + Space shows suggestions.
         </p>
       </div>
       <ul className="max-h-72 overflow-y-auto p-1">

@@ -11,6 +11,7 @@ import { get, qs } from "@/lib/client/api";
 import { useStartNavigation } from "./nav-pending";
 import { useProjects, useSpaces } from "@/lib/client/hooks";
 import { ProjectIcon } from "@/components/common/item-meta";
+import { inboxPanel } from "@/components/notifications/inbox-panel";
 import { useCreateDialogs } from "./create-dialogs";
 
 type Hit = { type: "work_item" | "doc" | "project"; id: string; key: string | null; title: string; project_key: string | null; space_id: string | null };
@@ -124,7 +125,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
               <CommandGroup heading="Go to">
                 <CommandItem onSelect={() => go("/my-work")}><Target /> My work</CommandItem>
                 <CommandItem onSelect={() => go("/search")}><ListFilter /> Advanced search (WQL)</CommandItem>
-                <CommandItem onSelect={() => go("/inbox")}><Inbox /> Inbox</CommandItem>
+                <CommandItem onSelect={() => { setOpen(false); inboxPanel.open(); }}><Inbox /> Notifications</CommandItem>
                 <CommandItem onSelect={() => go("/forms")}><ClipboardList /> Forms</CommandItem>
                 <CommandItem onSelect={() => go("/settings")}><Settings /> Settings</CommandItem>
                 {(projects ?? []).map((p) => (

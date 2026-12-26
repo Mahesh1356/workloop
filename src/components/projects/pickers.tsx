@@ -16,7 +16,7 @@ export function ProjectBadge({ icon, color, label, size = "md", className }: { i
       style={{ background: `linear-gradient(135deg, ${color ?? "#27272A"}, color-mix(in oklab, ${color ?? "#27272A"} 78%, black))` }}
       aria-hidden
     >
-      {icon ? <DynamicIcon name={icon} /> : (label ?? "").slice(0, 2).toUpperCase()}
+      {icon ? <DynamicIcon name={icon} className="text-current" /> : (label ?? "").slice(0, 2).toUpperCase()}
     </span>
   );
 }
@@ -98,7 +98,7 @@ export function ColorSwatches({ colors, value, onChange, size = "md" }: { colors
 
 /** Small dot that opens a color palette (statuses, labels, types). */
 export function ColorDot({ value, onChange, disabled, colors = STATUS_COLORS }: { value: string | null | undefined; onChange: (c: string) => void; disabled?: boolean; colors?: readonly string[] }) {
-  const dot = <span className="block size-3.5 rounded-full ring-1 ring-black/10 ring-inset" style={{ background: value ?? "#94a3b8" }} />;
+  const dot = <span className="block size-3.5 rounded-full ring-1 ring-black/10 ring-inset" style={{ background: value ?? "#c4c4ca" }} />;
   if (disabled) return <span className="inline-flex size-7 items-center justify-center">{dot}</span>;
   return (
     <Popover>

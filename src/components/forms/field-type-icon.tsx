@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { AlignLeft, CalendarDays, CheckSquare, ChevronDown, Paperclip, Star, Type, type LucideIcon } from "lucide-react";
 import type { FieldType } from "@/lib/shared/forms";
 import { cn } from "@/lib/utils";
+import { ACCENT } from "@/lib/shared/tones";
 
 /** The icon for each kind of question. */
 export const FIELD_ICON: Record<FieldType, LucideIcon> = {
@@ -14,15 +15,18 @@ export const FIELD_ICON: Record<FieldType, LucideIcon> = {
   rating: Star,
 };
 
-/** A colour for each kind of question, so they're easy to tell apart in the builder, responses and summary. */
+/**
+ * An accent per group of question kinds, so they're easy to tell apart in the builder,
+ * responses and summary: text is blue, choices violet, dates teal, files pink.
+ */
 export const FIELD_TINT: Record<FieldType, string> = {
-  short_text: "var(--tone-blue)",
-  long_text: "oklch(0.58 0.16 300)",
-  dropdown: "oklch(0.6 0.11 200)",
-  checkbox: "var(--tone-green)",
-  date: "oklch(0.66 0.15 50)",
-  file: "oklch(0.55 0.05 260)",
-  rating: "var(--tone-yellow)",
+  short_text: ACCENT.blue,
+  long_text: ACCENT.blue,
+  dropdown: ACCENT.violet,
+  checkbox: ACCENT.violet,
+  rating: ACCENT.violet,
+  date: ACCENT.teal,
+  file: ACCENT.pink,
 };
 
 /** A question's kind as a small coloured tile with its icon. */

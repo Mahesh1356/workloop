@@ -35,7 +35,7 @@ export function LabelDots({ ids, labels, max = 3 }: { ids: string[]; labels: Map
   return <LabelChipList labels={list} max={max} />;
 }
 
-/** Board card (Plane-like): key + type, title, then a row of compact properties. */
+/** Board card: key and priority, title, labels, then a footer with dates, points and the person. */
 export const BoardCard = memo(function BoardCard({
   card,
   lookups,
@@ -61,7 +61,7 @@ export const BoardCard = memo(function BoardCard({
       ref={overlay ? undefined : fxRef(card.id)}
       {...pendingProps(pending)}
       className={cn(
-        "group/card relative flex flex-col gap-2 rounded-lg border border-border/90 bg-card p-3 text-left shadow-(--card-shadow) transition-[box-shadow,border-color,opacity,translate] duration-150",
+        "group/card relative flex flex-col gap-2 rounded-xl border border-border/90 bg-card p-3.5 text-left shadow-(--card-shadow) transition-[box-shadow,border-color,opacity,translate] duration-150",
         "hover:-translate-y-px hover:border-foreground/12 hover:shadow-(--card-shadow-hover)",
         dragging && "opacity-40",
         overlay && "rotate-[1.5deg] cursor-grabbing border-foreground/20 shadow-xl",
@@ -83,13 +83,7 @@ export const BoardCard = memo(function BoardCard({
         ) : null}
         {card.form_id ? <FormBadge className="h-4 px-1 text-3xs" /> : null}
         <span className="ml-auto">
-          {person ? (
-            <Tip label={person.display_name}>
-              <span><UserAvatar user={person} size="xs" /></span>
-            </Tip>
-          ) : (
-            <UserAvatar user={null} size="xs" />
-          )}
+          <PriorityChip priority={card.priority} id={card.priority_id} />
         </span>
       </div>
       {card.parent ? (
@@ -103,12 +97,24 @@ export const BoardCard = memo(function BoardCard({
         </Tip>
       ) : null}
       <p data-fx-title className={cn("line-clamp-2 text-ui font-medium leading-snug text-foreground", done && "text-muted-foreground")}>{card.title}</p>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <PriorityChip priority={card.priority} id={card.priority_id} />
-        <PointsChip points={card.story_points} />
+      {card.labels.length ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <LabelDots ids={card.labels} labels={lookups.labels} max={3} />
+        </div>
+      ) : null}
+      <div className="mt-0.5 flex items-center gap-1.5 border-t border-border/70 pt-2.5">
         <DueChip due={card.due_date} done={done} />
+        <PointsChip points={card.story_points} />
         <SubtaskRing done={card.children_done} total={card.children} />
-        <LabelDots ids={card.labels} labels={lookups.labels} max={2} />
+        <span className="ml-auto">
+          {person ? (
+            <Tip label={person.display_name}>
+              <span><UserAvatar user={person} size="xs" /></span>
+            </Tip>
+          ) : (
+            <UserAvatar user={null} size="xs" />
+          )}
+        </span>
       </div>
     </div>
   );

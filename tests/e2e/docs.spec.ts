@@ -262,11 +262,9 @@ test("a picture pasted into a page shows in place with Uploading… while you ke
   await expect(editor(page).locator('img[src^="/api/v1/files/"]')).toHaveCount(1, { timeout: 20_000 });
   await expect(page.getByText("Uploading…")).toBeHidden();
   await expect(page.getByText("Image added")).toHaveCount(0);
-  // Describe it: click the picture, then "Add alt text".
+  // Describe it in the alt text box joined to the bottom of the picture.
   const pic = editor(page).locator('img[src^="/api/v1/files/"]');
   await expect(pic).toHaveAttribute("alt", "");
-  await pic.click();
-  await page.getByRole("button", { name: /Add alt text/ }).click();
   await page.getByRole("textbox", { name: "Alt text" }).fill("A dark rectangle");
   await page.getByRole("textbox", { name: "Alt text" }).press("Enter");
   await expect(pic).toHaveAttribute("alt", "A dark rectangle");

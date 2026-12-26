@@ -425,15 +425,15 @@ function BoardColumn({
       ref={setNodeRef}
       aria-label={status.name}
       className={cn(
-        "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-xl border border-transparent bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem]",
+        "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-2xl border border-border/70 bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem] 2xl:max-w-[380px] min-[1920px]:max-w-[420px]",
         (target || (isOver && !!activeId)) && "border-foreground/20 bg-foreground/[0.06]",
         over && "border-destructive/25",
       )}
     >
-      <header className="flex h-10 items-center gap-2 px-3 pt-1">
+      <header className="flex h-11 items-center gap-2 px-3.5 pt-0.5">
         <StatusIcon category={status.category} color={status.color} className="size-3.5" />
-        <h2 className="truncate text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{status.name}</h2>
-        <span className={cn("rounded-md px-1.5 py-px text-2xs font-medium tabular-nums text-muted-foreground", over && "bg-foreground font-semibold text-background", atLimit && "bg-foreground/[0.08] text-foreground")}>
+        <h2 className="truncate text-sm font-medium text-foreground">{status.name}</h2>
+        <span className={cn("rounded-md px-1 py-px text-xs tabular-nums text-muted-foreground", over && "bg-foreground font-semibold text-background", atLimit && "bg-foreground/[0.08] text-foreground")}>
           {count}
           {status.wip_limit !== null && status.wip_limit !== undefined ? ` / ${status.wip_limit}` : ""}
         </span>

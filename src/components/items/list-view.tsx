@@ -17,7 +17,7 @@ import { PendingButton } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ListRowsSkeleton } from "@/components/app/skeletons";
+import { TableRowsSkeleton } from "@/components/app/skeletons";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -230,7 +230,11 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
     } else setFilters({ ...filters, sort: s, dir: undefined });
   };
 
-  const loading = list.isLoading || meta.isLoading;
+  // Running a different WQL query shows the shimmer instead of the previous query's rows.
+  const wqlText = wqlMode ? (filters.wql ?? "") : "";
+  const [settledWql, setSettledWql] = useState(wqlText);
+  if (list.data && !list.isPlaceholderData && settledWql !== wqlText) setSettledWql(wqlText);
+  const loading = list.isLoading || meta.isLoading || (wqlMode && list.isFetching && list.isPlaceholderData && settledWql !== wqlText);
   const n = wqlMode ? (filters.wql?.trim() ? 1 : 0) : countFilters(filters) + (filters.q ? 1 : 0);
   const savedViews = (
     <SavedViewsMenu
@@ -289,9 +293,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-auto">
-        {loading ? (
-          <ListRowsSkeleton />
-        ) : items.length === 0 ? (
+        {!loading && items.length === 0 ? (
           n ? (
             <Empty className="py-16">
               <EmptyHeader>
@@ -327,7 +329,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
           )
         ) : (
           <PendingCtx.Provider value={pendingMap}>
-            <table className="w-full min-w-max border-separate border-spacing-0 text-ui">
+            <table className="w-full min-w-max border-separate border-spacing-0 text-ui" aria-busy={loading || undefined}>
               <thead className="sticky top-0 z-20">
                 <tr>
                   {leafHeaders.map((h, i) => {
@@ -365,7 +367,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
                 </tr>
               </thead>
               <tbody>
-                {groups.map((g) => (
+                {loading ? <TableRowsSkeleton columns={leafHeaders.length} /> : groups.map((g) => (
                   <GroupRows key={g.key} group={g} span={leafHeaders.length} collapsed={collapsed.has(g.key)} onToggle={() => setCollapsed((c) => toggleSet(c, g.key))} show={groupBy !== "none"}>
                     {g.items.map((it) => {
                       const row = rowById.get(it.id);

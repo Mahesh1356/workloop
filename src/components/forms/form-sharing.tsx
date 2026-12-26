@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, ChevronsUpDown, Copy, FolderKanban, Globe, ShieldCheck, Users, X } from "lucide-react";
+import { Copy, FolderKanban, Globe, ShieldCheck, Users, X } from "lucide-react";
+import { PickerCheck, PickerTrigger } from "@/components/ui/picker-trigger";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -161,10 +162,9 @@ function ProjectsPicker({ projects, value, onChange }: { projects: PickProject[]
     <div className="space-y-2">
       <Popover open={open} onOpenChange={openChange}>
         <PopoverTrigger asChild>
-          <Button variant="outline" role="combobox" aria-expanded={open} aria-label="Projects" className="w-full justify-between font-normal sm:w-80">
-            <span className="truncate">{picked.length ? `${picked.length} ${picked.length === 1 ? "project" : "projects"} picked` : "Pick projects"}</span>
-            <ChevronsUpDown className="opacity-50" />
-          </Button>
+          <PickerTrigger aria-expanded={open} aria-label="Projects" placeholder={!picked.length} className="sm:w-80">
+            {picked.length ? `${picked.length} ${picked.length === 1 ? "project" : "projects"} picked` : "Pick projects"}
+          </PickerTrigger>
         </PopoverTrigger>
         <PopoverContent className="w-(--radix-popover-trigger-width) min-w-64 p-0" align="start">
           <Command>
@@ -178,7 +178,7 @@ function ProjectsPicker({ projects, value, onChange }: { projects: PickProject[]
                     <CommandItem key={p.id} value={`${p.name} ${p.key}`} onSelect={() => toggle(p.id)} aria-selected={on} data-checked={on}>
                       <ProjectIcon project={p} className="size-4 text-[8px]" />
                       <span className="flex-1 truncate">{p.name}</span>
-                      <Check className={on ? "opacity-100" : "opacity-0"} />
+                      <PickerCheck on={on} />
                     </CommandItem>
                   );
                 })}

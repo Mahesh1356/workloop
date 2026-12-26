@@ -161,7 +161,7 @@ export const prioritySpec: Spec = {
   deleteRpc: "delete_priority",
   create: z.object({
     name: z.string().trim().min(1, "Enter a name").max(40),
-    color: hexColor.default("#64748b"),
+    color: hexColor.default("#a1a1aa"),
     icon: iconName.default("signal-medium"),
     /** Which standard level it counts as in sorting, filters and dashboards. Fixed after creation. */
     level: z.enum(["urgent", "high", "medium", "low", "none"]).default("medium"),
@@ -182,7 +182,7 @@ export const labelSpec: Spec = {
   label: "Label",
   writeRole: "member",
   positioned: false,
-  create: z.object({ name: z.string().trim().min(1, "Enter a name").max(40), color: hexColor.default("#64748b") }),
+  create: z.object({ name: z.string().trim().min(1, "Enter a name").max(40), color: hexColor.default("#a1a1aa") }),
   patch: z.object({ name: z.string().trim().min(1).max(40).optional(), color: hexColor.optional() }).strict(),
 };
 

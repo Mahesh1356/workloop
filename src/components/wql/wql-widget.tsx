@@ -9,7 +9,7 @@ import { StatusIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TicketRowsSkeleton } from "@/components/app/skeletons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { usePeople } from "@/lib/client/hooks";
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import type { Enum } from "@/lib/client/types";
 import type { DashboardWidget } from "@/lib/shared/dashboard-widgets";
 import { highlight } from "@/lib/shared/wql/suggest";
-import { WqlInput } from "./wql-input";
+import { PIECE_CLASS, WqlInput } from "./wql-input";
 import { useValueSource, useWqlNames } from "./values";
 
 export const DEFAULT_WIDGET_WQL = "assignee = me() AND statusCategory != Done ORDER BY updated DESC";
@@ -48,7 +48,7 @@ export function WqlWidget({ w, label }: { w: DashboardWidget; label: string }) {
       description={
         <span className="block truncate font-mono text-xs" title={q}>
           {highlight(q).map((p, i) => (
-            <span key={i} className={p.kind === "field" ? "text-[var(--tone-blue)]" : p.kind === "keyword" ? "font-semibold text-[var(--tone-blue)]" : p.kind === "func" ? "text-[var(--tone-violet)]" : undefined}>{p.text}</span>
+            <span key={i} className={PIECE_CLASS[p.kind]}>{p.text}</span>
           ))}
         </span>
       }
@@ -57,10 +57,10 @@ export function WqlWidget({ w, label }: { w: DashboardWidget; label: string }) {
     >
       <div data-testid="wql-widget">
         {res.isLoading ? (
-          <div className="space-y-2">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-7 w-full" />)}</div>
+          <TicketRowsSkeleton />
         ) : res.error ? (
           res.error instanceof ApiClientError && res.error.status === 400 ? (
-            <p className="text-sm text-[var(--tone-red)]">{res.error.message} Choose Customise, then the query button, to fix it.</p>
+            <p className="text-sm text-destructive">{res.error.message} Choose Customise, then the query button, to fix it.</p>
           ) : (
             <WidgetError error={res.error} />
           )

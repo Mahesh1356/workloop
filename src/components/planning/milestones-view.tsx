@@ -17,7 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MilestonesSkeleton } from "@/components/app/skeletons";
+import { MilestonesSkeleton, TicketRowsSkeleton } from "@/components/app/skeletons";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -124,6 +124,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <ViewHeader
+        contained
         icon={Flag}
         title="Milestones"
         meta={<span>{open} open · {rows.length - open} closed</span>}
@@ -140,7 +141,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
           {editable ? <EmptyContent><Button onClick={() => setEdit("new")}><Plus className="size-4" /> Create a milestone</Button></EmptyContent> : null}
         </Empty>
       ) : (
-        <div className="mx-auto w-full max-w-6xl px-3 py-4 md:px-6">
+        <div className="page-width px-3 py-4 md:px-6">
           {/* Desktop table */}
           <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
             <table className="w-full text-ui">
@@ -350,7 +351,7 @@ function MilestoneSheet({ projectKey, id, onClose, onEdit, editable }: { project
           {m && editable ? <Button size="xs" variant="outline" className="mt-2 w-fit" onClick={() => onEdit(m)}><Pencil className="size-3.5" /> Edit</Button> : null}
         </SheetHeader>
         {!m ? (
-          <div className="space-y-3 p-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
+          <TicketRowsSkeleton className="p-4" />
         ) : (
           <div className="flex flex-col gap-5 p-4">
             {m.description ? <p className="text-sm whitespace-pre-wrap text-muted-foreground">{m.description}</p> : null}

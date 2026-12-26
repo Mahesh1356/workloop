@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { conditionSchema, rangeSchema } from "./analytics-filter";
-import { myWorkViewSchema } from "./my-work";
+import { myWorkViewOptionsSchema } from "./my-work";
 
 /**
  * WL-19: the widgets a dashboard can hold. Each person arranges their own: which widgets,
@@ -106,7 +106,7 @@ export const widgetSchema = z
     /** WQL query widget: the query (WL-31). */
     wql: z.string().trim().max(2000).optional(),
     /** My work ticket list: which tickets, filters, grouping and order. */
-    options: myWorkViewSchema.partial().optional(),
+    options: myWorkViewOptionsSchema.optional(),
     /** Added to the dashboard's filter: its own dates win, conditions are added. */
     filter: z.object({ range: rangeSchema.optional(), where: z.array(conditionSchema).max(30).optional() }).optional(),
   })

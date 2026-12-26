@@ -20,13 +20,16 @@ describe("WQL", () => {
     const crash = await admin.from("labels").insert({ project_id: P.id, name: "crash" }).select("id").single();
     const a = await addItem(P, lead.id, { title: "Sign in button does nothing", assignee_id: dev.id, priority: "urgent", status_id: P.statuses.progress });
     const b = await addItem(P, lead.id, { title: "Dark mode colours", priority: "low", due_date: "2026-12-31" });
-    const c = await addItem(P, lead.id, { title: "Export to CSV", assignee_id: dev.id, priority: "high", status_id: P.statuses.done });
+    await addItem(P, lead.id, { title: "Export to CSV", assignee_id: dev.id, priority: "high", status_id: P.statuses.done });
     await admin.from("work_item_labels").insert({ work_item_id: a.id, label_id: crash.data!.id });
     await admin.from("comments").insert({ work_item_id: b.id, author_id: lead.id, body: {}, body_text: "Customers keep asking for this" });
-    await admin.from("watchers").insert({ work_item_id: c.id, user_id: dev.id });
+    // Assignees watch their own tickets automatically (1 and 3); dev also watches 2 by hand.
+    await admin.from("watchers").insert({ work_item_id: b.id, user_id: dev.id });
   });
 
-  const run = (who: TestUser, q: string) => who.api.get(`/wql?q=${encodeURIComponent(`project = ${P.key} AND (${q})`)}`);
+  // ORDER BY goes after the brackets, so it has its own argument.
+  const run = (who: TestUser, q: string, order = "") =>
+    who.api.get(`/wql?q=${encodeURIComponent(`project = ${P.key} AND (${q})${order ? ` ${order}` : ""}`)}`);
 
   it("finds tickets by status, person, priority, labels, text, comments and watchers", async () => {
     const k = (n: number) => `${P.key}-${n}`;
@@ -36,13 +39,14 @@ describe("WQL", () => {
     expect(keys((await run(dev, "labels is empty")).body)).toEqual([k(2), k(3)]);
     expect(keys((await run(dev, 'text ~ "sign"')).body)).toEqual([k(1)]);
     expect(keys((await run(dev, 'comment ~ "customers"')).body)).toEqual([k(2)]);
-    expect(keys((await run(dev, "watcher = me()")).body)).toEqual([k(3)]);
+    expect(keys((await run(dev, "watcher = me()")).body)).toEqual([k(1), k(2), k(3)]);
+    expect(keys((await run(dev, "watcher = me() AND assignee is empty")).body)).toEqual([k(2)]);
     expect(keys((await run(dev, "due = 2026-12-31")).body)).toEqual([k(2)]);
     expect(keys((await run(dev, `NOT statusCategory = Done AND key >= ${k(2)}`)).body)).toEqual([k(2)]);
   });
 
   it("sorts with ORDER BY", async () => {
-    const r = await run(dev, "priority != None ORDER BY priority DESC");
+    const r = await run(dev, "priority != None", "ORDER BY priority DESC");
     expect(r.body.items.map((i: { key: string }) => i.key)).toEqual([`${P.key}-1`, `${P.key}-3`, `${P.key}-2`]);
   });
 

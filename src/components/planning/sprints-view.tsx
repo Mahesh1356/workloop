@@ -68,6 +68,7 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <ViewHeader
+        contained
         icon={Zap}
         title="Sprints"
         meta={<span>{sprints.length} total · {groups[1]!.rows.length} planned · {groups[2]!.rows.length} completed</span>}
@@ -93,7 +94,7 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
           {editable ? <EmptyContent><Button onClick={() => setDialog({ kind: "create" })}><Plus className="size-4" /> Create a sprint</Button></EmptyContent> : null}
         </Empty>
       ) : (
-        <div className="mx-auto grid w-full max-w-7xl gap-4 px-3 py-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="page-width grid gap-4 px-3 py-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="flex min-w-0 flex-col gap-4">
             {selected ? <SprintDetail sprint={selected} editable={editable} onAction={(kind) => setDialog({ kind, sprint: selected })} /> : null}
             <VelocityCard rows={data.velocity} />

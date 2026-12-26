@@ -5,7 +5,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-28
+
 ### Added
+- **Notifications side panel.** **See all** in the bell, on My work and in Ctrl/Cmd + K opens all your notifications in a side panel (All or Unread, Mark all read) without leaving the page. Inbox is no longer in the left menu; its page still works.
 - **WQL, Workloop Query Language (WL-31).** Find exactly the tickets you want with one line, like Jira's JQL: `assignee = me() AND statusCategory != Done ORDER BY priority DESC`. Fields for project, status, type, priority, people, watchers, labels, sprint, milestone, parent, form, dates, points, words in titles, descriptions and comments, and custom fields by name. `AND`, `OR`, `NOT`, brackets, `IN`, `IS EMPTY`, `ORDER BY`, and functions like `me()`, `openSprints()`, `startOfWeek()` and `-7d`. `kind = doc` and `kind = form` search docs and forms. The query box colours the query, suggests fields and values as you type, and underlines mistakes with a note on how to fix them. Use it on the new **Advanced search** page, with **Basic | WQL** in a project's List (saved in Views), as a **WQL query** card on My work and dashboards, from **Search everywhere** in Ctrl/Cmd + K, and through the AI connection. A query only finds what you can see. See docs/wql.md.
 - **Automatic time tracking (WL-24).** The ticket panel shows how long a ticket was in progress, worked out from its status history: only working hours (9:00–17:00, weekdays, the assignee's time zone, skipping time off), against the Hours estimate. Nobody logs time by hand. See docs/time-tracking.md.
 - **Export tickets as CSV (WL-33).** **Export** in a project's List view downloads the tickets on screen, with the same filters, sort and columns (up to 5,000). Each ticket list on My work has a download button too.
@@ -34,10 +37,22 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - A copy button next to the project key on the project overview.
 - A **+** button in each board column's header opens New ticket with that status (and the current sprint) already chosen.
 - Codex steps: connect Codex (terminal, editor extension and app) with `codex mcp add` and sign in with `codex mcp login`, or use a token.
-- Star projects, doc spaces and forms (the gold star on hover, in the side menu or on their pages). The side menu lists starred ones first, then the ones you opened most recently, then the rest, and shows 5 of each with Show more leading to the full page. Stars and recent visits are yours and follow you to other devices and the phone app.
+- Star projects, doc spaces and forms (the gold star on hover, in the side menu or on their pages). The side menu lists starred ones first, then the rest from A to Z, and shows 5 of each with Show more leading to the full page. Stars and recent visits are yours and follow you to other devices and the phone app.
 - Switch project from the project name at the top left of any project page. It opens a list of your projects (starred first) and keeps you on the same tab.
 
 ### Changed
+- **A new look.** A fresh colour theme in light and dark mode: calm greys, a violet brand colour, a dark left menu and the Inter font. Project, status, type and label colours you never changed move to the new set; ones you picked stay as they are.
+- **Priorities show arrows, like Jira:** double up for Urgent, up for High, equals for Medium, down for Low. Priorities you renamed or gave your own icon keep it.
+- **Easier-to-read timeline.** Bars are rounded with a stronger fill and outline, show the assignee's picture when there's room, late tickets get a red ring, weekends are shaded, and today is a clear line with a label. To-do work is blue.
+- **Dashboard edit mode looks different.** Customise shows an "Editing layout" bar and a dashed frame around each card. While you drag a card, its new place is marked and a preview follows the pointer; after the drop the card stays put instead of jumping back first.
+- The settings menu stays in place while the page beside it scrolls, and the left menu no longer moves when a page scrolls. Each page opens at the top.
+- **Media library** moved out of the left menu; find it in Settings.
+- The Media library storage card is clearer: database and file storage each with a big number, % used and a bar, file counts, and the largest tables.
+- The AI app setup panel is cleaner: numbered steps with a line between them, and notes and warnings in boxes.
+- Changes made by Workloop itself (automations, merged pull requests) show "Workloop" with a computer icon on a grey circle instead of "Someone".
+- Board cards are rearranged: priority at the top right, labels in their own row, dates and the assignee at the bottom.
+- WQL queries are darker and bolder, so they're easier to read.
+- Checkboxes are easier to see, mostly in dark mode.
 - **Clearer Project health cards.** % done as a ring in the health colour next to the reason, and Open, Overdue and Pace in one row (overdue in red).
 
 - WL-27: a ticket's Development (pull requests, branches and commits from GitHub or Bitbucket) is now its own block in the right-hand column, under Properties: one line each for pull requests (with how many are open, merged and closed), branches and commits. Clicking a line opens a side panel on that tab: Pull requests grouped Open, Merged and Closed, Branches, and Commits grouped by day, split by repository when there's more than one. The hand-pasted pull request link and the branch name to copy moved into the same panel.
@@ -57,6 +72,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Standard colours for meaning, in light and dark mode: green for good or running, yellow for needs attention, red for failed or late, blue for information or planned. The Scrum badge is blue and Kanban green; planned sprints and open milestones are blue; active sprints and finished milestones green; failed GitHub deliveries red; unused media and the offline notice yellow.
 
 ### Fixed
+- Project icons in the project switcher were hard to see on coloured backgrounds.
 - Two quick changes to a form's settings in a row no longer fail with "Someone else saved a newer version".
 
 - A merged pull request now also closes tickets named only in its commit messages (for example several tickets in one pull request), not just those in its title, branch name or description. Only commits pushed to its branch since that branch was last merged count, so long-lived branches don't close everything they ever mentioned. Works for GitHub and Bitbucket, when "Move tickets to Done when the pull request merges" is on.

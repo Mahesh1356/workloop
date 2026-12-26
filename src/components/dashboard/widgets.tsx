@@ -17,6 +17,7 @@ import { ProjectBadge } from "@/components/projects/pickers";
 import { formatPlainDate } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import type { Health, Overdue, ProjectHealth, Throughput, WorkloadRow } from "./types";
+import { TONE } from "@/lib/shared/tones";
 
 /* ------------------------------------------------------------------ frame */
 
@@ -101,13 +102,13 @@ export function KpiRow({ t, loading }: { t: Throughput | undefined; loading: boo
   const x = t?.totals;
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Kpi label="Done in period" icon={CheckCircle2} tone="var(--status-done)" value={x?.done ?? 0} delta={x ? { now: x.done, prev: x.done_prev } : undefined} loading={loading} />
-      <Kpi label="New tickets" icon={PlusCircle} tone="var(--tone-blue)" value={x?.created ?? 0} loading={loading} sub={x ? <span>{x.created > x.done ? "more came in than went out" : "kept up with intake"}</span> : null} />
+      <Kpi label="Done in period" icon={CheckCircle2} tone={TONE.success} value={x?.done ?? 0} delta={x ? { now: x.done, prev: x.done_prev } : undefined} loading={loading} />
+      <Kpi label="New tickets" icon={PlusCircle} tone={TONE.info} value={x?.created ?? 0} loading={loading} sub={x ? <span>{x.created > x.done ? "more came in than went out" : "kept up with intake"}</span> : null} />
       <Kpi label="Open now" icon={CircleDot} tone="var(--status-progress)" value={x?.open ?? 0} loading={loading} sub={x?.overdue ? <span className="font-medium text-destructive">{x.overdue} overdue</span> : <span>none overdue</span>} />
       <Kpi
         label="Avg time to done"
         icon={Timer}
-        tone="var(--tone-violet)"
+        tone={TONE.neutral}
         value={x?.avg_cycle_days == null ? "—" : `${x.avg_cycle_days}d`}
         loading={loading}
         sub={<span>from created to done</span>}
@@ -119,9 +120,9 @@ export function KpiRow({ t, loading }: { t: Throughput | undefined; loading: boo
 /* ------------------------------------------------------------------ health */
 
 export const HEALTH: Record<Health, { label: string; icon: typeof CheckCircle2; pill: string; dot: string }> = {
-  on_track: { label: "On track", icon: CheckCircle2, pill: "tint [--tint:var(--status-done)]", dot: "bg-status-done" },
-  at_risk: { label: "At risk", icon: AlertTriangle, pill: "tint [--tint:var(--status-progress)]", dot: "bg-status-progress" },
-  slipping: { label: "Slipping", icon: TrendingDown, pill: "tint [--tint:var(--destructive)]", dot: "bg-destructive" },
+  on_track: { label: "On track", icon: CheckCircle2, pill: "tint [--tint:var(--tone-green)]", dot: "bg-success" },
+  at_risk: { label: "At risk", icon: AlertTriangle, pill: "tint [--tint:var(--tone-yellow)]", dot: "bg-warning" },
+  slipping: { label: "Slipping", icon: TrendingDown, pill: "tint [--tint:var(--tone-red)]", dot: "bg-destructive" },
 };
 
 export const HEALTH_RULE = (
@@ -148,18 +149,18 @@ export function HealthPill({ health }: { health: Health }) {
 export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[] | undefined; loading: boolean; limit?: number }) {
   const [all, setAll] = useState(false);
   if (loading && !rows) {
-    return <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-lg" />)}</div>;
+    return <div className="@container"><div className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-lg" />)}</div></div>;
   }
   if (!rows?.length) return <p className="py-6 text-center text-sm text-muted-foreground">No active projects in this view.</p>;
   const counts = rows.reduce((a, r) => ({ ...a, [r.health]: (a[r.health] ?? 0) + 1 }), {} as Record<Health, number>);
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" data-testid="health-summary">
         {(Object.keys(HEALTH) as Health[]).map((h) => (
           <span key={h} className="inline-flex items-center gap-1.5"><span className={cn("size-2 rounded-full", HEALTH[h].dot)} />{HEALTH[h].label} <b className="font-semibold text-foreground tabular-nums">{counts[h] ?? 0}</b></span>
         ))}
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">
         {(all ? rows : rows.slice(0, limit)).map((r) => <HealthCard key={r.project.id} r={r} />)}
       </ul>
       {rows.length > limit ? (
@@ -171,7 +172,7 @@ export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[]
   );
 }
 
-const HEALTH_COLOR: Record<Health, string> = { on_track: "var(--status-done)", at_risk: "var(--status-progress)", slipping: "var(--destructive)" };
+const HEALTH_COLOR: Record<Health, string> = { on_track: "var(--status-done)", at_risk: "var(--tone-yellow)", slipping: "var(--destructive)" };
 
 function HealthCard({ r }: { r: ProjectHealth }) {
   const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;

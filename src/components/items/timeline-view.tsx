@@ -443,7 +443,7 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
 
             {/* Background: weekends, sprints, milestones, today */}
             <div className="pointer-events-none absolute z-0" style={{ left: leftW, top: HEAD_H, width, height: bodyH }} aria-hidden>
-              {zoom === "day"
+              {zoom !== "month"
                 ? Array.from({ length: days }).map((_, i) => {
                     const wd = dayDate(range.start + i).getUTCDay();
                     return wd === 0 || wd === 6 ? <div key={i} className="absolute inset-y-0 bg-muted/40" style={{ left: i * ppd, width: ppd }} /> : null;
@@ -455,7 +455,7 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
                 return <div key={s.id} className={cn("absolute inset-y-0 border-x border-dashed border-border/70", i % 2 ? "bg-muted/25" : "bg-muted/50", s.state === "active" && "bg-(--tone-blue)/[0.07]")} style={{ left: xOf(a), width: (b - a + 1) * ppd }} />;
               })}
               {milestones.map((ms) => <div key={ms.id} className="absolute inset-y-0 border-l border-dashed border-foreground/40" style={{ left: xOf(toDay(ms.target_date!)) + ppd / 2 }} />)}
-              <div className="absolute inset-y-0 w-px bg-(--tone-red)/70" style={{ left: xOf(today) + ppd / 2 }} />
+              <div className="absolute inset-y-0 w-px bg-foreground/45" style={{ left: xOf(today) + ppd / 2 }} />
             </div>
 
             {/* Dependency arrows */}
@@ -634,7 +634,7 @@ function Scale({
             )}
           </div>
         ))}
-        <div className="absolute top-0.5 z-10 -translate-x-1/2 rounded bg-(--tone-red) px-1 text-3xs leading-4 font-medium text-white" style={{ left: x(today) + ppd / 2 }}>Today</div>
+        <div className="absolute top-0.5 z-10 -translate-x-1/2 rounded-full bg-foreground px-1.5 text-3xs leading-4 font-medium text-background" style={{ left: x(today) + ppd / 2 }}>Today</div>
       </div>
       <div className="absolute inset-x-0 top-12 h-6">
         {sprints.map((s) => {
@@ -760,17 +760,17 @@ function GroupRow({
                 onClick={epic ? () => onOpenEpic(epic) : onToggle}
                 className={cn(
                   "absolute text-left text-xs font-semibold",
-                  epic ? "top-[7px] flex h-[22px] items-center rounded-md border bg-background shadow-xs" : "top-[16px] h-1 rounded-full bg-(--chart-1)/40",
+                  epic ? "top-[6px] flex h-6 items-center overflow-hidden rounded-full" : "top-[16px] h-1 rounded-full bg-(--chart-1)/40",
                 )}
-                style={{ left: xOf(s[0]), width: Math.max((s[1] - s[0] + 1) * ppd, 8), ...(epic ? { borderColor: `color-mix(in oklab, ${epicColor} 55%, transparent)` } : null) }}
+                style={{ left: xOf(s[0]), width: Math.max((s[1] - s[0] + 1) * ppd, 8), ...(epic ? { background: `color-mix(in oklab, ${epicColor} 18%, var(--background))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${epicColor} 45%, transparent)` } : null) }}
                 aria-label={`${g.label}: ${fmtRange(s[0], s[1])}`}
                 data-testid="group-bar"
               >
-                {epic ? <span className="absolute inset-y-0 left-0 rounded-l-[5px]" style={{ width: `${Math.round(pct * 100)}%`, backgroundColor: `color-mix(in oklab, ${epicColor} 28%, transparent)` }} /> : null}
+                {epic ? <span className="absolute inset-y-0 left-0" style={{ width: `${Math.round(pct * 100)}%`, backgroundColor: `color-mix(in oklab, ${epicColor} 38%, transparent)` }} /> : null}
                 {epic && (s[1] - s[0] + 1) * ppd > 90 ? (
-                  <span className="sticky flex min-w-0 items-center gap-2 px-2" style={{ left: leftW }}>
-                    <span className="truncate">{g.label}</span>
-                    {g.items.length ? <span className="shrink-0 font-normal text-muted-foreground tabular-nums">{done}/{g.items.length}</span> : null}
+                  <span className="relative flex w-full min-w-0 items-center gap-2 px-2.5">
+                    <span className="sticky truncate" style={{ left: leftW + 10 }}>{g.label}</span>
+                    {g.items.length ? <span className="ml-auto shrink-0 font-semibold tabular-nums">{Math.round(pct * 100)}%</span> : null}
                   </span>
                 ) : null}
               </button>
@@ -841,6 +841,7 @@ function ItemRowView({
   const lane = useRef<HTMLDivElement>(null);
   const barW = s ? Math.max((s[1] - s[0] + 1) * ppd, 8) : 0;
   const label = barW > 72;
+  const who = item.assignee_id ? people.get(item.assignee_id) : undefined;
   return (
     <div role="listitem" className="flex border-b border-border/60 hover:bg-muted/30" style={{ height: ROW_H }} data-item={item.key}>
       <div className={cn("sticky left-0 z-20 -mb-px flex shrink-0 items-center gap-2 border-r bg-background pr-2 text-sm", phone ? "pl-3" : "pl-9")} style={{ width: leftW, height: ROW_H, boxShadow: "inset 0 -1px 0 color-mix(in oklab, var(--border) 60%, transparent)" }}>
@@ -872,30 +873,31 @@ function ItemRowView({
             onPointerUp={dragging ? onEnd : undefined}
             onClick={canEdit ? undefined : onOpen}
             className={cn(
-              "group/bar absolute top-[7px] flex h-[22px] items-center rounded-md border text-xs font-medium shadow-xs outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              "group/bar absolute top-[6px] flex h-6 items-center rounded-full text-xs font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50",
               canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
               // Colour from "Colour by"; done is faded and crossed out, late gets a red edge.
-              "tint",
               done && "opacity-70",
-              late && colorBy !== "status" && "border-(--tone-red)",
+              late && colorBy !== "status" && "ring-1 ring-(--tone-red)/70",
               dragging?.moved && "z-10 opacity-90 ring-2 ring-ring/40",
             )}
             style={{
               left: xOf(s[0]),
               width: barW,
-              "--tint": barColor(item, colorBy, !!late),
+              background: `color-mix(in oklab, ${barColor(item, colorBy, !!late)} 30%, var(--background))`,
+              boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${barColor(item, colorBy, !!late)} 55%, transparent)`,
             } as CSSProperties}
             aria-label={`${item.key} ${item.title}: ${fmtRange(s[0], s[1])}`}
             data-testid="bar"
           >
-            {canEdit ? <span className="absolute inset-y-0 -left-1 w-2.5 cursor-ew-resize rounded-l-md group-hover/bar:bg-foreground/15" onPointerDown={(e) => onBegin(e, "start", s[0], s[1])} aria-hidden /> : null}
+            {canEdit ? <span className="absolute inset-y-0 -left-1 w-2.5 cursor-ew-resize rounded-l-full group-hover/bar:bg-foreground/15" onPointerDown={(e) => onBegin(e, "start", s[0], s[1])} aria-hidden /> : null}
             {barW >= 22 && st ? (
-              <span className="sticky ml-1 flex shrink-0" style={{ left: leftW }} title={st.name}>
+              <span className="sticky ml-1.5 flex shrink-0" style={{ left: leftW }} title={st.name}>
                 <StatusIcon category={st.category} color={st.color} className="size-3.5" />
               </span>
             ) : null}
-            {label ? <span className={cn("sticky truncate pr-2 pl-1", done && "line-through decoration-current/40")} style={{ left: leftW + 20 }}>{item.title}</span> : null}
-            {canEdit ? <span className="absolute inset-y-0 -right-1 w-2.5 cursor-ew-resize rounded-r-md group-hover/bar:bg-foreground/15" onPointerDown={(e) => onBegin(e, "end", s[0], s[1])} aria-hidden /> : null}
+            {label ? <span className={cn("sticky min-w-0 flex-1 truncate pr-2 pl-1.5", done && "line-through decoration-current/40")} style={{ left: leftW + 20 }}>{item.title}</span> : null}
+            {barW >= 96 && who ? <UserAvatar user={who} size="xs" className="mr-0.5 shrink-0 ring-2 ring-background" /> : null}
+            {canEdit ? <span className="absolute inset-y-0 -right-1 w-2.5 cursor-ew-resize rounded-r-full group-hover/bar:bg-foreground/15" onPointerDown={(e) => onBegin(e, "end", s[0], s[1])} aria-hidden /> : null}
           </div>
         ) : null}
         {s && !label && !phone ? <span className="pointer-events-none absolute top-0 truncate text-xs leading-9 text-muted-foreground" style={{ left: xOf(s[1]) + ppd + 6, maxWidth: 260 }}>{item.title}</span> : null}
@@ -905,11 +907,11 @@ function ItemRowView({
           </span>
         ) : null}
         {!s && dragging?.mode === "new" ? (
-          <div className="pointer-events-none absolute top-[7px] h-[22px] rounded-md border border-dashed border-foreground/50 bg-foreground/10" style={{ left: xOf(dragging.s), width: (dragging.e - dragging.s + 1) * ppd }}>
+          <div className="pointer-events-none absolute top-[6px] h-6 rounded-full border border-dashed border-foreground/50 bg-foreground/10" style={{ left: xOf(dragging.s), width: (dragging.e - dragging.s + 1) * ppd }}>
             <span className="absolute -top-4 left-0 text-3xs whitespace-nowrap text-muted-foreground">{fmtRange(dragging.s, dragging.e)}</span>
           </div>
         ) : !s && hoverDay !== null ? (
-          <div className="pointer-events-none absolute top-[7px] h-[22px] rounded-md border border-dashed border-foreground/30" style={{ left: xOf(hoverDay), width: newLen * ppd }} />
+          <div className="pointer-events-none absolute top-[6px] h-6 rounded-full border border-dashed border-foreground/30" style={{ left: xOf(hoverDay), width: newLen * ppd }} />
         ) : null}
       </div>
     </div>

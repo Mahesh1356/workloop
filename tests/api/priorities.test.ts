@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { TestUser } from "../helpers/users";
-import { addItem, makeProject, user, type Fixture } from "./integrations-fixtures";
+import { makeProject, user, type Fixture } from "./integrations-fixtures";
 
 type Priority = { id: string; name: string; level: string; icon: string; color: string; position: number; version: number };
 
@@ -17,6 +17,13 @@ beforeAll(async () => {
 });
 
 const list = async (key: string) => (await owner.api.get(`/projects/${key}/priorities`)).body.items as Priority[];
+// Tickets go through the API (not straight into the table) so the project's ticket numbers stay in step.
+const create = async (key: string, fields: Record<string, unknown>) => {
+  const r = await owner.api.post(`/projects/${key}/items`, { title: "Priority test", ...fields });
+  expect(r.status).toBe(201);
+  return r.body.item as { id: string; number: number; version: number };
+};
+const detail = async (key: string, number: number) => (await owner.api.get(`/projects/${key}/items/${number}`)).body.item;
 
 describe("project priorities", () => {
   it("a new project starts with the standard five, in order", async () => {
@@ -31,8 +38,8 @@ describe("project priorities", () => {
   it("tickets written with a level get the project's priority on that level, and the other way round", async () => {
     const items = await list(f.key);
     const high = items.find((p) => p.level === "high")!;
-    const t = await addItem(f, owner.id, { priority: "high" });
-    const row = (await owner.api.get(`/items/${t.id}`)).body.item;
+    const t = await create(f.key, { priority: "high" });
+    const row = await detail(f.key, t.number);
     expect(row.priority_id).toBe(high.id);
 
     const add = await owner.api.post(`/projects/${f.key}/priorities`, { name: "P0 Blocker", level: "urgent", icon: "flame", color: "#ef4444" });
@@ -71,12 +78,12 @@ describe("project priorities", () => {
 
     const p0 = items.find((p) => p.name === "P0 Blocker")!;
     const urgent = items.find((p) => p.name === "Urgent")!;
-    const t = await addItem(f, owner.id, { priority_id: p0.id });
+    const t = await create(f.key, { priority_id: p0.id });
     expect((await owner.api.del(`/projects/${f.key}/priorities/${p0.id}`)).status).toBe(400);
     const d = await owner.api.del(`/projects/${f.key}/priorities/${p0.id}?move_to=${urgent.id}`);
     expect(d.status).toBe(200);
     expect(d.body.moved).toBeGreaterThanOrEqual(1);
-    const row = (await owner.api.get(`/items/${t.id}`)).body.item;
+    const row = await detail(f.key, t.number);
     expect(row.priority_id).toBe(urgent.id);
   });
 

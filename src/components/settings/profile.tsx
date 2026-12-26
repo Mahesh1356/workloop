@@ -4,7 +4,8 @@ import { announceAccount } from "@/lib/client/account-sync";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronsUpDown, ImagePlus, KeyRound, LogOut, MonitorSmartphone, ShieldCheck, ShieldOff, Smartphone, Trash2 } from "lucide-react";
+import { ImagePlus, KeyRound, LogOut, MonitorSmartphone, ShieldCheck, ShieldOff, Smartphone, Trash2 } from "lucide-react";
+import { PickerCheck, PickerTrigger } from "@/components/ui/picker-trigger";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -166,10 +167,9 @@ function TimeZonePicker({ value, onChange }: { value: string; onChange: (v: stri
     <div className="flex flex-wrap items-center gap-2">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between font-normal sm:w-72">
+          <PickerTrigger aria-expanded={open} aria-label="Time zone" className="sm:w-72">
             <span className="truncate">{value.replace(/_/g, " ")} {value !== "UTC" ? <span className="text-muted-foreground">{zoneOffset(value)}</span> : null}</span>
-            <ChevronsUpDown className="size-4 opacity-50" />
-          </Button>
+          </PickerTrigger>
         </PopoverTrigger>
         <PopoverContent className="w-72 p-0" align="start">
           <Command>
@@ -181,7 +181,7 @@ function TimeZonePicker({ value, onChange }: { value: string; onChange: (v: stri
                   <CommandItem key={z.id} value={`${z.label} ${z.offset}`} onSelect={() => { onChange(z.id); setOpen(false); }}>
                     <span className="min-w-0 flex-1 truncate">{z.label}</span>
                     <span className="text-xs text-muted-foreground">{z.offset}</span>
-                    <Check className={cn("size-4", value === z.id ? "opacity-100" : "opacity-0")} />
+                    <PickerCheck on={value === z.id} />
                   </CommandItem>
                 ))}
               </CommandGroup>

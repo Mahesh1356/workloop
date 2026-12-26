@@ -15,6 +15,13 @@ describe("orderByShortcuts", () => {
     expect([...starred]).toEqual(["d", "b"]);
   });
 
+  it("left menu: starred first, then the rest A–Z, ignoring recently opened", () => {
+    const named = [{ id: "a", n: "zeta" }, { id: "b", n: "Alpha" }, { id: "c", n: "beta 10" }, { id: "d", n: "beta 2" }, { id: "e", n: "gamma" }];
+    const s: Shortcuts = { starred: [{ kind: "project", id: "e", at: "1" }], recent: [{ kind: "project", id: "a", at: "9" }] };
+    const { list } = orderByShortcuts(named, "project", (x) => x.id, s, (x) => x.n);
+    expect(ids(list)).toEqual(["e", "b", "d", "c", "a"]);
+  });
+
   it("keeps the original order when nothing is starred or recent", () => {
     expect(ids(orderByShortcuts(items, "form", (x) => x.id, undefined).list)).toEqual(["a", "b", "c", "d", "e"]);
   });

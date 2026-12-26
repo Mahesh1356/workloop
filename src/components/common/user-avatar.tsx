@@ -1,5 +1,6 @@
 "use client";
 
+import { Monitor } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { avatarUrl } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
@@ -60,4 +61,28 @@ export function UserAvatar({
       </AvatarFallback>
     </Avatar>
   );
+}
+
+const SYSTEM_SIZE = { xs: "size-5 [&_svg]:size-3", sm: "size-6 [&_svg]:size-3.5", md: "size-8 [&_svg]:size-4", lg: "size-12 [&_svg]:size-6" } as const;
+
+/** Changes made by Workloop itself (no person): a monitor on a light grey circle. */
+export function SystemAvatar({ className, size = "sm" }: { className?: string; size?: "xs" | "sm" | "md" | "lg" }) {
+  return (
+    <span className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground", SYSTEM_SIZE[size], className)} title="Workloop" aria-label="Workloop">
+      <Monitor aria-hidden />
+    </span>
+  );
+}
+
+/** Who did something: the person's avatar, or the system avatar when no person did it. */
+export function ActorAvatar({
+  actor,
+  className,
+  size = "sm",
+}: {
+  actor: { user_id?: string; display_name?: string | null; avatar_path?: string | null } | null | undefined;
+  className?: string;
+  size?: "xs" | "sm" | "md" | "lg";
+}) {
+  return actor ? <UserAvatar user={actor} size={size} className={className} /> : <SystemAvatar size={size} className={className} />;
 }

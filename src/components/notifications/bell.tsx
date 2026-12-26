@@ -10,8 +10,9 @@ import { PendingButton } from "@/components/common/pending-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { UserAvatar } from "@/components/common/user-avatar";
+import { ActorAvatar } from "@/components/common/user-avatar";
 import { useMarkRead, useNotifications } from "@/components/items/hooks";
+import { inboxPanel } from "./inbox-panel";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { notificationIcon, noticeActor, notificationText } from "@/components/items/notifications";
 import type { Notification } from "@/components/items/types";
@@ -151,7 +152,7 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
                   )}
                 >
                   <span className="relative mt-0.5 shrink-0">
-                    <UserAvatar user={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="sm" />
+                    <ActorAvatar actor={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="sm" />
                     <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border bg-background text-muted-foreground">
                       {notificationIcon(n.kind)}
                     </span>
@@ -175,10 +176,8 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
       </div>
 
       <div className="border-t p-1">
-        <Button variant="ghost" size="sm" className="w-full justify-center text-muted-foreground" asChild>
-          <Link href="/inbox" onClick={onClose}>
-            <Inbox /> Open inbox
-          </Link>
+        <Button variant="ghost" size="sm" className="w-full justify-center text-muted-foreground" onClick={() => { onClose(); inboxPanel.open(); }}>
+          <Inbox /> See all
         </Button>
       </div>
     </div>

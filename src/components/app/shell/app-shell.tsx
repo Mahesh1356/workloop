@@ -23,6 +23,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 import { ItemSheetProvider } from "@/components/items/item-sheet";
 import { NotificationsLive } from "@/components/notifications/live";
 import { NotificationsBell } from "@/components/notifications/bell";
+import { InboxPanel } from "@/components/notifications/inbox-panel";
 import { AppFrameSkeleton } from "@/components/app/skeletons";
 import { NavOutlet, NavPendingProvider, usePendingPath } from "./nav-pending";
 
@@ -51,6 +52,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const me = useMe();
   useAccountSync(me.data?.user.user_id);
+
+  // The main panel scrolls by itself (not the window), so start each page at the top.
+  useEffect(() => {
+    document.querySelector("[data-scroll-root]")?.scrollTo({ top: 0 });
+  }, [pathname]);
 
   useEffect(() => {
     const err = me.error;
@@ -107,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NotificationsLive>
           <SidebarProvider>
             <AppSidebar />
-            <SidebarInset className="min-w-0 overflow-hidden">
+            <SidebarInset className="h-svh min-w-0 overflow-x-clip overflow-y-auto overscroll-contain md:h-[calc(100svh-1.25rem)]" data-scroll-root>
               <Topbar />
               <UpdateBanner />
               <div className="flex min-h-0 flex-1 flex-col">
@@ -166,6 +172,7 @@ function Topbar() {
       ) : null}
       {actions}
       <NotificationsBell />
+      <InboxPanel />
       {me?.user.workspace_role !== "guest" ? (
         <Button size="sm" className="h-8 gap-1.5" aria-label="New ticket" onClick={() => {
           const m = window.location.pathname.match(/^\/p\/([A-Z0-9]+)/);

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, CircleDot, Link2, Paperclip, Pencil, Plus, Tag, Trash2, Undo2, UserRound, FileText, GitBranch, ClipboardList } from "lucide-react";
 import { PRIORITY_META, StatusIcon } from "@/components/common/item-meta";
-import { UserAvatar } from "@/components/common/user-avatar";
+import { SystemAvatar, UserAvatar } from "@/components/common/user-avatar";
 import type { PersonLite } from "@/lib/client/types";
 import { formatMoment, formatPlainDate, relativeTime } from "@/lib/shared/dates";
 import type { Activity, Priority, ProjectMeta } from "./types";
@@ -181,7 +181,10 @@ export function ActivityRow({ line, people }: { line: ActivityLine; people: Pers
             <B>A form</B>
           </span>
         ) : (
-          <B>Someone </B>
+          <span className="mr-1 inline-flex items-center gap-1 align-middle">
+            <SystemAvatar size="xs" className="size-4 [&_svg]:size-2.5" />
+            <B>Workloop</B>
+          </span>
         )}{" "}
         {line.text}
         <span className="mx-1.5 text-muted-foreground/50">·</span>

@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
     monospace;
@@ -58,6 +58,12 @@
   --color-star: var(--star);
   --color-warning: var(--warning);
   --color-info: var(--info);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info-foreground: var(--info-foreground);
 
   /* Work-tracker semantics */
   --color-status-todo: var(--status-todo);
@@ -82,140 +88,173 @@
  * Contrast (WCAG): muted-foreground is >= 4.5:1 on page, column, muted and accent surfaces.
  */
 :root {
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
-  --background: #fafafa;
-  --foreground: #111113;
+  /*
+   * Workloop's palette, light mode (docs/ui-rules.md, Colour).
+   * shadcn token rules (every surface has a -foreground pair), Kivo-style values:
+   * white surfaces, warm light greys, ink primary, one violet brand colour, and soft
+   * green / amber / red / blue for meaning. The left menu stays dark.
+   */
+  --background: #ffffff;
+  --foreground: #18181b;
   --card: #ffffff;
-  --card-foreground: #111113;
+  --card-foreground: #18181b;
   --popover: #ffffff;
-  --popover-foreground: #111113;
+  --popover-foreground: #18181b;
 
-  --primary: #141416;
+  /* Primary is ink: black buttons on white. Violet (--brand) is the one accent. */
+  --primary: #18181b;
   --primary-foreground: #fafafa;
-  --secondary: #f1f1f3;
+  --secondary: #f4f4f3;
   --secondary-foreground: #18181b;
-  --muted: #f1f1f3;
+  --muted: #f4f4f3;
   --muted-foreground: #66666e;
-  --accent: #ededef;
-  --accent-foreground: #111113;
-  --destructive: oklch(0.55 0.19 27);
-  --destructive-foreground: #fafafa;
+  --accent: #f0f0ee;
+  --accent-foreground: #18181b;
+  --destructive: #d93f3f;
+  --destructive-foreground: #ffffff;
 
-  --border: #e6e6e9;
-  --input: #dcdce0;
-  --ring: #18181b;
+  --border: #e8e8e5;
+  --input: #e2e2df;
+  --ring: #6e5bf0;
 
   /* Board/backlog column surface and card shadow */
-  --column: #f1f1f3;
-  --card-shadow: 0 1px 1px rgb(17 17 19 / 0.03), 0 1px 2px rgb(17 17 19 / 0.04);
-  --card-shadow-hover: 0 2px 4px rgb(17 17 19 / 0.05), 0 6px 16px -4px rgb(17 17 19 / 0.08);
+  --column: #f6f6f4;
+  --card-shadow: 0 1px 1px rgb(15 15 20 / 0.03), 0 1px 2px rgb(15 15 20 / 0.04);
+  --card-shadow-hover: 0 2px 4px rgb(15 15 20 / 0.05), 0 6px 16px -4px rgb(15 15 20 / 0.08);
 
-  /* Charts: the standard colours, in order blue, green, yellow, violet, cyan. */
-  --chart-1: var(--tone-blue);
-  --chart-2: var(--tone-green);
-  --chart-3: var(--tone-yellow);
-  --chart-4: var(--tone-violet);
-  --chart-5: var(--tone-cyan);
+  /* Charts: violet first, then lavender, orange, green, grey. */
+  --chart-1: var(--tone-violet);
+  --chart-2: #b7acf8;
+  --chart-3: var(--tone-orange);
+  --chart-4: var(--tone-green);
+  --chart-5: #a1a1aa;
 
-  /* Left menu: soft near-black (not pure black), white text, grey icons */
-  --sidebar: #17171a;
-  --sidebar-foreground: #d4d4d8;
-  --sidebar-muted: #9a9aa3;
-  --sidebar-primary: #f4f4f5;
-  --sidebar-primary-foreground: #111113;
-  --sidebar-accent: #2a2a2e;
+  /* Left menu: ink (the same black as primary buttons), soft grey text, violet focus ring */
+  --sidebar: #18181b;
+  --sidebar-foreground: #c4c4ca;
+  --sidebar-muted: #8b8b93;
+  --sidebar-primary: #ececee;
+  --sidebar-primary-foreground: #18181b;
+  --sidebar-accent: #2a2a2f;
   --sidebar-accent-foreground: #fafafa;
-  --sidebar-hover: #222225;
-  --sidebar-border: #2a2a2e;
-  --sidebar-ring: #6e6e78;
+  --sidebar-hover: #222226;
+  --sidebar-border: #27272b;
+  --sidebar-ring: #9384f6;
 
-  /* Standard colours for meaning (used through .tint, which sets the right lightness for
-     light and dark): green = good or running, yellow = needs attention, red = failed or
-     late, blue = information or planned. */
-  --tone-green: oklch(0.6 0.13 152);
-  --tone-yellow: oklch(0.75 0.14 80);
-  --tone-red: oklch(0.58 0.18 27);
-  --tone-blue: oklch(0.58 0.14 250);
-  --tone-violet: oklch(0.58 0.15 293);
-  --tone-cyan: oklch(0.66 0.11 215);
-  /* Readable text versions of the tones (>= 4.5:1 on page and card). */
-  --success: oklch(0.5 0.12 152);
+  /*
+   * The hues, all at one soft strength. Used through .tint / .tint-square (which set the
+   * right lightness for each theme), for dots, bars and charts.
+   *   Meaning: green = good, yellow (amber) = needs care, red = wrong or late, blue = info.
+   *   Accents for telling equals apart: blue, violet, cyan (teal), pink.
+   */
+  --tone-green: #22a06b;
+  --tone-yellow: #e8a93b;
+  --tone-red: #e5534b;
+  --tone-blue: #4c84ec;
+  --tone-violet: #6e5bf0;
+  --tone-cyan: #2a9db0;
+  --tone-pink: #e0679a;
+  --tone-orange: #ec8a4b;
+  /* One brand colour (violet): links, badges, focus rings, charts. */
+  --brand: #6e5bf0;
+  --brand-foreground: #ffffff;
+  --brand-soft: #efecfe;
+  /* Readable text versions (>= 4.5:1 on page and card). */
+  --success: #1f8f5f;
+  --warning: #a86500;
+  --info: #3a6fd8;
+  --success-foreground: #ffffff;
+  --warning-foreground: #ffffff;
+  --info-foreground: #ffffff;
   /* Gold for stars (starred projects, spaces and forms). */
-  --star: oklch(0.78 0.16 80);
-  --warning: oklch(0.55 0.12 65);
-  --info: oklch(0.5 0.14 250);
+  --star: #e8a93b;
 
-  /* Meaningful but muted */
-  --status-todo: oklch(0.62 0.01 286);
-  --status-progress: oklch(0.72 0.12 70);
-  --status-review: oklch(0.58 0.13 293);
-  --status-done: oklch(0.6 0.11 155);
-  /* L <= 0.62 so the icons keep >= 3:1 on white and on the column grey */
-  --priority-urgent: oklch(0.56 0.17 27);
-  --priority-high: oklch(0.6 0.14 48);
-  --priority-medium: oklch(0.62 0.11 78);
-  --priority-low: oklch(0.56 0.05 260);
+  /* Status: to do grey, in progress amber, review violet, done green. */
+  --status-todo: #a1a1aa;
+  --status-progress: #e8a93b;
+  --status-review: #6e5bf0;
+  --status-done: #22a06b;
+  /* Priority, hottest to coolest. L <= 0.62 so icons keep >= 3:1 on white and column grey. */
+  --priority-urgent: #e5534b;
+  --priority-high: #ec8a4b;
+  --priority-medium: #e8a93b;
+  --priority-low: #4c84ec;
 }
 
-/* Dark: near-black canvas, graphite columns, raised cards; primary is near-white. */
+/* Dark: the same scale mirrored. Ink canvas, raised graphite cards, paper-white primary. */
 .dark {
-  --background: #0c0c0e;
-  --foreground: #f4f4f5;
+  --background: #141416;
+  --foreground: #ececee;
   --card: #18181b;
-  --card-foreground: #f4f4f5;
-  --popover: #18181b;
-  --popover-foreground: #f4f4f5;
+  --card-foreground: #ececee;
+  --popover: #1c1c1f;
+  --popover-foreground: #ececee;
 
-  --primary: #f4f4f5;
-  --primary-foreground: #111113;
-  --secondary: #222225;
-  --secondary-foreground: #f4f4f5;
-  --muted: #1c1c1f;
-  --muted-foreground: #a1a1aa;
-  --accent: #232326;
-  --accent-foreground: #f4f4f5;
-  --destructive: oklch(0.66 0.17 22);
-  --destructive-foreground: #fafafa;
+  --primary: #ececee;
+  --primary-foreground: #141416;
+  --secondary: #222226;
+  --secondary-foreground: #ececee;
+  --muted: #1f1f23;
+  --muted-foreground: #a0a0a8;
+  --accent: #26262a;
+  --accent-foreground: #ececee;
+  --destructive: #f0726b;
+  --destructive-foreground: #141416;
 
-  --border: #27272a;
-  --input: #2e2e32;
-  --ring: #e4e4e7;
+  --border: #27272b;
+  --input: #2f2f34;
+  --ring: #9384f6;
 
-  --column: #131315;
+  --column: #1b1b1e;
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
   --card-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.35), 0 8px 20px -6px rgb(0 0 0 / 0.5);
 
-  --chart-1: oklch(from var(--tone-blue) 0.7 c h);
-  --chart-2: oklch(from var(--tone-green) 0.72 c h);
-  --chart-3: oklch(from var(--tone-yellow) 0.8 c h);
-  --chart-4: oklch(from var(--tone-violet) 0.7 c h);
-  --chart-5: oklch(from var(--tone-cyan) 0.75 c h);
+  --chart-1: #8b7bf7;
+  --chart-2: #5a4fb0;
+  --chart-3: #f09c63;
+  --chart-4: #4fc98f;
+  --chart-5: #6b6b73;
 
-  /* Left menu stays a shade lighter than the page so the two don't blend */
-  --sidebar: #1a1a1e;
-  --sidebar-foreground: #d4d4d8;
-  --sidebar-muted: #9a9aa3;
-  --sidebar-primary: #f4f4f5;
-  --sidebar-primary-foreground: #111113;
-  --sidebar-accent: #2b2b30;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-hover: #222226;
-  --sidebar-border: #26262a;
-  --sidebar-ring: #6e6e78;
+  /* Left menu: a shade darker than the page */
+  --sidebar: #0e0e10;
+  --sidebar-foreground: #c4c4ca;
+  --sidebar-muted: #85858d;
+  --sidebar-primary: #ececee;
+  --sidebar-primary-foreground: #141416;
+  --sidebar-accent: #222226;
+  --sidebar-accent-foreground: #ececee;
+  --sidebar-hover: #19191c;
+  --sidebar-border: #232327;
+  --sidebar-ring: #9384f6;
 
-  --success: oklch(0.76 0.12 152);
-  --star: oklch(0.83 0.15 85);
-  --warning: oklch(0.8 0.12 80);
-  --info: oklch(0.74 0.11 250);
-  --status-todo: oklch(0.62 0.01 286);
-  --status-progress: oklch(0.78 0.11 75);
-  --status-review: oklch(0.7 0.11 293);
-  --status-done: oklch(0.72 0.11 155);
-  --priority-urgent: oklch(0.68 0.16 25);
-  --priority-high: oklch(0.74 0.13 50);
-  --priority-medium: oklch(0.8 0.11 88);
-  --priority-low: oklch(0.7 0.06 260);
+  --success: #4fc98f;
+  --warning: #eebb5a;
+  --info: #84a9f2;
+  --success-foreground: #141416;
+  --warning-foreground: #141416;
+  --info-foreground: #141416;
+  --star: #eebb5a;
+  --tone-green: #4fc98f;
+  --tone-yellow: #eebb5a;
+  --tone-red: #f0726b;
+  --tone-blue: #6f9cf2;
+  --tone-violet: #8b7bf7;
+  --tone-cyan: #4cc0d0;
+  --tone-pink: #f08cb8;
+  --tone-orange: #f09c63;
+  --brand: #8b7bf7;
+  --brand-foreground: #ffffff;
+  --brand-soft: #8b7bf729;
+  --status-todo: #6b6b73;
+  --status-progress: #eebb5a;
+  --status-review: #8b7bf7;
+  --status-done: #4fc98f;
+  --priority-urgent: #f0726b;
+  --priority-high: #f09c63;
+  --priority-medium: #eebb5a;
+  --priority-low: #6f9cf2;
 }
 
 @layer base {
@@ -349,7 +388,7 @@
   /* Small rounded square holding a ticket-type icon. */
   .tint-square {
     background-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 14%, transparent);
-    color: oklch(from var(--tint, var(--muted-foreground)) 0.52 min(c, 0.13) h);
+    color: oklch(from var(--tint, var(--muted-foreground)) 0.5 min(c, 0.11) h);
   }
   .dark .tint-square {
     background-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 20%, transparent);
@@ -379,7 +418,7 @@
   --accent: var(--sidebar-accent);
   --accent-foreground: var(--sidebar-accent-foreground);
   --border: var(--sidebar-border);
-  --input: #34343a;
+  --input: #303035;
   --ring: var(--sidebar-ring);
   color-scheme: dark;
 }
@@ -399,27 +438,39 @@
   ul[data-type="taskList"] > li[data-checked="true"] > div { color: var(--muted-foreground); text-decoration: line-through; }
 }
 
-/* Mentions in descriptions, comments and docs: @person blue, #ticket green, and a mention of
-   the signed-in person yellow (MentionMeStyle adds that rule with their id). */
+/* Mentions in descriptions, comments and docs, from the palette: @person blue, #ticket violet
+   (an accent: green would read as "done"), and a mention of the signed-in person amber,
+   because it needs their attention (MentionMeStyle adds that rule with their id). */
 @layer components {
   .wl-mention {
     border-radius: 0.25rem;
     padding: 0.0625rem 0.3rem;
     font-weight: 500;
-    background: color-mix(in oklab, #3b82f6 12%, transparent);
-    color: #1d4ed8;
+    background: color-mix(in oklab, var(--tone-blue) 12%, transparent);
+    color: oklch(from var(--tone-blue) 0.46 c h);
     box-decoration-break: clone;
   }
-  .dark .wl-mention { background: color-mix(in oklab, #60a5fa 18%, transparent); color: #93c5fd; }
+  .dark .wl-mention { background: color-mix(in oklab, var(--tone-blue) 20%, transparent); color: oklch(from var(--tone-blue) 0.82 calc(c * 0.8) h); }
   .wl-mention[data-kind="item"] {
     cursor: pointer;
-    background: color-mix(in oklab, #10b981 12%, transparent);
-    color: #047857;
+    background: color-mix(in oklab, var(--tone-violet) 12%, transparent);
+    color: oklch(from var(--tone-violet) 0.46 c h);
     font-family: var(--font-mono);
     font-size: 0.92em;
   }
-  .dark .wl-mention[data-kind="item"] { background: color-mix(in oklab, #34d399 16%, transparent); color: #6ee7b7; }
+  .dark .wl-mention[data-kind="item"] { background: color-mix(in oklab, var(--tone-violet) 20%, transparent); color: oklch(from var(--tone-violet) 0.82 calc(c * 0.8) h); }
   .wl-mention[data-kind="item"]:hover { text-decoration: underline; text-underline-offset: 2px; }
-  :root { --mention-me-bg: color-mix(in oklab, #f59e0b 22%, transparent); --mention-me-fg: #92400e; }
-  .dark { --mention-me-bg: color-mix(in oklab, #fbbf24 22%, transparent); --mention-me-fg: #fcd34d; }
+  :root { --mention-me-bg: color-mix(in oklab, var(--tone-yellow) 24%, transparent); --mention-me-fg: oklch(from var(--tone-yellow) 0.45 c h); }
+  .dark { --mention-me-bg: color-mix(in oklab, var(--tone-yellow) 22%, transparent); --mention-me-fg: oklch(from var(--tone-yellow) 0.86 calc(c * 0.8) h); }
+}
+
+/* One page width for dashboards and planning pages: header and content line up.
+   Grows on big monitors so wide screens aren't mostly empty. */
+@utility page-width {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1400px;
+  @media (min-width: 1920px) {
+    max-width: 1680px;
+  }
 }

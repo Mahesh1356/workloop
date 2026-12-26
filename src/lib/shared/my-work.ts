@@ -55,6 +55,15 @@ export const myWorkViewSchema = z.object({
   blocked: z.boolean().default(false),
 });
 export type MyWorkView = z.infer<typeof myWorkViewSchema>;
+/**
+ * The same fields with no defaults and all optional: for options saved in a layout,
+ * so only what the person chose is stored (readView fills in the rest when reading).
+ */
+export const myWorkViewOptionsSchema = z.object(
+  Object.fromEntries(Object.entries(myWorkViewSchema.shape).map(([k, v]) => [k, v.unwrap().optional()])) as {
+    [K in keyof typeof myWorkViewSchema.shape]: z.ZodOptional<ReturnType<(typeof myWorkViewSchema.shape)[K]["unwrap"]>>;
+  },
+);
 export const DEFAULT_VIEW: MyWorkView = myWorkViewSchema.parse({});
 
 /** Read a saved view; anything unknown or broken falls back to the defaults. */

@@ -215,7 +215,7 @@ function ProjectStep({
     mutationFn: () =>
       post<{ project: Row<"projects"> }>("/projects", {
         name: name.trim(), key, method, visibility: "workspace", estimate_type: "points",
-        sprint_days: daysNum, point_scale: scale ?? undefined, icon: "rocket", color: "#18181B",
+        sprint_days: daysNum, point_scale: scale ?? undefined, icon: "rocket", color: "#18181b",
       }),
     onSuccess: ({ project }) => {
       void qc.invalidateQueries({ queryKey: qk.projects });

@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { UserAvatar } from "@/components/common/user-avatar";
+import { SystemAvatar, UserAvatar } from "@/components/common/user-avatar";
 import { get, qs } from "@/lib/client/api";
 import { usePeople, useProjects } from "@/lib/client/hooks";
 import { sk, type ActivityEntry } from "./hooks";
@@ -136,7 +136,7 @@ function Row({ e }: { e: ActivityEntry }) {
   const actorName = e.actor?.display_name ?? (e.actor_label === "github" ? "GitHub" : e.actor_label === "bitbucket" ? "Bitbucket" : e.actor_label === "form" ? "A form" : null) ?? (e.entity_type === "profiles" && e.action === "insert" && e.label ? e.label : "Workloop");
   return (
     <li className="flex items-start gap-3 px-4 py-2 text-sm">
-      <UserAvatar user={e.actor ?? { display_name: actorName, user_id: e.entity_id ?? "system" }} size="sm" className="mt-0.5" />
+      {e.actor || e.actor_label || actorName !== "Workloop" ? <UserAvatar user={e.actor ?? { display_name: actorName, user_id: e.entity_id ?? "system" }} size="sm" className="mt-0.5" /> : <SystemAvatar size="sm" className="mt-0.5" />}
       <p className="min-w-0 flex-1 leading-relaxed">
         <span className="font-medium">{actorName}</span>{" "}
         <span className="text-muted-foreground">{verb}</span>

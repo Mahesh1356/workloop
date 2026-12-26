@@ -8,7 +8,7 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import {
-  DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
+  DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -93,7 +93,7 @@ export function CustomDashboard() {
     return (
       <>
         <Header />
-        <div className="mx-auto w-full max-w-7xl px-4 py-4 md:px-6 md:py-6"><WidgetError error={list.error} /></div>
+        <div className="page-width px-4 py-4 md:px-6 md:py-6"><WidgetError error={list.error} /></div>
       </>
     );
   }
@@ -133,7 +133,7 @@ export function CustomDashboard() {
           <Button variant="outline" size="sm" onClick={copy} disabled={create.isPending}><Copy /> Make a copy</Button>
         )}
       </Header>
-      <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 md:px-6 md:py-6">
+      <div className="page-width space-y-4 px-4 py-4 md:px-6 md:py-6">
         {base.mine ? null : (
           <p className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
             <Eye className="size-3.5 shrink-0" />
@@ -155,6 +155,7 @@ export function CustomDashboard() {
 function Header({ title, description, children }: { title?: ReactNode; description?: string; children?: ReactNode }) {
   return (
     <PageHeader
+      contained
       stackUntil="lg"
       icon={<PageIcon icon={Gauge} />}
       title={title ?? "Dashboard"}
@@ -168,7 +169,7 @@ function DashboardSkeleton() {
   return (
     <>
       <Header />
-      <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 md:px-6 md:py-6" role="status" aria-label="Loading dashboard" aria-busy="true">
+      <div className="page-width space-y-4 px-4 py-4 md:px-6 md:py-6" role="status" aria-label="Loading dashboard" aria-busy="true">
         <Skeleton className="h-8 w-80" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
         <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
@@ -376,14 +377,24 @@ export function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit, emptyTex
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+  const [activeId, setActiveId] = useState<string | null>(null);
+  // The new order shows at once on drop, before the save comes back, so the card
+  // doesn't jump to its old place first. A fresh list from the server replaces it.
+  const [pending, setPending] = useState<{ base: DashboardWidget[]; list: DashboardWidget[] } | null>(null);
+  const widgets = pending && pending.base === dash.widgets ? pending.list : dash.widgets;
+  const active = widgets.find((w) => w.id === activeId);
   const onDragEnd = (e: DragEndEvent) => {
+    setActiveId(null);
     if (!e.over || e.active.id === e.over.id) return;
-    const from = dash.widgets.findIndex((w) => w.id === e.active.id);
-    const to = dash.widgets.findIndex((w) => w.id === e.over!.id);
-    if (from >= 0 && to >= 0) onWidgets(arrayMove(dash.widgets, from, to));
+    const from = widgets.findIndex((w) => w.id === e.active.id);
+    const to = widgets.findIndex((w) => w.id === e.over!.id);
+    if (from < 0 || to < 0) return;
+    const next = arrayMove(widgets, from, to);
+    setPending({ base: dash.widgets, list: next });
+    onWidgets(next);
   };
   const update = (id: string, next: DashboardWidget | null) =>
-    onWidgets(next ? dash.widgets.map((w) => (w.id === id ? next : w)) : dash.widgets.filter((w) => w.id !== id));
+    onWidgets(next ? widgets.map((w) => (w.id === id ? next : w)) : widgets.filter((w) => w.id !== id));
 
   if (dash.widgets.length === 0) {
     return (
@@ -399,14 +410,34 @@ export function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit, emptyTex
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <SortableContext items={dash.widgets.map((w) => w.id)} strategy={rectSortingStrategy} disabled={!editing}>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(e) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
+      <SortableContext items={widgets.map((w) => w.id)} strategy={rectSortingStrategy} disabled={!editing}>
+        {editing ? (
+          <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-(--brand)/25 bg-(--brand-soft) px-3.5 py-2.5 text-sm" role="status" data-testid="layout-editing">
+            <LayoutGrid className="size-4 shrink-0 text-(--brand)" aria-hidden />
+            <p className="min-w-0"><span className="font-medium">Editing layout.</span> <span className="text-muted-foreground">Drag a card by its handle, change its size or filter, or remove it. Press Done when you&apos;re finished.</span></p>
+          </div>
+        ) : null}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {dash.widgets.map((w) => (
+          {widgets.map((w) => (
             <SortableWidget key={w.id} w={w} dash={dash} editing={editing} onChange={(n) => update(w.id, n)} />
           ))}
         </div>
       </SortableContext>
+      {/* What you're moving follows the pointer; its old spot shows where it will land. */}
+      <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" }}>
+        {active ? (
+          <div className="pointer-events-none flex h-full flex-col overflow-hidden rounded-2xl border bg-card p-2 opacity-95 shadow-2xl ring-2 ring-(--brand)/40" style={{ transform: "rotate(1deg)" }}>
+            <div className="mb-2 flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
+              <GripVertical className="size-4" aria-hidden />
+              <span className="truncate">{active.title || widgetDef(active.kind)?.label || active.kind}</span>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden *:flex-1">
+              <WidgetBody w={active} filter={mergeFilters(dash.filter, active.filter)} />
+            </div>
+          </div>
+        ) : null}
+      </DragOverlay>
     </DndContext>
   );
 }
@@ -419,11 +450,12 @@ function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWidget; da
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn("flex min-w-0 flex-col", SPAN[w.size], isDragging && "relative z-10 opacity-80", editing && "rounded-xl ring-1 ring-dashed ring-border ring-offset-4 ring-offset-background")}
+      className={cn("flex min-w-0 flex-col", SPAN[w.size], editing && "rounded-2xl border border-dashed border-(--brand)/40 bg-(--brand-soft)/50 p-2", isDragging && "border-2 border-(--brand)/70 bg-(--brand-soft) [&>*]:invisible")}
       data-widget={w.kind}
+      data-drop-target={isDragging ? "" : undefined}
     >
       {editing ? (
-        <div className="mb-2 flex items-center gap-1">
+        <div className="mb-2 flex items-center gap-1 rounded-lg bg-background/80 px-1 py-0.5">
           <button
             type="button"
             ref={setActivatorNodeRef}

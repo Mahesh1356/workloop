@@ -44,7 +44,8 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <nav aria-label="Settings" className="hidden w-56 shrink-0 border-r px-3 py-5 md:block">
+      {/* The menu stays put while the page scrolls; it scrolls by itself only if it is taller than the screen. */}
+      <nav aria-label="Settings" className="hidden w-56 shrink-0 overflow-y-auto overscroll-contain px-3 py-5 md:sticky md:top-12 md:block md:max-h-[calc(100svh-4.25rem)] md:self-start">
         {groups.map((g, gi) => (
           <div key={g.id} className={cn("pb-4", gi > 0 && "border-t pt-4")}>
             <p className="mb-1.5 px-2 text-2xs font-bold tracking-wider text-foreground uppercase">{g.label}</p>
@@ -70,7 +71,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           </div>
         ))}
       </nav>
-      <nav aria-label="Settings" className="border-b md:hidden">
+      <nav aria-label="Settings" className="shrink-0 border-b md:hidden">
         <ul className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((i) => {
             const active = isActive(pathname, i.href);
@@ -91,7 +92,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col md:border-l" data-testid="settings-body">
         <NavOutlet scope="settings">{children}</NavOutlet>
       </div>
     </div>

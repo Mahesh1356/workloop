@@ -58,6 +58,7 @@ export function DashboardView() {
 function Header({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {
   return (
     <PageHeader
+      contained
       stackUntil="lg"
       icon={<PageIcon icon={Gauge} />}
       title={title}
@@ -90,7 +91,7 @@ function PersonalDashboard() {
         <Button variant="ghost" size="sm" asChild><Link href="/dashboard/people/me"><UserRound /> Your work over time</Link></Button>
         <RangeToggle value={range} onChange={(v) => set("range", v)} />
       </Header>
-      <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 md:px-6 md:py-6">
+      <div className="page-width space-y-4 px-4 py-4 md:px-6 md:py-6">
       {mine.error ? <WidgetError error={mine.error} /> : (
         <div {...pendingProps(mine.isPlaceholderData)} className={cn("grid grid-cols-2 gap-3 md:grid-cols-4", pendingClass(mine.isPlaceholderData))}>
           <Kpi label="Open" value={w?.open ?? 0} loading={loading} sub={<span>{w?.open_points ?? 0} points</span>} />

@@ -343,8 +343,8 @@ export function LabelsPicker({ meta, value, onChange, projectKey, ...c }: Common
           variant={c.variant} pending={c.pending}
           className={cn(c.className, value.length && c.variant === "property" && "h-auto min-h-8 py-1")}
           title="Labels"
-          icon={value.length && c.variant !== "chip" ? undefined : <Tag className="size-4 text-muted-foreground" />}
-          label={value.length ? <LabelChips meta={meta} ids={value} max={c.variant === "property" ? 6 : 2} className="flex-wrap" /> : "Labels"}
+          icon={value.length && c.variant !== "chip" ? undefined : c.variant === "cell" ? undefined : <Tag className="size-4 text-muted-foreground" />}
+          label={value.length ? <LabelChips meta={meta} ids={value} max={c.variant === "property" ? 6 : 2} className="flex-wrap" /> : c.variant === "cell" ? <span className="text-muted-foreground/60" aria-label="No labels">—</span> : "Labels"}
           muted={!value.length}
         />
       }

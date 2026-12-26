@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, Check, Code2, Copy, ExternalLink, KeyRound, MessagesSquare, Plug, Plus, Terminal, Trash2, User, X, type LucideIcon } from "lucide-react";
+import { Bot, Check, Code2, Copy, ExternalLink, Info, KeyRound, MessagesSquare, Plug, Plus, ShieldCheck, Terminal, Trash2, TriangleAlert, User, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,7 @@ import { BrandLogo, BrandTile, type Brand } from "@/components/integrations/bran
 import { AppCard, AppPanel, PanelSection, type CardStatus } from "@/components/integrations/app-cards";
 import { useAdminPeople, useTeams } from "./hooks";
 import { Section, SettingsPage } from "./settings-nav";
+import { ACCENT, TONE } from "@/lib/shared/tones";
 
 /* ----------------------------------------------------------------------------
  * Shared bits
@@ -150,14 +151,26 @@ export const ONE_CLICK_LABEL: Record<AiAppId, string> = {
 
 function Steps({ items }: { items: React.ReactNode[] }) {
   return (
-    <ol className="grid min-w-0 gap-1.5 text-muted-foreground">
+    <ol className="grid min-w-0 gap-4">
       {items.map((it, i) => (
-        <li key={i} className="flex min-w-0 gap-2">
-          <span className="w-4 shrink-0 font-medium text-foreground tabular-nums">{i + 1}.</span>
-          <span className="min-w-0">{it}</span>
+        <li key={i} className="relative flex min-w-0 gap-3">
+          {i < items.length - 1 ? <span aria-hidden className="absolute top-7 -bottom-3 left-[11px] w-px bg-border" /> : null}
+          <span className="relative flex size-6 shrink-0 items-center justify-center rounded-full border bg-background text-2xs font-semibold text-foreground tabular-nums">{i + 1}</span>
+          <div className="min-w-0 flex-1 pt-0.5 leading-relaxed text-muted-foreground">{it}</div>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** A short side note under the steps: grey, or amber when something won't work. */
+function Note({ warn = false, children }: { warn?: boolean; children: React.ReactNode }) {
+  const Icon = warn ? TriangleAlert : Info;
+  return (
+    <div className={cn("flex gap-2.5 rounded-lg px-3 py-2.5 text-xs leading-relaxed", warn ? "border border-warning/30 bg-warning/5 text-foreground" : "bg-muted/60 text-muted-foreground")}>
+      <Icon className={cn("mt-px size-3.5 shrink-0", warn ? "text-warning" : "text-muted-foreground")} aria-hidden />
+      <div className="min-w-0">{children}</div>
+    </div>
   );
 }
 
@@ -208,7 +221,7 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
   const allow = <>Workloop opens in your browser: sign in if asked, choose what the app may do and press <B>Allow</B>.</>;
   const local = typeof window !== "undefined" && /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
   return (
-    <div className="min-w-0 space-y-4 py-4 text-ui">
+    <div className={cn("min-w-0 space-y-4 text-ui", only ? "pt-1" : "py-4")}>
       {only && ADDRESS_IN_STEPS.has(app) ? null : (
         <div className="space-y-1.5">
           <Label>Server address</Label>
@@ -231,36 +244,36 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
             items={[
               <>
                 Copy your Workloop address:
-                <div className="mt-1.5"><CopyField value={url} label="Workloop address" /></div>
+                <div className="mt-2"><CopyField value={url} label="Workloop address" /></div>
               </>,
               <>
                 Open Claude&apos;s connectors page in a new tab:
-                <div className="mt-1.5"><OneClick app="claude" /></div>
+                <div className="mt-2"><OneClick app="claude" /></div>
               </>,
               <>In Claude, press <B>Add</B> at the top right and choose <B>Add custom connector</B>. Paste the address and press <B>Continue</B>.</>,
               <>Keep the name <B>Workloop</B>, check that sign-in is set to <B>OAuth</B>, and press <B>Add</B>.</>,
               <>Find <B>Workloop</B> in your list and press <B>Connect</B>. {allow}</>,
             ]}
           />
-          <p className="text-xs text-muted-foreground">Works in Claude on the web, Claude Desktop and the phone app. On Team and Enterprise plans an Owner adds it once in <B>Organization settings › Connectors</B> (<B>Add › Custom › Web</B>), then each person finds Workloop in their list and presses <B>Connect</B>.</p>
+          <Note>Works in Claude on the web, Claude Desktop and the phone app. On Team and Enterprise plans an Owner adds it once in <B>Organization settings › Connectors</B> (<B>Add › Custom › Web</B>), then each person finds Workloop in their list and presses <B>Connect</B>.</Note>
         </TabsContent>
         <TabsContent value="chatgpt" className="space-y-3 pt-2">
           <Steps
             items={[
               <>
                 Copy your Workloop address:
-                <div className="mt-1.5"><CopyField value={url} label="Workloop address" /></div>
+                <div className="mt-2"><CopyField value={url} label="Workloop address" /></div>
               </>,
               <>
                 Open ChatGPT&apos;s plugins page in a new tab:
-                <div className="mt-1.5"><OneClick app="chatgpt" /></div>
+                <div className="mt-2"><OneClick app="chatgpt" /></div>
               </>,
               <>In ChatGPT, press <B>+</B> and choose <B>Add custom MCP server</B>. Name it <B>Workloop</B> and paste the address under <B>Connection</B>.</>,
               <>Choose <B>OAuth</B> for sign-in, tick <B>I understand and want to continue</B>, and press <B>Create as a plugin</B>.</>,
               <>When ChatGPT asks, sign in to Workloop, choose what ChatGPT may do and press <B>Allow</B>.</>,
             ]}
           />
-          <p className="text-xs text-muted-foreground">Works in ChatGPT on the web. On Business, Enterprise and Edu plans, an admin or owner adds it. On other plans ChatGPT may let the app only read.</p>
+          <Note>Works in ChatGPT on the web. On Business, Enterprise and Edu plans, an admin or owner adds it. On other plans ChatGPT may let the app only read.</Note>
         </TabsContent>
         <TabsContent value="claude-code" className="space-y-3 pt-2">
           <OneClick app="claude-code" />
@@ -342,10 +355,11 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
           <p>Any MCP app that supports remote servers over HTTP (Streamable HTTP) works. Apps that support OAuth sign-in need only the address; others take the header <code>Authorization: Bearer &lt;token&gt;</code> with a token from your profile.</p>
         </TabsContent>
       </Tabs>
-      {local && (!only || app === "claude" || app === "chatgpt") ? <p className="text-xs text-muted-foreground">Claude and ChatGPT reach Workloop from the internet, so they can&apos;t connect to a copy running on this computer (localhost). Use your deployed site&apos;s address.</p> : null}
-      <p className="text-xs text-muted-foreground">
-        The AI works as you, sees only what you can see, and stays within what you allowed (read, write, delete) and the admin&apos;s switches. Remove an app any time in Settings › Profile › Connected apps.
-      </p>
+      {local && (!only || app === "claude" || app === "chatgpt") ? <Note warn>Claude and ChatGPT reach Workloop from the internet, so they can&apos;t connect to a copy running on this computer (localhost). Use your deployed site&apos;s address.</Note> : null}
+      <div className="flex gap-2.5 rounded-lg bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+        <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden />
+        <p className="min-w-0">The AI works as you, sees only what you can see, and stays within what you allowed (read, write, delete) and the admin&apos;s switches. Remove an app any time in Settings › Profile › Connected apps.</p>
+      </div>
     </div>
   );
 }
@@ -451,7 +465,7 @@ export const brandOfApp = (app: AiAppId): Brand => AI_APPS.find((a) => a.id === 
 export const providerBrand = (p: AiProvider): Brand => brandOfApp(p.surfaces[0].app);
 
 const KIND_ICON: Record<AiKind, LucideIcon> = { chat: MessagesSquare, coding: Terminal, editor: Code2, any: Plug };
-const KIND_TINT: Record<AiKind, string> = { chat: "var(--tone-blue)", coding: "oklch(0.58 0.16 300)", editor: "oklch(0.6 0.11 200)", any: "var(--muted-foreground)" };
+const KIND_TINT: Record<AiKind, string> = { chat: ACCENT.blue, coding: ACCENT.violet, editor: ACCENT.teal, any: TONE.neutral };
 
 /** A small coloured label for what kind of app it is: chat app, coding agent… */
 export function AiKindChip({ kind }: { kind: AiKind }) {
@@ -492,12 +506,11 @@ export function AiSurfaceTags({ provider, count, loading }: { provider: AiProvid
 /** One way to connect, inside a maker's side panel: your connections when you have some, otherwise its steps. */
 function AiSurfaceBody({ surface, n, blocked }: { surface: AiSurface; n: number; blocked?: React.ReactNode }) {
   const brand = brandOfApp(surface.app);
+  const KindIcon = KIND_ICON[surface.kind];
   const facts = (
-    <div className="flex flex-wrap items-center gap-1.5 text-2xs text-muted-foreground">
-      <AiKindChip kind={surface.kind} />
-      <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5" title="Each person connects their own, and it works as them">
-        <User className="size-3" aria-hidden /> {AI_SCOPE_LABEL[surface.scope]}
-      </span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5"><KindIcon className="size-3.5" aria-hidden />{AI_KIND_LABEL[surface.kind]}</span>
+      <span className="inline-flex items-center gap-1.5" title="Each person connects their own, and it works as them"><User className="size-3.5" aria-hidden />{AI_SCOPE_LABEL[surface.scope]}</span>
       <span>{surface.where}</span>
     </div>
   );
@@ -523,7 +536,7 @@ function AiSurfaceBody({ surface, n, blocked }: { surface: AiSurface; n: number;
       <PanelSection title={surface.app === "other" ? "Connect another app to Workloop" : `Connect ${surface.name} to Workloop`}>
         {blocked ?? (
           surface.app === "other" ? null : (
-            <p className="text-xs text-muted-foreground">{surface.name} asks you to sign in with Workloop in your browser, and you choose what it may do. No token needed.</p>
+            <p className="-mt-1.5 text-xs leading-relaxed text-muted-foreground">{surface.name} asks you to sign in with Workloop in your browser, and you choose what it may do. No token needed.</p>
           )
         )}
         <div className="min-w-0">{guide}</div>

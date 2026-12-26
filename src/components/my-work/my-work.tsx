@@ -12,7 +12,8 @@ import { Chip, CountBadge, ItemKey } from "@/components/common/chips";
 import { PriorityIcon, ProjectIcon, StatusIcon } from "@/components/common/item-meta";
 import { PageHeader, PageIcon } from "@/components/common/page";
 import { StatCard } from "@/components/common/stat-card";
-import { UserAvatar } from "@/components/common/user-avatar";
+import { ActorAvatar } from "@/components/common/user-avatar";
+import { inboxPanel } from "@/components/notifications/inbox-panel";
 import { AddWidget, ExtraWidgets, WidgetGrid, type Board } from "@/components/dashboard/custom-dashboard";
 import { Widget } from "@/components/dashboard/widgets";
 import { useMyWorkList, useNotifications, type MyWorkSprint } from "@/components/items/hooks";
@@ -28,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TicketRowsSkeleton } from "@/components/app/skeletons";
 import { Switch } from "@/components/ui/switch";
 import { useMe } from "@/lib/client/hooks";
 import { MY_WORK_KINDS, defaultMyWork, isPageCard, type DashboardWidget } from "@/lib/shared/dashboard-widgets";
@@ -38,15 +40,16 @@ import {
 } from "@/lib/shared/my-work";
 import { cn } from "@/lib/utils";
 import { progressColor } from "@/lib/shared/progress-tone";
+import { TONE } from "@/lib/shared/tones";
 
 // Red late, yellow today, blue this week, violet later, grey none, green done.
 const BUCKET_LOOK: Record<DueBucket | "done", { icon: typeof Sun; tone: string; color: string }> = {
-  overdue: { icon: AlarmClock, tone: "text-destructive", color: "var(--tone-red)" },
-  today: { icon: Sun, tone: "text-warning", color: "var(--tone-yellow)" },
-  week: { icon: CalendarDays, tone: "text-info", color: "var(--tone-blue)" },
-  later: { icon: CalendarRange, tone: "text-status-review", color: "var(--tone-violet)" },
-  none: { icon: CalendarRange, tone: "text-muted-foreground", color: "var(--muted-foreground)" },
-  done: { icon: CheckCircle2, tone: "text-status-done", color: "var(--status-done)" },
+  overdue: { icon: AlarmClock, tone: "text-destructive", color: TONE.danger },
+  today: { icon: Sun, tone: "text-warning", color: TONE.warning },
+  week: { icon: CalendarDays, tone: "text-info", color: TONE.info },
+  later: { icon: CalendarRange, tone: "text-muted-foreground", color: TONE.neutral },
+  none: { icon: CalendarRange, tone: "text-muted-foreground", color: TONE.neutral },
+  done: { icon: CheckCircle2, tone: "text-success", color: TONE.success },
 };
 const CATEGORY_LABEL = { todo: "To do", in_progress: "In progress", done: "Done" } as const;
 const PRIORITY_LABEL = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low", none: "No priority" } as const;
@@ -90,6 +93,7 @@ export function MyWork() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
+        contained
         icon={<PageIcon icon={Target} />}
         title={first ? `${greeting}, ${first}` : "My work"}
         description="Your tickets across every project"
@@ -109,7 +113,7 @@ export function MyWork() {
         }
       />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 md:px-6 md:py-6">
+        <div className="page-width space-y-4 px-4 py-4 md:px-6 md:py-6">
           {editing ? <p className="text-xs text-muted-foreground">Your own layout. Drag the grip to move a widget; charts you add show only your tickets.</p> : null}
           <ExtraWidgets.Provider value={render}>
             <WidgetGrid dash={board} editing={editing} onWidgets={setWidgets} onEdit={() => setEditing(true)} canEdit emptyText="My work is empty" />
@@ -133,7 +137,7 @@ function CountsCard() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {DUE_BUCKETS.slice(0, 4).map((b) => (
-        <StatCard key={b.value} label={b.label} icon={BUCKET_LOOK[b.value].icon} tone={BUCKET_LOOK[b.value].color}
+        <StatCard key={b.value} label={b.label} icon={BUCKET_LOOK[b.value].icon} tone={counts[b.value] ? BUCKET_LOOK[b.value].color : TONE.neutral}
           loading={isLoading} value={counts[b.value]} alert={b.value === "overdue" && counts.overdue > 0} />
       ))}
     </div>
@@ -183,7 +187,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
       </div>
       <div className="space-y-4 pt-3">
         {isPending ? (
-          <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+          <TicketRowsSkeleton rows={6} rowClassName="py-2.5" />
         ) : !shown.length ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center">
             <CheckCircle2 className="size-6 text-muted-foreground" />
@@ -326,12 +330,12 @@ function InboxCard() {
         <InboxIcon className="size-4 text-muted-foreground" />
         <span className="text-sm font-medium">Notifications</span>
         {unread ? <CountBadge className="bg-primary/10 text-primary">{unread}</CountBadge> : null}
-        <Button asChild variant="ghost" size="xs" className="ml-auto text-muted-foreground">
-          <Link href="/inbox">Inbox <ArrowRight /></Link>
+        <Button variant="ghost" size="xs" className="ml-auto text-muted-foreground" onClick={inboxPanel.open}>
+          See all <ArrowRight />
         </Button>
       </div>
       {isLoading ? (
-        <div className="space-y-2 p-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
+        <TicketRowsSkeleton rows={4} className="px-3" />
       ) : list.length ? (
         <div>
           {list.map((n) => (
@@ -342,7 +346,7 @@ function InboxCard() {
               onClick={() => n.project_key && n.item_number && sheet.open(n.project_key, n.item_number)}
               className="flex w-full items-start gap-2.5 border-t px-4 py-2.5 text-left first:border-t-0 hover:bg-accent/50 md:px-5"
             >
-              <UserAvatar user={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="xs" className="mt-0.5" />
+              <ActorAvatar actor={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="xs" className="mt-0.5" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-ui leading-snug">
                   <span className="font-medium">{noticeActor(n)}</span> {notificationText(n.kind, n.changes)}{" "}

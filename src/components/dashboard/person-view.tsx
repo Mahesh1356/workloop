@@ -22,6 +22,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useMe } from "@/lib/client/hooks";
 import type { AnalyticsFilter } from "@/lib/shared/analytics-filter";
 import { formatPlainDate } from "@/lib/shared/dates";
+import { TONE } from "@/lib/shared/tones";
 
 const GROUPS: { value: PersonGroup; label: string }[] = [
   { value: "sprint", label: "Sprint" },
@@ -56,6 +57,7 @@ export function PersonView({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        contained
         stackUntil="lg"
         icon={r?.person ? <UserAvatar user={r.person} size="md" /> : <PageIcon icon={UserRound} />}
         title={q.isPending && !r ? <Skeleton className="h-6 w-40" /> : isMe ? `Your work` : name}
@@ -81,7 +83,7 @@ export function PersonView({ id }: { id: string }) {
           </>
         }
       />
-      <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 md:px-6 md:py-6">
+      <div className="page-width space-y-4 px-4 py-4 md:px-6 md:py-6">
         {status === 403 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl border bg-card px-6 py-12 text-center">
             <ShieldAlert className="size-6 text-muted-foreground" />
@@ -111,19 +113,19 @@ function Summary({ r, loading }: { r?: PersonReport; loading: boolean }) {
   const s = r?.summary;
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <StatCard label="Finished" icon={CheckCircle2} tone="var(--status-done)" loading={loading} value={s?.finished ?? 0}
+      <StatCard label="Finished" icon={CheckCircle2} tone={TONE.success} loading={loading} value={s?.finished ?? 0}
         hint={s?.finished_points ? `${s.finished_points} points` : "Moved to done while theirs"} />
-      <StatCard label="Reviewed" icon={SearchCheck} tone="var(--tone-violet)" loading={loading} value={s?.reviewed ?? 0}
+      <StatCard label="Reviewed" icon={SearchCheck} tone={TONE.neutral} loading={loading} value={s?.reviewed ?? 0}
         hint="Others’ tickets they moved out of review" />
-      <StatCard label="Comments" icon={MessageSquare} tone="var(--tone-blue)" loading={loading} value={s?.comments ?? 0}
+      <StatCard label="Comments" icon={MessageSquare} tone={TONE.neutral} loading={loading} value={s?.comments ?? 0}
         hint={s ? `On ${s.commented_tickets} ${s.commented_tickets === 1 ? "ticket" : "tickets"}` : undefined} />
-      <StatCard label="Carried over" icon={Undo2} tone="var(--tone-yellow)" loading={loading} value={s?.carried_over ?? 0}
+      <StatCard label="Carried over" icon={Undo2} tone={s?.carried_over ? TONE.warning : TONE.neutral} loading={loading} value={s?.carried_over ?? 0}
         hint="Still open when a sprint closed" />
-      <StatCard label="Reopened" icon={RotateCcw} tone="var(--tone-red)" loading={loading} value={s?.reopened_tickets ?? 0}
+      <StatCard label="Reopened" icon={RotateCcw} tone={s?.reopened_tickets ? TONE.danger : TONE.neutral} loading={loading} value={s?.reopened_tickets ?? 0}
         hint={s ? `${s.reopen_count} ${s.reopen_count === 1 ? "reopen" : "reopens"} in all` : undefined} />
-      <StatCard label="Waited in review" icon={Hourglass} tone="var(--tone-cyan)" loading={loading} value={days(s?.review_wait_days)}
+      <StatCard label="Waited in review" icon={Hourglass} tone={s?.review_wait_days ? TONE.warning : TONE.neutral} loading={loading} value={days(s?.review_wait_days)}
         hint={s?.review_wait_tickets ? `${s.review_wait_tickets} tickets, typically ${days(s.review_wait_median)}` : "Time their tickets sat in review"} />
-      <StatCard label="Blocked by others" icon={Link2Off} tone="var(--priority-high)" loading={loading} value={days(s?.blocked_days)}
+      <StatCard label="Blocked by others" icon={Link2Off} tone={s?.blocked_days ? TONE.danger : TONE.neutral} loading={loading} value={days(s?.blocked_days)}
         hint={s?.blocked_tickets ? `${s.blocked_tickets} tickets waited on someone else’s` : "Waiting on someone else’s ticket"} />
     </div>
   );

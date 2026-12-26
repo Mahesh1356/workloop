@@ -406,7 +406,7 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
                 return { src: up.url, fileId: up.id };
               }
         }
-        className="-mx-1.5 min-h-[5lh] rounded-md px-1.5 py-1 transition-colors hover:bg-accent/25 focus-within:bg-transparent"
+        className={cn("-mx-3 min-h-[5lh] rounded-lg border border-transparent px-3 py-2 transition-colors", !disabled && "hover:bg-accent/25 focus-within:border-input focus-within:bg-background focus-within:shadow-xs focus-within:hover:bg-background", "[&>[role=toolbar]]:-mx-3 [&>[role=toolbar]]:-mt-2 [&>[role=toolbar]]:rounded-t-lg [&>[role=toolbar]]:px-2")}
         onItemMentionClick={openByLabel}
         onChange={(json, _editor, changed) => setDraft(changed ? json : null)}
         onUploadingChange={setUploading}

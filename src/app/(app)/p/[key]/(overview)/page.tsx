@@ -34,7 +34,7 @@ export default function ProjectOverviewPage() {
   const empty = sum && sum.summary.total === 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-4 md:px-6 md:py-6">
+    <div className="page-width space-y-4 px-4 py-4 md:px-6 md:py-6">
       <OverviewHeader detail={detail} customise={sum && !empty ? <CustomiseButton editing={editing} onChange={setEditing} /> : null} />
       {isPending || !sum ? (
         <StatCardsSkeleton />

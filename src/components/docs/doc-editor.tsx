@@ -15,7 +15,7 @@ import { uploadFile } from "@/lib/client/upload";
 import { mentionSuggestions, useMentionPeople } from "@/components/editor/mentions";
 import { SlashCommand } from "@/components/editor/slash-menu";
 import { TableMenu } from "@/components/editor/table-menu";
-import { ImageMenu } from "@/components/editor/image-menu";
+import { EditorImage } from "@/components/editor/image-view";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { cn } from "@/lib/utils";
 import { docSchemaExtensions, YDOC_FIELD } from "./doc-schema";
@@ -132,6 +132,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
 
   const [extensions] = useState(() => [
     ...docSchemaExtensions({
+      image: EditorImage,
       collaborative: true,
       suggestions: mentionSuggestions("wl-doc"),
       embedHost: typeof window === "undefined" ? undefined : window.location.hostname,
@@ -159,7 +160,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
       includeChildren: true,
     }),
     Collaboration.configure({ document: ydoc, field: YDOC_FIELD }),
-    CollaborationCaret.configure({ provider: { awareness }, user: user ? { name: user.name, color: user.color } : { name: "Someone", color: "#64748b" } }),
+    CollaborationCaret.configure({ provider: { awareness }, user: user ? { name: user.name, color: user.color } : { name: "Someone", color: "#a1a1aa" } }),
     SlashCommand(() => docSlashItems({ pickImage: () => pickDocImage(docId), pickFile: () => window.dispatchEvent(new CustomEvent(PICK_FILE_EVENT, { detail: docId })), ask: setAsking })),
   ]);
 
@@ -259,7 +260,6 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
       {editor && asking ? <DocAskBox key={asking.title + (asking.initial ?? "")} editor={editor} ask={asking} onClose={closeAsk} /> : null}
       {editor && editable ? <BlockHandle editor={editor} /> : null}
       {editor && editable ? <TableMenu editor={editor} pluginKey="wlDocTable" /> : null}
-      {editor && editable ? <ImageMenu editor={editor} pluginKey="wlDocImage" /> : null}
       <EditorContent editor={editor} />
       <input
         ref={fileInput}

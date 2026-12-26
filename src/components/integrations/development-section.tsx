@@ -5,6 +5,7 @@ import { ChevronRight, ExternalLink, GitBranch, GitCommitHorizontal, GitMerge, G
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TicketRowsSkeleton } from "@/components/app/skeletons";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -141,7 +142,7 @@ function DevelopmentSheet({ itemId, itemKey, title, prUrl, canEdit, onSavePrUrl,
         </SheetHeader>
         <div className="space-y-5 p-4 md:p-5">
           {isPending ? (
-            <div className="space-y-2"><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" /></div>
+            <TicketRowsSkeleton rows={3} />
           ) : (
             <Tabs value={tab} onValueChange={(v) => onTab(v as Tab)}>
               <TabsList className="w-full">

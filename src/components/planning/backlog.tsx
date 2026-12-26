@@ -301,6 +301,7 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ViewHeader
+        contained
         icon={ListTodo}
         title="Backlog"
         meta={
@@ -320,7 +321,7 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
 
       <div className="flex-1 overflow-y-auto">
         <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={reset}>
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-3 py-4 pb-28 md:px-6">
+          <div className="page-width flex flex-col gap-4 px-3 py-4 pb-28 md:px-6">
             {data.sprints.map((s) => (
               <SprintBox key={s.id} projectKey={projectKey} sprint={s} ids={view[cid(s.id)] ?? []} itemsById={itemsById} editable={editable} sprintDays={project.sprint_days} rowProps={rowProps} />
             ))}

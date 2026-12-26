@@ -96,7 +96,7 @@ export function PrioritiesTab({ detail }: { detail: ProjectDetail }) {
   );
   const create = useProjectMutation<{ name: string; level: Level }>(
     p.key,
-    (b) => ({ method: "post", path: "/priorities", body: { ...b, icon: "signal-medium", color: "#64748b" } }),
+    (b) => ({ method: "post", path: "/priorities", body: { ...b, icon: "signal-medium", color: "#a1a1aa" } }),
     { success: (b) => `Added “${b.name}”` },
   );
   const rowSaving = (id: string) => update.pendingVars.some((v) => v.x.id === id && !("name" in v.patch));

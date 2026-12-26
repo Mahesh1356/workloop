@@ -13,6 +13,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TableRowsSkeleton } from "@/components/app/skeletons";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { usePeople } from "@/lib/client/hooks";
 import { ApiClientError, get } from "@/lib/client/api";
@@ -72,6 +73,11 @@ export function WqlSearch() {
     placeholderData: keepPreviousData,
     retry: false,
   });
+  // A new query keeps the last results on screen while it runs (so "Show more" doesn't flash),
+  // but a different query shows the loading shimmer instead of the old, unrelated rows.
+  const [settledQuery, setSettledQuery] = useState(query);
+  if (res.data && !res.isPlaceholderData && settledQuery !== query) setSettledQuery(query);
+  const loading = res.isLoading || (res.isFetching && res.isPlaceholderData && settledQuery !== query);
   const problem: WqlProblem | null =
     res.error instanceof ApiClientError && res.error.status === 400
       ? { message: res.error.message, start: (res.error.details as { start?: number })?.start ?? 0, end: (res.error.details as { end?: number })?.end ?? 0 }
@@ -107,8 +113,8 @@ export function WqlSearch() {
       </PageHeader>
 
       <div className="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-6">
-        {res.isLoading ? (
-          <div className="space-y-2">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+        {loading ? (
+          <ResultsSkeleton kind={kindOf(query)} />
         ) : problem ? (
           <Empty className="py-16">
             <EmptyHeader>
@@ -159,6 +165,41 @@ function BasicSearch({ onRun }: { onRun: (words: string) => void }) {
 const TH = "px-3 py-2 text-left text-xs font-medium text-muted-foreground";
 const TD = "px-3 py-2 align-middle";
 
+type Col = { label: string; hide?: string };
+const TICKET_COLS: Col[] = [{ label: "Ticket" }, { label: "Project", hide: "hidden md:table-cell" }, { label: "Status" }, { label: "Assignee", hide: "hidden sm:table-cell" }, { label: "Priority", hide: "hidden lg:table-cell" }, { label: "Updated", hide: "hidden lg:table-cell" }];
+const DOC_COLS: Col[] = [{ label: "Doc" }, { label: "Space", hide: "hidden sm:table-cell" }, { label: "Updated", hide: "hidden md:table-cell" }];
+const FORM_COLS: Col[] = [{ label: "Form" }, { label: "State" }, { label: "Responses", hide: "hidden sm:table-cell" }, { label: "Updated", hide: "hidden md:table-cell" }];
+
+function Head({ cols }: { cols: Col[] }) {
+  return (
+    <thead className="border-b bg-muted/40">
+      <tr>
+        {cols.map((c) => (
+          <th key={c.label} className={cn(TH, c.hide)}>{c.label}</th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
+/** While a query runs: the results card with its real columns, each cell shimmering. */
+function ResultsSkeleton({ kind }: { kind: "ticket" | "doc" | "form" }) {
+  const cols = kind === "doc" ? DOC_COLS : kind === "form" ? FORM_COLS : TICKET_COLS;
+  return (
+    <div className="overflow-hidden rounded-xl border bg-card" role="status" aria-label="Loading results" aria-busy="true" data-testid="wql-loading">
+      <table className="w-full text-sm">
+        <Head cols={cols} />
+        <tbody className="divide-y">
+          <TableRowsSkeleton columns={cols.length} rows={8} hidden={cols.map((c) => c.hide ?? "")} firstClassName="w-full" cellClassName="px-3 py-2.5" />
+        </tbody>
+      </table>
+      <div className="flex justify-center border-t px-4 py-2.5">
+        <Skeleton className="h-3.5 w-24" />
+      </div>
+    </div>
+  );
+}
+
 function TicketTable({ r, people }: { r: Extract<Result, { kind: "ticket" }>; people: { user_id: string; display_name: string; avatar_path: string | null }[] }) {
   const sheet = useItemSheet();
   const status = new Map(r.statuses.map((s) => [s.id, s]));
@@ -166,16 +207,7 @@ function TicketTable({ r, people }: { r: Extract<Result, { kind: "ticket" }>; pe
   const person = new Map(people.map((p) => [p.user_id, p]));
   return (
     <table className="w-full text-sm">
-      <thead className="border-b bg-muted/40">
-        <tr>
-          <th className={TH}>Ticket</th>
-          <th className={cn(TH, "hidden md:table-cell")}>Project</th>
-          <th className={TH}>Status</th>
-          <th className={cn(TH, "hidden sm:table-cell")}>Assignee</th>
-          <th className={cn(TH, "hidden lg:table-cell")}>Priority</th>
-          <th className={cn(TH, "hidden lg:table-cell")}>Updated</th>
-        </tr>
-      </thead>
+      <Head cols={TICKET_COLS} />
       <tbody className="divide-y">
         {r.items.map((it) => {
           const st = status.get(it.status_id);
@@ -228,13 +260,7 @@ function TicketTable({ r, people }: { r: Extract<Result, { kind: "ticket" }>; pe
 function DocTable({ rows }: { rows: DocRow[] }) {
   return (
     <table className="w-full text-sm">
-      <thead className="border-b bg-muted/40">
-        <tr>
-          <th className={TH}>Doc</th>
-          <th className={cn(TH, "hidden sm:table-cell")}>Space</th>
-          <th className={cn(TH, "hidden md:table-cell")}>Updated</th>
-        </tr>
-      </thead>
+      <Head cols={DOC_COLS} />
       <tbody className="divide-y">
         {rows.map((d) => (
           <tr key={d.id} className="hover:bg-accent/40">
@@ -256,14 +282,7 @@ function DocTable({ rows }: { rows: DocRow[] }) {
 function FormTable({ rows }: { rows: FormRow[] }) {
   return (
     <table className="w-full text-sm">
-      <thead className="border-b bg-muted/40">
-        <tr>
-          <th className={TH}>Form</th>
-          <th className={TH}>State</th>
-          <th className={cn(TH, "hidden sm:table-cell")}>Responses</th>
-          <th className={cn(TH, "hidden md:table-cell")}>Updated</th>
-        </tr>
-      </thead>
+      <Head cols={FORM_COLS} />
       <tbody className="divide-y">
         {rows.map((f) => (
           <tr key={f.id} className="hover:bg-accent/40">
@@ -274,8 +293,8 @@ function FormTable({ rows }: { rows: FormRow[] }) {
               </Link>
             </td>
             <td className={TD}>
-              <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", f.published_at ? "text-[var(--tone-green)]" : "text-muted-foreground")}>
-                <span className={cn("size-1.5 rounded-full", f.published_at ? "bg-[var(--tone-green)]" : "bg-muted-foreground/50")} />
+              <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", f.published_at ? "text-success" : "text-muted-foreground")}>
+                <span className={cn("size-1.5 rounded-full", f.published_at ? "bg-success" : "bg-muted-foreground/50")} />
                 {f.published_at ? "Live" : "Draft"}
               </span>
             </td>

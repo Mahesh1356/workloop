@@ -90,22 +90,59 @@ border colour. Never stack two borders where a card meets a section.
 
 ## Colour
 
-The base is grey. Colour shows meaning, so the same meaning always uses the same colour.
+**Black, white and grey first.** Text, borders, buttons, cards and menus are grey scale in
+both themes. Colour is added for only two reasons, always from short shared lists in
+`lib/shared/tones.ts`. Never add a colour because a screen looks plain.
 
-| Meaning | Text and icons | Soft fill (chips, notices) | Solid (dots, bars) |
-|---|---|---|---|
-| Done, connected, on track, good | `text-success` | `Badge variant="success"` or `tint [--tint:var(--tone-green)]` | `bg-(--tone-green)` |
-| At risk, needs attention, warning | `text-warning` | `Badge variant="warning"` | `bg-(--tone-yellow)` |
-| Late, over, failed, error | `text-destructive` | `Badge variant="danger"` | `bg-(--tone-red)` |
-| Active, in progress, info, links to people | `text-info` | `Badge variant="info"` | `bg-(--tone-blue)` |
-| Nothing special | `text-muted-foreground` | `bg-muted` | `bg-muted-foreground/40` |
+**Palette (globals.css).** shadcn token rules: every surface colour has a `-foreground`
+pair, and components use tokens (`bg-card`, `text-muted-foreground`, `bg-brand`), never raw
+hex. Values follow the Kivo look: white surfaces, warm light greys (`#f4f4f3` muted,
+`#e8e8e5` borders, `#f6f6f4` board columns), ink primary `#18181b`, one violet brand colour
+`--brand` (`#6e5bf0`) for links, badges, focus rings and the first chart series, and soft
+green / amber / red / blue for meaning. The left menu stays dark ink. Status colours: to do
+grey, in progress amber, in review violet, done green. Picker colours for statuses, types,
+priorities and labels use the same hex values (`projects/constants.ts`).
 
-- Status and priority have their own colours: `text-status-done`, `bg-priority-urgent` and so on.
-- Stars (starred projects, doc spaces and forms) are gold: `text-star` with `fill-current`.
-- Chart series use `--chart-1` to `--chart-5` (blue, green, yellow, violet, cyan). Finished work is `var(--status-done)`.
+### 1. Meaning: `TONE`
+
+The same meaning always has the same colour, everywhere.
+
+| Tone | Means | Text and icons | Soft fill (chips, notices) | Solid (dots, bars) |
+|---|---|---|---|---|
+| `success` (green) | Done, saved, connected, on track, went up when up is good | `text-success` | `Badge variant="success"` | `bg-success` |
+| `warning` (amber) | Needs care soon: due today, at risk, draft, waiting, carried over | `text-warning` | `Badge variant="warning"` | `bg-warning` |
+| `danger` (red) | Wrong or late: error, overdue, blocked, failed, reopened | `text-destructive` | `Badge variant="danger"` | `bg-destructive` |
+| `info` (blue) | Worth noticing, not good or bad: active now, new, a tip | `text-info` | `Badge variant="info"` | `bg-info` |
+| `neutral` (grey) | No meaning: the default | `text-muted-foreground` | `bg-muted` | `bg-muted-foreground/40` |
+
+- Stat cards (`StatCard tone={TONE.x}`) get a tone only when the number means something:
+  Blocked and Overdue are `danger`, Done is `success`, Due today is `warning`. Counts like
+  Open, Total or Comments are `neutral`.
+  A danger or warning card turns grey when its number is 0, so colour only shows when there is something to look at.
+- Use the text classes for coloured words (they're readable on page and card); the `--tone-*`
+  values are only for `tint` fills, dots and bars.
+
+### 2. Telling equals apart: `ACCENT`
+
+Four muted accents (`blue`, `violet`, `teal`, `pink`) mark things that are equals and only
+need to look different: ticket sections, file kinds, question kinds, AI app kinds. They never
+mean good or bad, so never use green, amber or red for this. When there are more kinds than
+accents, group them (text questions are blue, choice questions violet) or leave the extra grey.
+
+### Their own scales
+
+- Status and priority: `text-status-done`, `bg-priority-urgent` and so on.
+- Chart series: `--chart-1` to `--chart-5`. Finished work is `var(--status-done)`.
 - Progress bars pick their colour with `progressColor()` in `lib/shared/progress-tone.ts`.
-- Never use Tailwind's own colours (`text-emerald-600`, `bg-amber-500/10`). They don't switch
-  correctly in dark mode and drift from the rest of the app. Brand logos and the pink Sponsor button are the only exceptions.
+- People's avatars have a soft colour from their id, so the same person looks the same everywhere.
+- Stars (starred projects, doc spaces and forms) are gold: `text-star` with `fill-current`.
+
+### Never
+
+- Tailwind's own colours (`text-emerald-600`, `bg-amber-500/10`) or one-off `oklch(...)` values
+  in components. They don't switch with dark mode and drift from the rest of the app. Brand
+  logos and the pink Sponsor heart are the only exceptions.
+- Colour as the only signal: pair it with an icon or a word ("Overdue", a ✓).
 - "Connected" is a green dot plus `text-success`. A connected card shows a **Manage** button.
 
 ## Loading and motion

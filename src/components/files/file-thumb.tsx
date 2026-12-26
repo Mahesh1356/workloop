@@ -15,11 +15,12 @@ const ICONS: Record<MediaKind, typeof FileIcon> = {
 };
 
 const TINT: Record<MediaKind, string> = {
+  // Accents only tell file kinds apart (docs/ui-rules.md, Colour); archives stay grey.
   image: "tint-square [--tint:var(--tone-violet)]",
-  video: "tint-square [--tint:oklch(0.62_0.17_350)]",
-  pdf: "tint-square [--tint:var(--tone-red)]",
-  archive: "tint-square [--tint:var(--tone-yellow)]",
-  design: "tint-square [--tint:oklch(0.6_0.17_320)]",
+  video: "tint-square [--tint:var(--tone-cyan)]",
+  pdf: "tint-square [--tint:var(--tone-pink)]",
+  archive: "bg-muted text-muted-foreground",
+  design: "tint-square [--tint:var(--tone-violet)]",
   document: "tint-square [--tint:var(--tone-blue)]",
   other: "bg-muted text-muted-foreground",
 };

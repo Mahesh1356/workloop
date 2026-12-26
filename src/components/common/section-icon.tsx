@@ -3,17 +3,19 @@
 import type { CSSProperties } from "react";
 import { FileText, Link2, ListChecks, MessagesSquare, Paperclip, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ACCENT, TONE } from "@/lib/shared/tones";
 
 /**
- * A soft colour per ticket section, so the sections of a ticket are easy to tell apart at
- * a glance (docs/ui-rules.md, Colour). The colour only marks which section it is.
+ * A soft accent per ticket section, so the sections of a ticket are easy to tell apart at
+ * a glance. Accents only tell equals apart, never good or bad (docs/ui-rules.md, Colour).
+ * Activity is the main log, so it stays grey.
  */
 export const SECTION_LOOK: Record<string, { icon: LucideIcon; tone: string }> = {
-  "Sub-tasks": { icon: ListChecks, tone: "var(--tone-blue)" },
-  Links: { icon: Link2, tone: "var(--tone-violet)" },
-  Attachments: { icon: Paperclip, tone: "var(--tone-yellow)" },
-  "Linked docs": { icon: FileText, tone: "var(--tone-cyan)" },
-  Activity: { icon: MessagesSquare, tone: "var(--tone-green)" },
+  "Sub-tasks": { icon: ListChecks, tone: ACCENT.blue },
+  Links: { icon: Link2, tone: ACCENT.violet },
+  Attachments: { icon: Paperclip, tone: ACCENT.pink },
+  "Linked docs": { icon: FileText, tone: ACCENT.teal },
+  Activity: { icon: MessagesSquare, tone: TONE.neutral },
 };
 
 /** The small tinted icon square before a section title. Renders nothing for unknown titles. */

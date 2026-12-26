@@ -1,17 +1,17 @@
 "use client";
 
 import * as Icons from "lucide-react";
-import { AlertOctagon, SignalHigh, SignalLow, SignalMedium, Minus, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronUp, ChevronsUp, Equal, Minus, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import type { Enum } from "@/lib/client/types";
 import { usePriorityLook } from "./priorities";
 
 export const PRIORITY_META: Record<Enum<"priority">, { label: string; icon: LucideIcon; className: string }> = {
-  urgent: { label: "Urgent", icon: AlertOctagon, className: "text-priority-urgent" },
-  high: { label: "High", icon: SignalHigh, className: "text-priority-high" },
-  medium: { label: "Medium", icon: SignalMedium, className: "text-priority-medium" },
-  low: { label: "Low", icon: SignalLow, className: "text-priority-low" },
+  urgent: { label: "Urgent", icon: ChevronsUp, className: "text-priority-urgent" },
+  high: { label: "High", icon: ChevronUp, className: "text-priority-high" },
+  medium: { label: "Medium", icon: Equal, className: "text-priority-medium" },
+  low: { label: "Low", icon: ChevronDown, className: "text-priority-low" },
   none: { label: "No priority", icon: Minus, className: "text-muted-foreground" },
 };
 
@@ -72,13 +72,13 @@ export function TypeIcon({ icon, color, className, title }: { icon?: string | nu
       title={title}
       aria-hidden
     >
-      <DynamicIcon name={icon} />
+      <DynamicIcon name={icon} className="text-current" />
     </span>
   );
 }
 
 /** Colours that mean "no colour picked": shown as the neutral tile. */
-const NEUTRAL_PROJECT_COLORS = new Set(["#18181b", "#64748b"]);
+const NEUTRAL_PROJECT_COLORS = new Set(["#18181b", "#64748b", "#71717a", "#a1a1aa"]);
 
 export function ProjectIcon({ project, className }: { project: { icon?: string | null; color?: string | null; key: string }; className?: string }) {
   const color = project.color && !NEUTRAL_PROJECT_COLORS.has(project.color.toLowerCase()) ? project.color : null;
@@ -92,7 +92,7 @@ export function ProjectIcon({ project, className }: { project: { icon?: string |
       style={color ? { background: color } : undefined}
       aria-hidden
     >
-      {project.icon ? <DynamicIcon name={project.icon} className="size-3" /> : project.key.slice(0, 2)}
+      {project.icon ? <DynamicIcon name={project.icon} className="size-3 text-current" /> : project.key.slice(0, 2)}
     </span>
   );
 }
