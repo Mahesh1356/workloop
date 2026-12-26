@@ -3,9 +3,10 @@
 import Link from "@/components/app/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ClipboardList, Copy, Eye, FileX, MoreHorizontal, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
+import { Copy, Eye, FileX, MoreHorizontal, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
-import { PageHeader, PageIcon } from "@/components/common/page";
+import { PageHeader } from "@/components/common/page";
+import { FormIcon } from "./form-icon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FormEditorSkeleton } from "@/components/app/skeletons";
@@ -79,7 +80,7 @@ export function FormEditor({ id }: { id: string }) {
           </span>
         }
         description={`${form.response_count} ${form.response_count === 1 ? "response" : "responses"}${form.ticket_enabled ? " · every response becomes a ticket" : ""}`}
-        icon={<PageIcon icon={ClipboardList} />}
+        icon={<FormIcon id={form.id} size="lg" />}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => copyText(formLink(form.slug), "Form link")}><Copy /> Copy link</Button>

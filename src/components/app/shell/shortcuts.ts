@@ -110,9 +110,4 @@ export function groupByShortcuts<T>(items: T[], kind: ShortcutKind, idOf: (x: T)
   };
 }
 
-/** A soft colour for an item without one of its own (doc spaces, forms), steady per id. */
-export function hueColor(id: string) {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return `oklch(0.62 0.13 ${h})`;
-}
+export { hueColor } from "@/lib/shared/item-color";

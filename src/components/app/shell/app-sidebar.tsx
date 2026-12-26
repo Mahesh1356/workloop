@@ -22,6 +22,7 @@ import {
 import { Kbd } from "@/components/ui/kbd";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { DynamicIcon, ProjectIcon } from "@/components/common/item-meta";
+import { hueIconColor } from "@/lib/shared/item-color";
 import { isAdmin, useMe, useProjects, useSpaces } from "@/lib/client/hooks";
 import { post } from "@/lib/client/api";
 import { clearCache } from "@/lib/client/query";
@@ -190,7 +191,7 @@ export function AppSidebar() {
                 <SidebarMenuItem key={s.id}>
                   <SidebarMenuButton asChild isActive={active(`/docs/${s.id}`)} tooltip={s.name}>
                     <Link href={`/docs/${s.id}`} onClick={close}>
-                      {s.icon ? <DynamicIcon name={s.icon} /> : <BookOpen />}
+                      {s.icon ? <DynamicIcon name={s.icon} color={hueIconColor(s.id)} /> : <BookOpen style={{ color: hueIconColor(s.id) }} />}
                       <span className="truncate">{s.name}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -271,7 +272,7 @@ function FormsGroup({ active, close }: { active: (href: string) => boolean; clos
             <SidebarMenuItem key={f.id}>
               <SidebarMenuButton asChild isActive={active(`/forms/${f.id}`)} tooltip={f.title}>
                 <Link href={`/forms/${f.id}`} onClick={close}>
-                  <ClipboardList />
+                  <ClipboardList style={{ color: hueIconColor(f.id) }} />
                   <span className="truncate">{f.title}</span>
                 </Link>
               </SidebarMenuButton>

@@ -15,7 +15,7 @@ import { errorText } from "@/lib/client/action-toast";
 import { usePeople, useProjects } from "@/lib/client/hooks";
 import { priorities } from "@/lib/shared/schemas";
 import { ticketMap, ticketFromResponse, type FormField, type TicketMap } from "@/lib/shared/forms";
-import { FIELD_ICON } from "./form-builder";
+import { FieldTypeGlyph } from "./field-type-icon";
 import { FormBadge } from "./fill-fields";
 import { useSaveForm } from "./hooks";
 import type { Form } from "./types";
@@ -201,8 +201,7 @@ function MapRow({ label, value, onChange, fields, empty, disabled }: { label: st
         <SelectContent>
           <SelectItem value={NONE}>{empty}</SelectItem>
           {fields.map((f) => {
-            const I = FIELD_ICON[f.type];
-            return <SelectItem key={f.id} value={f.id}><I /> <span className="truncate">{f.label || "Untitled question"}</span></SelectItem>;
+            return <SelectItem key={f.id} value={f.id}><FieldTypeGlyph type={f.type} /> <span className="truncate">{f.label || "Untitled question"}</span></SelectItem>;
           })}
         </SelectContent>
       </Select>

@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  AlignLeft, ArrowDown, ArrowUp, CalendarDays, CheckSquare, ChevronDown, Copy, ListChecks, Paperclip, Plus, Star, Trash2, Type, X,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Copy, ListChecks, Plus, Star, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,18 +13,12 @@ import { ApiClientError } from "@/lib/client/api";
 import { errorReason } from "@/lib/client/action-toast";
 import { FIELD_LABEL, FIELD_TYPES, emptyField, formFields, newFieldId, type FieldType, type FormField } from "@/lib/shared/forms";
 import { cn } from "@/lib/utils";
+import { hueColor } from "@/lib/shared/item-color";
 import { useSaveForm } from "./hooks";
+import { FIELD_ICON, FIELD_TINT, FieldTypeGlyph } from "./field-type-icon";
 import type { Form } from "./types";
 
-export const FIELD_ICON: Record<FieldType, LucideIcon> = {
-  short_text: Type,
-  long_text: AlignLeft,
-  dropdown: ChevronDown,
-  checkbox: CheckSquare,
-  date: CalendarDays,
-  file: Paperclip,
-  rating: Star,
-};
+export { FIELD_ICON } from "./field-type-icon";
 
 type Draft = { title: string; description: string; fields: FormField[] };
 /** JSON with sorted keys: the database stores questions as jsonb, which reorders keys. */
@@ -81,7 +72,7 @@ export function FormBuilder({ form }: { form: Form }) {
       <div className="flex h-5 items-center justify-end text-xs text-muted-foreground" aria-live="polite" data-testid="save-state">
         {pending ? "Saving…" : dirty && !valid ? <span className="text-warning">{invalidText}</span> : saveError ? <span className="text-destructive">{saveError}</span> : dirty ? "Saving…" : "All changes saved"}
       </div>
-      <div className="rounded-2xl border border-t-4 border-t-foreground bg-card p-5 shadow-(--card-shadow) md:p-6">
+      <div className="rounded-2xl border border-t-4 bg-card p-5 shadow-(--card-shadow) md:p-6" style={{ borderTopColor: hueColor(form.id) }}>
         <Input
           value={draft.title}
           onChange={(e) => setDraft({ ...draft, title: e.target.value })}
@@ -122,10 +113,9 @@ export function FormBuilder({ form }: { form: Form }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" className="w-56">
           {FIELD_TYPES.map((t) => {
-            const I = FIELD_ICON[t];
             return (
               <DropdownMenuItem key={t} onSelect={() => add(t)}>
-                <I /> {FIELD_LABEL[t]}
+                <FieldTypeGlyph type={t} /> {FIELD_LABEL[t]}
               </DropdownMenuItem>
             );
           })}
@@ -173,10 +163,9 @@ function QuestionCard({
           </SelectTrigger>
           <SelectContent>
             {FIELD_TYPES.map((t) => {
-              const I = FIELD_ICON[t];
               return (
                 <SelectItem key={t} value={t}>
-                  <I /> {FIELD_LABEL[t]}
+                  <FieldTypeGlyph type={t} /> {FIELD_LABEL[t]}
                 </SelectItem>
               );
             })}
@@ -241,7 +230,7 @@ function FieldPreview({ type }: { type: FieldType }) {
   const I = FIELD_ICON[type];
   return (
     <div className={cn("flex items-center gap-2 border-b border-dashed pb-1.5 text-sm text-muted-foreground/70", type === "long_text" ? "w-full" : "w-full sm:w-2/3")}>
-      <I className="size-3.5" /> {text[type]}
+      <I className="size-3.5" style={{ color: FIELD_TINT[type] }} /> {text[type]}
     </div>
   );
 }

@@ -26,7 +26,8 @@ import { BrandIcon } from "@/components/integrations/brand-icons";
 import { SOURCE_LABEL, answerText, type FileAnswer, type FormField } from "@/lib/shared/forms";
 import { cn } from "@/lib/utils";
 import { PAGE_SIZE, useDeleteResponse, useFormSummary, useResponses, useResponseTicket } from "./hooks";
-import { FIELD_ICON } from "./form-builder";
+import { FieldTypeIcon } from "./field-type-icon";
+import { FormIcon } from "./form-icon";
 import type { FieldSummary, Form, FormResponse } from "./types";
 
 /** Responses tab: a summary like Google Forms, or a table of every response with its ticket. */
@@ -74,7 +75,7 @@ export function FormResponses({ form }: { form: Form }) {
         <Button variant="outline" size="sm" className="ml-auto" onClick={() => exportCsv(form, people ?? [])}><Download /> Export CSV</Button>
       </div>
       {view === "summary" ? <Summary form={form} /> : <ResponsesTable form={form} page={page} setPage={setPage} tickets={tickets} onOpen={open} />}
-      <ResponseSheet form={form} id={openId} onClose={() => open(null)} />
+      <ResponseSheet form={form} id={openId} onClose={() => open(null)} onOpen={(rid) => open(rid)} />
     </div>
   );
 }
@@ -198,9 +199,10 @@ function ResponsesTable({ form, page, setPage, tickets, onOpen }: { form: Form; 
 
 /* ------------------------------------------------------------------ one response */
 
-function ResponseSheet({ form, id, onClose }: { form: Form; id: string | null; onClose: () => void }) {
+function ResponseSheet({ form, id, onClose, onOpen }: { form: Form; id: string | null; onClose: () => void; onOpen: (id: string) => void }) {
   const { data } = useResponses(form.id, 0, "all");
-  const cached = data?.responses.find((r) => r.id === id);
+  const list = data?.responses ?? [];
+  const cached = list.find((r) => r.id === id);
   // Not on the first page (or opened from a ticket's link): fetch it on its own.
   const one = useQuery({
     queryKey: ["forms", form.id, "response", id],
@@ -209,48 +211,85 @@ function ResponseSheet({ form, id, onClose }: { form: Form; id: string | null; o
   });
   const remove = useDeleteResponse(form.id);
   const r = cached ?? one.data ?? null;
+  // Newer and older responses on the loaded page, for the arrows.
+  const at = cached ? list.indexOf(cached) : -1;
+  const newer = at > 0 ? list[at - 1] : null;
+  const older = at >= 0 && at < list.length - 1 ? list[at + 1] : null;
+  const answered = r ? form.fields.filter((f) => { const v = r.answers[f.id]; return !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)); }).length : 0;
   return (
     <Sheet open={!!id} onOpenChange={(v) => !v && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg" data-testid="response-sheet">
-        <SheetHeader>
-          <SheetTitle>{r ? `Response #${r.number}` : "Response"}</SheetTitle>
-          <SheetDescription>
-            {r ? [formatMoment(r.created_at), SOURCE_LABEL[r.source] ?? "Web form", r.source !== "web" ? r.source_meta?.channel : null].filter(Boolean).join(" · ") : <><span className="skeleton inline-block h-3.5 w-48 rounded-md align-middle" aria-hidden="true" /><span className="sr-only">Loading</span></>}
-          </SheetDescription>
+      <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid="response-sheet">
+        <SheetHeader className="flex-row items-start gap-3 border-b p-5 pr-12">
+          <FormIcon id={form.id} size="lg" />
+          <div className="min-w-0 flex-1">
+            <SheetTitle className="text-base">{r ? `Response #${r.number}` : "Response"}</SheetTitle>
+            <SheetDescription className="truncate">{form.title}</SheetDescription>
+          </div>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <Button variant="ghost" size="icon-sm" disabled={!newer} onClick={() => newer && onOpen(newer.id)} aria-label="Newer response"><ChevronLeft /></Button>
+            <Button variant="ghost" size="icon-sm" disabled={!older} onClick={() => older && onOpen(older.id)} aria-label="Older response"><ChevronRight /></Button>
+          </div>
         </SheetHeader>
         {r ? (
-          <div className="space-y-5 px-4 pb-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm">
-              <Sender r={r} />
-              <TicketCell form={form} r={r} />
-            </div>
-            <dl className="space-y-4">
-              {form.fields.map((f) => (
-                <div key={f.id}>
-                  <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">{(() => { const I = FIELD_ICON[f.type]; return <I className="size-3.5" />; })()} {f.label}</dt>
-                  <dd className="mt-1 text-sm whitespace-pre-wrap">
-                    <AnswerView form={form} field={f} r={r} />
-                  </dd>
-                </div>
-              ))}
+          <div className="space-y-5 p-5">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border bg-muted/30 p-4 text-ui">
+              <div className="min-w-0">
+                <dt className="text-2xs font-medium tracking-wide text-muted-foreground uppercase">Sent by</dt>
+                <dd className="mt-1 min-w-0"><Sender r={r} /></dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-2xs font-medium tracking-wide text-muted-foreground uppercase">When</dt>
+                <dd className="mt-1" title={formatMoment(r.created_at)}>{formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-2xs font-medium tracking-wide text-muted-foreground uppercase">From</dt>
+                <dd className="mt-1 truncate">{[SOURCE_LABEL[r.source] ?? "Web form", r.source !== "web" ? r.source_meta?.channel : null].filter(Boolean).join(" · ")}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-2xs font-medium tracking-wide text-muted-foreground uppercase">Ticket</dt>
+                <dd className="mt-1"><TicketCell form={form} r={r} /></dd>
+              </div>
             </dl>
-            <PendingButton
-              variant="outline"
-              size="sm"
-              className="text-destructive"
-              pending={remove.isPending}
-              onClick={() =>
-                remove.mutate(r.id, {
-                  onSuccess: () => { toast.success(`Response #${r.number} deleted`); onClose(); },
-                  onError: (e) => toast.error(errorText(e, "Couldn't delete the response")),
-                })
-              }
-            >
-              <Trash2 /> Delete response
-            </PendingButton>
+
+            <section aria-label="Answers">
+              <h3 className="mb-2 flex items-baseline justify-between text-ui font-semibold">
+                Answers
+                <span className="text-xs font-normal text-muted-foreground">{answered} of {form.fields.length} answered</span>
+              </h3>
+              <ol className="divide-y rounded-xl border bg-card">
+                {form.fields.map((f, i) => (
+                  <li key={f.id} className="flex gap-3 p-4">
+                    <FieldTypeIcon type={f.type} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-muted-foreground"><span className="tabular-nums">{i + 1}.</span> {f.label || "Untitled question"}</p>
+                      <div className="mt-1 text-sm break-words whitespace-pre-wrap text-foreground">
+                        <AnswerView form={form} field={f} r={r} />
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <div className="flex justify-end border-t pt-4">
+              <PendingButton
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                pending={remove.isPending}
+                onClick={() =>
+                  remove.mutate(r.id, {
+                    onSuccess: () => { toast.success(`Response #${r.number} deleted`); onClose(); },
+                    onError: (e) => toast.error(errorText(e, "Couldn't delete the response")),
+                  })
+                }
+              >
+                <Trash2 /> Delete response
+              </PendingButton>
+            </div>
           </div>
         ) : (
-          <div className="space-y-3 px-4"><Skeleton className="h-10" /><Skeleton className="h-24" /></div>
+          <div className="space-y-3 p-5"><Skeleton className="h-24 rounded-xl" /><Skeleton className="h-48 rounded-xl" /></div>
         )}
       </SheetContent>
     </Sheet>
@@ -351,12 +390,11 @@ function Stat({ label, value, className }: { label: string; value: number; class
 }
 
 function FieldCard({ f, total }: { f: FieldSummary; total: number }) {
-  const I = FIELD_ICON[f.type];
   const max = Math.max(1, ...(f.counts ?? []).map((c) => c.count));
   return (
     <div className="rounded-xl border bg-card p-4">
       <div className="flex items-start gap-2">
-        <I className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <FieldTypeIcon type={f.type} />
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium">{f.label}</div>
           <div className="text-xs text-muted-foreground">{f.answered} of {total} answered{f.type === "rating" && f.average != null ? ` · average ${f.average}` : ""}</div>
