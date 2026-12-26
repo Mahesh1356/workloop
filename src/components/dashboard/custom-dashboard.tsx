@@ -588,7 +588,7 @@ function ThroughputWidget({ w, filter, label }: { w: DashboardWidget; filter: An
   const q = useAnalytics<Throughput>("throughput", filter);
   const own = useOwnFilterText(w);
   return (
-    <Widget title={label} description={withOwn("Tickets finished and created per week", own)} refreshing={q.isPlaceholderData}>
+    <Widget title={label} description={withOwn("Tickets finished and created per week", own)} refreshing={q.isPlaceholderData} fill>
       {q.error ? <WidgetError error={q.error} /> : <ThroughputChart t={q.data} loading={q.isPending || q.isPlaceholderData} />}
     </Widget>
   );

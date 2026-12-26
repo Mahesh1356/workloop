@@ -100,7 +100,7 @@ function PersonalDashboard() {
         </div>
       )}
       <div className="grid gap-4 xl:grid-cols-5">
-        <Widget title="Your throughput" description="Your tickets finished, and new tickets assigned to you, per week" className="xl:col-span-3" refreshing={mine.isPlaceholderData}>
+        <Widget title="Your throughput" description="Your tickets finished, and new tickets assigned to you, per week" className="xl:col-span-3" refreshing={mine.isPlaceholderData} fill>
           <ThroughputChart t={t} loading={loading} />
         </Widget>
         <Widget title="Your overdue tickets" className="xl:col-span-2" refreshing={mine.isPlaceholderData}>

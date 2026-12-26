@@ -20,13 +20,15 @@ import type { Health, Overdue, ProjectHealth, Throughput, WorkloadRow } from "./
 
 /* ------------------------------------------------------------------ frame */
 
-export function Widget({ title, description, actions, children, className, info, refreshing }: {
+export function Widget({ title, description, actions, children, className, info, refreshing, fill }: {
   title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; info?: ReactNode;
+  /** The body grows with the card (charts that should use the whole height). */
+  fill?: boolean;
   /** New data for changed filters is loading: dim the old data and show a small spinner on this widget only. */
   refreshing?: boolean;
 }) {
   return (
-    <section {...pendingProps(refreshing)} className={cn("min-w-0 rounded-xl border bg-card shadow-xs", className)}>
+    <section {...pendingProps(refreshing)} className={cn("flex min-w-0 flex-col rounded-xl border bg-card shadow-xs", className)}>
       <header className="flex items-start gap-2 px-4 pt-4 pb-3 md:px-5">
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold">
@@ -47,7 +49,7 @@ export function Widget({ title, description, actions, children, className, info,
         </div>
         {actions}
       </header>
-      <div className={cn("px-4 pb-4 md:px-5 md:pb-5", pendingClass(refreshing))}>{children}</div>
+      <div className={cn("px-4 pb-4 md:px-5 md:pb-5", fill && "flex min-h-0 flex-1 flex-col", pendingClass(refreshing))}>{children}</div>
     </section>
   );
 }
@@ -230,7 +232,7 @@ export function ThroughputChart({ t, loading }: { t: Throughput | undefined; loa
   const data = t.weeks.map((w) => ({ ...w, label: formatPlainDate(w.week) }));
   if (!data.some((d) => d.done || d.created)) return <p className="flex h-64 items-center justify-center text-sm text-muted-foreground">No tickets created or finished in this period.</p>;
   return (
-    <ChartContainer config={throughputConfig} className="aspect-auto h-64 w-full">
+    <ChartContainer config={throughputConfig} className="aspect-auto h-64 min-h-64 w-full flex-1">
       <BarChart data={data} margin={{ top: 8, right: 4, left: -20, bottom: 0 }} barGap={2} barCategoryGap="24%">
         <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.6} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} fontSize={11} />
