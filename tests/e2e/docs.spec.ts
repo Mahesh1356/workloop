@@ -129,8 +129,8 @@ test("journey 8: live docs — typing in one browser shows up in another", async
   await expect(editor(page)).toBeVisible();
   await expect(editor(bobPage)).toBeVisible();
   // Both are connected live
-  await expect(page.getByLabel("Live")).toBeVisible({ timeout: 20_000 });
-  await expect(bobPage.getByLabel("Live")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel("Live", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(bobPage.getByLabel("Live", { exact: true })).toBeVisible({ timeout: 20_000 });
 
   await editor(page).click();
   await page.keyboard.type("Alice was here.");

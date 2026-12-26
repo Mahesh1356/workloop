@@ -16,10 +16,10 @@ test("forms: build, share publicly, fill without signing in, ticket with Form ba
   await expect(page).toHaveURL(/\/forms\/[0-9a-f-]{36}/);
   const formId = page.url().split("/forms/")[1]!.split("?")[0]!;
   await page.getByLabel("Form title").fill("Bug report");
-  await page.getByLabel("Question 1").fill("What's wrong?");
+  await page.getByLabel("Question 1", { exact: true }).fill("What's wrong?");
   await page.getByRole("button", { name: "Add question" }).click();
   await page.getByRole("menuitem", { name: "Dropdown" }).click();
-  await page.getByLabel("Question 2").fill("How urgent?");
+  await page.getByLabel("Question 2", { exact: true }).fill("How urgent?");
   await page.getByRole("textbox", { name: "Option 1", exact: true }).fill("Low");
   await page.getByRole("button", { name: "Add option" }).click();
   await page.getByRole("textbox", { name: "Option 2", exact: true }).fill("Urgent");
@@ -30,9 +30,9 @@ test("forms: build, share publicly, fill without signing in, ticket with Form ba
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Space");
-  await expect(page.getByLabel("Question 1")).toHaveValue("How urgent?");
+  await expect(page.getByLabel("Question 1", { exact: true })).toHaveValue("How urgent?");
   await page.getByRole("button", { name: "Move down" }).first().click();
-  await expect(page.getByLabel("Question 1")).toHaveValue("What's wrong?");
+  await expect(page.getByLabel("Question 1", { exact: true })).toHaveValue("What's wrong?");
   await expect(page.getByTestId("save-state")).toHaveText("All changes saved · not published yet", { timeout: 10_000 });
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByTestId("form-state")).toHaveCount(0);
@@ -149,6 +149,8 @@ test("forms: send to a Slack channel from the Sharing tab", async ({ page }) => 
     await api(page).patch("/admin/chat-apps/slack", { version: saved.app.version, enabled: true });
     const form = await api(page).post("/forms", { title: "Support request" });
     const formId = form.form.id;
+    // New forms start as drafts; Send to Slack works once the form is published.
+    await api(page).post(`/forms/${formId}/publish`, { version: form.form.version });
 
     await page.goto(`/forms/${formId}?tab=sharing`);
     await page.getByRole("tab", { name: "Sharing" }).click();

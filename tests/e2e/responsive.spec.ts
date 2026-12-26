@@ -33,7 +33,7 @@ test("journey 14: phone layout — sidebar sheet, board, full-screen ticket, no 
   await page.getByRole("button", { name: "Toggle Sidebar" }).click();
   const sidebar = page.getByRole("dialog", { name: "Sidebar" });
   await expect(sidebar).toBeVisible();
-  await sidebar.getByRole("button", { name: project.name }).click();
+  await sidebar.getByRole("button", { name: project.name, exact: true }).click();
   await sidebar.getByRole("link", { name: "Board", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/p/${project.key}/board`));
   await expect(sidebar).toBeHidden();
