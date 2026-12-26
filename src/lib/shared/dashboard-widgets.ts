@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { conditionSchema, rangeSchema } from "./analytics-filter";
+import { myWorkViewSchema } from "./my-work";
 
 /**
  * WL-19: the widgets a dashboard can hold. Each person arranges their own: which widgets,
@@ -28,8 +29,8 @@ export type WidgetDef = {
   anyOf?: readonly string[];
   /** Why the permission is needed, shown when it's missing. */
   needs?: string;
-  /** "project": a project overview card, not for dashboards. */
-  place?: "project";
+  /** "project": a project overview card; "me": a My work card. Neither goes on a dashboard. */
+  place?: "project" | "me";
 };
 
 export const WIDGETS = [
@@ -54,6 +55,13 @@ export const WIDGETS = [
   { kind: "ov_milestones", label: "Milestones", description: "Progress toward target dates.", sizes: ["m", "l", "xl"], defaultSize: "m", place: "project" },
   { kind: "ov_workload", label: "Project workload", description: "Open tickets per person in this project.", sizes: ["s", "m", "l", "xl"], defaultSize: "m", place: "project" },
   { kind: "ov_activity", label: "Activity", description: "Recent changes in this project.", sizes: ["s", "m", "l", "xl"], defaultSize: "m", place: "project" },
+  // My work cards: each person arranges their own My work page.
+  { kind: "mw_counts", label: "Due counts", description: "Your open tickets that are overdue, due today, this week and later.", sizes: ["l", "xl"], defaultSize: "xl", place: "me" },
+  { kind: "mw_tickets", label: "Ticket list", description: "Your tickets with search, filters, grouping and sorting. Add more than one, for example Assigned to me and Watching.", sizes: ["m", "l", "xl"], defaultSize: "l", place: "me" },
+  { kind: "mw_inbox", label: "Notifications", description: "Your latest notifications.", sizes: ["s", "m"], defaultSize: "s", place: "me" },
+  { kind: "mw_upcoming", label: "Coming up", description: "Your tickets due in the next two weeks, day by day.", sizes: ["m", "l", "xl"], defaultSize: "m", place: "me" },
+  { kind: "mw_sprints", label: "Your sprints", description: "Running sprints with your tickets in them, and how many you've finished.", sizes: ["s", "m", "l"], defaultSize: "s", place: "me" },
+  { kind: "mw_week", label: "Your week", description: "What you finished in the last 7 days, with a link to your work over time.", sizes: ["s", "m"], defaultSize: "s", place: "me" },
 ] as const satisfies readonly WidgetDef[];
 
 /** What a Breakdown widget can group by (custom fields are added as field:<id>). */
@@ -94,6 +102,8 @@ export const widgetSchema = z
     title: z.string().trim().max(80).optional(),
     /** Breakdown: what to group by. */
     group: z.string().regex(/^(status|status_category|priority|type|project|assignee|label|sprint|milestone|field:[0-9a-f-]{36})$/).optional(),
+    /** My work ticket list: which tickets, filters, grouping and order. */
+    options: myWorkViewSchema.partial().optional(),
     /** Added to the dashboard's filter: its own dates win, conditions are added. */
     filter: z.object({ range: rangeSchema.optional(), where: z.array(conditionSchema).max(30).optional() }).optional(),
   })
@@ -121,7 +131,18 @@ export function defaultWidgets(perms: readonly string[]): DashboardWidget[] {
 }
 
 /** Kinds a dashboard can hold (not the project overview cards). */
-export const DASHBOARD_KINDS: readonly string[] = (WIDGETS as readonly WidgetDef[]).filter((w) => w.place !== "project").map((w) => w.kind);
+export const DASHBOARD_KINDS: readonly string[] = (WIDGETS as readonly WidgetDef[]).filter((w) => !w.place).map((w) => w.kind);
+
+/** Kinds My work can hold: its own cards, plus charts that show only your tickets. */
+export const MY_WORK_KINDS: readonly string[] = [
+  ...(WIDGETS as readonly WidgetDef[]).filter((w) => w.place === "me").map((w) => w.kind),
+  "throughput", "cycle_time", "ageing", "cfd", "breakdown",
+];
+
+/** A card drawn by its page (overview or My work), not a dashboard widget. */
+export function isPageCard(kind: string): boolean {
+  return !!widgetDef(kind)?.place;
+}
 
 /**
  * Kinds a project overview can hold: its own cards, plus dashboard widgets that make sense
@@ -143,6 +164,14 @@ export function defaultOverview(method: "scrum" | "kanban"): DashboardWidget[] {
     ? [w("ov_stats", "xl"), w("ov_sprint", "m"), w("ov_status", "m"), w("ov_milestones", "m"), w("ov_workload", "m"), w("ov_activity", "xl")]
     : [w("ov_stats", "xl"), w("ov_status", "m"), w("ov_workload", "m"), w("ov_milestones", "m"), w("ov_activity", "m")];
 }
+
+/** My work as everyone starts with it. */
+export function defaultMyWork(): DashboardWidget[] {
+  const w = (kind: WidgetKind, size: WidgetSize): DashboardWidget => ({ id: kind, kind, size });
+  return [w("mw_counts", "xl"), w("mw_tickets", "l"), w("mw_inbox", "s"), w("mw_upcoming", "m"), w("mw_sprints", "s"), w("mw_week", "s")];
+}
+
+export const myWorkSchema = widgetsSchema.refine((ws) => ws.every((w) => MY_WORK_KINDS.includes(w.kind)), { message: "That widget can't go on My work" });
 
 /** A saved overview: only overview kinds. */
 export const overviewSchema = widgetsSchema.refine((ws) => ws.every((w) => OVERVIEW_KINDS.includes(w.kind)), { message: "That widget can't go on a project overview" });

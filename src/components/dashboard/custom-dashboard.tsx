@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 import { formatPlainDate, todayUtc } from "@/lib/shared/dates";
 import { mergeFilters, rangeLabel, resolveRange, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
 import {
-  BREAKDOWN_GROUPS, DASHBOARD_KINDS, MAX_DASHBOARDS, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, isOverviewCard, newWidgetId, widgetDef,
+  BREAKDOWN_GROUPS, DASHBOARD_KINDS, MAX_DASHBOARDS, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, isPageCard, newWidgetId, widgetDef,
   type DashboardWidget, type WidgetDef, type WidgetKind, type WidgetSize,
 } from "@/lib/shared/dashboard-widgets";
 import {
@@ -309,7 +309,7 @@ export type Board = { filter: AnalyticsFilter; widgets: DashboardWidget[] };
 export const ExtraWidgets = createContext<((w: DashboardWidget) => ReactNode) | null>(null);
 
 export function AddWidget({ dash, onAdd, kinds = DASHBOARD_KINDS, where = "dashboard", allowed: allow }: {
-  dash: Board; onAdd: (w: DashboardWidget) => void; kinds?: readonly string[]; where?: "dashboard" | "overview";
+  dash: Board; onAdd: (w: DashboardWidget) => void; kinds?: readonly string[]; where?: "dashboard" | "overview" | "page";
   /** Override who may add a kind (the overview needs dashboard access for the chart widgets). */
   allowed?: (kind: string) => boolean;
 }) {
@@ -431,7 +431,7 @@ function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWidget; da
           </button>
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{label}</span>
           {w.kind === "breakdown" ? <GroupMenu w={w} onChange={onChange} /> : null}
-          {isOverviewCard(w.kind) ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
+          {isPageCard(w.kind) ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
           <SizeMenu w={w} def={def} onChange={onChange} />
           <Tooltip>
             <TooltipTrigger asChild>
@@ -529,7 +529,7 @@ function NoAccess({ label }: { label: string }) {
 function WidgetBody({ w, filter }: { w: DashboardWidget; filter: AnalyticsFilter }) {
   const perms = useWidgetPerms();
   const extra = useContext(ExtraWidgets);
-  if (isOverviewCard(w.kind)) return extra?.(w) ?? null;
+  if (isPageCard(w.kind)) return extra?.(w) ?? null;
   const def = widgetDef(w.kind);
   const label = w.title || def?.label || w.kind;
   if (!def || !canUseWidget(w.kind, perms)) return <NoAccess label={label} />;

@@ -1377,14 +1377,14 @@ isOneToOne: false
                   Relationships: []
                 },"ui_layouts": {
                   Row: {
-                    "project_overview": Json | null,"project_tabs": string[] | null,"updated_at": string,"user_id": string
+                    "my_work": Json | null,"project_overview": Json | null,"project_tabs": string[] | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "project_overview"?: Json | null,"project_tabs"?: string[] | null,"updated_at"?: string,"user_id": string
+                    "my_work"?: Json | null,"project_overview"?: Json | null,"project_tabs"?: string[] | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "project_overview"?: Json | null,"project_tabs"?: string[] | null,"updated_at"?: string,"user_id"?: string
+                    "my_work"?: Json | null,"project_overview"?: Json | null,"project_tabs"?: string[] | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: []
                 },"dashboard_shares": {

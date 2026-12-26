@@ -5,7 +5,7 @@ import { get, patch } from "@/lib/client/api";
 import type { DashboardWidget } from "@/lib/shared/dashboard-widgets";
 
 /** My own arrangement, the same on every project (tab order, overview widgets). */
-export type UiLayout = { project_tabs: string[] | null; project_overview: DashboardWidget[] | null };
+export type UiLayout = { project_tabs: string[] | null; project_overview: DashboardWidget[] | null; my_work: DashboardWidget[] | null };
 
 export const layoutKey = ["ui-layout", "v1"] as const;
 
@@ -30,7 +30,7 @@ export function useSaveUiLayout() {
     mutationFn: (body: Partial<UiLayout>) => patch<UiLayout>("/me/layout", body),
     onMutate: (body) => {
       const prev = qc.getQueryData<UiLayout>(layoutKey);
-      qc.setQueryData<UiLayout>(layoutKey, { project_tabs: null, project_overview: null, ...prev, ...body });
+      qc.setQueryData<UiLayout>(layoutKey, { project_tabs: null, project_overview: null, my_work: null, ...prev, ...body });
       return { prev };
     },
     onError: (_e, _b, ctx) => {

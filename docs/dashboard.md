@@ -162,6 +162,30 @@ Both are each person's own and the same on every project, saved in `ui_layouts`
 in Customise go back to the standard ones. On a kanban project the Active sprint card is
 hidden and kept in place for scrum projects.
 
+## My work, arranged by each person
+
+My work is built from widgets too. **Customise** moves, resizes and removes its cards, and
+**Add widget** adds more:
+
+| Card | Shows |
+|---|---|
+| Due counts | Overdue, due today, due in the next 7 days and later, for tickets assigned to me |
+| Ticket list | A list with its own settings: which tickets (assigned to me, reported by me, watching), search, filters (due, priority, status, project, blocked only, also tickets done in the last 7 or 30 days), group (due date, project, status, priority, none) and sort (due date, priority, last updated, newest). Add several, for example "Assigned to me" next to "Watching". |
+| Notifications | The newest notices, with a link to the Inbox |
+| Coming up | The next two weeks as a calendar, with my tickets on their due dates |
+| Your sprints | Running sprints that have my tickets, with days left and how many of mine are done |
+| Your week | How many I finished in the last 7 days, with a link to my 1:1 view |
+
+Charts from the dashboard can be added too (throughput, cycle time, ageing, cumulative flow,
+breakdown), showing only tickets assigned to me. Every list's settings are saved with the
+card, so they're still there after a reload or on another computer. The layout is each
+person's own, saved in `ui_layouts.my_work` through `GET/PATCH /api/v1/me/layout`; **Reset**
+goes back to the standard layout.
+
+`GET /api/v1/my-work` takes `scope` (`assigned`, `reported`, `watching`; default `assigned`)
+and `done_days` (`0`, `7`, `30`; default `0`, open only), and answers `{ items, sprints }`.
+Only the default list (assigned, open only) carries an `ETag`.
+
 ### API
 
 | Method | Path | Does |

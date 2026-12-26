@@ -12,16 +12,16 @@ beforeAll(async () => {
 
 describe("my own layout: project tabs and overview", () => {
   it("starts standard, saves each part on its own, and is mine only", async () => {
-    expect((await a.api.get("/me/layout")).body).toEqual({ project_tabs: null, project_overview: null });
+    expect((await a.api.get("/me/layout")).body).toEqual({ project_tabs: null, project_overview: null, my_work: null });
 
     const tabs = await a.api.patch("/me/layout", { project_tabs: ["board", "", "list"] });
     expect(tabs.status).toBe(200);
     const overview = [{ id: "s", kind: "ov_stats", size: "xl" }, { id: "c", kind: "cycle_time", size: "m" }];
     const ov = await a.api.patch("/me/layout", { project_overview: overview });
-    expect(ov.body).toEqual({ project_tabs: ["board", "", "list"], project_overview: overview });
+    expect(ov.body).toEqual({ project_tabs: ["board", "", "list"], project_overview: overview, my_work: null });
 
     // Someone else still has the standard layout.
-    expect((await b.api.get("/me/layout")).body).toEqual({ project_tabs: null, project_overview: null });
+    expect((await b.api.get("/me/layout")).body).toEqual({ project_tabs: null, project_overview: null, my_work: null });
 
     // Reset one part.
     expect((await a.api.patch("/me/layout", { project_tabs: null })).body.project_tabs).toBeNull();

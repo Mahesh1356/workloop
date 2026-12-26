@@ -155,6 +155,7 @@ On a server without `/auth/app/web-session` (404), use the app's own editor and 
 ## 10. Smaller things
 
 - `GET /api/v1/me`: `user.role_name` (the person's workspace role, default or custom) and `dates` = `{ week_start, date_format, workspace_date_format, time_zone }`. `week_start` is 0 (Sunday) to 6; `date_format` is the person's own format, or the workspace's when they have none. These names stay put.
+- `GET /api/v1/my-work` also takes `scope` (`assigned`, `reported`, `watching`) and `done_days` (`0`, `7`, `30`), and the answer now has `sprints` next to `items`. Without them it works as before.
 - `GET /api/v1/my-work` answers an `ETag`. Send it back as `If-None-Match`; when nothing changed the answer is 304 with no body, so keep the saved list.
 - Docs pages (`doc.content`) can also hold, since WL-12: text colour and highlight (`textStyle` with `color`, `highlight` with `color`), `underline`, `subscript`, `superscript`, `rubyText` (`rt`), `textAlign` on paragraphs and headings, formulas (`inlineMath` / `blockMath` with a LaTeX `latex` attribute), collapsible sections (`details` › `detailsSummary` + `detailsContent`), code blocks with a `language`, and `youtube`, `twitch` and `audio` blocks with a `src` link. The WebView editor already handles all of them. A native screen that can't draw one should show its text (a formula's LaTeX, a section's title and content, a video's link), never drop it.
 - An `image`'s `alt` is the description people wrote for it (null until then). Use it as the image's accessibility label.
