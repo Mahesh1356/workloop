@@ -3,13 +3,12 @@
 import { useEffect, type ReactNode } from "react";
 import Link from "@/components/app/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { Archive, FolderX, Lock, Trash2 } from "lucide-react";
+import { Archive, FolderX, Trash2 } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { ProjectTabs, viewFromPath } from "@/components/projects/project-tabs";
-import { ProjectBadge } from "@/components/projects/pickers";
+import { ProjectSwitcher } from "@/components/projects/project-switcher";
 import { useProject } from "@/components/projects/hooks";
 import { RestoreButton } from "@/components/projects/restore-button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { NavOutlet } from "@/components/app/shell/nav-pending";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -68,15 +67,7 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-3 border-b px-3 md:px-6">
-        <Link href={`/p/${project?.key ?? rawKey}`} className="hidden shrink-0 items-center gap-2 py-2 pr-2 sm:flex" title={project?.name}>
-          {isPending ? (
-            <Skeleton className="size-6 rounded-md" />
-          ) : (
-            <ProjectBadge icon={project?.icon} color={project?.color} label={project?.key} size="sm" />
-          )}
-          <span className="max-w-40 truncate text-sm font-semibold lg:max-w-60">{project?.name ?? <Skeleton className="h-4 w-24" />}</span>
-          {project?.visibility === "private" ? <Lock className="size-3.5 text-muted-foreground" aria-label="Private" /> : null}
-        </Link>
+        <ProjectSwitcher project={project} loading={isPending} viewSlug={itemNo ? "" : (view?.slug ?? "")} />
         <span className="hidden h-5 w-px shrink-0 bg-border sm:block" />
         <ProjectTabs projectKey={project?.key ?? rawKey.toUpperCase()} method={project?.method ?? "scrum"} />
       </div>

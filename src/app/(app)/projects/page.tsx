@@ -4,6 +4,9 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "@/components/app/link";
 import { Archive, ChevronRight, FolderKanban, Globe, LayoutGrid, List, Lock, Plus, Search, Trash2, Users } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
+import { groupByShortcuts, useShortcuts } from "@/components/app/shell/shortcuts";
+import { StarButton } from "@/components/common/star-button";
+import { ListGroup, RecentIcon, StarredIcon } from "@/components/common/list-group";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
 import { PageBody, PageHeader, PageIcon } from "@/components/common/page";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -47,6 +50,7 @@ export default function ProjectsPage() {
   const [q, setQ] = useState("");
   const view = useSyncExternalStore(viewStore.subscribe, viewStore.get, () => "grid");
   const canCreate = me?.user.workspace_role !== "guest";
+  const { data: shortcuts } = useShortcuts();
 
   const { active, archived, trashed } = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -107,12 +111,8 @@ export default function ProjectsPage() {
           <>
             {active.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">{q ? `No projects match “${q}”.` : "No active projects."}</p>
-            ) : view === "grid" ? (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {active.map((p) => <ProjectCard key={p.id} p={p} />)}
-              </div>
             ) : (
-              <ProjectTable rows={active} />
+              <Grouped rows={active} view={view} searching={!!q.trim()} shortcuts={shortcuts} />
             )}
 
             {archived.length ? (
@@ -129,6 +129,25 @@ export default function ProjectsPage() {
         )}
       </PageBody>
     </>
+  );
+}
+
+/** Starred, then recently opened, then everything else (one flat list while searching). */
+function Grouped({ rows, view, searching, shortcuts }: { rows: ProjectOverviewRow[]; view: string; searching: boolean; shortcuts: ReturnType<typeof useShortcuts>["data"] }) {
+  const g = groupByShortcuts(rows, "project", (p) => p.id, shortcuts, 3);
+  const show = (list: ProjectOverviewRow[]) =>
+    view === "grid" ? (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => <ProjectCard key={p.id} p={p} starred={g.isStarred(p.id)} />)}</div>
+    ) : (
+      <ProjectTable rows={list} isStarred={g.isStarred} />
+    );
+  if (searching || (!g.starred.length && !g.recent.length)) return show(rows);
+  return (
+    <div className="space-y-8">
+      {g.starred.length ? <ListGroup title="Starred" count={g.starred.length} icon={<StarredIcon />}>{show(g.starred)}</ListGroup> : null}
+      {g.recent.length ? <ListGroup title="Recently opened" icon={<RecentIcon />}>{show(g.recent)}</ListGroup> : null}
+      {g.rest.length ? <ListGroup title="All other projects" count={g.rest.length}>{show(g.rest)}</ListGroup> : null}
+    </div>
   );
 }
 
@@ -168,7 +187,7 @@ function VisibilityIcon({ visibility }: { visibility: "private" | "workspace" })
   );
 }
 
-function ProjectCard({ p }: { p: ProjectOverviewRow }) {
+function ProjectCard({ p, starred }: { p: ProjectOverviewRow; starred: boolean }) {
   const pct = p.total_count ? Math.round((p.done_count / p.total_count) * 100) : 0;
   return (
     <Link
@@ -189,6 +208,7 @@ function ProjectCard({ p }: { p: ProjectOverviewRow }) {
             <MethodBadge method={p.method} />
           </div>
         </div>
+        <StarButton kind="project" id={p.id} name={p.name} starred={starred} className="-mt-1 -mr-1" />
       </div>
       <p className="relative line-clamp-2 min-h-[2.5rem] text-ui leading-5 text-muted-foreground">{p.description || "No description"}</p>
       <div className="relative space-y-1.5">
@@ -213,7 +233,7 @@ function ProjectCard({ p }: { p: ProjectOverviewRow }) {
   );
 }
 
-function ProjectTable({ rows, muted }: { rows: ProjectOverviewRow[]; muted?: boolean }) {
+function ProjectTable({ rows, muted, isStarred }: { rows: ProjectOverviewRow[]; muted?: boolean; isStarred?: (id: string) => boolean }) {
   return (
     <div className="overflow-x-auto rounded-lg border">
       <div className="min-w-[640px] divide-y">
@@ -221,7 +241,7 @@ function ProjectTable({ rows, muted }: { rows: ProjectOverviewRow[]; muted?: boo
           <span>Name</span><span>Method</span><span>Lead</span><span className="text-right">Open</span><span>Updated</span><span />
         </div>
         {rows.map((p) => (
-          <div key={p.id} className={cn("grid grid-cols-[minmax(0,1fr)_6rem_8rem_5rem_7rem_6rem] items-center gap-3 px-3 py-2 text-sm hover:bg-accent/40", muted && "text-muted-foreground")}>
+          <div key={p.id} className={cn("group grid grid-cols-[minmax(0,1fr)_6rem_8rem_5rem_7rem_6rem] items-center gap-3 px-3 py-2 text-sm hover:bg-accent/40", muted && "text-muted-foreground")}>
             <Link href={`/p/${p.key}`} className="flex min-w-0 items-center gap-2.5">
               <ProjectBadge icon={p.icon} color={p.color} label={p.key} size="sm" className={muted ? "opacity-70" : undefined} />
               <span className="truncate font-medium text-foreground">{p.name}</span>
@@ -237,6 +257,7 @@ function ProjectTable({ rows, muted }: { rows: ProjectOverviewRow[]; muted?: boo
             <span className="text-xs text-muted-foreground">{relativeTime(p.deleted_at ?? p.archived_at ?? p.updated_at)}</span>
             <span className="flex justify-end">
               {(p.deleted_at || p.archived_at) && p.my_role === "admin" ? <RestoreButton projectKey={p.key} trashed={!!p.deleted_at} /> : null}
+              {isStarred ? <StarButton kind="project" id={p.id} name={p.name} starred={isStarred(p.id)} /> : null}
             </span>
           </div>
         ))}

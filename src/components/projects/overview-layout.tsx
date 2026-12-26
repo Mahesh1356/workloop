@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Check, LayoutGrid, RotateCcw } from "lucide-react";
 import { AddWidget, ExtraWidgets, WidgetGrid, type Board } from "@/components/dashboard/custom-dashboard";
 import { can } from "@/components/settings/roles-hooks";
@@ -17,13 +16,21 @@ import { ActiveSprintCard, MilestonesCard, StatCards, StatusChart, WorkloadCard 
  * and add charts that show only this project. The layout is the person's own and the same
  * on every project; a scrum-only card is hidden on kanban projects and kept for later.
  */
-export function OverviewWidgets({ detail, sum }: { detail: ProjectDetail; sum: ProjectSummaryPayload }) {
+/** The Customise / Done button; the page puts it in the overview header. */
+export function CustomiseButton({ editing, onChange }: { editing: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Button variant={editing ? "default" : "outline"} size="sm" onClick={() => onChange(!editing)} aria-pressed={editing}>
+      {editing ? <><Check /> Done</> : <><LayoutGrid /> Customise</>}
+    </Button>
+  );
+}
+
+export function OverviewWidgets({ detail, sum, editing, onEditing }: { detail: ProjectDetail; sum: ProjectSummaryPayload; editing: boolean; onEditing: (v: boolean) => void }) {
   const p = detail.project;
   const estimates = p.estimate_type === "points";
   const { data: me } = useMe();
   const layout = useUiLayout();
   const save = useSaveUiLayout();
-  const [editing, setEditing] = useState(false);
   const saved = layout.data?.project_overview ?? null;
   const all = saved ?? defaultOverview(p.method);
   const hidden = (w: DashboardWidget) => w.kind === "ov_sprint" && p.method !== "scrum";
@@ -47,8 +54,8 @@ export function OverviewWidgets({ detail, sum }: { detail: ProjectDetail; sum: P
 
   return (
     <section aria-label="Overview widgets" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {editing ? (
+      {editing ? (
+        <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-dashed px-3 py-2">
           <>
             <span className="mr-auto text-xs text-muted-foreground">Your layout, the same on every project. Drag the grip to move a widget.</span>
             {saved ? (
@@ -65,13 +72,10 @@ export function OverviewWidgets({ detail, sum }: { detail: ProjectDetail; sum: P
               onAdd={(w) => setWidgets([...shown, w])}
             />
           </>
-        ) : null}
-        <Button variant={editing ? "default" : "outline"} size="sm" onClick={() => setEditing((v) => !v)} aria-pressed={editing}>
-          {editing ? <><Check /> Done</> : <><LayoutGrid /> Customise</>}
-        </Button>
-      </div>
+        </div>
+      ) : null}
       <ExtraWidgets.Provider value={render}>
-        <WidgetGrid dash={board} editing={editing} onWidgets={setWidgets} onEdit={() => setEditing(true)} canEdit emptyText="This overview is empty" />
+        <WidgetGrid dash={board} editing={editing} onWidgets={setWidgets} onEdit={() => onEditing(true)} canEdit emptyText="This overview is empty" />
       </ExtraWidgets.Provider>
     </section>
   );

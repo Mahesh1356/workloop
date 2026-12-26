@@ -55,6 +55,7 @@
 
   /* Meaning colours for text, icons and soft fills (docs/ui-rules.md). Red is --destructive. */
   --color-success: var(--success);
+  --color-star: var(--star);
   --color-warning: var(--warning);
   --color-info: var(--info);
 
@@ -140,6 +141,8 @@
   --tone-cyan: oklch(0.66 0.11 215);
   /* Readable text versions of the tones (>= 4.5:1 on page and card). */
   --success: oklch(0.5 0.12 152);
+  /* Gold for stars (starred projects, spaces and forms). */
+  --star: oklch(0.78 0.16 80);
   --warning: oklch(0.55 0.12 65);
   --info: oklch(0.5 0.14 250);
 
@@ -202,6 +205,7 @@
   --sidebar-ring: #6e6e78;
 
   --success: oklch(0.76 0.12 152);
+  --star: oklch(0.83 0.15 85);
   --warning: oklch(0.8 0.12 80);
   --info: oklch(0.74 0.11 250);
   --status-todo: oklch(0.62 0.01 286);

@@ -101,6 +101,7 @@ The base is grey. Colour shows meaning, so the same meaning always uses the same
 | Nothing special | `text-muted-foreground` | `bg-muted` | `bg-muted-foreground/40` |
 
 - Status and priority have their own colours: `text-status-done`, `bg-priority-urgent` and so on.
+- Stars (starred projects, doc spaces and forms) are gold: `text-star` with `fill-current`.
 - Chart series use `--chart-1` to `--chart-5` (blue, green, yellow, violet, cyan). Finished work is `var(--status-done)`.
 - Progress bars pick their colour with `progressColor()` in `lib/shared/progress-tone.ts`.
 - Never use Tailwind's own colours (`text-emerald-600`, `bg-amber-500/10`). They don't switch

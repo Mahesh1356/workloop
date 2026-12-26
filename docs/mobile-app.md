@@ -166,6 +166,7 @@ On a server without `/auth/app/web-session` (404), use the app's own editor and 
 - `POST /api/v1/projects/{key}/labels/copy` with `{ from: "OTHERKEY" }` copies another project's labels; names already there are skipped. The answer says how many were `copied`.
 - The same works for `statuses/copy`, `types/copy`, `priorities/copy` and `fields/copy` (project admins only). Nothing is changed or removed.
 - `POST /api/v1/projects/{key}/duplicate` with `{ name, key, members: true|false }` makes a new project with this one's settings, workflow, types, priorities, labels and custom fields, but no tickets. Answers `201 { project }`; `409` when the key is taken.
+- **Starred and recent.** `GET /api/v1/me/shortcuts` answers `{ starred: [{ kind, id, at }], recent: [{ kind, id, at }] }`, where `kind` is `project`, `space` or `form`, newest first. Star or unstar with `PUT /api/v1/me/shortcuts` and `{ kind, id, starred: true|false }`. Tell the server someone opened one with `POST /api/v1/me/recent` and `{ kind, id }`; it keeps the latest 20 of each kind. The web lists starred first, then recently opened, then the rest, and shows 5 in the side menu. Stars and visits are per person and shared with the web, so a star set on the phone shows on the web too.
 
 ## 11. Not built yet
 

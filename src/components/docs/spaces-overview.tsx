@@ -6,6 +6,11 @@ import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { Archive, BookOpen, FileText, Lock, Plus, RotateCcw, Trash2, Users } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
+import { groupByShortcuts, hueColor, useShortcuts } from "@/components/app/shell/shortcuts";
+import { StarButton } from "@/components/common/star-button";
+import { ListGroup, RecentIcon, StarredIcon } from "@/components/common/list-group";
+import { DynamicIcon } from "@/components/common/item-meta";
+import type { CSSProperties } from "react";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
 import { PageBody, PageHeader, PageIcon } from "@/components/common/page";
 import { Button } from "@/components/ui/button";
@@ -18,10 +23,10 @@ import { post } from "@/lib/client/api";
 import { useMe } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
 import { useInvalidateDocs, useRecentDocs, useSpacesOverview } from "./hooks";
-import { DocIcon, SpaceIcon } from "./pickers";
+import { DocIcon } from "./pickers";
 import type { SpaceOverviewRow } from "./types";
 
-function SpaceCard({ s }: { s: SpaceOverviewRow }) {
+function SpaceCard({ s, starred }: { s: SpaceOverviewRow; starred: boolean }) {
   const invalidate = useInvalidateDocs();
   const restore = useMutation({
     mutationFn: () => post(`/spaces/${s.id}/restore`),
@@ -31,33 +36,46 @@ function SpaceCard({ s }: { s: SpaceOverviewRow }) {
     },
     onError: (e) => toast.error(errorText(e, "Couldn't restore the space")),
   });
+  const hue = hueColor(s.id);
   const body = (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <SpaceIcon id={s.id} icon={s.icon} size="lg" />
-        <div className="flex items-center gap-1.5">
-          {s.visibility === "private" ? <Lock className="size-3.5 text-muted-foreground" aria-label="Private" /> : null}
-          {s.archived_at ? <Badge variant="secondary" className="gap-1"><Archive className="size-3" /> Archived</Badge> : null}
-          {s.deleted_at ? <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge> : null}
+      <span className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-[0.09] transition-opacity group-hover:opacity-[0.15]" style={{ background: `linear-gradient(180deg, ${hue}, transparent)` }} />
+      <div className="relative flex items-start gap-3">
+        <span className="tint flex size-10 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-5" style={{ "--tint": hue } as CSSProperties} aria-hidden>
+          <DynamicIcon name={s.icon || "book-open"} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <h3 className="truncate text-sm font-semibold">{s.name}</h3>
+            {s.visibility === "private" ? <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Private" /> : null}
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {s.last_edited_at ? `Edited ${formatDistanceToNow(new Date(s.last_edited_at), { addSuffix: true })}` : "No pages yet"}
+          </p>
         </div>
+        {s.archived_at ? <Badge variant="secondary" className="gap-1"><Archive className="size-3" /> Archived</Badge> : null}
+        {s.deleted_at ? <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge> : null}
+        {!s.deleted_at && !s.archived_at ? <StarButton kind="space" id={s.id} name={s.name} starred={starred} className="-mt-1 -mr-1" /> : null}
       </div>
-      <div className="mt-3 mb-3 min-w-0">
-        <div className="truncate font-medium">{s.name}</div>
-        <p className="mt-0.5 line-clamp-2 min-h-10 text-sm text-muted-foreground">{s.description || "No description"}</p>
-      </div>
-      <div className="mt-auto flex items-center gap-3 border-t pt-3 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1"><FileText className="size-3.5" /> {s.doc_count}</span>
-        <span className="inline-flex items-center gap-1"><Users className="size-3.5" /> {s.member_count}</span>
-        <span className="ml-auto truncate">{s.last_edited_at ? `Edited ${formatDistanceToNow(new Date(s.last_edited_at), { addSuffix: true })}` : "No pages yet"}</span>
+      <p className="relative line-clamp-2 min-h-10 text-ui leading-5 text-muted-foreground">{s.description || "No description"}</p>
+      <div className="relative mt-auto flex items-end justify-between border-t pt-3">
+        <span>
+          <span className="block text-xl font-semibold tabular-nums">{s.doc_count}</span>
+          <span className="text-xs text-muted-foreground">{s.doc_count === 1 ? "page" : "pages"}</span>
+        </span>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title="Members"><Users className="size-3.5" /> {s.member_count}</span>
       </div>
     </>
   );
-  const cls = cn("group flex flex-col rounded-xl border bg-card p-4 transition-all", s.deleted_at ? "opacity-70" : "hover:-translate-y-px hover:border-foreground/20 hover:shadow-sm");
+  const cls = cn(
+    "group relative flex flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 shadow-xs transition-all focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+    s.deleted_at ? "opacity-70" : "hover:-translate-y-px hover:border-foreground/15 hover:shadow-md",
+  );
   if (s.deleted_at) {
     return (
       <div className={cls}>
         {body}
-        <PendingButton variant="outline" size="sm" className="mt-3" onClick={() => restore.mutate()} pending={restore.isPending}><RotateCcw /> Restore space</PendingButton>
+        <PendingButton variant="outline" size="sm" className="relative" onClick={() => restore.mutate()} pending={restore.isPending}><RotateCcw /> Restore space</PendingButton>
       </div>
     );
   }
@@ -74,6 +92,23 @@ export function SpacesOverview() {
   const canCreate = me && me.user.workspace_role !== "guest";
   const active = (spaces ?? []).filter((s) => !s.deleted_at && !s.archived_at);
   const other = (spaces ?? []).filter((s) => s.deleted_at || s.archived_at);
+  const { data: shortcuts } = useShortcuts();
+  const g = groupByShortcuts(active, "space", (s) => s.id, shortcuts, 3);
+  const grid = (list: SpaceOverviewRow[], withNew = false) => (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {list.map((s) => <SpaceCard key={s.id} s={s} starred={g.isStarred(s.id)} />)}
+      {withNew && canCreate ? (
+        <button
+          type="button"
+          onClick={() => create.open("space")}
+          className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-accent/40 hover:text-foreground"
+        >
+          <Plus className="size-5" /> New space
+        </button>
+      ) : null}
+    </div>
+  );
+  const grouped = g.starred.length > 0 || g.recent.length > 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -83,10 +118,10 @@ export function SpacesOverview() {
         icon={<PageIcon icon={BookOpen} />}
         actions={canCreate ? <Button size="sm" onClick={() => create.open("space")}><Plus /> New space</Button> : null}
       />
-      <PageBody className="space-y-10">
+      <PageBody className="space-y-8">
         {recent && recent.length ? (
           <section>
-            <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Recently edited</h2>
+            <h2 className="mb-3 flex items-center gap-1.5 text-2xs font-semibold tracking-wider text-muted-foreground uppercase"><FileText className="size-3.5" /> Recently edited pages</h2>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {recent.map((d, i) => (
                 <Link
@@ -110,45 +145,37 @@ export function SpacesOverview() {
           </section>
         ) : null}
 
-        <section>
-          <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Spaces</h2>
-          {isPending ? (
-            <CardGridSkeleton count={3} />
-          ) : active.length === 0 ? (
-            <Empty className="border">
-              <EmptyHeader>
-                <EmptyMedia variant="icon"><BookOpen /></EmptyMedia>
-                <EmptyTitle>No spaces yet</EmptyTitle>
-                <EmptyDescription>
-                  {canCreate ? "A space holds a tree of pages for one team or topic, like an engineering handbook or product specs." : "You haven't been added to any docs space yet."}
-                </EmptyDescription>
-              </EmptyHeader>
-              {canCreate ? (
-                <EmptyContent>
-                  <Button onClick={() => create.open("space")}><Plus /> Create a space</Button>
-                </EmptyContent>
-              ) : null}
-            </Empty>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {active.map((s) => <SpaceCard key={s.id} s={s} />)}
-              {canCreate ? (
-                <button
-                  type="button"
-                  onClick={() => create.open("space")}
-                  className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-accent/40 hover:text-foreground"
-                >
-                  <Plus className="size-5" /> New space
-                </button>
-              ) : null}
-            </div>
-          )}
-        </section>
+        {isPending ? (
+          <CardGridSkeleton count={3} />
+        ) : active.length === 0 ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon"><BookOpen /></EmptyMedia>
+              <EmptyTitle>No spaces yet</EmptyTitle>
+              <EmptyDescription>
+                {canCreate ? "A space holds a tree of pages for one team or topic, like an engineering handbook or product specs." : "You haven't been added to any docs space yet."}
+              </EmptyDescription>
+            </EmptyHeader>
+            {canCreate ? (
+              <EmptyContent>
+                <Button onClick={() => create.open("space")}><Plus /> Create a space</Button>
+              </EmptyContent>
+            ) : null}
+          </Empty>
+        ) : grouped ? (
+          <>
+            {g.starred.length ? <ListGroup title="Starred" count={g.starred.length} icon={<StarredIcon />}>{grid(g.starred)}</ListGroup> : null}
+            {g.recent.length ? <ListGroup title="Recently opened" icon={<RecentIcon />}>{grid(g.recent)}</ListGroup> : null}
+            <ListGroup title="All other spaces" count={g.rest.length}>{grid(g.rest, true)}</ListGroup>
+          </>
+        ) : (
+          <ListGroup title="Spaces" count={active.length} icon={<BookOpen />}>{grid(active, true)}</ListGroup>
+        )}
 
         {other.length ? (
           <section>
             <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Archived and trash</h2>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{other.map((s) => <SpaceCard key={s.id} s={s} />)}</div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{other.map((s) => <SpaceCard key={s.id} s={s} starred={false} />)}</div>
           </section>
         ) : null}
       </PageBody>

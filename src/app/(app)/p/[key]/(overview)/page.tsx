@@ -1,11 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProject, useProjectSummary } from "@/components/projects/hooks";
 import { EmptyProject, OverviewHeader, StatCardsSkeleton } from "@/components/projects/overview";
 import { ActivityFeed } from "@/components/projects/activity-feed";
-import { OverviewWidgets } from "@/components/projects/overview-layout";
+import { CustomiseButton, OverviewWidgets } from "@/components/projects/overview-layout";
 
 /**
  * Project overview: header, then widgets each person arranges (stats, active sprint, status
@@ -16,6 +17,7 @@ export default function ProjectOverviewPage() {
   const key = decodeURIComponent(params.key ?? "");
   const { data: detail } = useProject(key);
   const { data: sum, isPending } = useProjectSummary(detail?.project.key ?? key);
+  const [editing, setEditing] = useState(false);
 
   if (!detail) {
     return (
@@ -33,7 +35,7 @@ export default function ProjectOverviewPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-4 md:px-6 md:py-6">
-      <OverviewHeader detail={detail} />
+      <OverviewHeader detail={detail} customise={sum && !empty ? <CustomiseButton editing={editing} onChange={setEditing} /> : null} />
       {isPending || !sum ? (
         <StatCardsSkeleton />
       ) : empty ? (
@@ -42,7 +44,7 @@ export default function ProjectOverviewPage() {
           <ActivityFeed detail={detail} />
         </div>
       ) : (
-        <OverviewWidgets detail={detail} sum={sum} />
+        <OverviewWidgets detail={detail} sum={sum} editing={editing} onEditing={setEditing} />
       )}
     </div>
   );

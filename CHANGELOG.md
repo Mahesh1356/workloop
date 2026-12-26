@@ -26,11 +26,15 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - WL-21: flow widgets. Cycle time (85% of work done within N days), Ageing work (what's been in progress too long), Cumulative flow, Sprint report (committed, added, removed, done, carried over) and Breakdown by any field, including custom fields. Status and sprint changes are now kept for these, even with history switched off.
 - A copy button next to the project key on the project overview.
 - A **+** button in each board column's header opens New ticket with that status (and the current sprint) already chosen.
+- Star projects, doc spaces and forms (the gold star on hover, in the side menu or on their pages). The side menu lists starred ones first, then the ones you opened most recently, then the rest, and shows 5 of each with Show more leading to the full page. Stars and recent visits are yours and follow you to other devices and the phone app.
+- Switch project from the project name at the top left of any project page. It opens a list of your projects (starred first) and keeps you on the same tab.
 
 ### Changed
 
 - WL-27: a ticket's Development (pull requests, branches and commits from GitHub or Bitbucket) is now its own block in the right-hand column, under Properties: one line each for pull requests (with how many are open, merged and closed), branches and commits. Clicking a line opens a side panel on that tab: Pull requests grouped Open, Merged and Closed, Branches, and Commits grouped by day, split by repository when there's more than one. The hand-pasted pull request link and the branch name to copy moved into the same panel.
 - One set of UI rules for every screen (docs/ui-rules.md): a fixed set of text sizes, spacing steps, card padding, corners and meaning colours. Pages now line up: settings pages use the same title and side padding as the rest of the app, cards sit 16px apart, small uppercase labels look the same everywhere, and green, yellow, red and blue text switch correctly in dark mode.
+- The Projects, Docs and Forms pages are grouped Starred, Recently opened and the rest. Doc space and form cards have a coloured icon and wash, a big page or response count, and say when they were last edited; forms say whether they're accepting responses and whether they make tickets.
+- Customise on the project overview moved to the header, next to Settings.
 - A ticket's sections (Sub-tasks, Links, Attachments, Linked docs, Activity) each have a soft colour and icon, so they're easier to tell apart.
 - A ticket's description box is at least 5 lines tall and the comment box at least 3, so there's room to start writing (also in the new ticket form).
 - The dashboard is now one view for everyone who may see it, instead of a personal and a team view. Workload shows only the people your role lets you see, and people who can't see others' numbers start with their own tickets. The filter is saved with each dashboard instead of in the page address.

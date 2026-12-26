@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { StatCard } from "@/components/common/stat-card";
 import Link from "@/components/app/link";
 import { useMemo, useState } from "react";
@@ -27,7 +29,8 @@ import { ProjectBadge } from "./pickers";
 // ---------------------------------------------------------------------------
 // Header
 // ---------------------------------------------------------------------------
-export function OverviewHeader({ detail }: { detail: ProjectDetail }) {
+/** customise: the Customise / Done button, shown first in the header when the overview has widgets. */
+export function OverviewHeader({ detail, customise }: { detail: ProjectDetail; customise?: ReactNode }) {
   const p = detail.project;
   const create = useCreateDialogs();
   const people = detail.members.filter((m) => m.user).slice(0, 5);
@@ -70,6 +73,7 @@ export function OverviewHeader({ detail }: { detail: ProjectDetail }) {
         </div>
       </div>
       <div className="flex shrink-0 gap-2">
+        {customise}
         {detail.my_role === "admin" ? (
           <Button asChild size="sm" variant="outline">
             <Link href={`/p/${p.key}/settings`}><Settings /> Settings</Link>

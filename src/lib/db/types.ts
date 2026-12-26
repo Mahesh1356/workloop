@@ -1407,6 +1407,30 @@ isOneToOne: false
                     "my_work"?: Json | null,"project_overview"?: Json | null,"project_tabs"?: string[] | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: []
+                },"starred_items": {
+                  Row: {
+                    "created_at": string,"kind": string,"target_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"kind": string,"target_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"kind"?: string,"target_id"?: string,"user_id"?: string
+                  }
+                  Relationships: []
+                },"recent_items": {
+                  Row: {
+                    "kind": string,"target_id": string,"user_id": string,"visited_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"target_id": string,"user_id": string,"visited_at"?: string
+                  }
+                  Update: {
+                    "kind"?: string,"target_id"?: string,"user_id"?: string,"visited_at"?: string
+                  }
+                  Relationships: []
                 },"dashboard_shares": {
                   Row: {
                     "created_at": string,"dashboard_id": string,"target": string,"target_id": string | null
@@ -2259,6 +2283,9 @@ isOneToOne: false
                            },
 "copy_project_labels":
 { Args: { "p_from": string,"p_project": string }; Returns: number
+                           },
+"touch_recent":
+{ Args: { "p_kind": string,"p_target": string }; Returns: undefined
                            },
 "copy_project_config":
 { Args: { "p_from": string,"p_kind": string,"p_project": string }; Returns: number
