@@ -37,6 +37,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Switch project from the project name at the top left of any project page. It opens a list of your projects (starred first) and keeps you on the same tab.
 
 ### Changed
+- **Clearer Project health cards.** A coloured top edge per card, the milestone with its target and projected dates (red when late), "done of total" above the bar, and tinted Open, Overdue and Pace tiles. A bar at the top shows how many projects are on track, at risk or slipping.
 
 - WL-27: a ticket's Development (pull requests, branches and commits from GitHub or Bitbucket) is now its own block in the right-hand column, under Properties: one line each for pull requests (with how many are open, merged and closed), branches and commits. Clicking a line opens a side panel on that tab: Pull requests grouped Open, Merged and Closed, Branches, and Commits grouped by day, split by repository when there's more than one. The hand-pasted pull request link and the branch name to copy moved into the same panel.
 - One set of UI rules for every screen (docs/ui-rules.md): a fixed set of text sizes, spacing steps, card padding, corners and meaning colours. Pages now line up: settings pages use the same title and side padding as the rest of the app, cards sit 16px apart, small uppercase labels look the same everywhere, and green, yellow, red and blue text switch correctly in dark mode.

@@ -5,7 +5,7 @@ import Link from "@/components/app/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarX2, CheckCircle2, CircleDot, Info, Minus, PlusCircle, Timer, TrendingDown, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarX2, CheckCircle2, CircleDot, Flag, Gauge, Info, Minus, PlusCircle, Timer, TrendingDown, type LucideIcon } from "lucide-react";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
@@ -146,46 +146,100 @@ export function HealthPill({ health }: { health: Health }) {
 export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[] | undefined; loading: boolean; limit?: number }) {
   const [all, setAll] = useState(false);
   if (loading && !rows) {
-    return <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-lg" />)}</div>;
+    return <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-lg" />)}</div>;
   }
   if (!rows?.length) return <p className="py-6 text-center text-sm text-muted-foreground">No active projects in this view.</p>;
   const counts = rows.reduce((a, r) => ({ ...a, [r.health]: (a[r.health] ?? 0) + 1 }), {} as Record<Health, number>);
+  const order = Object.keys(HEALTH) as Health[];
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        {(Object.keys(HEALTH) as Health[]).map((h) => (
-          <span key={h} className="inline-flex items-center gap-1.5"><span className={cn("size-2 rounded-full", HEALTH[h].dot)} />{HEALTH[h].label} <b className="font-semibold text-foreground tabular-nums">{counts[h] ?? 0}</b></span>
-        ))}
+    <div className="space-y-4">
+      <div className="space-y-2" data-testid="health-summary">
+        <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+          {order.map((h) => (counts[h] ? <div key={h} className={HEALTH[h].dot} style={{ width: `${(counts[h] / rows.length) * 100}%` }} /> : null))}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {order.map((h) => {
+            const H = HEALTH[h];
+            return (
+              <span key={h} className={cn("inline-flex h-6 items-center gap-1.5 rounded-full border px-2 text-xs font-medium", counts[h] ? H.pill : "text-muted-foreground")}>
+                <H.icon className="size-3.5" />
+                {H.label}
+                <b className="font-semibold tabular-nums">{counts[h] ?? 0}</b>
+              </span>
+            );
+          })}
+        </div>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {(all ? rows : rows.slice(0, limit)).map((r) => {
-          const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
-          return (
-            <li key={r.project.id} className="flex flex-col rounded-lg border p-3">
-              <div className="flex items-start gap-2.5">
-                <ProjectBadge icon={r.project.icon} color={r.project.color} label={r.project.key} size="sm" />
-                <Link href={`/p/${r.project.key}`} className="min-w-0 flex-1 truncate text-ui font-semibold hover:underline">{r.project.name}</Link>
-                <HealthPill health={r.health} />
-              </div>
-              <p className="mt-2 line-clamp-2 min-h-8 text-xs leading-4 text-muted-foreground">{r.reason}</p>
-              <div className="mt-3 flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", HEALTH[r.health].dot)} style={{ width: `${pct}%` }} /></div>
-                <span className="text-2xs text-muted-foreground tabular-nums">{pct}% done</span>
-              </div>
-              <dl className="mt-3 grid grid-cols-3 gap-2 border-t pt-2.5 text-2xs text-muted-foreground">
-                <div><dt>Open</dt><dd className="text-sm font-semibold text-foreground tabular-nums">{r.open}</dd></div>
-                <div><dt>Overdue</dt><dd className="text-sm font-semibold text-foreground tabular-nums">{r.overdue}</dd></div>
-                <div><dt>Pace / wk</dt><dd className="text-sm font-semibold text-foreground tabular-nums">{r.pace}</dd></div>
-              </dl>
-            </li>
-          );
-        })}
+        {(all ? rows : rows.slice(0, limit)).map((r) => <HealthCard key={r.project.id} r={r} />)}
       </ul>
       {rows.length > limit ? (
         <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setAll((v) => !v)}>
           {all ? "Show fewer" : `Show all ${rows.length} projects`}
         </Button>
       ) : null}
+    </div>
+  );
+}
+
+function HealthCard({ r }: { r: ProjectHealth }) {
+  const H = HEALTH[r.health];
+  const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
+  const m = r.milestone;
+  const late = !!(m && r.projected && r.projected > m.target_date);
+  const pastTarget = !!(m && m.target_date < new Date().toISOString().slice(0, 10));
+  const overduePct = r.open ? Math.round((r.overdue / r.open) * 100) : 0;
+  return (
+    <li className="relative flex flex-col overflow-hidden rounded-lg border bg-card p-3 pt-3.5" title={r.reason}>
+      <span className={cn("absolute inset-x-0 top-0 h-1", H.dot)} aria-hidden />
+      <div className="flex items-start gap-2.5">
+        <ProjectBadge icon={r.project.icon} color={r.project.color} label={r.project.key} size="sm" />
+        <div className="min-w-0 flex-1">
+          <Link href={`/p/${r.project.key}`} className="block truncate text-ui font-semibold hover:underline">{r.project.name}</Link>
+          <span className="font-mono text-2xs text-muted-foreground">{r.project.key}</span>
+        </div>
+        <HealthPill health={r.health} />
+      </div>
+
+      <div className="mt-3 min-h-[3.25rem] rounded-md bg-muted/50 px-2.5 py-2 text-xs">
+        {m ? (
+          <>
+            <p className="flex items-center gap-1.5 font-medium"><Flag className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{m.name}</span><span className="ml-auto shrink-0 text-muted-foreground tabular-nums">{m.remaining} open</span></p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground">
+              <span>Target <b className={cn("font-medium tabular-nums", pastTarget ? "text-destructive" : "text-foreground")}>{formatPlainDate(m.target_date)}</b></span>
+              <span>{r.projected ? <>Projected <b className={cn("font-medium tabular-nums", late ? "text-destructive" : "text-success")}>{formatPlainDate(r.projected)}</b></> : "No pace to project"}</span>
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="flex items-center gap-1.5 font-medium"><CalendarX2 className="size-3.5 shrink-0 text-muted-foreground" />{r.overdue ? `${overduePct}% of open tickets overdue` : "Nothing overdue"}</p>
+            <p className="mt-1 text-muted-foreground">No milestone target date to project against.</p>
+          </>
+        )}
+      </div>
+
+      <div className="mt-3 space-y-1.5">
+        <div className="flex items-baseline justify-between text-2xs text-muted-foreground tabular-nums">
+          <span><b className="text-xs font-semibold text-foreground">{r.done}</b> of {r.total} done</span>
+          <span>{pct}%</span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", H.dot)} style={{ width: `${pct}%` }} /></div>
+      </div>
+
+      <dl className="mt-3 grid grid-cols-3 gap-1.5 text-2xs">
+        <HealthStat label="Open" value={r.open} icon={CircleDot} tone="var(--status-progress)" />
+        <HealthStat label="Overdue" value={r.overdue} icon={AlertTriangle} tone={r.overdue ? "var(--destructive)" : "var(--muted-foreground)"} alert={r.overdue > 0} />
+        <HealthStat label="Pace / wk" value={r.pace} icon={Gauge} tone="var(--tone-blue)" />
+      </dl>
+    </li>
+  );
+}
+
+function HealthStat({ label, value, icon: Icon, tone, alert }: { label: string; value: number; icon: LucideIcon; tone: string; alert?: boolean }) {
+  return (
+    <div className="rounded-md border px-2 py-1.5" style={{ "--tint": tone } as CSSProperties}>
+      <dt className="flex items-center gap-1 text-muted-foreground"><Icon className="size-3" style={{ color: tone }} />{label}</dt>
+      <dd className={cn("text-sm font-semibold tabular-nums", alert && "text-destructive")}>{value}</dd>
     </div>
   );
 }
