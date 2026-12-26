@@ -175,10 +175,10 @@ function HealthCard({ r }: { r: ProjectHealth }) {
   const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
   const color = HEALTH_COLOR[r.health];
   return (
-    <li className="flex flex-col gap-3 rounded-xl border bg-card p-3.5 transition-colors hover:bg-accent/40">
+    <li className="relative flex flex-col gap-3 rounded-xl border bg-card p-3.5 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-accent/40">
       <div className="flex items-center gap-2.5">
         <ProjectBadge icon={r.project.icon} color={r.project.color} label={r.project.key} size="sm" />
-        <Link href={`/p/${r.project.key}`} className="min-w-0 flex-1 truncate text-ui font-semibold hover:underline">{r.project.name}</Link>
+        <Link href={`/p/${r.project.key}`} className="min-w-0 flex-1 truncate text-ui font-semibold outline-none after:absolute after:inset-0 after:rounded-xl">{r.project.name}</Link>
         <HealthPill health={r.health} />
       </div>
       <div className="flex items-center gap-3.5">
