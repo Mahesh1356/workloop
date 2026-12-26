@@ -44,6 +44,15 @@ describe("github parsing", () => {
       pull_request: { number: 3, title: "Login", body: "Closes WL-2", merged: true, state: "closed", html_url: "javascript:alert(1)", head: { ref: "x" }, user: { login: "u" } },
     });
     expect(pr.refs[0]).toMatchObject({ kind: "pr", ref_key: "3", state: "merged", move_on_merge: true, keys: ["WL-2"], url: undefined });
+    // A merged PR without keys is still sent, so tickets named in its commits close;
+    // an open one without keys isn't.
+    const noKeys = (action: string, merged: boolean) => parseDelivery("pull_request", {
+      action, repository,
+      pull_request: { number: 4, title: "Tidy up", body: "", merged, state: merged ? "closed" : "open", head: { ref: "tidy" }, user: { login: "u" } },
+    });
+    expect(noKeys("closed", true).refs[0]).toMatchObject({ kind: "pr", keys: [], branch: "tidy", move_on_merge: true });
+    expect(noKeys("opened", false).refs).toEqual([]);
+    expect(noKeys("closed", false).refs).toEqual([]);
     expect(parseDelivery("issues", {}).refs).toEqual([]);
   });
 });
