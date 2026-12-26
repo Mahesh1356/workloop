@@ -1353,14 +1353,14 @@ isOneToOne: false
                   ]
                 },"dashboards": {
                   Row: {
-                    "created_at": string,"filter": Json,"id": string,"name": string,"owner_id": string,"updated_at": string,"version": number,"widgets": Json
+                    "created_at": string,"filter": Json,"id": string,"name": string,"owner_id": string,"is_default": boolean,"updated_at": string,"version": number,"widgets": Json
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"filter"?: Json,"id"?: string,"name": string,"owner_id"?: string,"updated_at"?: string,"version"?: number,"widgets"?: Json
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"name": string,"owner_id"?: string,"is_default"?: boolean,"updated_at"?: string,"version"?: number,"widgets"?: Json
                   }
                   Update: {
-                    "created_at"?: string,"filter"?: Json,"id"?: string,"name"?: string,"owner_id"?: string,"updated_at"?: string,"version"?: number,"widgets"?: Json
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"name"?: string,"owner_id"?: string,"is_default"?: boolean,"updated_at"?: string,"version"?: number,"widgets"?: Json
                   }
                   Relationships: []
                 },"dashboard_prefs": {
@@ -1373,6 +1373,18 @@ isOneToOne: false
                   }
                   Update: {
                     "current_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: []
+                },"dashboard_shares": {
+                  Row: {
+                    "created_at": string,"dashboard_id": string,"target": string,"target_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dashboard_id": string,"target": string,"target_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"dashboard_id"?: string,"target"?: string,"target_id"?: string | null
                   }
                   Relationships: []
                 },"analytics_filters": {
@@ -2165,6 +2177,15 @@ isOneToOne: false
                            },
 "dashboard_me":
 { Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
+                           },
+"dashboard_create_first":
+{ Args: { "p_filter": Json,"p_name": string,"p_widgets": Json }; Returns: string | null
+                           },
+"dashboard_set_default":
+{ Args: { "p_id": string | null }; Returns: undefined
+                           },
+"dashboard_set_shares":
+{ Args: { "p_everyone": boolean,"p_id": string,"p_teams": string[],"p_users": string[] }; Returns: Json
                            },
 "analytics_options":
 { Args: never; Returns: Json

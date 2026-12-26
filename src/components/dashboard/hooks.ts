@@ -40,8 +40,19 @@ export function useMyDashboard(f: Pick<DashFilters, "from" | "to">, enabled = tr
 
 /* ------------------------------------------------------------------ WL-19: my dashboards */
 
+export type DashboardShares = { everyone: boolean; teams: string[]; people: string[] };
+
 export type Dashboard = {
   id: string;
+  owner_id: string;
+  /** Mine to change; otherwise shared with me (WL-20). */
+  mine: boolean;
+  /** Who my dashboard is shared with (mine only). */
+  shares?: DashboardShares;
+  /** Who shared it with me (shared only). */
+  owner?: { user_id: string; display_name: string; avatar_path: string | null } | null;
+  /** The dashboard new people start from. */
+  is_default: boolean;
   name: string;
   filter: AnalyticsFilter;
   widgets: DashboardWidget[];
@@ -49,7 +60,7 @@ export type Dashboard = {
   created_at: string;
   updated_at: string;
 };
-type DashboardList = { dashboards: Dashboard[]; current_id: string };
+type DashboardList = { dashboards: Dashboard[]; shared: Dashboard[]; current_id: string };
 type Editable = Partial<Pick<Dashboard, "name" | "filter" | "widgets">>;
 
 export const dk = { list: ["dashboards"] as const };
@@ -63,7 +74,8 @@ function tidy(d: Dashboard): Dashboard {
 export function useDashboards(enabled = true) {
   return useQuery({
     queryKey: dk.list,
-    queryFn: ({ signal }) => get<DashboardList>("/dashboards", signal).then((r) => ({ ...r, dashboards: r.dashboards.map(tidy) })),
+    queryFn: ({ signal }) =>
+      get<DashboardList>("/dashboards", signal).then((r) => ({ ...r, dashboards: r.dashboards.map(tidy), shared: (r.shared ?? []).map(tidy) })),
     enabled,
     // Edits are saved in the background; a refetch mid-edit would bring back the old layout.
     staleTime: Infinity,
@@ -92,7 +104,7 @@ export function useCreateDashboard() {
   return useMutation({
     mutationFn: (body: { name: string; copy_from?: string }) => post<{ dashboard: Dashboard }>("/dashboards", body).then((r) => tidy(r.dashboard)),
     meta: { toast: { error: "Couldn't create the dashboard" } },
-    onSuccess: (d) => writeList(qc, (l) => ({ dashboards: [...l.dashboards, d], current_id: d.id })),
+    onSuccess: (d) => writeList(qc, (l) => ({ ...l, dashboards: [...l.dashboards, d], current_id: d.id })),
   });
 }
 
@@ -102,6 +114,33 @@ export function useDeleteDashboard() {
     mutationFn: (id: string) => del(`/dashboards/${id}`),
     meta: { toast: { success: "Dashboard deleted", error: "Couldn't delete the dashboard" } },
     onSettled: () => qc.invalidateQueries({ queryKey: dk.list }),
+  });
+}
+
+/** Who my dashboard is shared with (WL-20). */
+export function useShareDashboard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...shares }: DashboardShares & { id: string }) =>
+      put<{ shares: DashboardShares }>(`/dashboards/${id}/shares`, shares).then((r) => r.shares),
+    meta: { toast: { success: "Sharing saved", error: "Couldn't save who it's shared with" } },
+    onSuccess: (shares, { id }) =>
+      writeDash(qc, id, (d) => ({ ...d, shares, is_default: shares.everyone ? d.is_default : false })),
+  });
+}
+
+/** Admins: the dashboard new people start from. */
+export function useSetDefaultDashboard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string | null) => put("/dashboards/default", { id }),
+    meta: { toast: { success: "Default dashboard saved", error: "Couldn't set the default dashboard" } },
+    onSuccess: (_r, id) =>
+      writeList(qc, (l) => ({
+        ...l,
+        dashboards: l.dashboards.map((d) => ({ ...d, is_default: d.id === id })),
+        shared: l.shared.map((d) => ({ ...d, is_default: d.id === id })),
+      })),
   });
 }
 

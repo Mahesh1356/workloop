@@ -18,8 +18,8 @@ For the AI connection and scripts: `POST /api/v1/analytics/query` with `{ "kind"
 
 ## Your own dashboards (WL-19)
 
-Everyone whose role has **See the dashboard** arranges their own dashboard. Nobody else sees
-it or changes it (sharing comes with WL-20).
+Everyone whose role has **See the dashboard** arranges their own dashboard. Only they change
+it; they can share it (see below).
 
 - **Several dashboards.** The name at the top switches between them. From the same menu:
   New dashboard, Duplicate this one, Rename, Delete. Up to 20 per person. The page opens on
@@ -56,15 +56,33 @@ numbers inside every widget are checked again by the database on each request.
 The list of widgets is in `src/lib/shared/dashboard-widgets.ts`: add a kind there, a query kind
 in `analytics_query`, and a body in `src/components/dashboard/custom-dashboard.tsx`.
 
+## Shared dashboards (WL-20)
+
+**Share** (next to Customise) opens a side panel:
+
+- **People**: anyone whose role can see the dashboard. Needs only See the dashboard.
+- **Teams** and **Everyone in the workspace**: need the **Share dashboards** permission.
+- **Default for new people** (admins, needs Everyone): people opening the dashboard for the
+  first time get a copy of this one instead of the built-in widgets. Widgets their role can't
+  see are left out of their copy.
+
+People it's shared with find it under **Shared with you** in the dashboard menu. They see who
+shared it, can change its filter for themselves (not saved) and can **Make a copy** to keep
+their own version. Only the owner can change, share or delete it. Every widget shows the
+viewer's own numbers: the same dashboard can show a manager their whole team and a member only
+what their role allows. Deleting a dashboard removes it for everyone it was shared with.
+
 ### API
 
 | Method | Path | Does |
 |---|---|---|
-| GET | `/api/v1/dashboards` | My dashboards and the one I last opened (makes the first one) |
+| GET | `/api/v1/dashboards` | My dashboards (with who they're shared with), dashboards shared with me, and the one I last opened (makes the first one) |
 | POST | `/api/v1/dashboards` | New dashboard `{ name, copy_from? }` |
 | GET | `/api/v1/dashboards/{id}` | One of my dashboards |
 | PATCH | `/api/v1/dashboards/{id}` | `{ version, name?, filter?, widgets? }`, 409 if the version is old |
 | DELETE | `/api/v1/dashboards/{id}` | Delete it |
 | PUT | `/api/v1/dashboards/current` | `{ id }`: open this one next time |
+| PUT | `/api/v1/dashboards/{id}/shares` | `{ everyone, teams: [ids], people: [ids] }`, replaces the list (owner only) |
+| PUT | `/api/v1/dashboards/default` | `{ id \| null }`: the dashboard new people start from (admins) |
 
 A widget is `{ id, kind, size: "s" | "m" | "l" | "xl", title?, filter?: { range?, where? } }`.

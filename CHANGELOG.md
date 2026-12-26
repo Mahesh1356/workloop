@@ -13,6 +13,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 - WL-19: dashboards you arrange yourself. Overdue and Workload show 10 rows, with Show all opening the full list in a side panel, a page at a time. Choose Customise to add, remove, drag and resize widgets, and give a widget its own filter (for example one Throughput per team). Have several dashboards and switch between them from the name at the top; each person's are saved for them. A widget your role can't see can't be added. See docs/dashboard.md.
 
+- WL-20: shared dashboards. Share a dashboard with people, teams or everyone from the Share side panel. Others find it under Shared with you, see their own numbers in it, can change its filter for themselves and make a copy; only the owner changes it. Sharing with teams or everyone needs the Share dashboards permission. Admins can make one dashboard the default that new people start from.
+
 ### Changed
 
 - The dashboard is now one view for everyone who may see it, instead of a personal and a team view. Workload shows only the people your role lets you see, and people who can't see others' numbers start with their own tickets. The filter is saved with each dashboard instead of in the page address.

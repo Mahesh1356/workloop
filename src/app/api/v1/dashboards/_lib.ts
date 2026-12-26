@@ -3,11 +3,10 @@ import { z } from "zod";
 import type { Db } from "@/lib/server/supabase";
 import type { Json } from "@/lib/db/types";
 import { forbidden } from "@/lib/api/errors";
-import { must } from "@/lib/api/route";
 import { filterSchema, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
 import { PEOPLE_PERMISSIONS, defaultWidgets, forbiddenKinds, widgetDef, widgetsSchema } from "@/lib/shared/dashboard-widgets";
 
-export const DASH_COLS = "id,name,filter,widgets,version,created_at,updated_at";
+export const DASH_COLS = "id,owner_id,name,filter,widgets,is_default,version,created_at,updated_at";
 
 export const dashName = z.string().trim().min(1, "Enter a name").max(80);
 
@@ -54,7 +53,15 @@ export function newDashboard(perms: readonly string[], name: string) {
   return { name, filter: defaultFilter(perms) as Json, widgets: defaultWidgets(perms) as Json };
 }
 
-/** must() for a row that has to be there: the row, never null. */
-export function found<T>(r: { data: T | null; error: { code?: string; message?: string } | null }, notFoundMsg = "Dashboard not found"): NonNullable<T> {
-  return must(r, notFoundMsg) as NonNullable<T>;
+export const sharesBody = z.object({
+  everyone: z.boolean().default(false),
+  teams: z.array(z.uuid()).max(50).default([]),
+  people: z.array(z.uuid()).max(200).default([]),
+});
+export type Shares = z.infer<typeof sharesBody>;
+
+/** Widgets in a copy: only those the copier may see. */
+export function usableWidgets(widgets: unknown, perms: readonly string[]) {
+  const list = Array.isArray(widgets) ? (widgets as { kind: string }[]) : [];
+  return list.filter((w) => !forbiddenKinds([w], perms).length) as Json;
 }
