@@ -5,7 +5,7 @@ import Link from "@/components/app/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarX2, CheckCircle2, CircleDot, Gauge, Info, Minus, PlusCircle, Timer, TrendingDown, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarX2, CheckCircle2, CircleDot, Info, Minus, PlusCircle, Timer, TrendingDown, type LucideIcon } from "lucide-react";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
@@ -169,36 +169,53 @@ export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[]
   );
 }
 
+const HEALTH_COLOR: Record<Health, string> = { on_track: "var(--status-done)", at_risk: "var(--status-progress)", slipping: "var(--destructive)" };
+
 function HealthCard({ r }: { r: ProjectHealth }) {
-  const H = HEALTH[r.health];
   const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
+  const color = HEALTH_COLOR[r.health];
   return (
-    <li className="relative flex flex-col overflow-hidden rounded-lg border bg-card p-3 pt-3.5">
-      <span className={cn("absolute inset-x-0 top-0 h-1", H.dot)} aria-hidden />
-      <div className="flex items-start gap-2.5">
+    <li className="flex flex-col gap-3 rounded-xl border bg-card p-3.5 transition-colors hover:bg-accent/40">
+      <div className="flex items-center gap-2.5">
         <ProjectBadge icon={r.project.icon} color={r.project.color} label={r.project.key} size="sm" />
-        <Link href={`/p/${r.project.key}`} className="min-w-0 flex-1 truncate pt-0.5 text-ui font-semibold hover:underline">{r.project.name}</Link>
+        <Link href={`/p/${r.project.key}`} className="min-w-0 flex-1 truncate text-ui font-semibold hover:underline">{r.project.name}</Link>
         <HealthPill health={r.health} />
       </div>
-      <p className="mt-2.5 line-clamp-2 min-h-8 rounded-md bg-muted/50 px-2.5 py-2 text-xs leading-4 text-muted-foreground">{r.reason}</p>
-      <div className="mt-3 flex items-center gap-2">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", H.dot)} style={{ width: `${pct}%` }} /></div>
-        <span className="text-2xs text-muted-foreground tabular-nums">{pct}% done</span>
+      <div className="flex items-center gap-3.5">
+        <DoneRing pct={pct} color={color} />
+        <p className="line-clamp-3 min-w-0 flex-1 text-xs leading-4 text-muted-foreground">{r.reason}</p>
       </div>
-      <dl className="mt-3 grid grid-cols-3 gap-1.5 text-2xs">
-        <HealthStat label="Open" value={r.open} icon={CircleDot} tone="var(--status-progress)" />
-        <HealthStat label="Overdue" value={r.overdue} icon={AlertTriangle} tone={r.overdue ? "var(--destructive)" : "var(--muted-foreground)"} alert={r.overdue > 0} />
-        <HealthStat label="Pace / wk" value={r.pace} icon={Gauge} tone="var(--tone-blue)" />
+      <dl className="flex divide-x rounded-lg bg-muted/50 py-1.5 text-center">
+        <HealthStat label="Open" value={r.open} />
+        <HealthStat label="Overdue" value={r.overdue} alert={r.overdue > 0} />
+        <HealthStat label="Pace / wk" value={r.pace} />
       </dl>
     </li>
   );
 }
 
-function HealthStat({ label, value, icon: Icon, tone, alert }: { label: string; value: number; icon: LucideIcon; tone: string; alert?: boolean }) {
+/** % done as a ring, in the project's health colour. */
+function DoneRing({ pct, color }: { pct: number; color: string }) {
+  const R = 22, C = 2 * Math.PI * R;
   return (
-    <div className="rounded-md border px-2 py-1.5">
-      <dt className="flex items-center gap-1 text-muted-foreground"><Icon className="size-3" style={{ color: tone }} />{label}</dt>
+    <div className="relative size-14 shrink-0" role="img" aria-label={`${pct}% done`}>
+      <svg viewBox="0 0 56 56" className="size-14 -rotate-90">
+        <circle cx="28" cy="28" r={R} fill="none" stroke="var(--muted)" strokeWidth="6" />
+        {pct > 0 ? <circle cx="28" cy="28" r={R} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} /> : null}
+      </svg>
+      <span className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+        <span className="text-xs font-semibold tabular-nums">{pct}%</span>
+        <span className="mt-0.5 text-[9px] text-muted-foreground">done</span>
+      </span>
+    </div>
+  );
+}
+
+function HealthStat({ label, value, alert }: { label: string; value: number; alert?: boolean }) {
+  return (
+    <div className="flex-1 px-2">
       <dd className={cn("text-sm font-semibold tabular-nums", alert && "text-destructive")}>{value}</dd>
+      <dt className="text-2xs text-muted-foreground">{label}</dt>
     </div>
   );
 }
