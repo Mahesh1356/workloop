@@ -93,14 +93,14 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
             </CommandGroup>
           ) : null}
           {dq ? (
-            // WL-31: full-text search (descriptions and comments too) on the All tickets page.
+            // WL-31: full-text search (descriptions and comments too) on the Advanced search page.
             <CommandGroup heading="Search everywhere">
               {([
                 ["ticket", "Tickets", `text ~ ${quoteValue(dq)} ORDER BY updated DESC`],
                 ["doc", "Docs", `kind = doc AND text ~ ${quoteValue(dq)}`],
                 ["form", "Forms", `kind = form AND text ~ ${quoteValue(dq)}`],
               ] as const).map(([k, label, wql]) => (
-                <CommandItem key={k} value={`search-everywhere-${k} ${dq}`} onSelect={() => go(`/tickets?wql=${encodeURIComponent(wql)}`)}>
+                <CommandItem key={k} value={`search-everywhere-${k} ${dq}`} onSelect={() => go(`/search?wql=${encodeURIComponent(wql)}`)}>
                   {k === "doc" ? <FileText /> : k === "form" ? <ClipboardList /> : <ListFilter />}
                   <span className="truncate">{label} with “{dq}”{k === "ticket" ? " in the title, description or comments" : ""}</span>
                 </CommandItem>
@@ -123,7 +123,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
               <CommandSeparator />
               <CommandGroup heading="Go to">
                 <CommandItem onSelect={() => go("/my-work")}><Target /> My work</CommandItem>
-                <CommandItem onSelect={() => go("/tickets")}><ListFilter /> All tickets (WQL)</CommandItem>
+                <CommandItem onSelect={() => go("/search")}><ListFilter /> Advanced search (WQL)</CommandItem>
                 <CommandItem onSelect={() => go("/inbox")}><Inbox /> Inbox</CommandItem>
                 <CommandItem onSelect={() => go("/forms")}><ClipboardList /> Forms</CommandItem>
                 <CommandItem onSelect={() => go("/settings")}><Settings /> Settings</CommandItem>

@@ -100,8 +100,8 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={active("/tickets")} tooltip="All tickets">
-                  <Link href="/tickets" onClick={close}><ListFilter /><span>All tickets</span></Link>
+                <SidebarMenuButton asChild isActive={active("/search")} tooltip="Advanced search">
+                  <Link href="/search" onClick={close}><ListFilter /><span>Advanced search</span></Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               {can(me, "dashboard.view") ? (
@@ -148,7 +148,7 @@ export function AppSidebar() {
                           <ChevronRight className="ml-auto transition-[transform,opacity] duration-200 group-data-[state=open]/collapsible:rotate-90 md:opacity-0 md:group-hover/menu-item:opacity-100 md:group-data-[state=open]/collapsible:opacity-100" />
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
-                      <StarAction kind="project" id={p.id} name={p.name} starred={sortedProjects.starred.has(p.id)} className="right-7" />
+                      <StarAction kind="project" id={p.id} name={p.name} starred={sortedProjects.starred.has(p.id)} />
                       <CollapsibleContent>
                         <SidebarMenuSub>
                           {PROJECT_VIEWS.filter((v) => !(v.scrumOnly && p.method === "kanban")).map((v) => {

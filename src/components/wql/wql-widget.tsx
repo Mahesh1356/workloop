@@ -39,7 +39,7 @@ export function WqlWidget({ w, label }: { w: DashboardWidget; label: string }) {
   const sheet = useItemSheet();
   const { data: people } = usePeople();
   const person = new Map((people ?? []).map((p) => [p.user_id, p]));
-  const open = `/tickets?wql=${encodeURIComponent(q)}`;
+  const open = `/search?wql=${encodeURIComponent(q)}`;
   const d = res.data;
 
   return (
@@ -65,7 +65,7 @@ export function WqlWidget({ w, label }: { w: DashboardWidget; label: string }) {
             <WidgetError error={res.error} />
           )
         ) : !d || d.kind !== "ticket" ? (
-          <p className="text-sm text-muted-foreground">This card shows tickets. Open the query on All tickets to see docs or forms.</p>
+          <p className="text-sm text-muted-foreground">This card shows tickets. Open the query in Advanced search to see docs or forms.</p>
         ) : d.items.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">No tickets match.</p>
         ) : (

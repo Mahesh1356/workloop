@@ -22,7 +22,7 @@ export type WqlNames = {
   custom_fields: string[];
 };
 
-/** Names across every project, space and form you can see (for the All tickets page). */
+/** Names across every project, space and form you can see (for the Advanced search page). */
 export function useWqlNames() {
   return useQuery({ queryKey: ["wql", "values"], queryFn: ({ signal }) => get<WqlNames>("/wql/values", signal), staleTime: 60_000 });
 }

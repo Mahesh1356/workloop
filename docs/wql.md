@@ -8,7 +8,7 @@ assignee = me() AND statusCategory != Done ORDER BY priority DESC
 
 ## Where you can use it
 
-- **All tickets** (left menu): one query across every project you can see. The query is kept in the address, so you can share the link.
+- **Advanced search** (left menu): one query across every project you can see, or docs and forms. The query is kept in the address, so you can share the link.
 - **A project's List**: switch **Basic | WQL** on the left of the filter bar. Switching to WQL turns the filters you had picked into a query. **Go back to filter** returns to the filter buttons. **Views** saves the query with the list.
 - **WQL query card** on My work and dashboards: choose **Customise**, add **WQL query**, then edit its query with the code button.
 - **Ctrl/Cmd + K**: type words and choose **Search everywhere**. It searches titles, descriptions and comments of tickets, and docs and forms.

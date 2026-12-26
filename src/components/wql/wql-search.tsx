@@ -18,7 +18,8 @@ import { usePeople } from "@/lib/client/hooks";
 import { ApiClientError, get } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
 import type { Enum } from "@/lib/client/types";
-import { quoteValue } from "@/lib/shared/wql/suggest";
+import { kindOf, quoteValue } from "@/lib/shared/wql/suggest";
+import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { WqlInput, type WqlProblem } from "./wql-input";
 import { WqlModeToggle, type FilterMode } from "./mode-toggle";
 import { useValueSource, useWqlNames } from "./values";
@@ -39,7 +40,7 @@ const DEFAULT_QUERY = "assignee = me() AND statusCategory != Done ORDER BY updat
 const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 /**
- * WL-31: All tickets. One WQL query across every project you can see (or docs and forms
+ * WL-31: Advanced search. One WQL query across every project you can see (or docs and forms
  * with kind = doc / kind = form). The query lives in the address (?wql=), so it can be shared.
  */
 export function WqlSearch() {
@@ -80,10 +81,18 @@ export function WqlSearch() {
   const { data: people } = usePeople();
   const values = useValueSource(names.data, people);
   const data = problem ? undefined : res.data;
+  const shownKind = data?.kind ?? kindOf(query);
+  useCrumbs([{ label: "Advanced search" }]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader title="All tickets" description="Find tickets in every project with WQL, or docs and forms with kind = doc / form." icon={<PageIcon icon={ListFilter} />}>
+      <PageHeader
+        title="Advanced search"
+        description={
+          shownKind === "doc" ? "Showing docs from every space you can open." : shownKind === "form" ? "Showing forms you can see." : "Showing tickets from every project you can see. Start with kind = doc or kind = form for docs or forms."
+        }
+        icon={<PageIcon icon={ListFilter} />}
+      >
         <div className="flex flex-wrap items-start gap-2" data-testid="wql-bar">
           <WqlModeToggle mode={mode} onChange={(m) => setParams({ mode: m })} />
           {mode === "wql" ? (
@@ -120,7 +129,7 @@ export function WqlSearch() {
           <div className="overflow-hidden rounded-xl border bg-card" data-testid="wql-results">
             {data.kind === "ticket" ? <TicketTable r={data} people={people ?? []} /> : data.kind === "doc" ? <DocTable rows={data.items} /> : <FormTable rows={data.items} />}
             <div className="flex items-center justify-center gap-3 border-t px-4 py-2.5 text-xs text-muted-foreground tabular-nums">
-              <span data-testid="wql-count">{data.items.length} of {data.total}</span>
+              <span data-testid="wql-count">{data.items.length} of {data.total} {data.kind === "doc" ? "docs" : data.kind === "form" ? "forms" : "tickets"}</span>
               {data.items.length < data.total ? (
                 <Button variant="outline" size="sm" className="h-7" onClick={() => setLimit((l) => Math.min(500, l + PAGE))} disabled={res.isFetching || limit >= 500}>
                   Show more
