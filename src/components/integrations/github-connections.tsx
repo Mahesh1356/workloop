@@ -204,9 +204,9 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
             {!last ? (
               <Badge variant="outline" className="gap-1 font-normal text-muted-foreground"><CircleSlash className="size-3" /> Waiting for first delivery</Badge>
             ) : last.status === "error" ? (
-              <Badge variant="outline" className="gap-1 border-red-500/30 font-normal text-red-700 dark:text-red-400"><XCircle className="size-3" /> Last delivery failed</Badge>
+              <Badge variant="danger" className="gap-1 font-normal"><XCircle className="size-3" /> Last delivery failed</Badge>
             ) : (
-              <Badge variant="outline" className="gap-1 border-emerald-500/30 font-normal text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-3" /> Receiving</Badge>
+              <Badge variant="success" className="gap-1 font-normal"><CheckCircle2 className="size-3" /> Receiving</Badge>
             )}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">

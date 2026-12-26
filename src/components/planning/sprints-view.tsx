@@ -165,8 +165,8 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
 }
 
 function StateBadge({ state }: { state: SprintWithTotals["state"] }) {
-  if (state === "active") return <Badge className="tint h-5 border px-1.5 text-[11px] [--tint:var(--status-done)]">Active</Badge>;
-  if (state === "planned") return <Badge variant="outline" className="h-5 px-1.5 text-[11px]">Planned</Badge>;
+  if (state === "active") return <Badge variant="success" className="h-5 px-1.5 text-[11px]">Active</Badge>;
+  if (state === "planned") return <Badge variant="info" className="h-5 px-1.5 text-[11px]">Planned</Badge>;
   return <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">Completed</Badge>;
 }
 

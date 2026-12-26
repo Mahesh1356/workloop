@@ -160,7 +160,7 @@ function Topbar() {
         </BreadcrumbList>
       </Breadcrumb>
       {!online ? (
-        <Badge variant="outline" className="tint gap-1 [--tint:var(--status-progress)]">
+        <Badge variant="warning" className="gap-1">
           <WifiOff className="size-3" /> <span className="hidden sm:inline">Offline</span>
         </Badge>
       ) : null}

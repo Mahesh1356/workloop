@@ -130,7 +130,7 @@ function BrowserSection() {
     <Section
       title="Browser notifications"
       description="Get a system notification when someone assigns or mentions you, even when Workloop is in a background tab."
-      badge={thisOne ? <Badge variant="outline" className="gap-1 border-emerald-500/30 font-normal text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="size-3" /> On for this browser</Badge> : null}
+      badge={thisOne ? <Badge variant="success" className="gap-1 font-normal"><CheckCircle2 className="size-3" /> On for this browser</Badge> : null}
     >
       <div className="py-4">
         {info.isLoading || endpoint === undefined ? (

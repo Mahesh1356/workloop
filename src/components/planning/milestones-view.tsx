@@ -41,8 +41,8 @@ import { canEdit, type Card, type MilestoneRow } from "./types";
 import { dateToPlain, dayDiff, localToday, pct, plainToDate } from "./utils";
 
 const STATE_META: Record<MilestoneRow["state"], { label: string; className: string }> = {
-  open: { label: "Open", className: "border-primary/30 text-primary" },
-  done: { label: "Done", className: "tint [--tint:var(--status-done)]" },
+  open: { label: "Open", className: "tint [--tint:var(--tone-blue)]" },
+  done: { label: "Done", className: "tint [--tint:var(--tone-green)]" },
   cancelled: { label: "Cancelled", className: "text-muted-foreground line-through" },
 };
 

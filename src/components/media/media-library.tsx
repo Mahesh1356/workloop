@@ -430,7 +430,7 @@ function UsedInCell({ item, limit = 2 }: { item: MediaItem; limit?: number }) {
       ))}
       {item.used_in.length > limit ? <span className="text-xs text-muted-foreground">+{item.used_in.length - limit}</span> : null}
       {!item.in_use ? (
-        <Badge variant="outline" className="h-5 px-1.5 text-[10px] text-amber-700 dark:text-amber-300">
+        <Badge variant="warning" className="h-5 px-1.5 text-[10px]">
           Unused
         </Badge>
       ) : null}
