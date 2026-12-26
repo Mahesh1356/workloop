@@ -36,6 +36,7 @@ import { pendingClass, pendingProps } from "@/components/common/pending";
 import { StorageMeter } from "@/components/media/storage-meter";
 import { FilterBar, conditionText } from "@/components/analytics/filter-bar";
 import { useAnalytics, useAnalyticsOptions } from "@/components/analytics/hooks";
+import { ExportMenu } from "./export-menu";
 import { isAdmin, useMe, usePeople } from "@/lib/client/hooks";
 import { useTeams } from "@/components/settings/hooks";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -77,6 +78,8 @@ function useWidgetPerms() {
 
 export function CustomDashboard() {
   const list = useDashboards();
+  const { data: me } = useMe();
+  const widgetPerms = useWidgetPerms();
   const { change, saving } = useDashboardEdits();
   const [editing, setEditing] = useState(false);
   // A dashboard shared with me: I can change its filter for myself, without saving it (WL-20).
@@ -117,6 +120,7 @@ export function CustomDashboard() {
         description={`${formatPlainDate(from)} – ${formatPlainDate(to)}${shareNote}${saving ? " · Saving…" : ""}`}
       >
         <Button variant="ghost" size="sm" asChild><Link href="/dashboard/people/me"><UserRound /> 1:1 view</Link></Button>
+        {!editing && can(me, "analytics.export") ? <ExportMenu widgets={dash.widgets} filter={dash.filter} perms={widgetPerms} /> : null}
         {base.mine ? (
           <>
             {editing ? <AddWidget dash={dash} onAdd={(w) => change(dash.id, { widgets: [...dash.widgets, w] })} /> : <ShareDashboard dash={base} />}

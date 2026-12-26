@@ -18,6 +18,7 @@ export const WORKSPACE_PERMISSIONS: PermissionInfo[] = [
   { key: "analytics.people_projects", label: "See people analytics: projects they lead", hint: "Numbers for people in projects where they're the lead.", area: "Analytics" },
   { key: "analytics.people_all", label: "See people analytics: everyone", hint: "Numbers for everyone in the workspace.", area: "Analytics" },
   { key: "dashboards.share", label: "Share dashboards", hint: "Share a dashboard with teams or the whole workspace.", area: "Analytics" },
+  { key: "analytics.export", label: "Export analytics", hint: "Download dashboard widgets as CSV files.", area: "Analytics" },
   { key: "people.manage", label: "Manage people and roles", hint: "Invite people, change roles, turn accounts off, edit roles.", area: "People" },
   { key: "teams.manage", label: "Manage teams", hint: "Create teams and change who's in them.", area: "People" },
   { key: "settings.manage", label: "Change workspace settings", hint: "Name, logo, security, history and updates.", area: "Workspace" },
@@ -52,7 +53,7 @@ export const ALLOWED: { workspace: Record<WorkspaceBase, string[]>; project: Rec
     admin: ALL_WS,
     member: [
       "projects.create", "spaces.create", "forms.create", "dashboard.view", "ai.use",
-      "analytics.people_teams", "analytics.people_projects", "analytics.people_all", "dashboards.share",
+      "analytics.people_teams", "analytics.people_projects", "analytics.people_all", "dashboards.share", "analytics.export",
     ],
     guest: ["ai.use"],
   },
@@ -63,8 +64,8 @@ export const ALLOWED: { workspace: Record<WorkspaceBase, string[]>; project: Rec
   },
 };
 
-/** People analytics and sharing (WL-17). Members can hold them, but only through a custom role. */
-export const ANALYTICS_PERMISSIONS = ["analytics.people_teams", "analytics.people_projects", "analytics.people_all", "dashboards.share"];
+/** People analytics, sharing (WL-17) and export (WL-23). Members can hold them, but only through a custom role. */
+export const ANALYTICS_PERMISSIONS = ["analytics.people_teams", "analytics.people_projects", "analytics.people_all", "dashboards.share", "analytics.export"];
 
 /** What the built-in Member role holds: everything a member may have except analytics. */
 export const MEMBER_DEFAULT = ALLOWED.workspace.member.filter((k) => !ANALYTICS_PERMISSIONS.includes(k));

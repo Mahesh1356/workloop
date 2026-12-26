@@ -77,6 +77,14 @@ their own version. Only the owner can change, share or delete it. Every widget s
 viewer's own numbers: the same dashboard can show a manager their whole team and a member only
 what their role allows. Deleting a dashboard removes it for everyone it was shared with.
 
+## Export as CSV (WL-23)
+
+**Export** at the top of a dashboard lists its widgets; pick one and its numbers download at once as a CSV file (for example `Overdue 2026-09-28 to 2026-12-26.csv`). The file uses the same filters as the screen: the dashboard's filter plus the widget's own, and its dates. It runs the same query as the widget, so project access and people permissions apply in the same way; lists that show a few rows on screen (overdue, ageing) give up to 200 in the file.
+
+Each widget kind has plain column names (Key, Title, Status, Assignee, Days overdue…). Files open as-is in Excel, Numbers and Google Sheets (UTF-8), and text that a spreadsheet would treat as a formula is written as plain text.
+
+Who can: people with **Export analytics** (and See the dashboard). Owner and Admin always have it; give it to others with a custom role in Settings › Roles. API: `POST /api/v1/analytics/export` with the same body as `/analytics/query` plus an optional `title` for the file name.
+
 ## Flow widgets (WL-21)
 
 New dashboards start with the usual five widgets; add these from **Add widget**.

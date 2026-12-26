@@ -228,3 +228,42 @@ describe("person view for 1:1s (WL-14)", () => {
     expect((await report(owner, member.id, where, "week")).status).toBe(400);
   });
 });
+
+describe("analytics export (WL-23)", () => {
+  const exp = (u: TestUser, kind: string, extra: Record<string, unknown> = {}) =>
+    u.api.post("/analytics/export", { kind, filter: { range: { preset: "90d" }, where: [project(P)] }, ...extra });
+
+  it("downloads a widget as CSV for people with Export analytics, with the same filters", async () => {
+    const res = await exp(owner, "overdue", { title: "Overdue: Q4" });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/csv");
+    expect(res.headers.get("content-disposition")).toMatch(/attachment; filename=".*Overdue Q4 \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}\.csv"/);
+    const lines = String(res.body).replace(/^\uFEFF/, "").trim().split("\r\n");
+    expect(lines[0]).toBe("Key,Title,Status,Priority,Assignee,Due date,Days overdue");
+    expect(lines).toHaveLength(2); // one overdue ticket in P
+    const kpis = String((await exp(owner, "kpis")).body);
+    expect(kpis).toContain("Open now,3");
+    for (const kind of ["throughput", "workload", "health", "cycle_time", "ageing", "cfd", "sprints"]) {
+      expect((await exp(owner, kind)).status, kind).toBe(200);
+    }
+    expect(String((await exp(owner, "breakdown", { group: "priority" })).body)).toMatch(/^\uFEFF?Priority,Open,In progress,Done/);
+  });
+
+  it("needs Export analytics: the built-in Member role doesn't have it, a custom role can", async () => {
+    const exporter = await user("member", "exporter");
+    await admin.from("project_members").insert({ project_id: P.id, user_id: exporter.id, role: "member" });
+    expect((await exp(exporter, "kpis")).status).toBe(403);
+    expect((await exp(guest, "kpis")).status).toBe(403);
+    const made = await owner.api.post("/roles", {
+      scope: "workspace", name: `Exporter ${Date.now()}`, base: "member", permissions: ["dashboard.view", "analytics.export"],
+    });
+    expect(made.status).toBe(201);
+    const v = (await admin.from("profiles").select("version").eq("user_id", exporter.id).single()).data!.version;
+    expect((await owner.api.patch(`/admin/people/${exporter.id}`, { version: v, role_id: made.body.role.id })).status).toBe(200);
+    const ok = await exp(exporter, "kpis");
+    expect(ok.status).toBe(200);
+    // Project access still applies: Q isn't theirs, so a filter on it counts nothing.
+    const q = await exporter.api.post("/analytics/export", { kind: "kpis", filter: { range: { preset: "90d" }, where: [project(Q)] } });
+    expect(String(q.body)).toContain("Open now,0");
+  });
+});
