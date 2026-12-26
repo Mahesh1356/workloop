@@ -63,7 +63,9 @@ export type Dashboard = {
 type DashboardList = { dashboards: Dashboard[]; shared: Dashboard[]; current_id: string };
 type Editable = Partial<Pick<Dashboard, "name" | "filter" | "widgets">>;
 
-export const dk = { list: ["dashboards"] as const };
+// The list is saved in the browser between visits. "v2" (WL-20 added `shared`): a list saved
+// by an older version is never read back, so it can't be missing fields.
+export const dk = { list: ["dashboards", "v2"] as const };
 
 /** Stored dashboards may come from an older version: fill in what's missing. */
 function tidy(d: Dashboard): Dashboard {
@@ -84,7 +86,7 @@ export function useDashboards(enabled = true) {
 }
 
 function writeList(qc: QueryClient, fn: (l: DashboardList) => DashboardList) {
-  qc.setQueryData<DashboardList>(dk.list, (l) => (l ? fn(l) : l));
+  qc.setQueryData<DashboardList>(dk.list, (l) => (l ? fn({ ...l, shared: l.shared ?? [] }) : l));
 }
 function writeDash(qc: QueryClient, id: string, fn: (d: Dashboard) => Dashboard) {
   writeList(qc, (l) => ({ ...l, dashboards: l.dashboards.map((d) => (d.id === id ? fn(d) : d)) }));
