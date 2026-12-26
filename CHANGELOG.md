@@ -6,6 +6,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [Unreleased]
 
 ### Added
+- **Publish forms.** A new form is a draft until you press **Publish**; its link doesn't work before that. Once a form is live, edits to its title, description and questions are still saved as you type but stay unpublished until **Publish changes**, so people filling it never see a half-edited form. **Discard changes** goes back to the published version, and **Preview** lets you try your unpublished version. Forms made before this update count as published.
+- Drag form questions into a new order by the handle at the top of each question.
 
 - Priorities per project (Project settings › Priorities). Rename them, pick an icon and colour, add your own (for example "P0 Blocker"), drag to set the order, and delete one by moving its tickets to another. A new project starts with Urgent, High, Medium, Low and No priority. Each priority counts as one of those five levels, so My work, dashboards, sorting and the AI connection keep lining up across projects.
 - Copy labels from another project (Project settings › Labels › Copy from project). Labels the project already has are skipped.

@@ -80,6 +80,9 @@ export function FormSharing({ form }: { form: Form }) {
               <Input readOnly value={link} className="font-mono text-xs" aria-label="Form link" onFocus={(e) => e.target.select()} />
               <Button variant="outline" onClick={() => copyText(link, "Form link")}><Copy /> Copy</Button>
             </div>
+            {!form.published_at ? (
+              <p className="mt-2 text-xs text-warning" data-testid="link-not-published">The link won&apos;t work until you publish the form.</p>
+            ) : null}
             {access === "public" ? (
               <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
@@ -89,7 +92,11 @@ export function FormSharing({ form }: { form: Form }) {
           </FieldRow>
           <FieldRow label="Send to chat" hint="Post the form in a Slack or Teams channel. People fill it there, and Workloop replies with the ticket it made.">
             <SendToChat form={form} />
-            {!form.accepting ? <p className="mt-2 text-xs text-muted-foreground">Turn on Taking responses to send the form.</p> : null}
+            {!form.published_at ? (
+              <p className="mt-2 text-xs text-muted-foreground">Publish the form to send it.</p>
+            ) : !form.accepting ? (
+              <p className="mt-2 text-xs text-muted-foreground">Turn on Taking responses to send the form.</p>
+            ) : null}
           </FieldRow>
           <FieldRow label="Taking responses" hint="Turn off to close the form. The link then says it isn't taking responses.">
             <label className="flex h-9 cursor-pointer items-center gap-3 text-sm">

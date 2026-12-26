@@ -3,7 +3,7 @@ import { route, must } from "@/lib/api/route";
 import { emptyField } from "@/lib/shared/forms";
 import { FORM_COLS, type FormRow } from "./_lib/forms";
 
-const LIST_COLS = "id,title,description,access,access_project_id,slug,accepting,ticket_enabled,ticket_project_id,response_count,last_response_at,created_by,created_at,updated_at,deleted_at";
+const LIST_COLS = "id,title,description,access,access_project_id,slug,accepting,ticket_enabled,ticket_project_id,response_count,last_response_at,created_by,created_at,updated_at,deleted_at,published_at";
 
 /**
  * Forms the caller manages (made by them; admins see all) and forms shared

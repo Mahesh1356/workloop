@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CircleCheck, ClipboardX, LockKeyhole, Send } from "lucide-react";
+import { CircleCheck, ClipboardX, Eye, LockKeyhole, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ButtonSpinner } from "@/components/common/pending-button";
@@ -27,17 +27,21 @@ export function PublicForm() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+  // The form's manager is looking at the unpublished version: they can try it, but not send it.
+  const [preview, setPreview] = useState<{ published: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/v1/public/forms/${encodeURIComponent(slug)}`, { credentials: "same-origin", cache: "no-store" })
+    const wantPreview = new URLSearchParams(window.location.search).get("preview") === "1";
+    fetch(`/api/v1/public/forms/${encodeURIComponent(slug)}${wantPreview ? "?preview=1" : ""}`, { credentials: "same-origin", cache: "no-store" })
       .then(async (r) => {
         const j = await r.json().catch(() => null);
         if (!alive) return;
         if (r.ok) {
           const f = j.form as FillForm;
           setForm(f);
-          if (!f.accepting) setProblem({ kind: "closed", text: "This form isn't taking responses right now." });
+          if (j.preview) setPreview({ published: !!j.published });
+          else if (!f.accepting) setProblem({ kind: "closed", text: "This form isn't taking responses right now." });
         } else if (r.status === 401) setProblem({ kind: "sign_in", text: "Sign in with your work account to fill this form." });
         else if (r.status === 429) setProblem({ kind: "error", text: "Too many visits from your network. Please wait a minute and reload." });
         else setProblem({ kind: "missing", text: j?.error?.message ?? "This form doesn't exist or was turned off." });
@@ -138,9 +142,19 @@ export function PublicForm() {
               {form.description ? <p className="mt-2 text-[15px] whitespace-pre-line text-muted-foreground">{form.description}</p> : null}
               {form.fields.some((f) => f.required) ? <p className="mt-3 text-xs text-muted-foreground"><span className="text-destructive">*</span> Required</p> : null}
             </div>
+            {preview ? (
+              <div className="tint flex items-start gap-2.5 rounded-xl border p-4 text-sm [--tint:var(--tone-blue)]" data-testid="form-preview">
+                <Eye className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  <span className="font-medium">Preview.</span>{" "}
+                  {preview.published ? "This shows your unpublished changes. People filling the form still see the published version until you press Publish changes." : "This form isn't published yet, so nobody else can open this link. Press Publish when it's ready."}{" "}
+                  Sending is turned off here.
+                </span>
+              </div>
+            ) : null}
             {problem?.kind === "closed" ? <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{problem.text}</div> : null}
             {form.fields.map((f) => (
-              <FieldInput key={f.id} field={f} value={values[f.id]} onChange={(v) => setValues((s) => ({ ...s, [f.id]: v }))} error={errors[f.id]} disabled={sending || !form.accepting} />
+              <FieldInput key={f.id} field={f} value={values[f.id]} onChange={(v) => setValues((s) => ({ ...s, [f.id]: v }))} error={errors[f.id]} disabled={sending || (!form.accepting && !preview)} />
             ))}
             {/* Spam trap: hidden from people and screen readers; bots fill it. */}
             <div aria-hidden className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden">

@@ -16,10 +16,10 @@ export const slugParams = z.object({ slug: z.string().regex(/^[A-Za-z0-9_-]{16,3
 
 export const FORM_COLS =
   "id,title,description,fields,access,access_project_id,slug,accepting,thank_you,ticket_enabled,ticket_project_id," +
-  "ticket_status_id,ticket_type_id,ticket_map,response_count,last_response_at,created_by,version,created_at,updated_at,deleted_at";
+  "ticket_status_id,ticket_type_id,ticket_map,response_count,last_response_at,created_by,version,created_at,updated_at,deleted_at,published_at,draft";
 
 /** What a person filling a form gets (no ticket settings, no counts). */
-export const FILL_COLS = "id,title,description,fields,access,access_project_id,accepting,thank_you,deleted_at";
+export const FILL_COLS = "id,title,description,fields,access,access_project_id,accepting,thank_you,deleted_at,published_at";
 
 export const RESPONSE_COLS =
   "id,form_id,number,answers,submitted_by,source,source_meta,created_at,work_item_id,ticket_created_by,ticket_created_at," +
@@ -47,7 +47,43 @@ export type FormRow = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  /** When it was first published; null while it is a draft nobody can fill yet. */
+  published_at: string | null;
+  /** Saved but unpublished changes to the title, description and questions. */
+  draft: FormContent | null;
 };
+
+/** The part of a form that is drafted and published together. */
+export type FormContent = { title: string; description: string; fields: FormField[] };
+
+/** JSON with sorted keys, to compare questions (jsonb reorders keys). */
+export function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (v && typeof v === "object") return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(",")}}`;
+  return JSON.stringify(v);
+}
+
+/** What the builder edits: the unpublished changes if there are any, else the live form. */
+export function contentOf(form: Pick<FormRow, "title" | "description" | "fields" | "draft">): FormContent {
+  return form.draft ?? { title: form.title, description: form.description, fields: form.fields };
+}
+
+/**
+ * Keep the ticket mapping in step with the questions: a question that was removed,
+ * or that changed to a kind that can't fill that ticket field, is unmapped.
+ */
+export function fitTicketMap(fields: FormField[], map: TicketMap): TicketMap {
+  const type = (id: string | null | undefined) => (id ? fields.find((f) => f.id === id)?.type : undefined);
+  const ok: Record<"title_field" | "description_field" | "priority_field" | "due_field", string[]> = {
+    title_field: ["short_text", "long_text", "dropdown", "date"],
+    description_field: ["short_text", "long_text"],
+    priority_field: ["dropdown"],
+    due_field: ["date"],
+  };
+  const next = { ...map };
+  for (const k of Object.keys(ok) as (keyof typeof ok)[]) if (next[k] && !ok[k].includes(type(next[k]) ?? "")) next[k] = null;
+  return next;
+}
 
 export const formBody = {
   title: z.string().trim().min(1, "Give the form a title").max(200),

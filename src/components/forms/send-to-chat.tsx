@@ -27,10 +27,10 @@ export function SendToChat({ form }: { form: Form }) {
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => setOpen("slack")} disabled={!form.accepting}>
+        <Button variant="outline" onClick={() => setOpen("slack")} disabled={!form.accepting || !form.published_at}>
           <BrandIcon brand="slack" /> Send to Slack
         </Button>
-        <Button variant="outline" onClick={() => setOpen("teams")} disabled={!form.accepting}>
+        <Button variant="outline" onClick={() => setOpen("teams")} disabled={!form.accepting || !form.published_at}>
           <BrandIcon brand="teams" /> Send to Teams
         </Button>
       </div>

@@ -4,7 +4,15 @@ Forms live in their own section in the left menu, like Docs. Use them for bug re
 
 ## Building a form
 
-**Forms › New form**, then add questions: short text, long text, dropdown, checkboxes, date, file upload (up to 3 files, 4 MB per response) and rating (3 to 10 stars). Each question can be required and can have help text. The form saves by itself as you type.
+**Forms › New form**, then add questions: short text, long text, dropdown, checkboxes, date, file upload (up to 3 files, 4 MB per response) and rating (3 to 10 stars). Each question can be required and can have help text. Drag a question by the handle at the top of its card to move it (or use the up and down arrows). The form saves by itself as you type.
+
+### Publish
+
+A new form is a **draft**: its link says it isn't published yet, and nobody can fill it. Press **Publish** when it's ready. After that, changes to the title, description and questions are still saved as you type, but people filling the form keep seeing the published version until you press **Publish changes**. The header shows **Unpublished changes** while there are some; **⋯ › Discard changes** goes back to the published version. **Preview** opens the link with your unpublished version so you can try it (sending is off there). Sharing, ticket settings, the thank-you text and Taking responses apply straight away.
+
+When changes go live, a ticket field that was filled from a removed question (or one that changed to a kind that can't fill it) is cleared; check the Tickets tab afterwards.
+
+API: `POST /api/v1/forms/:id/publish { version }` publishes; `DELETE /api/v1/forms/:id/draft { version }` discards. The form has `published_at` (null while it is a draft) and `draft` (the unpublished title, description and questions, or null).
 
 People with the **Create forms** workspace permission can make forms (owners, admins and members by default; change it in Settings › Roles). A form's responses and settings are seen by the person who made it and by workspace admins.
 

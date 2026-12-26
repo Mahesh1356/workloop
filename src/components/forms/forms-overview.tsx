@@ -39,6 +39,8 @@ function FormCard({ f, projectName, starred }: { f: FormSummaryRow; projectName:
   const hue = hueColor(f.id);
   const status = f.deleted_at ? (
     <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge>
+  ) : !f.published_at ? (
+    <span className="inline-flex h-5 items-center gap-1.5 rounded-full border border-dashed bg-muted px-2 text-2xs font-medium text-muted-foreground"><span className="size-1.5 rounded-full border border-current" /> Draft</span>
   ) : f.accepting ? (
     <span className="tint inline-flex h-5 items-center gap-1.5 rounded-full border px-2 text-2xs font-medium [--tint:var(--tone-green)]"><span className="size-1.5 rounded-full bg-current" /> Open</span>
   ) : (
@@ -109,7 +111,9 @@ function FormRow({ f, projectName, starred }: { f: FormSummaryRow; projectName: 
           {f.deleted_at ? <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge> : null}
         </div>
         <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-          {f.deleted_at ? null : f.accepting ? (
+          {f.deleted_at ? null : !f.published_at ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span className="size-1.5 rounded-full border border-current" /> Draft · not published</span>
+          ) : f.accepting ? (
             <span className="inline-flex items-center gap-1.5 text-xs text-success"><span className="size-1.5 rounded-full bg-success" /> Accepting responses</span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span className="size-1.5 rounded-full bg-muted-foreground/50" /> Closed</span>

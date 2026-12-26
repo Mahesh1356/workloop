@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Copy, ListChecks, Plus, Star, Trash2, X } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { ArrowDown, ArrowUp, ChevronDown, Copy, GripHorizontal, ListChecks, Plus, Star, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,16 +32,23 @@ function stable(v: unknown): string {
 }
 const sameDraft = (a: Draft, b: Draft) => stable(a) === stable(b);
 
-/** Questions tab: edit the title, description and questions. Saves by itself a moment after each change. */
-export function FormBuilder({ form }: { form: Form }) {
+/**
+ * Questions tab: edit the title, description and questions. Saves by itself a moment
+ * after each change. Once the form is published, what it saves are unpublished
+ * changes: they go live when someone presses Publish changes.
+ */
+export function FormBuilder({ form, onDirtyChange }: { form: Form; onDirtyChange?: (dirty: boolean) => void }) {
   const save = useSaveForm(form.id);
-  const [draft, setDraft] = useState<Draft>({ title: form.title, description: form.description, fields: form.fields });
+  const base: Draft = form.draft ?? { title: form.title, description: form.description, fields: form.fields };
+  const [draft, setDraft] = useState<Draft>(base);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const check = formFields.safeParse(draft.fields);
   const titleOk = draft.title.trim().length > 0;
   const valid = check.success && titleOk;
-  const dirty = !sameDraft(draft, { title: form.title, description: form.description, fields: form.fields });
+  const dirty = !sameDraft(draft, base);
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const invalidText = !titleOk ? "Give the form a title to save it." : (check.error?.issues[0]?.message ?? "Check the questions");
   const pending = save.isPending;
   const { mutateAsync } = save;
@@ -59,18 +69,26 @@ export function FormBuilder({ form }: { form: Form }) {
   const setField = (i: number, f: FormField) => setDraft((d) => ({ ...d, fields: d.fields.map((x, j) => (j === i ? f : x)) }));
   const move = (i: number, by: number) =>
     setDraft((d) => {
-      const list = [...d.fields];
       const j = i + by;
-      if (j < 0 || j >= list.length) return d;
-      [list[i], list[j]] = [list[j]!, list[i]!];
-      return { ...d, fields: list };
+      if (j < 0 || j >= d.fields.length) return d;
+      return { ...d, fields: arrayMove(d.fields, i, j) };
     });
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    setDraft((d) => {
+      const from = d.fields.findIndex((f) => f.id === active.id);
+      const to = d.fields.findIndex((f) => f.id === over.id);
+      return from < 0 || to < 0 ? d : { ...d, fields: arrayMove(d.fields, from, to) };
+    });
+  };
+  const savedText = !form.published_at ? "All changes saved · not published yet" : form.draft ? "All changes saved · not live until you publish" : "All changes saved";
   const add = (type: FieldType) => setDraft((d) => ({ ...d, fields: [...d.fields, emptyField(type)] }));
 
   return (
     <div className="mx-auto max-w-3xl space-y-3" data-testid="form-builder">
       <div className="flex h-5 items-center justify-end text-xs text-muted-foreground" aria-live="polite" data-testid="save-state">
-        {pending ? "Saving…" : dirty && !valid ? <span className="text-warning">{invalidText}</span> : saveError ? <span className="text-destructive">{saveError}</span> : dirty ? "Saving…" : "All changes saved"}
+        {pending ? "Saving…" : dirty && !valid ? <span className="text-warning">{invalidText}</span> : saveError ? <span className="text-destructive">{saveError}</span> : dirty ? "Saving…" : savedText}
       </div>
       <div className="rounded-2xl border border-t-4 bg-card p-5 shadow-(--card-shadow) md:p-6" style={{ borderTopColor: hueColor(form.id) }}>
         <Input
@@ -92,6 +110,8 @@ export function FormBuilder({ form }: { form: Form }) {
         />
       </div>
 
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={draft.fields.map((f) => f.id)} strategy={verticalListSortingStrategy}>
       {draft.fields.map((f, i) => (
         <QuestionCard
           key={f.id}
@@ -104,6 +124,8 @@ export function FormBuilder({ form }: { form: Form }) {
           onRemove={() => setDraft((d) => ({ ...d, fields: d.fields.filter((_, j) => j !== i) }))}
         />
       ))}
+      </SortableContext>
+      </DndContext>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -143,11 +165,13 @@ function QuestionCard({
   onRemove: () => void;
 }) {
   const [showHelp, setShowHelp] = useState(!!f.help);
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: f.id });
+  const style: CSSProperties = { transform: CSS.Translate.toString(transform), transition };
   const choice = f.type === "dropdown" || f.type === "checkbox";
   const changeType = (t: FieldType) =>
     onChange({ ...f, type: t, options: t === "dropdown" || t === "checkbox" ? (f.options.length ? f.options : ["Option 1"]) : f.options });
   return (
-    <div className="relative">
+    <div ref={setNodeRef} style={style} className={cn("relative", isDragging && "z-10")}>
     {/* The question's number, outside its card: in the left margin on wide screens, above the card on small ones. */}
     <span
       className="mb-1.5 inline-flex size-6 items-center justify-center rounded-md border bg-muted text-xs font-semibold text-foreground tabular-nums xl:absolute xl:top-5 xl:right-full xl:mr-3 xl:mb-0 xl:size-8"
@@ -156,7 +180,18 @@ function QuestionCard({
     >
       {index + 1}
     </span>
-    <div className="group/q rounded-xl border bg-card p-4 shadow-(--card-shadow) focus-within:border-foreground/25 md:p-5" data-testid="question-editor">
+    <div className={cn("group/q relative rounded-xl border bg-card p-4 pt-5 shadow-(--card-shadow) focus-within:border-foreground/25 md:p-5 md:pt-6", isDragging && "border-foreground/25 shadow-lg")} data-testid="question-editor">
+      <button
+        type="button"
+        ref={setActivatorNodeRef}
+        {...attributes}
+        {...listeners}
+        aria-label={`Drag to move question ${index + 1}`}
+        className="absolute top-0.5 left-1/2 flex h-4 w-10 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded text-muted-foreground/50 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing"
+        data-testid="question-drag"
+      >
+        <GripHorizontal className="size-4" />
+      </button>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
         <Input
           value={f.label}

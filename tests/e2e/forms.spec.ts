@@ -23,7 +23,29 @@ test("forms: build, share publicly, fill without signing in, ticket with Form ba
   await page.getByRole("textbox", { name: "Option 1", exact: true }).fill("Low");
   await page.getByRole("button", { name: "Add option" }).click();
   await page.getByRole("textbox", { name: "Option 2", exact: true }).fill("Urgent");
-  await expect(page.getByTestId("save-state")).toHaveText("All changes saved", { timeout: 10_000 });
+  await expect(page.getByTestId("save-state")).toHaveText("All changes saved · not published yet", { timeout: 10_000 });
+  await expect(page.getByTestId("form-state")).toHaveText("Draft");
+  // Questions can be dragged into a new order.
+  await page.getByRole("button", { name: "Drag to move question 2" }).focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Space");
+  await expect(page.getByLabel("Question 1")).toHaveValue("How urgent?");
+  await page.getByRole("button", { name: "Move down" }).first().click();
+  await expect(page.getByLabel("Question 1")).toHaveValue("What's wrong?");
+  await expect(page.getByTestId("save-state")).toHaveText("All changes saved · not published yet", { timeout: 10_000 });
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByTestId("form-state")).toHaveCount(0);
+  await expect(page.getByTestId("save-state")).toHaveText("All changes saved");
+
+  // Once live, edits are saved but wait for Publish changes.
+  await page.getByLabel("Form title").fill("Bug report (new)");
+  await expect(page.getByTestId("save-state")).toHaveText("All changes saved · not live until you publish", { timeout: 10_000 });
+  await expect(page.getByTestId("form-state")).toHaveText("Unpublished changes");
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Discard changes" }).click();
+  await expect(page.getByLabel("Form title")).toHaveValue("Bug report");
+  await expect(page.getByTestId("form-state")).toHaveCount(0);
 
   // Public link.
   await page.getByRole("tab", { name: "Sharing" }).click();

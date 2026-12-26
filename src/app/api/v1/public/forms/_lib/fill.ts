@@ -15,6 +15,7 @@ export type FillForm = {
   accepting: boolean;
   thank_you: string;
   deleted_at: string | null;
+  published_at: string | null;
   ticket_enabled?: boolean;
   ticket_project_id?: string | null;
   ticket_status_id?: string | null;
@@ -35,6 +36,7 @@ export async function findFillableForm(db: Db, service: Db, slug: string, user: 
   const pub = await service.from("forms").select(cols).eq("slug", slug).is("deleted_at", null).maybeSingle();
   const row = pub.data as unknown as FillForm | null;
   if (pub.error || !row) throw notFound(MISSING);
+  if (!row.published_at) throw notFound("This form isn't published yet.");
   if (row.access === "public") return row;
   if (!user) throw new ApiError("unauthorized", "Sign in to fill this form", { sign_in: true });
   const mine = await db.from("forms").select(cols).eq("id", row.id).is("deleted_at", null).maybeSingle();

@@ -11,6 +11,7 @@ export const formKeys = {
   summary: (id: string) => ["forms", id, "summary"] as const,
   source: (itemId: string) => ["item-form-source", itemId] as const,
   projectForms: (key: string) => ["project-forms", key] as const,
+  save: (id: string) => ["form-save", id] as const,
 };
 
 export function useForms() {
@@ -39,11 +40,33 @@ export function useFormSummary(id: string, enabled = true) {
 export function useSaveForm(id: string) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: formKeys.save(id),
     mutationFn: ({ version, ...changes }: Partial<Form> & { version: number }) => patch<{ form: Form }>(`/forms/${id}`, { version, ...changes }).then((r) => r.form),
     onSuccess: (form) => {
       qc.setQueryData(formKeys.one(id), form);
       qc.invalidateQueries({ queryKey: formKeys.all, exact: true });
     },
+  });
+}
+
+/** Publish: the first time the link starts working; after that the saved changes go live. */
+export function usePublishForm(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (version: number) => post<{ form: Form }>(`/forms/${id}/publish`, { version }).then((r) => r.form),
+    onSuccess: (form) => {
+      qc.setQueryData(formKeys.one(id), form);
+      qc.invalidateQueries({ queryKey: formKeys.all, exact: true });
+    },
+  });
+}
+
+/** Throw away the unpublished changes. */
+export function useDiscardFormDraft(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (version: number) => del<{ form: Form }>(`/forms/${id}/draft`, { version }).then((r) => r.form),
+    onSuccess: (form) => qc.setQueryData(formKeys.one(id), form),
   });
 }
 

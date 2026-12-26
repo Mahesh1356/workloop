@@ -16,9 +16,16 @@ export type FormSummaryRow = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  /** When it was first published; null while nobody can fill it yet. */
+  published_at: string | null;
 };
 
+/** The part of a form that is drafted and published together. */
+export type FormContent = { title: string; description: string; fields: FormField[] };
+
 export type Form = FormSummaryRow & {
+  /** Saved but unpublished changes to the title, description and questions. */
+  draft: FormContent | null;
   fields: FormField[];
   thank_you: string;
   ticket_status_id: string | null;
