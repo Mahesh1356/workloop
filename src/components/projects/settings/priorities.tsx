@@ -21,6 +21,7 @@ import { PRIORITY_ICONS, STATUS_COLORS } from "../constants";
 import { ColorSwatches } from "../pickers";
 import { useInvalidateProject, useProjectMutation, type ProjectDetail, type ProjectPriority } from "../hooks";
 import { InlineText, ReadOnlyNote, SectionTitle, SortableList } from "./bits";
+import { CopyFromProject } from "./copy-from-project";
 
 type Level = Enum<"priority">;
 const LEVELS: Level[] = ["urgent", "high", "medium", "low", "none"];
@@ -107,6 +108,7 @@ export function PrioritiesTab({ detail }: { detail: ProjectDetail }) {
       <SectionTitle
         title="Priorities"
         description="Name them the way your team talks, pick an icon and colour, and drag to set the order. Each one counts as a standard level, so My work, dashboards and sorting across projects still line up."
+        action={admin ? <CopyFromProject projectKey={p.key} kind="priorities" /> : undefined}
       />
       <SortableList items={priorities} disabled={!admin || reorder.isPending} onReorder={(ids) => { setOrder(ids); reorder.mutate(ids); }} isPending={(x) => rowSaving(x.id)}>
         {(x, handle) => (

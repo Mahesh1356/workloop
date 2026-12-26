@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorText, startActionToast } from "@/lib/client/action-toast";
 import { ApiClientError } from "@/lib/client/api";
-import { Archive, KeyRound, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, CopyPlus, KeyRound, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { patch, post, del } from "@/lib/client/api";
 import { usePeople } from "@/lib/client/hooks";
-import { projectKey as keySchema } from "@/lib/shared/schemas";
+import { projectKey as keySchema, suggestKey } from "@/lib/shared/schemas";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DEFAULT_POINT_SCALE, parsePointScale } from "../constants";
 import { ChoiceCards, FieldRow, PersonPicker } from "../form-bits";
 import { IconColorPicker } from "../pickers";
@@ -145,6 +146,7 @@ function GeneralForm({ detail }: { detail: ProjectDetail }) {
         ) : null}
       </form>
 
+      <DuplicateSection detail={detail} />
       {admin ? <DangerZone detail={detail} /> : null}
     </div>
   );
@@ -232,6 +234,85 @@ function DangerZone({ detail }: { detail: ProjectDetail }) {
         </AlertDialogContent>
       </AlertDialog>
     </section>
+  );
+}
+
+function DuplicateSection({ detail }: { detail: ProjectDetail }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section>
+      <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center md:px-6">
+        <CopyPlus className="hidden size-4 shrink-0 text-muted-foreground sm:block" />
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium">Duplicate project</div>
+          <div className="text-xs text-muted-foreground">
+            A new project with the same settings, workflow, ticket types, priorities, labels and custom fields. Tickets, sprints and milestones are not copied.
+          </div>
+        </div>
+        <div className="shrink-0"><Button variant="outline" size="sm" onClick={() => setOpen(true)}>Duplicate</Button></div>
+      </div>
+      {open ? <DuplicateDialog detail={detail} onClose={() => setOpen(false)} /> : null}
+    </section>
+  );
+}
+
+function DuplicateDialog({ detail, onClose }: { detail: ProjectDetail; onClose: () => void }) {
+  const p = detail.project;
+  const router = useRouter();
+  const invalidate = useInvalidateProject();
+  const [name, setName] = useState(`${p.name} (copy)`);
+  const [keyInput, setKeyInput] = useState<string | null>(null);
+  const [members, setMembers] = useState(false);
+  const key = keyInput ?? (name.trim() ? suggestKey(name) : "");
+  const check = keySchema.safeParse(key);
+  const keyErr = key && !check.success ? check.error.issues[0]?.message : null;
+  const valid = !!name.trim() && check.success;
+  const m = useMutation({
+    mutationFn: () => post<{ project: { key: string; name: string } }>(`/projects/${p.key}/duplicate`, { name: name.trim(), key, members }),
+    onMutate: () => ({ t: startActionToast(`Duplicating ${p.name}…`) }),
+    onSuccess: async ({ project }, _v, ctx) => {
+      (ctx?.t ?? startActionToast()).success(`${project.name} is ready`, { description: "Same settings, no tickets." });
+      onClose();
+      await invalidate(project.key);
+      router.push(`/p/${project.key}`);
+    },
+    onError: (e, _v, ctx) => (ctx?.t ?? startActionToast()).fail(conflictOr(e, "Couldn't duplicate the project")),
+  });
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={(e) => { e.preventDefault(); if (valid) m.mutate(); }}>
+          <DialogHeader>
+            <DialogTitle>Duplicate {p.name}</DialogTitle>
+            <DialogDescription>
+              Copies settings, workflow, ticket types, priorities, labels and custom fields. Tickets, sprints, milestones, docs and integrations stay in {p.name}. You become the new project&apos;s admin.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="my-5 space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="dup-name">Name</Label>
+              <Input id="dup-name" autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dup-key">Ticket key</Label>
+              <Input id="dup-key" value={key} maxLength={6} className="font-mono tracking-wider uppercase" onChange={(e) => setKeyInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} aria-invalid={!!keyErr} />
+              <p className={keyErr ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>{keyErr ?? "2–6 letters or digits, starting with a letter"}</p>
+            </div>
+            <label className="flex items-start gap-2.5 text-sm">
+              <Checkbox checked={members} onCheckedChange={(v) => setMembers(v === true)} className="mt-0.5" />
+              <span>
+                Add the same members
+                <span className="block text-xs text-muted-foreground">People and teams join with the roles they have here.</span>
+              </span>
+            </label>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={!valid || m.isPending}>{m.isPending ? <ButtonSpinner /> : null} Duplicate</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

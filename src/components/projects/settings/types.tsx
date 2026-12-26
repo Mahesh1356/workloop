@@ -20,6 +20,7 @@ import { STATUS_COLORS, TYPE_ICONS } from "../constants";
 import { ColorSwatches } from "../pickers";
 import { useInvalidateProject, useProjectMutation, type ProjectDetail, type ProjectType } from "../hooks";
 import { InlineText, ReadOnlyNote, SectionTitle, SortableList } from "./bits";
+import { CopyFromProject } from "./copy-from-project";
 
 const LEVELS = { epic: "Epic (parent of stories)", standard: "Standard", subtask: "Sub-task" } as const;
 
@@ -79,7 +80,7 @@ export function TypesTab({ detail }: { detail: ProjectDetail }) {
   return (
     <div className="space-y-4">
       {!admin ? <ReadOnlyNote /> : null}
-      <SectionTitle title="Ticket types" description="Hide a type to stop new tickets using it; existing tickets keep it. Epics can hold stories and tasks; sub-tasks sit under a ticket." />
+      <SectionTitle title="Ticket types" description="Hide a type to stop new tickets using it; existing tickets keep it. Epics can hold stories and tasks; sub-tasks sit under a ticket." action={admin ? <CopyFromProject projectKey={p.key} kind="types" /> : undefined} />
       <SortableList items={types} disabled={!admin || reorder.isPending} onReorder={(ids) => { setOrder(ids); reorder.mutate(ids); }} isPending={(t) => rowSaving(t.id)}>
         {(t, handle) => (
           <div className={cn("flex items-center gap-2 px-2 py-1.5 sm:px-3", t.hidden && "opacity-60")}>

@@ -1,12 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { Copy, Plus, Search, Tag, Trash2 } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ProjectIcon } from "@/components/common/item-meta";
-import { useProjects } from "@/lib/client/hooks";
-import { post } from "@/lib/client/api";
+import { Plus, Search, Tag, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { STATUS_COLORS } from "../constants";
@@ -14,8 +9,9 @@ import { ColorDot, ColorSwatches } from "../pickers";
 import { cn } from "@/lib/utils";
 import { PendingButton } from "@/components/common/pending-button";
 import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
-import { canEdit, useInvalidateProject, useProjectMutation, type ProjectDetail, type ProjectLabel } from "../hooks";
+import { canEdit, useProjectMutation, type ProjectDetail, type ProjectLabel } from "../hooks";
 import { InlineText, SectionTitle } from "./bits";
+import { CopyFromProject } from "./copy-from-project";
 
 export function LabelsTab({ detail }: { detail: ProjectDetail }) {
   const p = detail.project;
@@ -33,7 +29,7 @@ export function LabelsTab({ detail }: { detail: ProjectDetail }) {
 
   return (
     <div className="space-y-4">
-      <SectionTitle title="Labels" description="Tag tickets across types and statuses. Project members can add and edit labels." action={editable ? <CopyLabels projectKey={p.key} /> : undefined} />
+      <SectionTitle title="Labels" description="Tag tickets across types and statuses. Project members can add and edit labels." action={editable ? <CopyFromProject projectKey={p.key} kind="labels" /> : undefined} />
       {editable ? (
         <form
           className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center"
@@ -85,32 +81,3 @@ export function LabelsTab({ detail }: { detail: ProjectDetail }) {
 }
 
 /** Copy every label of another project into this one; names this project already has are skipped. */
-function CopyLabels({ projectKey }: { projectKey: string }) {
-  const { data: projects } = useProjects();
-  const invalidate = useInvalidateProject();
-  const others = (projects ?? []).filter((x) => x.key !== projectKey && !x.archived_at);
-  const copy = useMutation({
-    mutationFn: (from: string) => post<{ copied: number }>(`/projects/${projectKey}/labels/copy`, { from }),
-    meta: {
-      toast: {
-        loading: "Copying labels…",
-        success: (r: { copied: number }) => (r.copied ? `Copied ${r.copied} label${r.copied === 1 ? "" : "s"}` : "This project already has all of those labels"),
-        error: "Couldn't copy the labels",
-      },
-    },
-    onSettled: () => invalidate(projectKey),
-  });
-  if (!others.length) return null;
-  return (
-    <Select value="" onValueChange={(v) => v && copy.mutate(v)} disabled={copy.isPending}>
-      <SelectTrigger size="sm" className="w-auto gap-1.5" aria-label="Copy labels from another project">
-        <Copy className="size-3.5" /> <SelectValue placeholder="Copy from project" />
-      </SelectTrigger>
-      <SelectContent align="end">
-        {others.map((x) => (
-          <SelectItem key={x.key} value={x.key}><ProjectIcon project={x} className="size-4 text-[8px]" /> {x.name}</SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}

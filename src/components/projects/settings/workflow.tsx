@@ -20,6 +20,7 @@ import { CATEGORY_META } from "../constants";
 import { ColorDot } from "../pickers";
 import { useInvalidateProject, useProjectMutation, useProjectSummary, type ProjectDetail, type ProjectStatus } from "../hooks";
 import { InlineText, ReadOnlyNote, SectionTitle, SortableList } from "./bits";
+import { CopyFromProject } from "./copy-from-project";
 
 type Cat = Enum<"status_category">;
 const CATS: Cat[] = ["todo", "in_progress", "done"];
@@ -64,6 +65,7 @@ export function WorkflowTab({ detail }: { detail: ProjectDetail }) {
       <SectionTitle
         title="Workflow"
         description="Statuses are the columns on your board. Each belongs to a group that decides whether a ticket counts as not started, in progress or done. Any status can move to any other."
+        action={admin ? <CopyFromProject projectKey={p.key} kind="statuses" /> : undefined}
       />
       {grouped.map(({ cat, items }) => (
         <section key={cat} className="space-y-2">

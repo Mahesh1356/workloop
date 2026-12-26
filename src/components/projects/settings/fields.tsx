@@ -21,6 +21,7 @@ import type { Enum } from "@/lib/client/types";
 import { FIELD_KINDS, STATUS_COLORS } from "../constants";
 import { useInvalidateProject, useProjectMutation, type FieldOption, type ProjectDetail, type ProjectField } from "../hooks";
 import { InlineText, ReadOnlyNote, SectionTitle, SortableList } from "./bits";
+import { CopyFromProject } from "./copy-from-project";
 
 type Kind = Enum<"field_kind">;
 const kindMeta = (k: string) => FIELD_KINDS.find((f) => f.value === k) ?? FIELD_KINDS[0];
@@ -57,7 +58,12 @@ export function FieldsTab({ detail }: { detail: ProjectDetail }) {
       <SectionTitle
         title="Custom fields"
         description="Extra fields shown on every ticket in this project, after the built-in ones."
-        action={admin && fields.length ? <Button size="sm" onClick={() => setAdding(true)}><Plus /> Add field</Button> : null}
+        action={admin ? (
+          <div className="flex items-center gap-2">
+            <CopyFromProject projectKey={p.key} kind="fields" />
+            {fields.length ? <Button size="sm" onClick={() => setAdding(true)}><Plus /> Add field</Button> : null}
+          </div>
+        ) : null}
       />
       {fields.length === 0 ? (
         <Empty className="border">

@@ -2260,6 +2260,12 @@ isOneToOne: false
 "copy_project_labels":
 { Args: { "p_from": string,"p_project": string }; Returns: number
                            },
+"copy_project_config":
+{ Args: { "p_from": string,"p_kind": string,"p_project": string }; Returns: number
+                           },
+"duplicate_project":
+{ Args: { "p": Json,"p_from": string }; Returns: Database["public"]["Tables"]["projects"]["Row"]
+                           },
 "delete_priority":
 { Args: { "p_priority": string,"p_target"?: string }; Returns: number
                            },
