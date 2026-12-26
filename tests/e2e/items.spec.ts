@@ -385,6 +385,9 @@ test("WL-13 and WL-15: newest activity first, replies under a comment, double-cl
 
   // Reply to the older comment: it shows under it, inside its thread.
   await older.getByRole("button", { name: "Reply" }).click();
+  // The reply box's editor starts a moment after it opens: wait for it before typing.
+  const replyBox = page.getByRole("textbox", { name: "Write a reply…" });
+  await expect(replyBox).toBeFocused();
   await page.keyboard.type("A reply");
   const thread = page.getByRole("group", { name: /Replies to/ });
   await thread.getByRole("button", { name: "Reply", exact: true }).last().click();
@@ -394,6 +397,7 @@ test("WL-13 and WL-15: newest activity first, replies under a comment, double-cl
   // Answering that reply quotes it, so it's clear who answered whom.
   await thread.getByRole("button", { name: "Reply" }).first().click();
   await expect(thread.getByText("Replying to")).toBeVisible();
+  await expect(replyBox).toBeFocused();
   await page.keyboard.type("Answer to the reply");
   await thread.getByRole("button", { name: "Reply", exact: true }).last().click();
   const answer = thread.locator("[id^=comment-]", { hasText: "Answer to the reply" });
@@ -401,6 +405,7 @@ test("WL-13 and WL-15: newest activity first, replies under a comment, double-cl
 
   // Double-click your own comment to edit it.
   await newer.getByText("Newer comment").dblclick();
+  await expect(newer.getByRole("textbox")).toBeFocused();
   await page.keyboard.press("End");
   await page.keyboard.type(", edited");
   await newer.getByRole("button", { name: "Save", exact: true }).click();
