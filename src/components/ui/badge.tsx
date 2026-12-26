@@ -18,6 +18,11 @@ const badgeVariants = cva(
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "border-transparent [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        // Standard colours for meaning, light and dark (see --tone-* in globals.css).
+        success: "tint [--tint:var(--tone-green)]",
+        warning: "tint [--tint:var(--tone-yellow)]",
+        danger: "tint [--tint:var(--tone-red)]",
+        info: "tint [--tint:var(--tone-blue)]",
       },
     },
     defaultVariants: {

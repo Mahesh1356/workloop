@@ -2,15 +2,16 @@
 
 import { StatCard } from "@/components/common/stat-card";
 import Link from "@/components/app/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Cell, Label as ChartLabel, Pie, PieChart } from "recharts";
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, CircleDashed, CircleDot, Flag, Gauge, Kanban, ListTodo, Plus, Settings, Target, Timer, Zap,
+  AlertTriangle, CalendarClock, Check, CheckCircle2, CircleDashed, CircleDot, Copy, Flag, Gauge, Kanban, ListTodo, Plus, Settings, Target, Timer, Zap,
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { copyText } from "@/components/integrations/copy-field";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -38,8 +39,11 @@ export function OverviewHeader({ detail }: { detail: ProjectDetail }) {
           <h1 className="truncate text-xl font-semibold tracking-tight">{p.name}</h1>
           <p className="mt-0.5 line-clamp-2 max-w-2xl text-sm text-muted-foreground">{p.description || "No description yet."}</p>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
-            <span className="font-mono">{p.key}</span>
-            <Badge variant="outline" className="h-5 gap-1 rounded-md px-1.5 text-[11px] capitalize">
+            <span className="inline-flex items-center gap-0.5">
+              <span className="font-mono">{p.key}</span>
+              <CopyKey value={p.key} />
+            </span>
+            <Badge variant={p.method === "scrum" ? "info" : "success"} className="h-5 gap-1 rounded-md px-1.5 text-[11px] capitalize">
               {p.method === "scrum" ? <Zap className="size-3" /> : <Kanban className="size-3" />} {p.method}
             </Badge>
             <span className="capitalize">{p.visibility === "private" ? "Private" : "Workspace"}</span>
@@ -385,3 +389,29 @@ export function EmptyProject({ detail }: { detail: ProjectDetail }) {
   );
 }
 
+/** Copies the project key (used in ticket keys, branch names and commit messages). */
+function CopyKey({ value }: { value: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="size-5 text-muted-foreground"
+          aria-label={`Copy project key ${value}`}
+          onClick={async () => {
+            if (await copyText(value, `Copied ${value}`)) {
+              setDone(true);
+              setTimeout(() => setDone(false), 1500);
+            }
+          }}
+        >
+          {done ? <Check className="size-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="size-3" />}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Copy project key</TooltipContent>
+    </Tooltip>
+  );
+}

@@ -5,6 +5,14 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Added
+
+- A copy button next to the project key on the project overview.
+
+### Changed
+
+- Standard colours for meaning, in light and dark mode: green for good or running, yellow for needs attention, red for failed or late, blue for information or planned. The Scrum badge is blue and Kanban green; planned sprints and open milestones are blue; active sprints and finished milestones green; failed GitHub deliveries red; unused media and the offline notice yellow.
+
 ## [0.3.4] - 2026-12-26
 
 ### Changed
