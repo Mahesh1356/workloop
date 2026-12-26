@@ -234,7 +234,7 @@ export function WorkloadTable({ rows, loading }: { rows: WorkloadRow[] | undefin
               <TableCell className="pl-4 md:pl-5">
                 <span className="flex min-w-0 items-center gap-2">
                   <UserAvatar user={r} size="sm" />
-                  <span className="truncate font-medium">{r.display_name}</span>
+                  <Link href={`/dashboard/people/${r.user_id}`} className="truncate font-medium hover:underline" title={`Open ${r.display_name}’s 1:1 view`}>{r.display_name}</Link>
                 </span>
               </TableCell>
               <TableCell>

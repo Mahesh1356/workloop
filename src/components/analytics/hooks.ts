@@ -82,3 +82,38 @@ export function useDeleteFilter() {
     onSettled: () => qc.invalidateQueries({ queryKey: ak.saved }),
   });
 }
+
+/* ------------------------------------------------------------------ WL-14: person view */
+
+export type PersonGroup = "sprint" | "month" | "year";
+type Ticket = { id: string; key: string; title: string; project_key: string; number: number };
+export type PersonPeriod = {
+  key: string; label: string; start: string; end: string; project_key: string | null; state: string | null;
+  worked_on: number; completed: number; points: number; reopened_tickets: number; reopen_count: number; carried_over: number;
+};
+export type PersonReport = {
+  person: { user_id: string; display_name: string; avatar_path: string | null } | null;
+  from: string; to: string; group: PersonGroup;
+  summary: {
+    finished: number; finished_points: number; reviewed: number; comments: number; commented_tickets: number;
+    carried_over: number; reopened_tickets: number; reopen_count: number;
+    review_wait_days: number; review_wait_tickets: number; review_wait_median: number | null;
+    blocked_days: number; blocked_tickets: number;
+  };
+  periods: PersonPeriod[];
+  finished_items: (Ticket & { points: number | null; at: string })[];
+  reopened_items: (Ticket & { count: number; at: string })[];
+  carried_items: (Ticket & { sprint: string; at: string })[];
+  waiting_items: (Ticket & { review_days: number; blocked_days: number })[];
+};
+
+export function usePersonReport(userId: string | null, group: PersonGroup, filter: AnalyticsFilter) {
+  return useQuery({
+    queryKey: ["analytics", "person", userId, group, filter] as const,
+    queryFn: () => post<{ report: PersonReport }>("/analytics/person", { user_id: userId, group, filter }).then((r) => r.report),
+    enabled: !!userId,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+    retry: (n, e) => n < 2 && !(e as { status?: number }).status?.toString().startsWith("4"),
+  });
+}

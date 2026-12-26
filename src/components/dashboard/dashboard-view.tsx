@@ -4,7 +4,9 @@ import { pendingClass, pendingProps } from "@/components/common/pending";
 import { cn } from "@/lib/utils";
 import { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Gauge } from "lucide-react";
+import { Gauge, UserRound } from "lucide-react";
+import Link from "@/components/app/link";
+import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PageHeader, PageIcon } from "@/components/common/page";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
@@ -85,6 +87,7 @@ function PersonalDashboard() {
   return (
     <>
       <Header title="Your dashboard" description={`Your own work and the health of your projects · ${formatPlainDate(filters.from)} – ${formatPlainDate(filters.to)}`}>
+        <Button variant="ghost" size="sm" asChild><Link href="/dashboard/people/me"><UserRound /> Your work over time</Link></Button>
         <RangeToggle value={range} onChange={(v) => set("range", v)} />
       </Header>
       <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 md:px-6 md:py-6">

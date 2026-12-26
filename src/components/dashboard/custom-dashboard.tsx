@@ -14,6 +14,7 @@ import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordi
 import { CSS } from "@dnd-kit/utilities";
 import {
   Check, ChevronDown, Copy, Eye, Filter, Globe, Share2, Users, Gauge, GripVertical, HeartHandshake, LayoutGrid, Lock, Maximize2, Pencil, Plus, Rows3, Trash2, X,
+  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
+import Link from "@/components/app/link";
 import { PageHeader, PageIcon } from "@/components/common/page";
 import { pendingClass, pendingProps } from "@/components/common/pending";
 import { StorageMeter } from "@/components/media/storage-meter";
@@ -114,6 +116,7 @@ export function CustomDashboard() {
         }
         description={`${formatPlainDate(from)} – ${formatPlainDate(to)}${shareNote}${saving ? " · Saving…" : ""}`}
       >
+        <Button variant="ghost" size="sm" asChild><Link href="/dashboard/people/me"><UserRound /> 1:1 view</Link></Button>
         {base.mine ? (
           <>
             {editing ? <AddWidget dash={dash} onAdd={(w) => change(dash.id, { widgets: [...dash.widgets, w] })} /> : <ShareDashboard dash={base} />}

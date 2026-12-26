@@ -2196,6 +2196,9 @@ isOneToOne: false
 "analytics_query":
 { Args: { "p_from"?: string,"p_kind": string,"p_limit"?: number,"p_to"?: string,"p_where"?: Json }; Returns: Json
                            },
+"person_report":
+{ Args: { "p_from"?: string,"p_group"?: string,"p_to"?: string,"p_user": string,"p_where"?: Json }; Returns: Json
+                           },
 "dashboard_people":
 { Args: never; Returns: Json
                            },

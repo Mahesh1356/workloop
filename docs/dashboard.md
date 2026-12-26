@@ -101,6 +101,33 @@ ticket change, even with history switched off. Existing tickets were filled in f
 activity log when this update ran. Sprint moves weren't logged before, so for older sprints a
 ticket counts from when it or the sprint was created.
 
+## Person view for 1:1s (WL-14)
+
+`/dashboard/people/<id>` (or `/dashboard/people/me`) shows one person's work over a range,
+grouped by sprint, month or year. Open it with **1:1 view** on the dashboard, or by clicking a
+name in Workload. There is no ranking and no comparison between people: the page says so,
+and it only ever shows one person.
+
+| Number | What counts |
+| --- | --- |
+| Finished | Moved into a done status while assigned to them (once per ticket in the range) |
+| Reviewed | They moved someone else's ticket out of a review status (an in-progress status with "review" in its name) |
+| Comments | Comments they wrote, and on how many tickets |
+| Carried over | Still open and assigned to them when a sprint closed |
+| Reopened | Moved from done back to not done while assigned to them; the count is every time it happened |
+| Waited in review | Time their tickets sat in a review status |
+| Blocked by others | Time their tickets were blocked ("blocks" link) by someone else's open ticket |
+
+Anyone can open their own. Others follow the people-analytics permissions (WL-17); the
+person picker lists only people you may see. The dashboard filter applies too.
+
+`work_item_events` now also records assignee changes and who made each status change.
+Existing tickets were filled in from the activity log where it had the change, otherwise
+with today's assignee from when the ticket was created, so older months are approximate.
+
+`POST /api/v1/analytics/person` with `{ user_id, group: "sprint" | "month" | "year", filter }`
+(the range defaults to the last 12 months).
+
 ### API
 
 | Method | Path | Does |

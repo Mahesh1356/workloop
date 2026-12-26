@@ -169,3 +169,62 @@ describe("flow widgets (WL-21)", () => {
     expect((await flow(guest, "cycle_time")).status).toBe(403);
   });
 });
+
+describe("person view for 1:1s (WL-14)", () => {
+  const report = (u: TestUser, userId: string, where: unknown[], group = "month") =>
+    u.api.post("/analytics/person", { user_id: userId, group, filter: { range: { preset: "30d" }, where } });
+
+  it("counts finished, reviewed, comments, carried over, reopens and waiting, with people rules", async () => {
+    const R = await makeProject(owner.id, [{ user_id: member.id, role: "member" }, { user_id: member2.id, role: "member" }], "PV");
+    const move = (id: string, status: string) => admin.from("work_items").update({ status_id: status }).eq("id", id);
+
+    // t1: member's ticket goes through review; member2 moves it to done; then it's reopened and done again.
+    const t1 = await addItem(R, member.id, { assignee_id: member.id, story_points: 3 });
+    await move(t1.id, R.statuses.progress);
+    await move(t1.id, R.statuses.review);
+    await move(t1.id, R.statuses.done);
+    await admin.from("work_item_events").update({ actor_id: member2.id }).eq("work_item_id", t1.id).eq("kind", "status").eq("to_id", R.statuses.done);
+    await move(t1.id, R.statuses.progress);
+    await move(t1.id, R.statuses.done);
+
+    // t2: open in a sprint when it closed.
+    const sprint = await admin.from("sprints").insert({ project_id: R.id, name: "PV 1", state: "planned" } as never).select("id").single();
+    const sid = sprint.data!.id as string;
+    const t2 = await addItem(R, member.id, { assignee_id: member.id, sprint_id: sid });
+    await admin.from("work_item_events").update({ at: new Date(Date.now() - 3 * 3600_000).toISOString() }).eq("work_item_id", t2.id);
+    await admin.from("sprints").update({ state: "closed", started_at: new Date(Date.now() - 2 * 3600_000).toISOString(), completed_at: new Date().toISOString() } as never).eq("id", sid);
+
+    // A comment, and a ticket of member2's that blocks one of member's.
+    await admin.from("comments").insert({ work_item_id: t1.id, author_id: member.id, body: { type: "doc", content: [] }, body_text: "Looks good" } as never);
+    const blocker = await addItem(R, member2.id, { assignee_id: member2.id });
+    const blocked = await addItem(R, member.id, { assignee_id: member.id });
+    await admin.from("work_item_links").insert({ from_id: blocker.id, to_id: blocked.id, kind: "blocks", created_at: new Date(Date.now() - 86400_000).toISOString() } as never);
+
+    const where = [{ field: "project", op: "is", values: [R.id] }];
+    const r = await report(owner, member.id, where);
+    expect(r.status).toBe(200);
+    expect(r.body.report.person.user_id).toBe(member.id);
+    expect(r.body.report.summary).toMatchObject({
+      finished: 1, finished_points: 3, comments: 1, commented_tickets: 1, carried_over: 1,
+      reopened_tickets: 1, reopen_count: 1, review_wait_tickets: 1, blocked_tickets: 1,
+    });
+    expect(r.body.report.summary.blocked_days).toBeGreaterThanOrEqual(0.9);
+    expect(r.body.report.reopened_items[0]).toMatchObject({ key: `${R.key}-${t1.number}`, count: 1 });
+    expect(r.body.report.carried_items[0]).toMatchObject({ key: `${R.key}-${t2.number}`, sprint: "PV 1" });
+
+    // member2 reviewed member's ticket (and didn't finish it themselves).
+    const r2 = await report(owner, member2.id, where);
+    expect(r2.body.report.summary).toMatchObject({ reviewed: 1, finished: 0 });
+
+    // By year and by sprint.
+    const year = await report(owner, member.id, where, "year");
+    expect(year.body.report.periods.at(-1)).toMatchObject({ completed: 1, reopen_count: 1, carried_over: 1 });
+    const bySprint = await report(owner, member.id, where, "sprint");
+    expect(bySprint.body.report.periods.find((p: { key: string }) => p.key === sid)).toMatchObject({ label: "PV 1", carried_over: 1 });
+
+    // Everyone may see their own; a member can't see someone else's. Bad input is refused.
+    expect((await report(member, member.id, where)).status).toBe(200);
+    expect((await report(member, member2.id, where)).status).toBe(403);
+    expect((await report(owner, member.id, where, "week")).status).toBe(400);
+  });
+});
