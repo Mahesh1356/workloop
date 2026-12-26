@@ -58,7 +58,7 @@ import { DocsSection, LinksSection, Section, SubtasksSection } from "./relations
 import { FileAttachments } from "@/components/files/file-attachments";
 import { FormBadge, FromFormBlock } from "@/components/forms/form-source";
 import { IntercomSection } from "@/components/integrations/intercom-section";
-import { DevelopmentProperty } from "@/components/integrations/development-section";
+import { DevelopmentBlock } from "@/components/integrations/development-section";
 import type { Activity, Comment, ItemDetail, ItemPatch, ProjectMeta } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
 
@@ -509,17 +509,15 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
           <PendingDot show={pf.has("is_blocked")} />
         </label>
       </Row>
-      <Row label="Development">
-        <DevelopmentProperty
-          itemId={item.id}
-          itemKey={`${detail.project.key}-${item.number}`}
-          title={item.title}
-          prUrl={item.pr_url}
-          canEdit={canEdit}
-          onSavePrUrl={(pr_url) => set({ pr_url })}
-          prUrlPending={pf.has("pr_url")}
-        />
-      </Row>
+      <DevelopmentBlock
+        itemId={item.id}
+        itemKey={`${detail.project.key}-${item.number}`}
+        title={item.title}
+        prUrl={item.pr_url}
+        canEdit={canEdit}
+        onSavePrUrl={(pr_url) => set({ pr_url })}
+        prUrlPending={pf.has("pr_url")}
+      />
       <div className="my-2 border-t" />
       <Row label="Watchers">
         <div className="flex h-8 items-center gap-1 px-2">

@@ -42,67 +42,94 @@ function split(refs: GitRef[] | undefined) {
   };
 }
 
+type Tab = "prs" | "branches" | "commits";
+
 /**
- * Ticket Properties › Development: a one-line summary of the linked pull requests, branches
- * and commits (from GitHub or Bitbucket webhooks). Clicking it opens the side panel with
- * everything grouped by kind.
+ * Ticket side column › Development: its own block under Properties, with one line each for the
+ * linked pull requests, branches and commits (from GitHub or Bitbucket webhooks). Each line
+ * opens the side panel on its tab.
  */
-export function DevelopmentProperty(props: DevProps) {
+export function DevelopmentBlock(props: DevProps) {
   const { data: refs, isPending } = useGitRefs(props.itemId);
-  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<Tab | null>(null);
   const { prs, branches, commits } = split(refs);
   const manual = manualLink(props.prUrl, prs);
-  const has = (s: PrState) => prs.some((p) => (p.state ?? "open") === s);
+  const count = (s: PrState) => prs.filter((p) => (p.state ?? "open") === s).length;
   const prCount = prs.length + (manual ? 1 : 0);
   const empty = prCount + branches.length + commits.length === 0;
-  const lead: PrState | null = has("open") ? "open" : has("merged") ? "merged" : prs.length ? "closed" : null;
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Open development details"
-        className="group flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent"
-      >
-        {isPending ? (
-          <Skeleton className="h-4 w-28" />
-        ) : empty ? (
-          <span className="flex items-center gap-2 text-muted-foreground"><GitBranch className="size-4" /> {props.canEdit ? "Start work" : "Nothing linked"}</span>
-        ) : (
-          <span className="flex min-w-0 items-center gap-2.5 text-ui">
-            {prCount ? (
-              <Summary icon={lead ? STATE[lead].icon : GitPullRequest} className={lead ? STATE[lead].text : "text-success"} title="Pull requests">
-                {prCount}
-                {lead ? <span className={cn("ml-0.5 rounded-full border px-1.5 text-2xs font-medium", STATE[lead].pill)}>{STATE[lead].label}</span> : null}
-              </Summary>
-            ) : null}
-            {branches.length ? <Summary icon={GitBranch} title="Branches">{branches.length}</Summary> : null}
-            {commits.length ? <Summary icon={GitCommitHorizontal} title="Commits">{commits.length}</Summary> : null}
-          </span>
-        )}
-        <PendingDot show={!!props.prUrlPending} />
-        <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
-      </button>
-      <DevelopmentSheet {...props} open={open} onOpenChange={setOpen} refs={refs} isPending={isPending} />
-    </>
+    <section className="mt-3 border-t pt-3" aria-label="Development">
+      <div className="flex items-center justify-between px-2 pb-1.5">
+        <h3 className="flex items-center gap-1.5 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
+          Development <PendingDot show={!!props.prUrlPending} />
+        </h3>
+        {!isPending && !empty ? (
+          <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setTab(prCount ? "prs" : branches.length ? "branches" : "commits")}>
+            Details
+          </button>
+        ) : null}
+      </div>
+      {isPending ? (
+        <div className="space-y-1.5 px-2 py-1"><Skeleton className="h-5 w-40" /><Skeleton className="h-5 w-28" /></div>
+      ) : empty ? (
+        <button type="button" onClick={() => setTab("prs")} className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-accent">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground"><GitBranch className="size-4" /> {props.canEdit ? "Start work" : "Nothing linked yet"}</span>
+          <span className="pl-6 text-xs text-muted-foreground">Mention {props.itemKey} in a branch, commit or pull request.</span>
+        </button>
+      ) : (
+        <div className="space-y-0.5">
+          {prCount ? (
+            <Line icon={prs.length ? STATE[count("open") ? "open" : count("merged") ? "merged" : "closed"].icon : GitPullRequest} iconClass={prs.length ? STATE[count("open") ? "open" : count("merged") ? "merged" : "closed"].text : "text-success"} onClick={() => setTab("prs")}>
+              <span className="flex min-w-0 flex-col">
+                <span>{prCount} pull request{prCount === 1 ? "" : "s"}</span>
+                {prs.length ? (
+                  <span className="truncate text-xs">
+                    {(["open", "merged", "closed"] as const)
+                      .filter((s) => count(s))
+                      .map((s, i) => (
+                        <span key={s}>
+                          {i ? <span className="text-muted-foreground"> · </span> : null}
+                          <span className={STATE[s].text}>{count(s)} {STATE[s].label.toLowerCase()}</span>
+                        </span>
+                      ))}
+                  </span>
+                ) : null}
+              </span>
+            </Line>
+          ) : null}
+          {branches.length ? <Line icon={GitBranch} onClick={() => setTab("branches")}>{branches.length} branch{branches.length === 1 ? "" : "es"}</Line> : null}
+          {commits.length ? (
+            <Line icon={GitCommitHorizontal} onClick={() => setTab("commits")}>
+              {commits.length} commit{commits.length === 1 ? "" : "s"}
+              <span className="ml-auto text-xs whitespace-nowrap text-muted-foreground">{relativeTime(latest(commits))}</span>
+            </Line>
+          ) : null}
+        </div>
+      )}
+      <DevelopmentSheet {...props} tab={tab ?? "prs"} onTab={setTab} open={tab !== null} onOpenChange={(v) => !v && setTab(null)} refs={refs} isPending={isPending} />
+    </section>
   );
 }
 
-function Summary({ icon: Icon, className, title, children }: { icon: typeof GitBranch; className?: string; title: string; children: ReactNode }) {
+function latest(refs: GitRef[]) {
+  return refs.reduce((m, r) => (r.created_at > m ? r.created_at : m), refs[0]?.created_at ?? "");
+}
+
+function Line({ icon: Icon, iconClass, onClick, children }: { icon: typeof GitBranch; iconClass?: string; onClick: () => void; children: ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 tabular-nums" title={title}>
-      <Icon className={cn("size-4 text-muted-foreground", className)} />
+    <button type="button" onClick={onClick} className="group flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm tabular-nums hover:bg-accent">
+      <Icon className={cn("size-4 shrink-0 text-muted-foreground", iconClass)} />
       {children}
-    </span>
+      <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
+    </button>
   );
 }
 
-function DevelopmentSheet({ itemId, itemKey, title, prUrl, canEdit, onSavePrUrl, open, onOpenChange, refs, isPending }: DevProps & { open: boolean; onOpenChange: (v: boolean) => void; refs: GitRef[] | undefined; isPending: boolean }) {
+function DevelopmentSheet({ itemId, itemKey, title, prUrl, canEdit, onSavePrUrl, open, onOpenChange, tab, onTab, refs, isPending }: DevProps & { open: boolean; onOpenChange: (v: boolean) => void; tab: Tab; onTab: (t: Tab) => void; refs: GitRef[] | undefined; isPending: boolean }) {
   const unlink = useUnlinkRef(itemId);
   const { prs, branches, commits } = split(refs);
   const manual = manualLink(prUrl, prs);
-  const first = prs.length || manual ? "prs" : branches.length ? "branches" : commits.length ? "commits" : "prs";
   const onUnlink = (r: GitRef) => unlink.mutate(r.id);
 
   return (
@@ -116,7 +143,7 @@ function DevelopmentSheet({ itemId, itemKey, title, prUrl, canEdit, onSavePrUrl,
           {isPending ? (
             <div className="space-y-2"><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" /></div>
           ) : (
-            <Tabs defaultValue={first}>
+            <Tabs value={tab} onValueChange={(v) => onTab(v as Tab)}>
               <TabsList className="w-full">
                 <TabsTrigger value="prs">Pull requests <Count n={prs.length + (manual ? 1 : 0)} /></TabsTrigger>
                 <TabsTrigger value="branches">Branches <Count n={branches.length} /></TabsTrigger>
