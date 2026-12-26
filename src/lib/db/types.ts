@@ -1137,6 +1137,26 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"project_priorities": {
+                  Row: {
+                    "color": string,"created_at": string,"icon": string,"id": string,"level": Database["public"]['Enums']["priority"],"name": string,"position": number,"project_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color"?: string,"created_at"?: string,"icon"?: string,"id"?: string,"level": Database["public"]['Enums']["priority"],"name": string,"position"?: number,"project_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "color"?: string,"created_at"?: string,"icon"?: string,"id"?: string,"level"?: Database["public"]['Enums']["priority"],"name"?: string,"position"?: number,"project_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_priorities_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"projects": {
                   Row: {
                     "archived_at": string | null,"client_portal_enabled": boolean,"color": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"description": string | null,"estimate_type": Database["public"]['Enums']["estimate_type"],"icon": string | null,"id": string,"key": string,"lead_id": string | null,"method": Database["public"]['Enums']["project_method"],"name": string,"point_scale": (number)[],"sprint_days": number,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
@@ -1645,14 +1665,14 @@ isOneToOne: false
                   ]
                 },"work_items": {
                   Row: {
-                    "assignee_id": string | null,"completed_at": string | null,"created_at": string,"deleted_at": string | null,"description": Json | null,"description_text": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"form_response_id": string | null,"id": string,"is_blocked": boolean,"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"project_id": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
+                    "assignee_id": string | null,"completed_at": string | null,"created_at": string,"deleted_at": string | null,"description": Json | null,"description_text": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"form_response_id": string | null,"id": string,"is_blocked": boolean,"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_id": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: Json | null,"description_text"?: string | null,"due_date"?: string | null,"estimate_hours"?: number | null,"form_id"?: string | null,"form_response_id"?: string | null,"id"?: string,"is_blocked"?: boolean,"milestone_id"?: string | null,"number": number,"parent_id"?: string | null,"pr_url"?: string | null,"priority"?: Database["public"]['Enums']["priority"],"project_id": string,"rank": string,"reporter_id"?: string | null,"search_vector"?: never,"sprint_id"?: string | null,"start_date"?: string | null,"status_id": string,"story_points"?: number | null,"title": string,"type_id": string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: Json | null,"description_text"?: string | null,"due_date"?: string | null,"estimate_hours"?: number | null,"form_id"?: string | null,"form_response_id"?: string | null,"id"?: string,"is_blocked"?: boolean,"milestone_id"?: string | null,"number": number,"parent_id"?: string | null,"pr_url"?: string | null,"priority"?: Database["public"]['Enums']["priority"],"priority_id"?: string | null,"project_id": string,"rank": string,"reporter_id"?: string | null,"search_vector"?: never,"sprint_id"?: string | null,"start_date"?: string | null,"status_id": string,"story_points"?: number | null,"title": string,"type_id": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: Json | null,"description_text"?: string | null,"due_date"?: string | null,"estimate_hours"?: number | null,"form_id"?: string | null,"form_response_id"?: string | null,"id"?: string,"is_blocked"?: boolean,"milestone_id"?: string | null,"number"?: number,"parent_id"?: string | null,"pr_url"?: string | null,"priority"?: Database["public"]['Enums']["priority"],"project_id"?: string,"rank"?: string,"reporter_id"?: string | null,"search_vector"?: never,"sprint_id"?: string | null,"start_date"?: string | null,"status_id"?: string,"story_points"?: number | null,"title"?: string,"type_id"?: string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: Json | null,"description_text"?: string | null,"due_date"?: string | null,"estimate_hours"?: number | null,"form_id"?: string | null,"form_response_id"?: string | null,"id"?: string,"is_blocked"?: boolean,"milestone_id"?: string | null,"number"?: number,"parent_id"?: string | null,"pr_url"?: string | null,"priority"?: Database["public"]['Enums']["priority"],"priority_id"?: string | null,"project_id"?: string,"rank"?: string,"reporter_id"?: string | null,"search_vector"?: never,"sprint_id"?: string | null,"start_date"?: string | null,"status_id"?: string,"story_points"?: number | null,"title"?: string,"type_id"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -1808,7 +1828,7 @@ isOneToOne: false
                   ]
                 },"planning_cards": {
                   Row: {
-                    "assignee_id": string | null,"category": Database["public"]['Enums']["status_category"],"children": number,"children_done": number,"completed_at": string | null,"due_date": string | null,"form_id": string | null,"id": string,"is_blocked": boolean,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"priority": Database["public"]['Enums']["priority"],"project_id": string,"rank": string,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"type_level": Database["public"]['Enums']["type_level"],"updated_at": string,"version": number
+                    "assignee_id": string | null,"category": Database["public"]['Enums']["status_category"],"children": number,"children_done": number,"completed_at": string | null,"due_date": string | null,"form_id": string | null,"id": string,"is_blocked": boolean,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_id": string,"rank": string,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"type_level": Database["public"]['Enums']["type_level"],"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1876,7 +1896,7 @@ isOneToOne: false
                   ]
                 },"work_item_list": {
                   Row: {
-                    "assignee_id": string | null,"children": number | null,"children_done": number | null,"completed_at": string | null,"created_at": string,"deleted_at": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"id": string,"is_blocked": boolean,"key": string | null,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"project_active": boolean | null,"project_color": string | null,"project_icon": string | null,"project_id": string,"project_key": string,"project_name": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"sprint_state": Database["public"]['Enums']["sprint_state"] | null,"start_date": string | null,"status_category": Database["public"]['Enums']["status_category"],"status_id": string,"status_position": number,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
+                    "assignee_id": string | null,"children": number | null,"children_done": number | null,"completed_at": string | null,"created_at": string,"deleted_at": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"id": string,"is_blocked": boolean,"key": string | null,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_active": boolean | null,"project_color": string | null,"project_icon": string | null,"project_id": string,"project_key": string,"project_name": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"sprint_state": Database["public"]['Enums']["sprint_state"] | null,"start_date": string | null,"status_category": Database["public"]['Enums']["status_category"],"status_id": string,"status_position": number,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2236,6 +2256,12 @@ isOneToOne: false
                            },
 "delete_role":
 { Args: { "p_replace"?: string,"p_role": string }; Returns: undefined
+                           },
+"copy_project_labels":
+{ Args: { "p_from": string,"p_project": string }; Returns: number
+                           },
+"delete_priority":
+{ Args: { "p_priority": string,"p_target"?: string }; Returns: number
                            },
 "delete_status":
 { Args: { "p_status": string,"p_target"?: string }; Returns: number

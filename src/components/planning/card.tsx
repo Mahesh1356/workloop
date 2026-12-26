@@ -104,7 +104,7 @@ export const BoardCard = memo(function BoardCard({
       ) : null}
       <p data-fx-title className={cn("line-clamp-2 text-ui font-medium leading-snug text-foreground", done && "text-muted-foreground")}>{card.title}</p>
       <div className="flex flex-wrap items-center gap-1.5">
-        <PriorityChip priority={card.priority} />
+        <PriorityChip priority={card.priority} id={card.priority_id} />
         <PointsChip points={card.story_points} />
         <DueChip due={card.due_date} done={done} />
         <SubtaskRing done={card.children_done} total={card.children} />

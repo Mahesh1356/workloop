@@ -123,7 +123,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
       col.display({
         id: "priority",
         header: "Priority",
-        cell: ({ row }) => <PF id={row.original.id} f="priority">{(p) => <PriorityPicker value={row.original.priority} variant="cell" pending={p} disabled={!canEdit} onChange={(priority) => update.mutate({ item: row.original, patch: { priority } })} />}</PF>,
+        cell: ({ row }) => <PF id={row.original.id} f="priority">{(p) => <PriorityPicker value={row.original.priority} priorityId={row.original.priority_id} projectId={row.original.project_id} variant="cell" pending={p} disabled={!canEdit} onChange={(v) => update.mutate({ item: row.original, patch: v })} />}</PF>,
       }),
       col.display({
         id: "assignee",
@@ -486,7 +486,7 @@ function BulkBar({ projectKey, meta, ids, scrum, onClear }: { projectKey: string
         <span className="h-5 w-px shrink-0 bg-border" />
         <StatusPicker meta={meta} value={null} variant="chip" align="center" onChange={(status_id) => run({ ids, set: { status_id } }, statusName(status_id) ? `Status changed to ${statusName(status_id)}` : "Status changed")} />
         <AssigneePicker value={null} variant="chip" align="center" onChange={(assignee_id) => run({ ids, set: { assignee_id } }, "Assignee changed")} />
-        <PriorityPicker value={null} variant="chip" align="center" onChange={(priority) => run({ ids, set: { priority } }, "Priority changed")} />
+        <PriorityPicker value={null} variant="chip" align="center" onChange={({ priority }) => run({ ids, set: { priority } }, "Priority changed")} />
         {scrum ? <SprintPicker meta={meta} value={null} variant="chip" align="center" onChange={(sprint_id) => run({ ids, set: { sprint_id } }, "Moved")} /> : null}
         <MilestonePicker meta={meta} value={null} variant="chip" align="center" onChange={(milestone_id) => run({ ids, set: { milestone_id } }, "Milestone set")} />
         <Picker

@@ -670,7 +670,7 @@ function Row({
       <span className="hidden md:inline-flex"><LabelDots ids={card.labels} labels={lookups.labels} max={2} /></span>
       {showStatus && status ? <Chip className="hidden bg-transparent font-normal lg:inline-flex">{status.name}</Chip> : null}
       <span className="hidden sm:inline-flex"><DueChip due={card.due_date} done={done} /></span>
-      {card.priority !== "none" ? <PriorityIcon priority={card.priority} className="size-3.5" /> : null}
+      {card.priority !== "none" ? <PriorityIcon priority={card.priority} id={card.priority_id} className="size-3.5" /> : null}
       <PointsChip points={card.story_points} className={card.story_points == null ? "" : undefined} />
       <UserAvatar user={person ?? null} size="xs" />
     </div>

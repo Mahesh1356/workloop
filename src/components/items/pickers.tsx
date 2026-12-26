@@ -6,7 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
-import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
+import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon, usePriorityName } from "@/components/common/item-meta";
+import { useProjectPriorities } from "@/components/common/priorities";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { ItemKey, LabelChipList, type LabelLike } from "@/components/common/chips";
 import { usePeople } from "@/lib/client/hooks";
@@ -197,18 +198,45 @@ export function StatusPicker({ meta, value, onChange, ...c }: Common & { meta: P
 
 const PRIORITY_ORDER: Priority[] = ["urgent", "high", "medium", "low", "none"];
 
-export function PriorityPicker({ value, onChange, ...c }: Common & { value: Priority | null | undefined; onChange: (p: Priority) => void }) {
+/** What a priority choice changes: always the level, and the project's own priority when known. */
+export type PriorityChoice = { priority: Priority; priority_id?: string };
+
+/**
+ * Pick a priority. With `projectId` it offers that project's own priorities (Project
+ * settings › Priorities); without it (tickets from several projects) the five standard levels.
+ */
+export function PriorityPicker({
+  value,
+  priorityId,
+  projectId,
+  onChange,
+  ...c
+}: Common & { value: Priority | null | undefined; priorityId?: string | null; projectId?: string | null; onChange: (v: PriorityChoice) => void }) {
   const p = value ?? "none";
+  const own = useProjectPriorities(projectId);
+  const name = usePriorityName(p, priorityId);
+  const useOwn = !!own?.length;
+  const current = useOwn ? (priorityId ?? own.find((o) => o.level === p)?.id ?? "") : p;
   return (
     <Picker
       placeholder="Set priority…"
-      value={p}
+      value={current}
       align={c.align}
       disabled={c.disabled}
-      onChange={(v) => v && onChange(v as Priority)}
-      options={PRIORITY_ORDER.map((k) => ({ value: k, label: PRIORITY_META[k].label, icon: <PriorityIcon priority={k} /> }))}
+      onChange={(v) => {
+        if (!v) return;
+        if (useOwn) {
+          const o = own.find((x) => x.id === v);
+          if (o) onChange({ priority: o.level, priority_id: o.id });
+        } else onChange({ priority: v as Priority });
+      }}
+      options={
+        useOwn
+          ? own.map((o) => ({ value: o.id, label: o.name, icon: <PriorityIcon priority={o.level} id={o.id} /> }))
+          : PRIORITY_ORDER.map((k) => ({ value: k, label: PRIORITY_META[k].label, icon: <PriorityIcon priority={k} /> }))
+      }
       trigger={
-        <PropButton variant={c.variant} pending={c.pending} className={c.className} title={PRIORITY_META[p].label} icon={<PriorityIcon priority={p} />} label={PRIORITY_META[p].label} muted={p === "none"} />
+        <PropButton variant={c.variant} pending={c.pending} className={c.className} title={name} icon={<PriorityIcon priority={p} id={priorityId} />} label={name} muted={p === "none"} />
       }
     />
   );

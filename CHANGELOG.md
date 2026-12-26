@@ -7,6 +7,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ### Added
 
+- Priorities per project (Project settings › Priorities). Rename them, pick an icon and colour, add your own (for example "P0 Blocker"), drag to set the order, and delete one by moving its tickets to another. A new project starts with Urgent, High, Medium, Low and No priority. Each priority counts as one of those five levels, so My work, dashboards, sorting and the AI connection keep lining up across projects.
+- Copy labels from another project (Project settings › Labels › Copy from project). Labels the project already has are skipped.
 - WL-17: analytics permissions. New permissions under Analytics in Settings › Roles decide who sees other people's numbers on the dashboard: people in teams they lead, people in projects they lead, or everyone, plus Share dashboards for shared dashboards later. Owner and Admin have them all; members get them through a custom role. Teams can now have leads (the crown in Settings › Teams). Everyone still sees their own numbers. The checks run in the database on every request.
 
 - WL-18: dashboard filters for any field. Pick a quick date range or custom dates with a calendar, and add conditions on project, team, assignee, reporter, type, status, status group, priority, label, sprint, milestone or custom fields (is, is not, is empty, is not empty). Filters can be saved and reused. See docs/dashboard.md.

@@ -692,7 +692,7 @@ function Cells({ item, visibleCols, people, meta }: ColsProps & { item: ItemRow 
               <span className="truncate">{st.name}</span>
             </span>
           ) : null}
-          {c.id === "priority" ? <PriorityIcon priority={item.priority} /> : null}
+          {c.id === "priority" ? <PriorityIcon priority={item.priority} id={item.priority_id} /> : null}
           {c.id === "dates" ? (s ? fmtRange(s[0], s[1]) : "No dates") : null}
         </span>
       ))}

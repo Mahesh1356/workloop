@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import { GitBranch, Settings2, Shapes, SlidersHorizontal, Tag, Users } from "lucide-react";
+import { GitBranch, Settings2, Shapes, SignalHigh, SlidersHorizontal, Tag, Users } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProjectSettingsSkeleton } from "@/components/app/skeletons";
 import { useProject } from "@/components/projects/hooks";
@@ -11,6 +11,7 @@ import { MembersTab } from "@/components/projects/settings/members";
 import { WorkflowTab } from "@/components/projects/settings/workflow";
 import { TypesTab } from "@/components/projects/settings/types";
 import { LabelsTab } from "@/components/projects/settings/labels";
+import { PrioritiesTab } from "@/components/projects/settings/priorities";
 import { FieldsTab } from "@/components/projects/settings/fields";
 
 const TABS = [
@@ -18,6 +19,7 @@ const TABS = [
   { value: "members", label: "Members", icon: Users },
   { value: "workflow", label: "Workflow", icon: GitBranch },
   { value: "types", label: "Types", icon: Shapes },
+  { value: "priorities", label: "Priorities", icon: SignalHigh },
   { value: "labels", label: "Labels", icon: Tag },
   { value: "fields", label: "Custom fields", icon: SlidersHorizontal },
 ] as const;
@@ -67,6 +69,7 @@ function SettingsInner() {
         <TabsContent value="members"><MembersTab detail={detail} /></TabsContent>
         <TabsContent value="workflow"><WorkflowTab detail={detail} /></TabsContent>
         <TabsContent value="types"><TypesTab detail={detail} /></TabsContent>
+        <TabsContent value="priorities"><PrioritiesTab detail={detail} /></TabsContent>
         <TabsContent value="labels"><LabelsTab detail={detail} /></TabsContent>
         <TabsContent value="fields"><FieldsTab detail={detail} /></TabsContent>
       </Tabs>

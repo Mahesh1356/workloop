@@ -6,6 +6,7 @@ import { errorText } from "@/lib/client/action-toast";
 import { ApiClientError, del, get, patch, post, qs } from "@/lib/client/api";
 import { qk } from "@/lib/client/hooks";
 import type { Enum, Row } from "@/lib/client/types";
+import { prioritiesKey } from "@/components/common/priorities";
 
 // ---------------------------------------------------------------------------
 // Types (stable: other features import these)
@@ -14,6 +15,7 @@ export type ProjectRole = Enum<"project_role">;
 export type ProjectStatus = Row<"statuses">;
 export type ProjectType = Row<"work_item_types">;
 export type ProjectLabel = Row<"labels">;
+export type ProjectPriority = Row<"project_priorities">;
 export type FieldOption = { id: string; label: string; color?: string | null };
 export type ProjectField = Omit<Row<"custom_fields">, "options"> & { options: FieldOption[] };
 export type ProjectMember = {
@@ -46,6 +48,8 @@ export type ProjectDetail = {
   statuses: ProjectStatus[];
   types: ProjectType[];
   labels: ProjectLabel[];
+  /** The project's own priorities in order (Project settings › Priorities). */
+  priorities: ProjectPriority[];
   fields: ProjectField[];
   members: ProjectMember[];
 };
@@ -198,6 +202,7 @@ export function useInvalidateProject() {
     Promise.all([
       qc.invalidateQueries({ queryKey: ["project", key.toUpperCase()] }),
       qc.invalidateQueries({ queryKey: qk.projects }),
+      qc.invalidateQueries({ queryKey: prioritiesKey }),
     ]);
 }
 

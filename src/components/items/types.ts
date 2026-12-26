@@ -16,6 +16,8 @@ export type ItemRow = {
   status_id: string;
   status_category: StatusCategory;
   priority: Priority;
+  /** The project's own priority (name, icon, colour); `priority` is the level it counts as. */
+  priority_id?: string | null;
   assignee_id: string | null;
   reporter_id: string | null;
   parent_id: string | null;
@@ -160,6 +162,7 @@ export type ItemPatch = Partial<
     | "type_id"
     | "status_id"
     | "priority"
+    | "priority_id"
     | "assignee_id"
     | "parent_id"
     | "sprint_id"

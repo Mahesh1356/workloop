@@ -17,6 +17,14 @@ export const TYPE_ICONS = [
   "wrench", "shield", "sparkles", "target", "rocket", "message-square", "palette", "life-buoy",
 ] as const;
 
+/** Icon choices for project priorities (lucide kebab-case names). */
+export const PRIORITY_ICONS = [
+  "octagon-alert", "siren", "flame", "triangle-alert", "circle-alert", "shield-alert", "alarm-clock", "zap",
+  "chevrons-up", "chevron-up", "arrow-up", "signal-high", "signal-medium", "signal-low", "signal", "equal",
+  "chevron-down", "chevrons-down", "arrow-down", "minus", "circle-dot", "flag", "star", "clock",
+  "snowflake", "coffee", "bug", "circle",
+] as const;
+
 export const CATEGORY_META = {
   todo: { label: "To do", hint: "Work that hasn't started" },
   in_progress: { label: "In progress", hint: "Work being done" },

@@ -9,7 +9,7 @@ import { version } from "@/lib/shared/schemas";
 import type { Db } from "@/lib/server/supabase";
 import { hexColor, iconName, keyIdParams, keyParams, resolveProject, type ProjectRole } from "./project";
 
-type Table = "statuses" | "work_item_types" | "labels" | "custom_fields";
+type Table = "statuses" | "work_item_types" | "labels" | "custom_fields" | "project_priorities";
 
 type Spec = {
   table: Table;
@@ -21,7 +21,7 @@ type Spec = {
   /** Column used to order lists; tables with `position` get new rows appended at the end. */
   positioned: boolean;
   /** Optional SQL function that deletes and moves tickets: (id, target) => moved count. */
-  deleteRpc?: "delete_status" | "delete_item_type";
+  deleteRpc?: "delete_status" | "delete_item_type" | "delete_priority";
 };
 
 const t = (db: Db, table: Table) => db.from(table) as any;
@@ -70,7 +70,12 @@ export function updateDelete(spec: Spec) {
     const ref = await resolveProject(db, params.key, spec.writeRole);
     await rowOf(db, spec.table, ref.id, params.id, spec.label);
     if (spec.deleteRpc) {
-      const args = spec.deleteRpc === "delete_status" ? { p_status: params.id, p_target: query.move_to } : { p_type: params.id, p_target: query.move_to };
+      const args =
+        spec.deleteRpc === "delete_status"
+          ? { p_status: params.id, p_target: query.move_to }
+          : spec.deleteRpc === "delete_priority"
+            ? { p_priority: params.id, p_target: query.move_to }
+            : { p_type: params.id, p_target: query.move_to };
       const moved = must(await (db.rpc as any)(spec.deleteRpc, args)) as number;
       return { ok: true, moved };
     }
@@ -84,7 +89,7 @@ export function updateDelete(spec: Spec) {
 const reorderBody = z.object({ ids: z.array(z.uuid()).min(1).max(200) });
 
 /** POST /projects/[key]/<things>/reorder { ids } sets position = index (one SQL update). */
-export function reorder(kind: "statuses" | "types" | "fields") {
+export function reorder(kind: "statuses" | "types" | "fields" | "priorities") {
   return route({ params: keyParams, body: reorderBody }, async ({ db, params, body }) => {
     const ref = await resolveProject(db, params.key, "admin");
     const n = must(await db.rpc("reorder_project_config", { p_kind: kind, p_project: ref.id, p_ids: body.ids }));
@@ -143,6 +148,30 @@ export const typeSpec: Spec = {
       color: hexColor.nullable().optional(),
       level: z.enum(["epic", "standard", "subtask"]).optional(),
       hidden: z.boolean().optional(),
+      position: position.optional(),
+    })
+    .strict(),
+};
+
+export const prioritySpec: Spec = {
+  table: "project_priorities",
+  label: "Priority",
+  writeRole: "admin",
+  positioned: true,
+  deleteRpc: "delete_priority",
+  create: z.object({
+    name: z.string().trim().min(1, "Enter a name").max(40),
+    color: hexColor.default("#64748b"),
+    icon: iconName.default("signal-medium"),
+    /** Which standard level it counts as in sorting, filters and dashboards. Fixed after creation. */
+    level: z.enum(["urgent", "high", "medium", "low", "none"]).default("medium"),
+    position: position.optional(),
+  }),
+  patch: z
+    .object({
+      name: z.string().trim().min(1).max(40).optional(),
+      color: hexColor.optional(),
+      icon: iconName.optional(),
       position: position.optional(),
     })
     .strict(),

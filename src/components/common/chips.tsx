@@ -4,7 +4,7 @@ import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { CalendarDays } from "lucide-react";
 import { formatPlainDate, isOverdue } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
-import { PRIORITY_META, PriorityIcon } from "./item-meta";
+import { PriorityIcon, usePriorityName } from "./item-meta";
 import type { Enum } from "@/lib/client/types";
 
 /**
@@ -72,11 +72,12 @@ export function DueChip({ due, done, className }: { due: string | null | undefin
 }
 
 /** Priority as a square icon chip; nothing for "none". */
-export function PriorityChip({ priority, className }: { priority: Enum<"priority">; className?: string }) {
+export function PriorityChip({ priority, id, className }: { priority: Enum<"priority">; id?: string | null; className?: string }) {
+  const name = usePriorityName(priority, id);
   if (priority === "none") return null;
   return (
-    <Chip className={cn("size-5 justify-center border-transparent bg-transparent p-0", className)} title={`Priority: ${PRIORITY_META[priority]?.label ?? priority}`}>
-      <PriorityIcon priority={priority} className="size-3.5!" />
+    <Chip className={cn("size-5 justify-center border-transparent bg-transparent p-0", className)} title={`Priority: ${name}`}>
+      <PriorityIcon priority={priority} id={id} className="size-3.5!" />
     </Chip>
   );
 }

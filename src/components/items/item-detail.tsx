@@ -457,7 +457,7 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
         <AssigneePicker value={item.assignee_id} onChange={(assignee_id) => set({ assignee_id })} disabled={d} pending={pf.has("assignee_id")} />
       </Row>
       <Row label="Priority">
-        <PriorityPicker value={item.priority} onChange={(priority) => set({ priority })} disabled={d} pending={pf.has("priority")} />
+        <PriorityPicker value={item.priority} priorityId={item.priority_id} projectId={item.project_id} onChange={(v) => set(v)} disabled={d} pending={pf.has("priority") || pf.has("priority_id")} />
       </Row>
       <Row label="Type">
         <TypePicker meta={meta} value={item.type_id} onChange={(type_id) => set({ type_id })} disabled={d} pending={pf.has("type_id")} />

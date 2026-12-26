@@ -239,7 +239,7 @@ function TicketRow({ it, today, onOpen }: { it: ItemRow; today: string; onOpen: 
       <span className={cn("min-w-0 flex-1 truncate font-medium", it.status_category === "done" && "text-muted-foreground line-through")}>{it.title}</span>
       {it.is_blocked ? <Chip tone="danger" className="hidden sm:inline-flex">Blocked</Chip> : null}
       <span className="hidden max-w-32 truncate text-xs text-muted-foreground md:inline">{it.project_name}</span>
-      <PriorityIcon priority={it.priority} className="size-3.5" />
+      <PriorityIcon priority={it.priority} id={it.priority_id} className="size-3.5" />
       {it.due_date ? (
         <span className={cn("shrink-0 text-right text-xs tabular-nums sm:w-14", late ? "text-destructive" : "text-muted-foreground")}>{formatPlainDate(it.due_date)}</span>
       ) : (

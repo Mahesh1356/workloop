@@ -35,6 +35,7 @@ export type Card = {
   status_id: string;
   category: Enum<"status_category">;
   priority: Enum<"priority">;
+  priority_id?: string | null;
   assignee_id: string | null;
   story_points: number | null;
   type_id: string;

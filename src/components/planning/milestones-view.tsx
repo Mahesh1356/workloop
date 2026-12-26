@@ -398,7 +398,7 @@ function TicketGroup({ label, cards, onOpen }: { label: string; cards: Card[]; o
               <StatusIcon category={c.category} className="size-3.5" />
               <span className="w-16 shrink-0 truncate font-mono text-2xs text-muted-foreground">{c.key}</span>
               <span className={cn("min-w-0 flex-1 truncate", c.category === "done" && "text-muted-foreground")}>{c.title}</span>
-              {c.priority !== "none" ? <PriorityIcon priority={c.priority} className="size-3.5" /> : null}
+              {c.priority !== "none" ? <PriorityIcon priority={c.priority} id={c.priority_id} className="size-3.5" /> : null}
               <PointsChip points={c.story_points} />
             </button>
           </li>

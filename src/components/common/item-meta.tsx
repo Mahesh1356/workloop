@@ -5,6 +5,7 @@ import { AlertOctagon, SignalHigh, SignalLow, SignalMedium, Minus, type LucideIc
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import type { Enum } from "@/lib/client/types";
+import { usePriorityLook } from "./priorities";
 
 export const PRIORITY_META: Record<Enum<"priority">, { label: string; icon: LucideIcon; className: string }> = {
   urgent: { label: "Urgent", icon: AlertOctagon, className: "text-priority-urgent" },
@@ -14,10 +15,25 @@ export const PRIORITY_META: Record<Enum<"priority">, { label: string; icon: Luci
   none: { label: "No priority", icon: Minus, className: "text-muted-foreground" },
 };
 
-export function PriorityIcon({ priority, className }: { priority: Enum<"priority">; className?: string }) {
+/**
+ * A ticket's priority icon. With `id` (the ticket's priority_id) it shows the project's own
+ * name, icon and colour; without it, or while loading, the standard look of the level.
+ */
+export function PriorityIcon({ priority, id, className }: { priority: Enum<"priority">; id?: string | null; className?: string }) {
+  const look = usePriorityLook(id);
+  if (look) {
+    const I = ((Icons as unknown as Record<string, LucideIcon>)[toPascal(look.icon)] ?? Icons.Circle) as LucideIcon;
+    return <I aria-label={look.name} className={cn("size-4 shrink-0", className)} style={{ color: look.color }} />;
+  }
   const m = PRIORITY_META[priority] ?? PRIORITY_META.none;
   const I = m.icon;
   return <I aria-label={m.label} className={cn("size-4 shrink-0", m.className, className)} />;
+}
+
+/** The name of a ticket's priority: the project's own name when known. */
+export function usePriorityName(priority: Enum<"priority">, id?: string | null) {
+  const look = usePriorityLook(id);
+  return look?.name ?? (PRIORITY_META[priority] ?? PRIORITY_META.none).label;
 }
 
 /** Status ring coloured by category, Plane-style. The colour is muted on render (see .status-mark). */
