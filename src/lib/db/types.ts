@@ -1419,21 +1419,6 @@ isOneToOne: false
                     "created_at"?: string,"kind"?: string,"target_id"?: string,"user_id"?: string
                   }
                   Relationships: []
-                },"work_logs": {
-                  Row: {
-                    "created_at": string,"id": string,"minutes": number,"note": string | null,"spent_on": string,"updated_at": string,"user_id": string,"version": number,"work_item_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"minutes": number,"note"?: string | null,"spent_on"?: string,"updated_at"?: string,"user_id"?: string,"version"?: number,"work_item_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"minutes"?: number,"note"?: string | null,"spent_on"?: string,"updated_at"?: string,"user_id"?: string,"version"?: number,"work_item_id"?: string
-                  }
-                  Relationships: [
-                    { foreignKeyName: "work_logs_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["user_id"] },
-                    { foreignKeyName: "work_logs_work_item_id_fkey"; columns: ["work_item_id"]; isOneToOne: false; referencedRelation: "work_items"; referencedColumns: ["id"] }
-                  ]
                 },"recent_items": {
                   Row: {
                     "kind": string,"target_id": string,"user_id": string,"visited_at": string

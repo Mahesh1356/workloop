@@ -59,7 +59,6 @@ import { FileAttachments } from "@/components/files/file-attachments";
 import { FormBadge, FromFormBlock } from "@/components/forms/form-source";
 import { IntercomSection } from "@/components/integrations/intercom-section";
 import { DevelopmentBlock } from "@/components/integrations/development-section";
-import { TimeTrackingBlock } from "@/components/time/time-tracking";
 import type { Activity, Comment, ItemDetail, ItemPatch, ProjectMeta } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
 
@@ -518,13 +517,6 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
         canEdit={canEdit}
         onSavePrUrl={(pr_url) => set({ pr_url })}
         prUrlPending={pf.has("pr_url")}
-      />
-      <TimeTrackingBlock
-        itemId={item.id}
-        itemKey={`${detail.project.key}-${item.number}`}
-        estimateHours={item.estimate_hours == null ? null : Number(item.estimate_hours)}
-        canLog={canEdit}
-        isProjectAdmin={detail.project.my_role === "admin"}
       />
       <div className="my-2 border-t" />
       <Row label="Watchers">

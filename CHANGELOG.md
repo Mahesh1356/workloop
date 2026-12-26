@@ -6,7 +6,6 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [Unreleased]
 
 ### Added
-- **Time tracking (WL-24).** Log time on a ticket ("1d 2h", a date and a note) and see it against the Hours estimate in the ticket panel, with time left or over. A side panel lists every log and time per person; you change your own logs, and project admins can fix anyone's. See docs/time-tracking.md.
 - **Export tickets as CSV (WL-33).** **Export** in a project's List view downloads the tickets on screen, with the same filters, sort and columns (up to 5,000). Each ticket list on My work has a download button too.
 - **Export dashboard widgets as CSV (WL-23).** **Export** at the top of a dashboard downloads any widget's numbers at once, with the same filters and dates as on screen. A new **Export analytics** permission decides who can; Owner and Admin have it, and others can get it through a custom role.
 - **Forms for several projects (WL-30).** In a form's Sharing tab, **Members of chosen projects** lets you pick more than one project (up to 20) from a searchable list; anyone who can see one of them can fill the form. Forms set to one project keep working as before.
