@@ -150,7 +150,6 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   /** A card's shortcut button. The whole card opens the side panel too. */
   const action = (a: App) => {
     if (a.ai) {
-      if (state.get(a.id)?.tone === "muted") return null;
       return providerShortcut(a.ai, isOn(a), () => show(a), oneClick);
     }
     if (a.group === "code") {
