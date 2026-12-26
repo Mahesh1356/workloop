@@ -408,8 +408,7 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
                 return { src: up.url, fileId: up.id };
               }
         }
-        className="-mx-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-accent/25 focus-within:bg-transparent"
-        contentClassName="min-h-24"
+        className="-mx-1.5 min-h-[5lh] rounded-md px-1.5 py-1 transition-colors hover:bg-accent/25 focus-within:bg-transparent"
         onItemMentionClick={openByLabel}
         onChange={(json, _editor, changed) => setDraft(changed ? json : null)}
         onUploadingChange={setUploading}

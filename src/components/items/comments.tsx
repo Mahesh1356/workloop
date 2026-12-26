@@ -174,7 +174,7 @@ export function CommentCard({
                 onUploadingChange={setUploading}
                 toolbar="fixed"
                 autoFocus
-                className="min-h-16 rounded-md border px-2.5 pb-2"
+                className="min-h-[3lh] rounded-md border px-2.5 pb-2"
               />
               <EditorActions
                 canSave={canSave}
@@ -385,8 +385,7 @@ export function CommentComposer({
           onUploadingChange={setUploading}
           toolbar="focus"
           placeholder={isReply ? "Write a reply…" : "Leave a comment… Type / for tables and images, @ to mention, # to link a ticket"}
-          className="px-3 pt-2.5"
-          contentClassName="min-h-10"
+          className="min-h-[3lh] px-3 pt-2.5"
         />
         <EditorActions
           className="px-3 pt-1 pb-2"

@@ -231,8 +231,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
             onUploadingChange={setUploading}
             toolbar="fixed"
             placeholder="Add a description… Type / for tables and images, @ to mention, # to link a ticket"
-            className="mt-2 max-h-[45vh] overflow-y-auto rounded-md border px-2.5 pb-2"
-            contentClassName="min-h-24"
+            className="mt-2 max-h-[45vh] min-h-[5lh] overflow-y-auto rounded-md border px-2.5 pb-2"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3 pb-4">
