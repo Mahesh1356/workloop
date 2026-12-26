@@ -1351,6 +1351,18 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"analytics_filters": {
+                  Row: {
+                    "created_at": string,"filter": Json,"id": string,"name": string,"owner_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"name": string,"owner_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"name"?: string,"owner_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: []
                 },"team_members": {
                   Row: {
                     "created_at": string,"is_lead": boolean,"team_id": string,"user_id": string
@@ -2129,6 +2141,12 @@ isOneToOne: false
                            },
 "dashboard_me":
 { Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
+                           },
+"analytics_options":
+{ Args: never; Returns: Json
+                           },
+"analytics_query":
+{ Args: { "p_from"?: string,"p_kind": string,"p_limit"?: number,"p_to"?: string,"p_where"?: Json }; Returns: Json
                            },
 "dashboard_people":
 { Args: never; Returns: Json

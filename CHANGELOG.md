@@ -9,6 +9,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 - WL-17: analytics permissions. New permissions under Analytics in Settings › Roles decide who sees other people's numbers on the dashboard: people in teams they lead, people in projects they lead, or everyone, plus Share dashboards for shared dashboards later. Owner and Admin have them all; members get them through a custom role. Teams can now have leads (the crown in Settings › Teams). Everyone still sees their own numbers. The checks run in the database on every request.
 
+- WL-18: dashboard filters for any field. Pick a quick date range or custom dates with a calendar, and add conditions on project, team, assignee, reporter, type, status, status group, priority, label, sprint, milestone or custom fields (is, is not, is empty, is not empty). Filters can be saved and reused, and the filter stays in the page address. See docs/dashboard.md.
+
 ### Changed
 
 - The dashboard's team view now opens for anyone whose role lets them see other people's numbers, not only admins, and shows only the people they're allowed to see. The Person filter lists only those people.

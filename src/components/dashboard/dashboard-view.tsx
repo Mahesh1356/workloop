@@ -2,20 +2,21 @@
 
 import { pendingClass, pendingProps } from "@/components/common/pending";
 import { cn } from "@/lib/utils";
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Gauge, HeartHandshake } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ProjectIcon } from "@/components/common/item-meta";
 import { PageHeader, PageIcon } from "@/components/common/page";
-import { UserAvatar } from "@/components/common/user-avatar";
 import { StorageMeter } from "@/components/media/storage-meter";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
-import { useMe, useProjects } from "@/lib/client/hooks";
+import { useMe } from "@/lib/client/hooks";
 import { can } from "@/components/settings/roles-hooks";
 import { addDays, formatPlainDate, todayUtc } from "@/lib/shared/dates";
-import { useDashPeople, useHealth, useMyDashboard, useOverdue, useThroughput, useWorkload } from "./hooks";
+import { useDashPeople, useHealth, useMyDashboard } from "./hooks";
+import type { Overdue, ProjectHealth, Throughput, WorkloadRow } from "./types";
+import { FilterBar } from "@/components/analytics/filter-bar";
+import { useAnalytics } from "@/components/analytics/hooks";
+import { EMPTY_FILTER, decodeFilter, encodeFilter, resolveRange, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
 import { HEALTH_RULE, HealthGrid, Kpi, KpiRow, OverdueList, ThroughputChart, Widget, WidgetError, WorkloadTable } from "./widgets";
 
 const RANGES = [
@@ -81,45 +82,37 @@ function RangeToggle({ value, onChange }: { value: RangeValue; onChange: (v: Ran
 
 const PEOPLE_PERMS = ["analytics.people_all", "analytics.people_teams", "analytics.people_projects"];
 
+function useDashFilter() {
+  const sp = useSearchParams();
+  const pathname = usePathname();
+  const [filter, setFilterState] = useState<AnalyticsFilter>(() => decodeFilter(sp.get("f")) ?? EMPTY_FILTER);
+  const setFilter = useCallback((f: AnalyticsFilter) => {
+    setFilterState(f);
+    const next = new URLSearchParams(sp.toString());
+    if (f.where.length === 0 && f.range.preset === EMPTY_FILTER.range.preset) next.delete("f");
+    else next.set("f", encodeFilter(f));
+    const q = next.toString();
+    window.history.replaceState(null, "", `${pathname}${q ? `?${q}` : ""}`);
+  }, [sp, pathname]);
+  return { filter, setFilter };
+}
+
 function TeamDashboard() {
-  const { range, filters, set } = useDashParams();
-  const { data: projects } = useProjects();
+  const { filter, setFilter } = useDashFilter();
   const { data: visible } = useDashPeople();
-  const health = useHealth(filters.project);
-  const throughput = useThroughput(filters);
-  const workload = useWorkload(filters);
-  const overdue = useOverdue(filters);
-  const period = `${formatPlainDate(filters.from)} – ${formatPlainDate(filters.to)}`;
-  const activeProjects = (projects ?? []).filter((p) => !p.archived_at);
-  const members = visible?.people ?? [];
-  const everyoneLabel = visible?.scope === "some" ? "Everyone I lead" : "Everyone";
+  const throughput = useAnalytics<Throughput>("throughput", filter);
+  const health = useAnalytics<ProjectHealth[]>("health", filter);
+  const workload = useAnalytics<{ from: string; to: string; people: WorkloadRow[] }>("workload", filter);
+  const overdue = useAnalytics<Overdue>("overdue", filter);
+  const { from, to } = resolveRange(filter.range, todayUtc());
+  const period = `${formatPlainDate(from)} – ${formatPlainDate(to)}`;
+  const personFiltered = filter.where.some((c) => c.field === "assignee" || c.field === "team");
 
   return (
     <>
-      <Header title="Dashboard" description={`How projects are moving and where work is piling up · ${period}`}>
-        <Select value={filters.project ?? "all"} onValueChange={(v) => set("project", v === "all" ? undefined : v)}>
-          <SelectTrigger size="sm" className="w-[calc(50%-4px)] sm:w-44" aria-label="Project"><SelectValue placeholder="All projects" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All projects</SelectItem>
-            <SelectSeparator />
-            {activeProjects.map((p) => (
-              <SelectItem key={p.id} value={p.id}><ProjectIcon project={p} className="size-4" /> {p.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={filters.person ?? "all"} onValueChange={(v) => set("person", v === "all" ? undefined : v)}>
-          <SelectTrigger size="sm" className="w-[calc(50%-4px)] sm:w-44" aria-label="Person"><SelectValue placeholder={everyoneLabel} /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{everyoneLabel}</SelectItem>
-            <SelectSeparator />
-            {members.map((p) => (
-              <SelectItem key={p.user_id} value={p.user_id}><UserAvatar user={p} size="xs" /> {p.display_name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <RangeToggle value={range} onChange={(v) => set("range", v)} />
-      </Header>
+      <Header title="Dashboard" description={`How projects are moving and where work is piling up · ${period}`} />
       <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6">
+      <FilterBar value={filter} onChange={setFilter} />
 
       {throughput.error ? (
         <WidgetError error={throughput.error} />
@@ -131,7 +124,7 @@ function TeamDashboard() {
 
       <Widget
         title="Project health"
-        description={filters.person ? "Health covers the whole project, not one person." : "Milestone projections, or overdue share where there's no target date."}
+        description={personFiltered ? "Health covers whole projects, not the people filtered." : "Milestone projections, or overdue share where there's no target date."}
         info={HEALTH_RULE}
         refreshing={health.isPlaceholderData}
       >
