@@ -145,6 +145,23 @@ start to done), projects that are slipping or at risk, and the five oldest overd
 - Each person can turn it off under Settings → Notifications → Email ("Weekly summary"), or
   with the email's unsubscribe link, which stops all Workloop emails.
 
+## Project overview and tab order, arranged by each person
+
+The project overview is made of widgets too. **Customise** on the overview moves, resizes and
+removes its cards (ticket counts, active sprint, tickets by status, milestones, project
+workload, activity), and **Add widget** adds dashboard charts that show only this project
+(headline numbers, throughput, overdue, cycle time, ageing, cumulative flow, sprint report,
+breakdown; these need dashboard access). Cross-project widgets (project health, people
+workload) aren't offered there, and the overview cards can't go on a dashboard.
+
+The project tabs can be dragged into another order (or focus a tab, press Space, use the
+arrow keys, Space again). Tabs added in a later version slot in after their usual neighbour.
+
+Both are each person's own and the same on every project, saved in `ui_layouts`
+(`GET/PATCH /api/v1/me/layout`, `null` = the standard one). **Reset** and **Reset tab order**
+in Customise go back to the standard ones. On a kanban project the Active sprint card is
+hidden and kept in place for scrum projects.
+
 ### API
 
 | Method | Path | Does |

@@ -2,9 +2,9 @@ import "server-only";
 import { z } from "zod";
 import type { Db } from "@/lib/server/supabase";
 import type { Json } from "@/lib/db/types";
-import { forbidden } from "@/lib/api/errors";
+import { badRequest, forbidden } from "@/lib/api/errors";
 import { filterSchema, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
-import { PEOPLE_PERMISSIONS, defaultWidgets, forbiddenKinds, widgetDef, widgetsSchema } from "@/lib/shared/dashboard-widgets";
+import { DASHBOARD_KINDS, PEOPLE_PERMISSIONS, defaultWidgets, forbiddenKinds, widgetDef, widgetsSchema } from "@/lib/shared/dashboard-widgets";
 
 export const DASH_COLS = "id,owner_id,name,filter,widgets,is_default,version,created_at,updated_at";
 
@@ -31,6 +31,8 @@ export async function myPermissions(db: Db): Promise<string[]> {
 
 /** Refuse widgets the caller's role can't see. */
 export function checkWidgets(widgets: readonly { kind: string }[], perms: readonly string[]) {
+  const cards = widgets.filter((w) => !DASHBOARD_KINDS.includes(w.kind));
+  if (cards.length) throw badRequest("Project overview cards can't go on a dashboard");
   const bad = forbiddenKinds(widgets, perms);
   if (bad.length) {
     const names = bad.map((k) => widgetDef(k)?.label ?? k).join(", ");

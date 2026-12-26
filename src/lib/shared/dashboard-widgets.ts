@@ -28,6 +28,8 @@ export type WidgetDef = {
   anyOf?: readonly string[];
   /** Why the permission is needed, shown when it's missing. */
   needs?: string;
+  /** "project": a project overview card, not for dashboards. */
+  place?: "project";
 };
 
 export const WIDGETS = [
@@ -45,6 +47,13 @@ export const WIDGETS = [
   { kind: "cfd", label: "Cumulative flow", description: "Tickets to do, in progress and done at the end of each day. A widening middle band means work is piling up.", sizes: ["m", "l", "xl"], defaultSize: "l" },
   { kind: "sprints", label: "Sprint report", description: "Per sprint: committed at the start, added, removed, done and carried over. Filter by sprint to pick sprints.", sizes: ["m", "l", "xl"], defaultSize: "xl" },
   { kind: "breakdown", label: "Breakdown", description: "Open and done tickets grouped by any field: status, priority, type, project, assignee, label, sprint, milestone or a custom field.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
+  // Project overview cards: each person arranges the overview, the same on every project.
+  { kind: "ov_stats", label: "Ticket counts", description: "Total, open, in progress, done and overdue tickets in this project.", sizes: ["l", "xl"], defaultSize: "xl", place: "project" },
+  { kind: "ov_sprint", label: "Active sprint", description: "The running sprint: goal, days left and progress. Scrum projects only.", sizes: ["m", "l", "xl"], defaultSize: "m", place: "project" },
+  { kind: "ov_status", label: "Tickets by status", description: "Where work sits right now.", sizes: ["s", "m", "l", "xl"], defaultSize: "m", place: "project" },
+  { kind: "ov_milestones", label: "Milestones", description: "Progress toward target dates.", sizes: ["m", "l", "xl"], defaultSize: "m", place: "project" },
+  { kind: "ov_workload", label: "Project workload", description: "Open tickets per person in this project.", sizes: ["s", "m", "l", "xl"], defaultSize: "m", place: "project" },
+  { kind: "ov_activity", label: "Activity", description: "Recent changes in this project.", sizes: ["s", "m", "l", "xl"], defaultSize: "m", place: "project" },
 ] as const satisfies readonly WidgetDef[];
 
 /** What a Breakdown widget can group by (custom fields are added as field:<id>). */
@@ -110,6 +119,33 @@ export function defaultWidgets(perms: readonly string[]): DashboardWidget[] {
     .filter((w) => (DEFAULT_KINDS as readonly string[]).includes(w.kind) && canUseWidget(w.kind, perms))
     .map((w) => ({ id: w.kind, kind: w.kind as WidgetKind, size: w.defaultSize }));
 }
+
+/** Kinds a dashboard can hold (not the project overview cards). */
+export const DASHBOARD_KINDS: readonly string[] = (WIDGETS as readonly WidgetDef[]).filter((w) => w.place !== "project").map((w) => w.kind);
+
+/**
+ * Kinds a project overview can hold: its own cards, plus dashboard widgets that make sense
+ * for one project (they show only that project's tickets).
+ */
+export const OVERVIEW_KINDS: readonly string[] = [
+  ...(WIDGETS as readonly WidgetDef[]).filter((w) => w.place === "project").map((w) => w.kind),
+  "kpis", "throughput", "overdue", "cycle_time", "ageing", "cfd", "sprints", "breakdown",
+];
+
+export function isOverviewCard(kind: string): boolean {
+  return widgetDef(kind)?.place === "project";
+}
+
+/** The overview everyone starts with (what the page showed before it could be arranged). */
+export function defaultOverview(method: "scrum" | "kanban"): DashboardWidget[] {
+  const w = (kind: WidgetKind, size: WidgetSize): DashboardWidget => ({ id: kind, kind, size });
+  return method === "scrum"
+    ? [w("ov_stats", "xl"), w("ov_sprint", "m"), w("ov_status", "m"), w("ov_milestones", "m"), w("ov_workload", "m"), w("ov_activity", "xl")]
+    : [w("ov_stats", "xl"), w("ov_status", "m"), w("ov_workload", "m"), w("ov_milestones", "m"), w("ov_activity", "m")];
+}
+
+/** A saved overview: only overview kinds. */
+export const overviewSchema = widgetsSchema.refine((ws) => ws.every((w) => OVERVIEW_KINDS.includes(w.kind)), { message: "That widget can't go on a project overview" });
 
 /** Kinds in this list the person may not use (to refuse a save). */
 export function forbiddenKinds(widgets: readonly { kind: string }[], perms: readonly string[]): string[] {

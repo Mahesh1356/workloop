@@ -6,7 +6,7 @@
  * a new order, resized and given a filter of their own. Changes save as you go.
  */
 
-import { useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import {
   DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
 } from "@dnd-kit/core";
@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 import { formatPlainDate, todayUtc } from "@/lib/shared/dates";
 import { mergeFilters, rangeLabel, resolveRange, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
 import {
-  BREAKDOWN_GROUPS, MAX_DASHBOARDS, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, newWidgetId, widgetDef,
+  BREAKDOWN_GROUPS, DASHBOARD_KINDS, MAX_DASHBOARDS, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, isOverviewCard, newWidgetId, widgetDef,
   type DashboardWidget, type WidgetDef, type WidgetKind, type WidgetSize,
 } from "@/lib/shared/dashboard-widgets";
 import {
@@ -302,7 +302,17 @@ function RenameInput({ initial, onDone }: { initial: string; onDone: (name: stri
 
 /* ------------------------------------------------------------------ add a widget */
 
-function AddWidget({ dash, onAdd }: { dash: Dashboard; onAdd: (w: DashboardWidget) => void }) {
+/** What the grid needs: a dashboard, or a project overview with a project filter. */
+export type Board = { filter: AnalyticsFilter; widgets: DashboardWidget[] };
+
+/** Draws widgets that aren't dashboard widgets (the project overview cards). */
+export const ExtraWidgets = createContext<((w: DashboardWidget) => ReactNode) | null>(null);
+
+export function AddWidget({ dash, onAdd, kinds = DASHBOARD_KINDS, where = "dashboard", allowed: allow }: {
+  dash: Board; onAdd: (w: DashboardWidget) => void; kinds?: readonly string[]; where?: "dashboard" | "overview";
+  /** Override who may add a kind (the overview needs dashboard access for the chart widgets). */
+  allowed?: (kind: string) => boolean;
+}) {
   const [open, setOpen] = useState(false);
   const perms = useWidgetPerms();
   const full = dash.widgets.length >= MAX_WIDGETS;
@@ -317,15 +327,15 @@ function AddWidget({ dash, onAdd }: { dash: Dashboard; onAdd: (w: DashboardWidge
           </SheetDescription>
         </SheetHeader>
         <ul className="divide-y">
-          {(WIDGETS as readonly WidgetDef[]).map((w) => {
-            const allowed = canUseWidget(w.kind, perms);
+          {(WIDGETS as readonly WidgetDef[]).filter((w) => kinds.includes(w.kind)).map((w) => {
+            const allowed = canUseWidget(w.kind, perms) && (allow ? allow(w.kind) : true);
             const count = dash.widgets.filter((x) => x.kind === w.kind).length;
             return (
               <li key={w.kind} className="flex items-start gap-3 px-5 py-4">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-sm font-medium">
                     {w.label}
-                    {count ? <Badge variant="secondary" className="text-[11px]">On this dashboard{count > 1 ? ` ×${count}` : ""}</Badge> : null}
+                    {count ? <Badge variant="secondary" className="text-[11px]">On this {where}{count > 1 ? ` ×${count}` : ""}</Badge> : null}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{w.description}</p>
                   {!allowed && w.needs ? <p className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3" /> {w.needs}</p> : null}
@@ -346,7 +356,7 @@ function AddWidget({ dash, onAdd }: { dash: Dashboard; onAdd: (w: DashboardWidge
             );
           })}
         </ul>
-        {full ? <p className="px-5 py-3 text-xs text-muted-foreground">A dashboard holds up to {MAX_WIDGETS} widgets. Remove one to add another.</p> : null}
+        {full ? <p className="px-5 py-3 text-xs text-muted-foreground">A {where} holds up to {MAX_WIDGETS} widgets. Remove one to add another.</p> : null}
       </SheetContent>
     </Sheet>
   );
@@ -354,8 +364,8 @@ function AddWidget({ dash, onAdd }: { dash: Dashboard; onAdd: (w: DashboardWidge
 
 /* ------------------------------------------------------------------ the grid */
 
-function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit }: {
-  dash: Dashboard; editing: boolean; onWidgets: (w: DashboardWidget[]) => void; onEdit: () => void; canEdit: boolean;
+export function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit, emptyText }: {
+  dash: Board; editing: boolean; onWidgets: (w: DashboardWidget[]) => void; onEdit: () => void; canEdit: boolean; emptyText?: string;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -375,7 +385,7 @@ function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit }: {
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-14 text-center">
         <LayoutGrid className="size-6 text-muted-foreground" />
         <div>
-          <p className="text-sm font-medium">This dashboard is empty</p>
+          <p className="text-sm font-medium">{emptyText ?? "This dashboard is empty"}</p>
           <p className="text-sm text-muted-foreground">{canEdit ? "Choose Customise, then Add widget." : "Its owner hasn’t added any widgets yet."}</p>
         </div>
         {editing || !canEdit ? null : <Button size="sm" variant="outline" onClick={onEdit}><LayoutGrid /> Customise</Button>}
@@ -396,7 +406,7 @@ function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit }: {
   );
 }
 
-function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWidget; dash: Dashboard; editing: boolean; onChange: (w: DashboardWidget | null) => void }) {
+function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWidget; dash: Board; editing: boolean; onChange: (w: DashboardWidget | null) => void }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: w.id, disabled: !editing });
   const def = widgetDef(w.kind);
   const label = w.title || def?.label || w.kind;
@@ -421,7 +431,7 @@ function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWidget; da
           </button>
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{label}</span>
           {w.kind === "breakdown" ? <GroupMenu w={w} onChange={onChange} /> : null}
-          <WidgetFilter w={w} dash={dash} onChange={onChange} />
+          {isOverviewCard(w.kind) ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
           <SizeMenu w={w} def={def} onChange={onChange} />
           <Tooltip>
             <TooltipTrigger asChild>
@@ -463,7 +473,7 @@ function SizeMenu({ w, def, onChange }: { w: DashboardWidget; def: WidgetDef | u
 }
 
 /** A widget's own filter: added to the dashboard's. Its dates replace the dashboard's when set. */
-function WidgetFilter({ w, dash, onChange }: { w: DashboardWidget; dash: Dashboard; onChange: (w: DashboardWidget) => void }) {
+function WidgetFilter({ w, dash, onChange }: { w: DashboardWidget; dash: Board; onChange: (w: DashboardWidget) => void }) {
   const own = !!(w.filter?.range || w.filter?.where?.length);
   const value: AnalyticsFilter = { range: w.filter?.range ?? dash.filter.range, where: w.filter?.where ?? [] };
   const set = (f: AnalyticsFilter) => {
@@ -518,6 +528,8 @@ function NoAccess({ label }: { label: string }) {
 
 function WidgetBody({ w, filter }: { w: DashboardWidget; filter: AnalyticsFilter }) {
   const perms = useWidgetPerms();
+  const extra = useContext(ExtraWidgets);
+  if (isOverviewCard(w.kind)) return extra?.(w) ?? null;
   const def = widgetDef(w.kind);
   const label = w.title || def?.label || w.kind;
   if (!def || !canUseWidget(w.kind, perms)) return <NoAccess label={label} />;

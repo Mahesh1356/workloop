@@ -1375,6 +1375,18 @@ isOneToOne: false
                     "current_id"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: []
+                },"ui_layouts": {
+                  Row: {
+                    "project_overview": Json | null,"project_tabs": string[] | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "project_overview"?: Json | null,"project_tabs"?: string[] | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "project_overview"?: Json | null,"project_tabs"?: string[] | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: []
                 },"dashboard_shares": {
                   Row: {
                     "created_at": string,"dashboard_id": string,"target": string,"target_id": string | null
