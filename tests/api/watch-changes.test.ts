@@ -10,9 +10,10 @@ describe("watched ticket changes", () => {
   let item: { id: string; number: number };
 
   const edit = async (fields: Record<string, unknown>) => {
-    const cur = await owner.api.get(`/items/${item.id}`);
-    expect(cur.status).toBe(200);
-    const r = await owner.api.patch(`/items/${item.id}`, { version: cur.body.item.version, ...fields });
+    // GET /items/:id is a short lookup without the version, so read it from the table.
+    const cur = await admin.from("work_items").select("version").eq("id", item.id).single();
+    expect(cur.error).toBeNull();
+    const r = await owner.api.patch(`/items/${item.id}`, { version: cur.data!.version, ...fields });
     expect(r.status).toBe(200);
   };
   const mine = async () => {
