@@ -66,7 +66,9 @@ test("an AI app signs in with Workloop: sign-in, consent, back to the app, then 
   const proj = await createProjectViaApi(page);
   await mp.goto(`/p/${proj.key}/integrations`);
   const claudeCard = mp.getByTestId("integration-claude");
-  await expect(claudeCard.getByText("Connected", { exact: true })).toHaveClass(/emerald/);
+  await expect(claudeCard.getByText("Connected", { exact: true }).first()).toHaveClass(/emerald|success/);
+  // The row for the Claude app inside the card says it's the one connected.
+  await expect(mp.getByTestId("ai-surfaces-claude").getByText("Claude app")).toBeVisible();
   await expect(mp.getByTestId("connect-claude")).toHaveCount(0);
   await mp.getByTestId("manage-claude").click();
   await expect(mp.getByTestId("integration-panel").getByText("Your connections")).toBeVisible();
@@ -100,8 +102,8 @@ test("the Integrations tab lists every supported app with its state and setup st
   const p = await createProjectViaApi(page);
   await page.goto(`/p/${p.key}/integrations`);
   await expect(page.getByRole("heading", { name: "Integrations", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("integrations-count")).toContainText("15");
-  for (const id of ["claude", "chatgpt", "claude_code", "cursor", "antigravity", "vscode", "github", "bitbucket", "slack", "teams", "discord", "google_chat", "intercom", "webhook"]) {
+  await expect(page.getByTestId("integrations-count")).toContainText("14");
+  for (const id of ["claude", "chatgpt", "cursor", "antigravity", "vscode", "github", "bitbucket", "slack", "teams", "discord", "google_chat", "intercom", "webhook"]) {
     await expect(page.getByTestId(`integration-${id}`)).toBeVisible();
   }
   // Logos load from public/brands.
@@ -121,11 +123,13 @@ test("the Integrations tab lists every supported app with its state and setup st
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 
-  // Copy command opens Claude Code's steps alone: just its command, no other app's.
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
-  await page.getByTestId("integration-claude_code").getByRole("button", { name: "Copy command" }).click();
+  // Claude is one card with its chat apps and Claude Code inside; its panel has a tab for each.
+  await expect(page.getByTestId("ai-surfaces-claude").getByText("Claude Code")).toBeVisible();
+  await expect(page.getByTestId("ai-surfaces-claude").getByText("Coding agent")).toBeVisible();
+  await page.getByTestId("connect-claude").click();
+  await expect(dialog.getByRole("tab")).toHaveCount(2);
+  await dialog.getByTestId("ai-surface-claude-code").click();
   await expect(dialog.getByText("Connect Claude Code to Workloop")).toBeVisible();
-  await expect(dialog.getByRole("tab")).toHaveCount(0);
   await expect(dialog.getByText("claude mcp add --transport http --scope user workloop", { exact: false }).first()).toBeVisible();
   await expect(dialog.getByText("Server address")).toHaveCount(0);
   for (const other of ["one-click-claude", "one-click-chatgpt", "one-click-cursor", "one-click-vscode", "one-click-antigravity"]) {
@@ -138,7 +142,7 @@ test("the Integrations tab lists every supported app with its state and setup st
   await page.evaluate(() => { (window as unknown as { opened: string[] }).opened = []; window.open = ((u: string) => { (window as unknown as { opened: string[] }).opened.push(String(u)); return null; }) as typeof window.open; });
   await expect(page.getByTestId("integration-claude").getByRole("button", { name: "Steps" })).toHaveCount(0);
   await page.getByTestId("connect-claude").click();
-  await expect(dialog.getByText("Connect Claude to Workloop")).toBeVisible();
+  await expect(dialog.getByText("Connect Claude app to Workloop")).toBeVisible();
   await expect(dialog.getByText("Add custom connector")).toBeVisible();
   await expect(dialog.getByText("Copy your Workloop address")).toBeVisible();
   await expect(dialog.getByTestId("one-click-vscode")).toHaveCount(0);

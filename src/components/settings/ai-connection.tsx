@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, Check, Copy, ExternalLink, KeyRound, Plus, Trash2, X } from "lucide-react";
+import { Bot, Check, Code2, Copy, ExternalLink, KeyRound, MessagesSquare, Plug, Plus, Terminal, Trash2, User, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +21,7 @@ import { errorText } from "@/lib/client/action-toast";
 import { del, get, patch, post, put } from "@/lib/client/api";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
-import { CONNECTOR_PAGES, claudeCodeCommand, installLink } from "@/lib/shared/ai-apps";
+import { AI_KIND_LABEL, AI_PROVIDERS, AI_SCOPE_LABEL, CONNECTOR_PAGES, OTHER_AI_PROVIDER, claudeCodeCommand, installLink, type AiKind, type AiProvider, type AiSetupId, type AiSurface } from "@/lib/shared/ai-apps";
 import { BrandLogo, BrandTile, type Brand } from "@/components/integrations/brand-logo";
 import { AppCard, AppPanel, PanelSection, type CardStatus } from "@/components/integrations/app-cards";
 import { useAdminPeople, useTeams } from "./hooks";
@@ -89,6 +89,9 @@ export const AI_APPS = [
   { id: "other", name: "Other apps", brand: "mcp" },
 ] as const satisfies readonly { id: string; name: string; brand: Brand }[];
 export type AiAppId = (typeof AI_APPS)[number]["id"];
+// The shared list of setup ids and this one must name the same apps.
+const _sameApps: [AiAppId, AiSetupId] extends [AiSetupId, AiAppId] ? true : never = true;
+void _sameApps;
 
 export { CONNECTOR_PAGES, installLink, claudeCodeCommand };
 
@@ -415,30 +418,172 @@ export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: Rea
  * AI apps as cards, with the setup in a side panel
  * ------------------------------------------------------------------------- */
 
-/** What each app's setup comes down to, for its card. */
-const AI_HOW: Record<AiAppId, { text: string; how: string }> = {
-  claude: { text: "Claude on the web, Claude Desktop and the phone app.", how: "Add a custom connector, then sign in" },
-  chatgpt: { text: "ChatGPT on the web.", how: "Add a custom MCP server, then sign in" },
-  "claude-code": { text: "Claude Code in your terminal.", how: "One command, then sign in" },
-  cursor: { text: "The agent in Grok Build, formerly Cursor.", how: "One-click install, then sign in" },
-  vscode: { text: "Agent mode in VS Code.", how: "One-click install, then sign in" },
-  antigravity: { text: "Antigravity's agents.", how: "Add by address, then sign in" },
-  other: { text: "Any app that supports remote MCP servers.", how: "Workloop's address, with sign-in or a token" },
-};
+/** The logo for one app with setup steps. */
+export const brandOfApp = (app: AiAppId): Brand => AI_APPS.find((a) => a.id === app)!.brand;
+/** A maker's logo: that of its first app. */
+export const providerBrand = (p: AiProvider): Brand => brandOfApp(p.surfaces[0].app);
 
-/** The AI apps as cards: your status and how each connects; a click opens the setup in a side panel. */
-export function AiAppCards({ off = false }: { off?: boolean }) {
+const KIND_ICON: Record<AiKind, LucideIcon> = { chat: MessagesSquare, coding: Terminal, editor: Code2, any: Plug };
+const KIND_TINT: Record<AiKind, string> = { chat: "var(--tone-blue)", coding: "oklch(0.58 0.16 300)", editor: "oklch(0.6 0.11 200)", any: "var(--muted-foreground)" };
+
+/** A small coloured label for what kind of app it is: chat app, coding agent… */
+export function AiKindChip({ kind }: { kind: AiKind }) {
+  const Icon = KIND_ICON[kind];
+  return (
+    <span className="tint inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-2xs font-medium" style={{ "--tint": KIND_TINT[kind] } as React.CSSProperties}>
+      <Icon className="size-3" aria-hidden />
+      {AI_KIND_LABEL[kind]}
+    </span>
+  );
+}
+
+/** How many of your connections each app has, from the apps that signed in. */
+export function useAiCounts() {
   const apps = useConnectedApps();
+  const brands = (apps.data?.apps ?? []).map((a) => brandForApp(a.app_name));
+  const count = (app: AiAppId) => (app === "other" ? 0 : brands.filter((b) => b === brandOfApp(app)).length);
+  return { count, loading: apps.isLoading };
+}
+
+/** The ways to use one maker's AI, as rows on its card: what each is, where it runs and whether you connected it. */
+export function AiSurfaceRows({ provider, count, loading }: { provider: AiProvider; count: (app: AiAppId) => number; loading?: boolean }) {
+  return (
+    <ul className="w-full divide-y rounded-lg border bg-muted/30" data-testid={`ai-surfaces-${provider.id}`}>
+      {provider.surfaces.map((s) => {
+        const n = count(s.app);
+        return (
+          <li key={s.app} className="flex min-w-0 items-center gap-2 px-2.5 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate text-xs font-medium text-foreground">{s.name}</span>
+                <AiKindChip kind={s.kind} />
+              </p>
+              <p className="mt-0.5 truncate text-2xs text-muted-foreground">{s.where}</p>
+            </div>
+            {loading ? (
+              <Skeleton className="h-3 w-14" />
+            ) : n ? (
+              <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-medium text-success"><Check className="size-3" aria-hidden /> {n > 1 ? `${n} connected` : "Connected"}</span>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** One way to connect, inside a maker's side panel: your connections when you have some, otherwise its steps. */
+function AiSurfaceBody({ surface, n, blocked }: { surface: AiSurface; n: number; blocked?: React.ReactNode }) {
+  const brand = brandOfApp(surface.app);
+  const facts = (
+    <div className="flex flex-wrap items-center gap-1.5 text-2xs text-muted-foreground">
+      <AiKindChip kind={surface.kind} />
+      <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5" title="Each person connects their own, and it works as them">
+        <User className="size-3" aria-hidden /> {AI_SCOPE_LABEL[surface.scope]}
+      </span>
+      <span>{surface.where}</span>
+    </div>
+  );
+  const guide = <SetupGuide app={surface.app} only />;
+  if (n) {
+    return (
+      <div className="min-w-0 space-y-4">
+        {facts}
+        <PanelSection title="Your connections">
+          <p className="text-xs text-muted-foreground">These are yours and work in every project. Remove one and it stops at once.</p>
+          <ConnectedAppsList brand={brand} />
+        </PanelSection>
+        <details className="rounded-lg border px-3 py-2">
+          <summary className="cursor-pointer text-ui font-medium select-none">Connect {surface.name} on another device</summary>
+          <div className="min-w-0">{guide}</div>
+        </details>
+      </div>
+    );
+  }
+  return (
+    <div className="min-w-0 space-y-4">
+      {facts}
+      <PanelSection title={surface.app === "other" ? "Connect another app to Workloop" : `Connect ${surface.name} to Workloop`}>
+        {blocked ?? (
+          surface.app === "other" ? null : (
+            <p className="text-xs text-muted-foreground">{surface.name} asks you to sign in with Workloop in your browser, and you choose what it may do. No token needed.</p>
+          )
+        )}
+        <div className="min-w-0">{guide}</div>
+      </PanelSection>
+    </div>
+  );
+}
+
+/**
+ * The inside of a maker's side panel. A maker with one app shows it straight
+ * away; Claude, with its chat apps and Claude Code, gets a tab for each,
+ * opening on the one you connected (or the first).
+ */
+export function AiProviderBody({ provider, count, blocked }: { provider: AiProvider; count: (app: AiAppId) => number; blocked?: React.ReactNode }) {
+  const first = provider.surfaces.find((s) => count(s.app))?.app ?? provider.surfaces[0].app;
+  const [tab, setTab] = useState<string>(first);
+  if (provider.surfaces.length === 1) {
+    const s = provider.surfaces[0];
+    return <AiSurfaceBody surface={s} n={count(s.app)} blocked={blocked} />;
+  }
+  return (
+    <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+      <TabsList className="grid h-auto w-full gap-1 p-1" style={{ gridTemplateColumns: `repeat(${provider.surfaces.length}, minmax(0, 1fr))` }}>
+        {provider.surfaces.map((s) => {
+          const n = count(s.app);
+          return (
+            <TabsTrigger key={s.app} value={s.app} className="h-auto flex-col items-start gap-0.5 px-3 py-2 text-left" data-testid={`ai-surface-${s.app}`}>
+              <span className="text-ui font-medium">{s.name}</span>
+              <span className={cn("text-2xs", n ? "font-medium text-success" : "text-muted-foreground")}>{n ? "Connected" : AI_KIND_LABEL[s.kind]}</span>
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+      {provider.surfaces.map((s) => (
+        <TabsContent key={s.app} value={s.app} className="mt-4 min-w-0">
+          <AiSurfaceBody surface={s} n={count(s.app)} blocked={blocked} />
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
+
+/** A maker's status for its card: connected if you connected any of its apps. */
+export function providerStatus(p: AiProvider, count: (app: AiAppId) => number): { n: number; status: CardStatus } {
+  const n = p.surfaces.reduce((t, s) => t + count(s.app), 0);
+  return { n, status: n ? { label: "Connected", tone: "on" } : { label: "Not connected", tone: "off" } };
+}
+
+/** The button on a maker's card: Manage once connected; Connect where there are steps to read; otherwise the one-press shortcut. */
+export function providerShortcut(p: AiProvider, connected: boolean, open: () => void, go: (app: AiAppId) => Promise<void>) {
+  const t = (k: string) => `${k}-${p.id}`;
+  if (connected) return <Button size="sm" variant="outline" onClick={open} data-testid={t("manage")}>Manage</Button>;
+  const s = p.surfaces[0];
+  if (p.surfaces.length > 1 || s.app === "claude" || s.app === "chatgpt") {
+    return <Button size="sm" variant="outline" onClick={open} data-testid={t("connect")}>Connect</Button>;
+  }
+  if (s.app === "other") return <Button size="sm" variant="outline" onClick={open}>Steps</Button>;
+  return (
+    <Button size="sm" variant="outline" onClick={() => { void go(s.app); if (s.app === "antigravity") open(); }}>
+      {ONE_CLICK_LABEL[s.app]}
+    </Button>
+  );
+}
+
+/** Settings › AI connection: one card per AI maker with its apps inside; a click opens the setup in a side panel. */
+export function AiAppCards({ off = false }: { off?: boolean }) {
+  const { count, loading } = useAiCounts();
   const go = useOneClick();
-  const [open, setOpen] = useState<AiAppId | null>(null);
-  const mine = (apps.data?.apps ?? []).map((a) => brandForApp(a.app_name));
-  const statusOf = (a: (typeof AI_APPS)[number]): CardStatus => {
+  const [open, setOpen] = useState<string | null>(null);
+  const providers = [...AI_PROVIDERS, OTHER_AI_PROVIDER];
+  const statusOf = (p: AiProvider): CardStatus => {
     if (off) return { label: "Off in this workspace", tone: "muted" };
-    if (a.id === "other") return { label: "Any MCP app", tone: "off" };
-    const n = mine.filter((b) => b === a.brand).length;
-    return n ? { label: n > 1 ? `Connected by you (${n})` : "Connected by you", tone: "on" } : { label: "Not connected", tone: "off" };
+    if (p.id === "other") return { label: "Any MCP app", tone: "off" };
+    const { n, status } = providerStatus(p, count);
+    return n ? { label: "Connected by you", tone: "on" } : status;
   };
-  const current = AI_APPS.find((a) => a.id === open);
+  const current = providers.find((p) => p.id === open);
   return (
     <div className="py-4">
       <div className="mb-4 space-y-1.5">
@@ -446,26 +591,20 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
         <CopyField value={serverUrl()} label="server address" />
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {AI_APPS.map((a) => {
-          const st = statusOf(a);
-          const shortcut = st.tone === "on" ? (
-            <Button size="sm" variant="outline" onClick={() => setOpen(a.id)}>Manage</Button>
-          ) : a.id === "claude" || a.id === "chatgpt" || a.id === "other" ? (
-            <Button size="sm" variant="outline" onClick={() => setOpen(a.id)}>{a.id === "other" ? "Steps" : "Connect"}</Button>
-          ) : (
-            <Button size="sm" variant="outline" onClick={() => { void go(a.id); if (a.id === "claude-code" || a.id === "antigravity") setOpen(a.id); }}>{ONE_CLICK_LABEL[a.id]}</Button>
-          );
+        {providers.map((p) => {
+          const st = statusOf(p);
           return (
             <AppCard
-              key={a.id}
-              brand={a.brand}
-              name={a.name}
+              key={p.id}
+              brand={providerBrand(p)}
+              name={p.name}
               status={st}
-              text={AI_HOW[a.id].text}
-              testId={`ai-app-${a.id}`}
-              onOpen={() => setOpen(a.id)}
-              badges={<Badge variant="outline" className="h-5 px-1.5 text-2xs font-normal">{AI_HOW[a.id].how}</Badge>}
-              action={off ? null : shortcut}
+              text={p.text}
+              testId={`ai-app-${p.id}`}
+              loading={loading}
+              onOpen={() => setOpen(p.id)}
+              badges={<AiSurfaceRows provider={p} count={count} loading={loading} />}
+              action={off ? null : providerShortcut(p, st.tone === "on", () => setOpen(p.id), go)}
             />
           );
         })}
@@ -473,24 +612,19 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
       <AppPanel
         open={!!current}
         onClose={() => setOpen(null)}
-        brand={current?.brand}
-        name={current ? `${current.name}` : ""}
+        brand={current ? providerBrand(current) : undefined}
+        name={current?.name ?? ""}
         status={current ? statusOf(current) : { label: "", tone: "off" }}
-        text={current ? `${AI_HOW[current.id].text} ${current.id === "other" ? "" : `${current.name} asks you to sign in with Workloop in your browser, and you choose what it may do.`}` : ""}
+        text={current?.text ?? ""}
         testId="ai-app-panel"
       >
         {current ? (
-          <>
-            {off ? <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">The AI connection is off. Turn on <b>Allow the AI connection</b> above first; until then these steps won&apos;t work.</p> : null}
-            {current.id !== "other" && statusOf(current).tone === "on" ? (
-              <PanelSection title="Your connections">
-                <ConnectedAppsList brand={current.brand} />
-              </PanelSection>
-            ) : null}
-            <PanelSection title={`Connect ${current.name === "Other apps" ? "another app" : current.name} to Workloop`}>
-              <SetupGuide app={current.id} only />
-            </PanelSection>
-          </>
+          <AiProviderBody
+            key={current.id}
+            provider={current}
+            count={count}
+            blocked={off ? <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">The AI connection is off. Turn on <b>Allow the AI connection</b> above first; until then these steps won&apos;t work.</p> : undefined}
+          />
         ) : null}
       </AppPanel>
     </div>
