@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell, AppShellLoading } from "@/components/app/shell/app-shell";
 import { ServiceWorkerRegister } from "@/components/settings/sw-register";
+import { MentionMeStyle } from "@/components/editor/mention-me-style";
 
 /**
  * Signed-in area. The shell reads the URL and the session in the browser, so it
@@ -12,6 +13,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <Suspense fallback={<AppShellLoading />}>
       <AppShell>
         <ServiceWorkerRegister />
+        <MentionMeStyle />
         {children}
       </AppShell>
     </Suspense>

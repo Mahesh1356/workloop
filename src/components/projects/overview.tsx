@@ -20,6 +20,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
 import { formatPlainDate, todayUtc } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
+import { progressColor } from "@/lib/shared/progress-tone";
 import { canEdit, type ProjectDetail, type ProjectSummaryPayload } from "./hooks";
 import { ProjectBadge } from "./pickers";
 
@@ -91,19 +92,19 @@ export function StatCards({ s, showPoints }: { s: ProjectSummaryPayload["summary
   const open = s.todo + s.in_progress;
   const pts = s.points_total ? Math.round((s.points_done / s.points_total) * 100) : 0;
   const items = [
-    { label: "Open", value: open, icon: CircleDashed, tone: "text-slate-500", hint: `${s.todo} not started` },
-    { label: "In progress", value: s.in_progress, icon: CircleDot, tone: "text-status-progress", hint: open ? `${Math.round((s.in_progress / open) * 100)}% of open work` : "Nothing started" },
-    { label: "Done", value: s.done, icon: CheckCircle2, tone: "text-status-done", hint: s.total ? `${Math.round((s.done / s.total) * 100)}% of all tickets` : "—" },
-    { label: "Blocked", value: s.blocked, icon: AlertTriangle, tone: "text-destructive", hint: s.blocked ? "Needs attention" : "All clear", alert: s.blocked > 0 },
-    { label: "Overdue", value: s.overdue, icon: CalendarClock, tone: "text-priority-high", hint: s.overdue ? "Past their due date" : "On schedule", alert: s.overdue > 0 },
+    { label: "Open", value: open, icon: CircleDashed, tone: "var(--tone-blue)", hint: `${s.todo} not started` },
+    { label: "In progress", value: s.in_progress, icon: CircleDot, tone: "var(--status-progress)", hint: open ? `${Math.round((s.in_progress / open) * 100)}% of open work` : "Nothing started" },
+    { label: "Done", value: s.done, icon: CheckCircle2, tone: "var(--status-done)", hint: s.total ? `${Math.round((s.done / s.total) * 100)}% of all tickets` : "—" },
+    { label: "Blocked", value: s.blocked, icon: AlertTriangle, tone: "var(--tone-red)", hint: s.blocked ? "Needs attention" : "All clear", alert: s.blocked > 0 },
+    { label: "Overdue", value: s.overdue, icon: CalendarClock, tone: "var(--priority-high)", hint: s.overdue ? "Past their due date" : "On schedule", alert: s.overdue > 0 },
     ...(showPoints
-      ? [{ label: "Points done", value: `${s.points_done}/${s.points_total}`, icon: Gauge, tone: "text-muted-foreground", hint: `${pts}% of estimated work` }]
-      : [{ label: "Total", value: s.total, icon: ListTodo, tone: "text-muted-foreground", hint: "Tickets in this project" }]),
+      ? [{ label: "Points done", value: `${s.points_done}/${s.points_total}`, icon: Gauge, tone: "var(--tone-cyan)", hint: `${pts}% of estimated work` }]
+      : [{ label: "Total", value: s.total, icon: ListTodo, tone: "var(--tone-violet)", hint: "Tickets in this project" }]),
   ];
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {items.map((it) => (
-        <StatCard key={it.label} label={it.label} value={it.value} icon={it.icon} iconClassName={it.tone} hint={it.hint} alert={it.alert} />
+        <StatCard key={it.label} label={it.label} value={it.value} icon={it.icon} tone={it.tone} hint={it.hint} alert={it.alert} />
       ))}
     </div>
   );
@@ -223,7 +224,7 @@ export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: Pr
           </div>
         </div>
         <div className="space-y-1.5">
-          <Progress value={pct} className="h-2" />
+          <Progress value={pct} className="h-2" color={progressColor(pct, { timeUsedPct: elapsedPct })} />
           {elapsedPct != null ? (
             <div className="relative h-1">
               <span className="absolute -top-3.5 h-3 w-px bg-foreground/40" style={{ left: `${elapsedPct}%` }} title="Time elapsed" />
@@ -279,7 +280,7 @@ export function MilestonesCard({ milestones, projectKey }: { milestones: Project
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Progress value={pct} className="h-1.5 flex-1" />
+                    <Progress value={pct} className="h-1.5 flex-1" color={progressColor(pct, { late: !!late })} />
                     <span className="w-24 text-right text-xs text-muted-foreground tabular-nums">{m.done}/{m.total} · {pct}%</span>
                   </div>
                 </li>

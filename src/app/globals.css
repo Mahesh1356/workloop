@@ -97,11 +97,12 @@
   --card-shadow: 0 1px 1px rgb(17 17 19 / 0.03), 0 1px 2px rgb(17 17 19 / 0.04);
   --card-shadow-hover: 0 2px 4px rgb(17 17 19 / 0.05), 0 6px 16px -4px rgb(17 17 19 / 0.08);
 
-  --chart-1: #18181b;
-  --chart-2: #52525b;
-  --chart-3: #8b8b94;
-  --chart-4: #b4b4bc;
-  --chart-5: #d8d8dd;
+  /* Charts: the standard colours, in order blue, green, yellow, violet, cyan. */
+  --chart-1: var(--tone-blue);
+  --chart-2: var(--tone-green);
+  --chart-3: var(--tone-yellow);
+  --chart-4: var(--tone-violet);
+  --chart-5: var(--tone-cyan);
 
   /* Left menu: soft near-black (not pure black), white text, grey icons */
   --sidebar: #17171a;
@@ -122,6 +123,8 @@
   --tone-yellow: oklch(0.75 0.14 80);
   --tone-red: oklch(0.58 0.18 27);
   --tone-blue: oklch(0.58 0.14 250);
+  --tone-violet: oklch(0.58 0.15 293);
+  --tone-cyan: oklch(0.66 0.11 215);
 
   /* Meaningful but muted */
   --status-todo: oklch(0.62 0.01 286);
@@ -163,11 +166,11 @@
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
   --card-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.35), 0 8px 20px -6px rgb(0 0 0 / 0.5);
 
-  --chart-1: #ededf0;
-  --chart-2: #a1a1aa;
-  --chart-3: #71717a;
-  --chart-4: #52525b;
-  --chart-5: #3f3f46;
+  --chart-1: oklch(from var(--tone-blue) 0.7 c h);
+  --chart-2: oklch(from var(--tone-green) 0.72 c h);
+  --chart-3: oklch(from var(--tone-yellow) 0.8 c h);
+  --chart-4: oklch(from var(--tone-violet) 0.7 c h);
+  --chart-5: oklch(from var(--tone-cyan) 0.75 c h);
 
   /* Left menu stays a shade lighter than the page so the two don't blend */
   --sidebar: #1a1a1e;
@@ -370,4 +373,29 @@
   ul[data-type="taskList"] > li > div { flex: 1 1 auto; min-width: 0; }
   ul[data-type="taskList"] > li > div > p { margin: 0; }
   ul[data-type="taskList"] > li[data-checked="true"] > div { color: var(--muted-foreground); text-decoration: line-through; }
+}
+
+/* Mentions in descriptions, comments and docs: @person blue, #ticket green, and a mention of
+   the signed-in person yellow (MentionMeStyle adds that rule with their id). */
+@layer components {
+  .wl-mention {
+    border-radius: 0.25rem;
+    padding: 0.0625rem 0.3rem;
+    font-weight: 500;
+    background: color-mix(in oklab, #3b82f6 12%, transparent);
+    color: #1d4ed8;
+    box-decoration-break: clone;
+  }
+  .dark .wl-mention { background: color-mix(in oklab, #60a5fa 18%, transparent); color: #93c5fd; }
+  .wl-mention[data-kind="item"] {
+    cursor: pointer;
+    background: color-mix(in oklab, #10b981 12%, transparent);
+    color: #047857;
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+  }
+  .dark .wl-mention[data-kind="item"] { background: color-mix(in oklab, #34d399 16%, transparent); color: #6ee7b7; }
+  .wl-mention[data-kind="item"]:hover { text-decoration: underline; text-underline-offset: 2px; }
+  :root { --mention-me-bg: color-mix(in oklab, #f59e0b 22%, transparent); --mention-me-fg: #92400e; }
+  .dark { --mention-me-bg: color-mix(in oklab, #fbbf24 22%, transparent); --mention-me-fg: #fcd34d; }
 }

@@ -21,6 +21,7 @@ import { fileUrl, usePeople } from "@/lib/client/hooks";
 import { get } from "@/lib/client/api";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { progressColor } from "@/lib/shared/progress-tone";
 import { useCreateItem, useLinkMutations, usePendingItem, useUpdateItem } from "./hooks";
 import { StatusPicker, personName } from "./pickers";
 import type { Attachment, DocLink, ItemDetail, ItemLink, ItemRow, LinkKind, ProjectMeta } from "./types";
@@ -80,7 +81,7 @@ export function SubtasksSection({ detail, meta, canEdit, onOpen }: { detail: Ite
     >
       {subtasks.length ? (
         <div className="mb-2 flex items-center gap-3">
-          <Progress value={pct} className="h-1.5 flex-1" />
+          <Progress value={pct} className="h-1.5 flex-1" color={progressColor(pct)} />
           <span className="w-9 text-right text-xs text-muted-foreground tabular-nums">{pct}%</span>
         </div>
       ) : null}

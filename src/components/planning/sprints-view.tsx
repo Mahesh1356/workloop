@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Link from "@/components/app/link";
 import { startActionToast } from "@/lib/client/action-toast";
 import { pendingClass, pendingProps } from "@/components/common/pending";
@@ -23,11 +23,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
+import { progressColor, timeUsedPct } from "@/lib/shared/progress-tone";
 import { BurndownChart, VelocityChart } from "./charts";
 import { errorText, useBurndown, useDeleteSprint, useSprints } from "./hooks";
 import { CompleteSprintDialog, SprintFormDialog, StartSprintDialog } from "./sprint-dialogs";
 import { canEdit, type SprintWithTotals, type Velocity } from "./types";
-import { pct, sprintRange, sprintTimeLeft } from "./utils";
+import { dayDiff, localToday, pct, sprintDay, sprintRange, sprintTimeLeft } from "./utils";
 
 type DialogState = { kind: "edit" | "start" | "complete" | "delete"; sprint: SprintWithTotals } | { kind: "create" } | null;
 
@@ -165,9 +166,9 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
 }
 
 function StateBadge({ state }: { state: SprintWithTotals["state"] }) {
-  if (state === "active") return <Badge variant="success" className="h-5 px-1.5 text-[11px]">Active</Badge>;
-  if (state === "planned") return <Badge variant="info" className="h-5 px-1.5 text-[11px]">Planned</Badge>;
-  return <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">Completed</Badge>;
+  if (state === "active") return <Badge variant="info" className="h-5 px-1.5 text-[11px]">Active</Badge>;
+  if (state === "planned") return <Badge variant="outline" className="h-5 px-1.5 text-[11px]">Planned</Badge>;
+  return <Badge variant="success" className="h-5 px-1.5 text-[11px]">Completed</Badge>;
 }
 
 function SprintActions({ sprint, onAction }: { sprint: SprintWithTotals; onAction: (k: "edit" | "start" | "complete" | "delete") => void }) {
@@ -201,7 +202,20 @@ function SprintRowItem({
   onSelect: () => void;
   onAction: (k: "edit" | "start" | "complete" | "delete") => void;
 }) {
-  const p = pct(sprint.points_done, sprint.points_total);
+  // Points when the sprint has estimates, else tickets.
+  const p = sprint.points_total ? pct(sprint.points_done, sprint.points_total) : pct(sprint.done_count, sprint.count);
+  // A finished sprint that left work undone shows amber, so it stands out from the clean ones.
+  const left = sprint.count - sprint.done_count;
+  const closedShort = sprint.state === "closed" && left > 0;
+  const color =
+    sprint.state === "active" ? progressColor(p, { timeUsedPct: timeUsedPct(sprint.start_at, sprint.end_at) })
+    : sprint.state === "closed" ? (closedShort ? "var(--tone-yellow)" : "var(--status-done)")
+    : "var(--muted-foreground)";
+  const starts = sprint.state === "planned" && sprint.start_at ? dayDiff(localToday(), sprintDay(sprint.start_at)!) : null;
+  const when =
+    sprint.state === "active" ? sprintTimeLeft(sprint)
+    : sprint.state === "closed" ? "ended"
+    : starts == null ? "not scheduled" : starts > 0 ? `starts in ${starts}d` : starts === 0 ? "starts today" : "ready to start";
   return (
     <li {...pendingProps(pending)} className={pendingClass(pending)}>
       <div
@@ -212,17 +226,28 @@ function SprintRowItem({
         aria-current={selected}
         className={cn("flex cursor-pointer flex-col gap-1.5 px-3 py-2.5 outline-none transition-colors hover:bg-accent/50 focus-visible:bg-accent/60", selected && "bg-primary/[0.05] shadow-[inset_2px_0_0_var(--primary)]")}
       >
+        {/* Name, then how far along it is. */}
         <div className="flex items-center gap-2">
-          {sprint.state === "active" ? <CircleDot className="size-3.5 text-status-done" /> : sprint.state === "closed" ? <CheckCircle2 className="size-3.5 text-muted-foreground" /> : <Clock className="size-3.5 text-muted-foreground" />}
+          {sprint.state === "active" ? <CircleDot className="size-3.5 shrink-0 text-(--tone-blue)" /> : sprint.state === "closed" ? <CheckCircle2 className="size-3.5 shrink-0 text-status-done" /> : <Clock className="size-3.5 shrink-0 text-muted-foreground" />}
           <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{sprint.name}</span>
+          {sprint.count ? (
+            <span className="tint shrink-0 rounded-full border px-1.5 text-[11px] leading-[18px] font-semibold tabular-nums" style={{ "--tint": color } as CSSProperties}>{p}%</span>
+          ) : null}
           {editable && sprint.state !== "closed" ? <SprintActions sprint={sprint} onAction={onAction} /> : null}
         </div>
-        <div className="flex items-center gap-2 pl-5.5 text-xs text-muted-foreground">
-          <span className="truncate">{sprintRange(sprint)}</span>
-          <span className="ml-auto shrink-0 tabular-nums">{sprint.done_count}/{sprint.count} · {sprint.points_done}/{sprint.points_total} pts</span>
+        {/* When. */}
+        <div className="truncate pl-5.5 text-xs text-muted-foreground">
+          {sprintRange(sprint)}
+          {when ? <span className={cn(sprint.state === "active" && "font-medium text-foreground/80")}> · {when}</span> : null}
         </div>
-        <div className="ml-5.5 h-1 overflow-hidden rounded-full bg-muted">
-          <div className={cn("h-full rounded-full", sprint.state === "closed" ? "bg-muted-foreground/50" : "bg-primary")} style={{ width: `${p}%` }} />
+        <div className="ml-5.5 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full" style={{ width: `${p}%`, backgroundColor: color }} />
+        </div>
+        {/* What's done, in words. */}
+        <div className="flex items-center gap-2 pl-5.5 text-[11px] text-muted-foreground tabular-nums">
+          <span>{sprint.count ? `${sprint.done_count} of ${sprint.count} tickets` : "No tickets yet"}</span>
+          {closedShort ? <span className="font-medium text-amber-700 dark:text-amber-400">· {left} left over</span> : null}
+          {sprint.points_total ? <span className="ml-auto">{sprint.points_done} of {sprint.points_total} pts</span> : null}
         </div>
       </div>
     </li>

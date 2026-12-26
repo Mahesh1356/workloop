@@ -44,7 +44,7 @@ export function BurndownChart({ days }: { days: BurndownDay[] }) {
 
 const velocityConfig = {
   committed: { label: "Committed", color: "color-mix(in oklch, var(--muted-foreground) 45%, transparent)" },
-  completed: { label: "Completed", color: "var(--chart-1)" },
+  completed: { label: "Completed", color: "var(--status-done)" },
 } satisfies ChartConfig;
 
 export function VelocityChart({ rows }: { rows: Velocity[] }) {

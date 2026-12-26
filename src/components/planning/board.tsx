@@ -40,6 +40,7 @@ import { signalItem } from "@/components/feedback/celebrate";
 import { ApiClientError } from "@/lib/client/api";
 import { rankBetween } from "@/lib/shared/rank";
 import { cn } from "@/lib/utils";
+import { progressColor, timeUsedPct } from "@/lib/shared/progress-tone";
 import { BoardCard, type CardLookups } from "./card";
 import { QuickFilters, activeFilterCount } from "./filters";
 import { errorText, moveItem, pk, useBoard, useQuickAdd, type MoveBody } from "./hooks";
@@ -311,7 +312,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
               {shownSprint.state === "active" ? <span className="font-medium text-foreground/80">{sprintTimeLeft(shownSprint)}</span> : null}
               {shownSprint.goal ? <span className="hidden max-w-80 items-center gap-1 truncate lg:inline-flex"><Target className="size-3.5 shrink-0" /><span className="truncate">{shownSprint.goal}</span></span> : null}
               <span className="inline-flex items-center gap-2">
-                <Progress value={pct(shownSprint.points_done, shownSprint.points_total)} className="h-1.5 w-20" />
+                <Progress value={pct(shownSprint.points_done, shownSprint.points_total)} className="h-1.5 w-20" color={progressColor(pct(shownSprint.points_done, shownSprint.points_total), { timeUsedPct: shownSprint.state === "active" ? timeUsedPct(shownSprint.start_at, shownSprint.end_at) : null })} />
                 <span className="tabular-nums">{shownSprint.points_done}/{shownSprint.points_total} pts</span>
               </span>
             </div>

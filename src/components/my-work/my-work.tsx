@@ -36,14 +36,16 @@ import {
   type DueBucket, type MyWorkView,
 } from "@/lib/shared/my-work";
 import { cn } from "@/lib/utils";
+import { progressColor } from "@/lib/shared/progress-tone";
 
-const BUCKET_LOOK: Record<DueBucket | "done", { icon: typeof Sun; tone: string }> = {
-  overdue: { icon: AlarmClock, tone: "text-destructive" },
-  today: { icon: Sun, tone: "text-amber-700 dark:text-amber-400" },
-  week: { icon: CalendarDays, tone: "text-primary" },
-  later: { icon: CalendarRange, tone: "text-muted-foreground" },
-  none: { icon: CalendarRange, tone: "text-muted-foreground" },
-  done: { icon: CheckCircle2, tone: "text-muted-foreground" },
+// Red late, yellow today, blue this week, violet later, grey none, green done.
+const BUCKET_LOOK: Record<DueBucket | "done", { icon: typeof Sun; tone: string; color: string }> = {
+  overdue: { icon: AlarmClock, tone: "text-destructive", color: "var(--tone-red)" },
+  today: { icon: Sun, tone: "text-amber-700 dark:text-amber-400", color: "var(--tone-yellow)" },
+  week: { icon: CalendarDays, tone: "text-blue-700 dark:text-blue-400", color: "var(--tone-blue)" },
+  later: { icon: CalendarRange, tone: "text-violet-700 dark:text-violet-400", color: "var(--tone-violet)" },
+  none: { icon: CalendarRange, tone: "text-muted-foreground", color: "var(--muted-foreground)" },
+  done: { icon: CheckCircle2, tone: "text-status-done", color: "var(--status-done)" },
 };
 const CATEGORY_LABEL = { todo: "To do", in_progress: "In progress", done: "Done" } as const;
 const PRIORITY_LABEL = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low", none: "No priority" } as const;
@@ -130,7 +132,7 @@ function CountsCard() {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {DUE_BUCKETS.slice(0, 4).map((b) => (
-        <StatCard key={b.value} label={b.label} icon={BUCKET_LOOK[b.value].icon} iconClassName={BUCKET_LOOK[b.value].tone}
+        <StatCard key={b.value} label={b.label} icon={BUCKET_LOOK[b.value].icon} tone={BUCKET_LOOK[b.value].color}
           loading={isLoading} value={counts[b.value]} alert={b.value === "overdue" && counts.overdue > 0} />
       ))}
     </div>
@@ -158,7 +160,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
       description={`${shown.length} ${shown.length === 1 ? "ticket" : "tickets"}${view.done_days ? `, with ones done in the last ${view.done_days} days` : ", open"}${n ? ` · ${n} ${n === 1 ? "filter" : "filters"}` : ""}`}
       refreshing={isPlaceholderData}
     >
-      <div className="flex flex-wrap items-center gap-1.5 border-b px-4 pb-3 md:px-5">
+      <div className="flex flex-wrap items-center gap-1.5 border-b pb-3">
         <Select value={view.scope} onValueChange={(v) => set({ scope: v as MyWorkView["scope"] })}>
           <SelectTrigger size="sm" className="order-1 min-w-0 flex-1 sm:order-none sm:w-40 sm:flex-none" aria-label="Which tickets"><SelectValue /></SelectTrigger>
           <SelectContent>{MY_WORK_SCOPES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
@@ -177,7 +179,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
           <SelectContent>{MY_WORK_SORTS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      <div className="space-y-4 px-4 py-3 md:px-5">
+      <div className="space-y-4 pt-3">
         {isPending ? (
           <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
         ) : !shown.length ? (
@@ -318,7 +320,7 @@ function InboxCard() {
   const unread = data?.pages[0]?.unread ?? 0;
   return (
     <section className="min-w-0 rounded-xl border bg-card shadow-xs">
-      <div className="flex items-center gap-2 border-b px-3 py-2.5">
+      <div className="flex items-center gap-2 border-b px-4 pt-4 pb-3 md:px-5">
         <InboxIcon className="size-4 text-muted-foreground" />
         <span className="text-sm font-medium">Notifications</span>
         {unread ? <CountBadge className="bg-primary/10 text-primary">{unread}</CountBadge> : null}
@@ -336,13 +338,13 @@ function InboxCard() {
               type="button"
               disabled={!n.project_key || !n.item_number}
               onClick={() => n.project_key && n.item_number && sheet.open(n.project_key, n.item_number)}
-              className="flex w-full items-start gap-2.5 border-t px-3 py-2.5 text-left first:border-t-0 hover:bg-accent/50"
+              className="flex w-full items-start gap-2.5 border-t px-4 py-2.5 text-left first:border-t-0 hover:bg-accent/50 md:px-5"
             >
               <UserAvatar user={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="xs" className="mt-0.5" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-[13px] leading-snug">
                   <span className="font-medium">{noticeActor(n)}</span> {notificationText(n.kind, n.changes)}{" "}
-                  <span className="text-muted-foreground">{n.project_key && n.item_number ? `${n.project_key}-${n.item_number}` : n.title}</span>
+                  <span className={cn("text-muted-foreground", n.project_key && n.item_number && "font-mono text-xs whitespace-nowrap")}>{n.project_key && n.item_number ? `${n.project_key}-${n.item_number}` : n.title}</span>
                 </span>
                 <span className="text-[11px] text-muted-foreground">{relativeTime(n.created_at)}</span>
               </span>
@@ -370,7 +372,7 @@ function UpcomingCard() {
   const total = [...byDay.values()].reduce((n, l) => n + l.length, 0);
   return (
     <Widget title="Coming up" description={`${total} due in the next two weeks`}>
-      <div className="px-4 pb-4 md:px-5">
+      <div>
         {isPending ? <Skeleton className="h-32" /> : (
           <ol className="grid grid-cols-7 gap-1.5">
             {days.map((d) => {
@@ -405,7 +407,7 @@ function SprintsCard() {
   const items = data?.items ?? [];
   return (
     <Widget title="Your sprints" description="Running sprints with your tickets">
-      <div className="space-y-3 px-4 pb-4 md:px-5">
+      <div className="space-y-3">
         {isPending ? <Skeleton className="h-24" /> : !sprints.length ? (
           <p className="py-6 text-center text-sm text-muted-foreground">None of your tickets are in a running sprint.</p>
         ) : sprints.map((s) => {
@@ -413,6 +415,7 @@ function SprintsCard() {
           const done = mine.filter((i) => i.status_category === "done").length;
           const left = s.end_at ? Math.ceil((Date.parse(s.end_at) - Date.parse(`${today}T00:00:00Z`)) / 86400_000) : null;
           const key = mine[0]?.project_key;
+          const p = mine.length ? Math.round((done / mine.length) * 100) : 0;
           return (
             <div key={s.id} className="space-y-1.5">
               <div className="flex items-center gap-2 text-[13px]">
@@ -420,7 +423,9 @@ function SprintsCard() {
                 {key ? <Link href={`/p/${key}/backlog`} className="min-w-0 flex-1 truncate font-medium hover:underline">{s.name}</Link> : <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>}
                 <span className="shrink-0 text-xs text-muted-foreground">{left == null ? "" : left < 0 ? "Ended" : `${left}d left`}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${mine.length ? (done / mine.length) * 100 : 0}%` }} /></div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full" style={{ width: `${p}%`, backgroundColor: progressColor(p, { late: left != null && left < 0 }) }} />
+              </div>
               <p className="text-xs text-muted-foreground">{done} of your {mine.length} done</p>
             </div>
           );
@@ -436,7 +441,7 @@ function WeekCard() {
   const points = done.reduce((n, i) => n + (i.story_points ?? 0), 0);
   return (
     <Widget title="Your week" description="Finished in the last 7 days">
-      <div className="space-y-3 px-4 pb-4 md:px-5">
+      <div className="space-y-3">
         {isPending ? <Skeleton className="h-20" /> : (
           <>
             <p className="flex items-baseline gap-2">

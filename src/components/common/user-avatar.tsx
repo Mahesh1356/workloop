@@ -22,10 +22,21 @@ export function initials(name: string | null | undefined) {
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "")).toUpperCase() || "?";
 }
 
-function colorFor(id: string) {
+const HUES = [245, 295, 160, 65, 15, 270, 195, 335];
+
+function indexFor(id: string) {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return COLORS[h % COLORS.length];
+  return h % COLORS.length;
+}
+
+function colorFor(id: string) {
+  return COLORS[indexFor(id)];
+}
+
+/** A person's colour (same hue as their avatar), brighter for bars and legends. */
+export function personColor(id: string): string {
+  return `oklch(0.6 0.13 ${HUES[indexFor(id) % HUES.length]})`;
 }
 
 export function UserAvatar({

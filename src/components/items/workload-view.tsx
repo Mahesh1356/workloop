@@ -281,7 +281,7 @@ export function WorkloadView({ projectKey }: { projectKey: string }) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div ref={scroller} className="relative min-h-0 flex-1 overflow-auto overscroll-contain" data-testid="workload">
+        <div ref={scroller} className="relative max-h-[calc(100svh-2rem)] min-h-0 flex-1 overflow-auto overscroll-x-contain" data-testid="workload">
           <div className="min-w-max">
             {/* Column headers */}
             <div className="sticky top-0 z-20 flex border-b bg-background">
@@ -292,7 +292,7 @@ export function WorkloadView({ projectKey }: { projectKey: string }) {
                 <div key={c.id} className={cn("shrink-0 border-r px-3 py-2", c.active && "bg-muted/50")} style={{ width: COL_W }}>
                   <div className="flex items-center gap-1.5 text-sm font-semibold">
                     <span className="truncate">{c.label}</span>
-                    {c.active ? <span className="rounded bg-foreground px-1 text-[10px] font-medium text-background">{c.kind === "sprint" ? "Active" : "Now"}</span> : null}
+                    {c.active ? <span className="tint rounded border px-1 text-[10px] font-medium [--tint:var(--tone-blue)]">{c.kind === "sprint" ? "Active" : "Now"}</span> : null}
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span className="truncate">{c.sub}</span>
@@ -350,8 +350,11 @@ export function WorkloadView({ projectKey }: { projectKey: string }) {
                         className={cn(
                           "relative flex shrink-0 flex-col gap-1.5 border-r p-2 transition-colors",
                           c.active && "bg-muted/25",
-                          tone === "over" && "bg-red-500/[0.07]",
-                          tone === "near" && "bg-amber-500/[0.08]",
+                          // A light colour when there's work: green fits, yellow nearly full, red over, blue no capacity set.
+                          load > 0 && tone === "ok" && "bg-(--tone-green)/[0.1]",
+                          load > 0 && tone === "none" && "bg-(--tone-blue)/[0.09]",
+                          tone === "near" && "bg-(--tone-yellow)/[0.11]",
+                          tone === "over" && "bg-(--tone-red)/[0.08]",
                           over === key && "bg-foreground/[0.06] ring-2 ring-foreground/30 ring-inset",
                         )}
                         style={{ width: COL_W, minHeight: 84 }}
@@ -429,7 +432,7 @@ function CellHeader({
   const meter =
     cap?.cap != null ? (
       <div className="h-1 overflow-hidden rounded-full bg-muted">
-        <div className={cn("h-full rounded-full", tone === "over" ? "bg-red-500" : tone === "near" ? "bg-amber-500" : "bg-foreground/60")} style={{ width: `${Math.round(pct * 100)}%` }} />
+        <div className={cn("h-full rounded-full", tone === "over" ? "bg-(--tone-red)" : tone === "near" ? "bg-(--tone-yellow)" : "bg-(--tone-green)")} style={{ width: `${Math.round(pct * 100)}%` }} />
       </div>
     ) : null;
   const status = tone === "over" ? <span className="font-medium text-red-600 dark:text-red-400">Over by {fmtNum(load - (cap?.cap ?? 0))}</span> : tone === "near" ? <span className="font-medium text-amber-600 dark:text-amber-400">Nearly full</span> : null;

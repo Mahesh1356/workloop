@@ -2,10 +2,10 @@
 
 import { StatCard } from "@/components/common/stat-card";
 import Link from "@/components/app/link";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarX2, CheckCircle2, Info, Minus, TrendingDown } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarX2, CheckCircle2, CircleDot, Info, Minus, PlusCircle, Timer, TrendingDown, type LucideIcon } from "lucide-react";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
@@ -58,13 +58,21 @@ export function WidgetError({ error }: { error: Error }) {
 
 /* ------------------------------------------------------------------ KPIs */
 
-export function Kpi({ label, value, sub, delta, loading }: { label: string; value: ReactNode; sub?: ReactNode; delta?: { now: number; prev: number }; loading?: boolean }) {
+export function Kpi({ label, value, sub, delta, loading, icon, tone }: {
+  label: string; value: ReactNode; sub?: ReactNode; delta?: { now: number; prev: number }; loading?: boolean;
+  icon?: LucideIcon; tone?: string;
+}) {
   let trend: ReactNode = null;
   if (delta && !loading) {
     const d = delta.now - delta.prev;
     const Icon = d > 0 ? ArrowUpRight : d < 0 ? ArrowDownRight : Minus;
+    // More done is better: up is green, down is red, the same stays grey.
     trend = (
-      <span className="inline-flex items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums" title="Compared with the previous period of the same length">
+      <span
+        className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums", d === 0 ? "bg-muted text-muted-foreground" : "tint")}
+        style={d === 0 ? undefined : ({ "--tint": d > 0 ? "var(--tone-green)" : "var(--tone-red)" } as CSSProperties)}
+        title="Compared with the previous period of the same length"
+      >
         <Icon className="size-3" />
         {d === 0 ? "same" : `${d > 0 ? "+" : ""}${d}`} vs previous
       </span>
@@ -74,6 +82,8 @@ export function Kpi({ label, value, sub, delta, loading }: { label: string; valu
     <StatCard
       label={label}
       value={value}
+      icon={icon}
+      tone={tone}
       loading={loading}
       hint={
         <>
@@ -89,11 +99,13 @@ export function KpiRow({ t, loading }: { t: Throughput | undefined; loading: boo
   const x = t?.totals;
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Kpi label="Done in period" value={x?.done ?? 0} delta={x ? { now: x.done, prev: x.done_prev } : undefined} loading={loading} />
-      <Kpi label="New tickets" value={x?.created ?? 0} loading={loading} sub={x ? <span>{x.created > x.done ? "more came in than went out" : "kept up with intake"}</span> : null} />
-      <Kpi label="Open now" value={x?.open ?? 0} loading={loading} sub={x?.overdue ? <span>{x.overdue} overdue</span> : <span>none overdue</span>} />
+      <Kpi label="Done in period" icon={CheckCircle2} tone="var(--status-done)" value={x?.done ?? 0} delta={x ? { now: x.done, prev: x.done_prev } : undefined} loading={loading} />
+      <Kpi label="New tickets" icon={PlusCircle} tone="var(--tone-blue)" value={x?.created ?? 0} loading={loading} sub={x ? <span>{x.created > x.done ? "more came in than went out" : "kept up with intake"}</span> : null} />
+      <Kpi label="Open now" icon={CircleDot} tone="var(--status-progress)" value={x?.open ?? 0} loading={loading} sub={x?.overdue ? <span className="font-medium text-destructive">{x.overdue} overdue</span> : <span>none overdue</span>} />
       <Kpi
         label="Avg time to done"
+        icon={Timer}
+        tone="var(--tone-violet)"
         value={x?.avg_cycle_days == null ? "—" : `${x.avg_cycle_days}d`}
         loading={loading}
         sub={<span>from created to done</span>}
@@ -157,7 +169,7 @@ export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[]
               </div>
               <p className="mt-2 line-clamp-2 min-h-8 text-xs leading-4 text-muted-foreground">{r.reason}</p>
               <div className="mt-3 flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground/60" style={{ width: `${pct}%` }} /></div>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", HEALTH[r.health].dot)} style={{ width: `${pct}%` }} /></div>
                 <span className="text-[11px] text-muted-foreground tabular-nums">{pct}% done</span>
               </div>
               <dl className="mt-3 grid grid-cols-3 gap-2 border-t pt-2.5 text-[11px] text-muted-foreground">
@@ -181,8 +193,8 @@ export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[]
 /* ------------------------------------------------------------------ throughput */
 
 const throughputConfig = {
-  created: { label: "New", color: "color-mix(in oklch, var(--muted-foreground) 40%, transparent)" },
-  done: { label: "Done", color: "var(--chart-1)" },
+  created: { label: "New", color: "var(--tone-blue)" },
+  done: { label: "Done", color: "var(--status-done)" },
 } satisfies ChartConfig;
 
 export function ThroughputChart({ t, loading }: { t: Throughput | undefined; loading: boolean }) {
@@ -240,7 +252,7 @@ export function WorkloadTable({ rows, loading }: { rows: WorkloadRow[] | undefin
               <TableCell>
                 <span className="flex items-center gap-2">
                   <span className="w-6 text-right tabular-nums">{r.open}</span>
-                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-foreground/45" style={{ width: `${(r.open / max) * 100}%` }} /></span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-(--chart-1)" style={{ width: `${(r.open / max) * 100}%` }} /></span>
                   {r.open_points ? <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">{r.open_points} pt</span> : <span className="w-10" />}
                 </span>
               </TableCell>

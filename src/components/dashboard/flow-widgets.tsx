@@ -153,7 +153,7 @@ export function AgeingWidget({ filter, label, description }: { filter: Analytics
 /* ------------------------------------------------------------------ cumulative flow */
 
 const cfdConfig = {
-  done: { label: "Done", color: "var(--chart-1)" },
+  done: { label: "Done", color: "var(--status-done)" },
   in_progress: { label: "In progress", color: BLUE },
   todo: { label: "To do", color: "color-mix(in oklch, var(--muted-foreground) 35%, transparent)" },
 } satisfies ChartConfig;
@@ -194,7 +194,7 @@ export function CfdWidget({ filter, label, description }: { filter: AnalyticsFil
 
 const sprintConfig = {
   committed: { label: "Committed", color: "color-mix(in oklch, var(--muted-foreground) 40%, transparent)" },
-  done: { label: "Done", color: "var(--chart-1)" },
+  done: { label: "Done", color: "var(--status-done)" },
   carried_over: { label: "Carried over", color: YELLOW },
 } satisfies ChartConfig;
 

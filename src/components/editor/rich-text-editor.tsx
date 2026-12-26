@@ -46,8 +46,7 @@ export const RICH_TEXT_CLASS = cn(
   "[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-sm [&_table]:table-fixed [&_.tableWrapper]:overflow-x-auto",
   "[&_td]:border [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_th]:border [&_th]:bg-muted [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium [&_th]:text-muted-foreground",
   "[&_td>p]:my-0 [&_th>p]:my-0 [&_.selectedCell]:bg-accent",
-  "[&_.wl-mention]:rounded [&_.wl-mention]:bg-accent [&_.wl-mention]:px-1 [&_.wl-mention]:py-px [&_.wl-mention]:font-medium [&_.wl-mention]:text-foreground",
-  "[&_.wl-mention[data-kind=item]]:cursor-pointer [&_.wl-mention[data-kind=item]]:bg-muted [&_.wl-mention[data-kind=item]]:text-foreground",
+  // @person and #ticket chips are coloured in globals.css (.wl-mention).
   "[&_p.is-editor-empty:first-child::before]:pointer-events-none [&_p.is-editor-empty:first-child::before]:float-left [&_p.is-editor-empty:first-child::before]:h-0",
   "[&_p.is-editor-empty:first-child::before]:text-muted-foreground/70 [&_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
 );

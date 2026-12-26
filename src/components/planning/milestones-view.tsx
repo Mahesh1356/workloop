@@ -35,6 +35,7 @@ import { PriorityIcon, StatusIcon } from "@/components/common/item-meta";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { formatPlainDate, isOverdue } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
+import { progressColor } from "@/lib/shared/progress-tone";
 import { PointsChip } from "./card";
 import { errorText, useDeleteMilestone, useMilestone, useMilestones, useSaveMilestone } from "./hooks";
 import { canEdit, type Card, type MilestoneRow } from "./types";
@@ -63,8 +64,9 @@ function TargetDate({ m }: { m: Pick<MilestoneRow, "target_date" | "state"> }) {
   );
 }
 
-function ProgressCell({ m }: { m: Pick<MilestoneRow, "done" | "total" | "points_done" | "points_total"> }) {
+function ProgressCell({ m }: { m: Pick<MilestoneRow, "done" | "total" | "points_done" | "points_total" | "target_date" | "state"> }) {
   const p = pct(m.done, m.total);
+  const late = !!m.target_date && isOverdue(m.target_date, m.state !== "open") && m.target_date < localToday();
   return (
     <div className="flex min-w-36 flex-col gap-1">
       <div className="flex items-center justify-between text-xs tabular-nums">
@@ -72,7 +74,7 @@ function ProgressCell({ m }: { m: Pick<MilestoneRow, "done" | "total" | "points_
         <span className="text-muted-foreground">{m.done}/{m.total} · {m.points_done}/{m.points_total} pts</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className={cn("h-full rounded-full transition-all", p === 100 ? "bg-status-done" : "bg-primary")} style={{ width: `${p}%` }} />
+        <div className="h-full rounded-full transition-all" style={{ width: `${p}%`, backgroundColor: progressColor(p, { late }) }} />
       </div>
     </div>
   );

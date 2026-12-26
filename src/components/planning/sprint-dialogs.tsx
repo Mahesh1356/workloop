@@ -17,6 +17,7 @@ import { ButtonSpinner } from "@/components/common/pending-button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { addDays, formatPlainDate } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
+import { progressColor } from "@/lib/shared/progress-tone";
 import { errorText, useCompleteSprint, useCreateSprint, useSprints, useStartSprint, useUpdateSprint } from "./hooks";
 import type { SprintRow, SprintWithTotals } from "./types";
 import { dateToPlain, dayDiff, localToday, pct, plainToDate, sprintDay, sprintRange } from "./utils";
@@ -292,7 +293,7 @@ function CompleteForm({ projectKey, sprint, onDone }: { projectKey: string; spri
           <span className="inline-flex items-center gap-2"><CheckCircle2 className="size-4 text-status-done" />{sprint.done_count} done</span>
           <span className="inline-flex items-center gap-2 text-muted-foreground"><CircleDashed className="size-4" />{unfinished} unfinished</span>
         </div>
-        <Progress value={pct(sprint.done_count, sprint.count)} className="h-1.5" />
+        <Progress value={pct(sprint.done_count, sprint.count)} className="h-1.5" color={progressColor(pct(sprint.done_count, sprint.count))} />
         <div className="text-xs text-muted-foreground tabular-nums">{sprint.points_done} of {sprint.points_total} points completed</div>
       </div>
       {unfinished > 0 ? (
