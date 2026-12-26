@@ -128,6 +128,7 @@ export function FiltersBar({
   onColumns,
   scrum,
   right,
+  left,
   display,
 }: {
   meta: ProjectMeta | undefined;
@@ -139,6 +140,8 @@ export function FiltersBar({
   onColumns: (c: ColumnId[]) => void;
   scrum: boolean;
   right?: ReactNode;
+  /** Shown first in the row (the Basic / WQL switch). */
+  left?: ReactNode;
   /** Replaces the list's Display menu (the Timeline has its own). */
   display?: ReactNode;
 }) {
@@ -168,6 +171,7 @@ export function FiltersBar({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
+        {left}
         <div className="relative min-w-0 basis-full sm:max-w-72 sm:flex-1 sm:basis-auto">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <input

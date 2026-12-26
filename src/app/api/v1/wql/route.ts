@@ -40,6 +40,16 @@ export const GET = route(
     if (!sorted) qb = qb.order("updated_at", { ascending: false });
     const r = await qb.order("id").range(query.offset, end);
     if (r.error) throw fromDbError(r.error);
-    return { kind: "ticket", items: r.data ?? [], total: r.count ?? 0 };
+    const items = (r.data ?? []) as unknown as { status_id: string; project_id: string }[];
+    // Names for the statuses and projects on this page, so the list needs no other call.
+    const sids = [...new Set(items.map((i) => i.status_id))];
+    const pids = [...new Set(items.map((i) => i.project_id))];
+    const [st, pr] = await Promise.all([
+      sids.length ? db.from("statuses").select("id,name,category,color").in("id", sids) : Promise.resolve({ data: [], error: null }),
+      pids.length ? db.from("projects").select("id,key,name,icon,color").in("id", pids) : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (st.error) throw fromDbError(st.error);
+    if (pr.error) throw fromDbError(pr.error);
+    return { kind: "ticket", items, total: r.count ?? 0, statuses: st.data ?? [], projects: pr.data ?? [] };
   },
 );

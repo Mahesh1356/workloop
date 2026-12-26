@@ -33,13 +33,23 @@ import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, Picker, Poin
 import type { ItemFilters, ItemRow, ProjectMeta, SavedView } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
 import { SavedViewsMenu } from "./saved-views-menu";
+import { ApiClientError } from "@/lib/client/api";
+import { WqlInput, type WqlProblem } from "@/components/wql/wql-input";
+import { WqlModeToggle, type FilterMode } from "@/components/wql/mode-toggle";
+import { filtersToWql, namesFromMeta, useValueSource } from "@/components/wql/values";
+
+/** A WQL mistake from the server (400 with the place of the wrong word). */
+function problemFrom(e: ApiClientError): WqlProblem {
+  const d = (e.details ?? {}) as { start?: number; end?: number };
+  return { message: e.message, start: d.start ?? 0, end: d.end ?? 0 };
+}
 import { ExportListButton } from "./export-tickets";
 import type { TicketCsvColumn } from "@/lib/shared/tickets-csv";
 
 const features = tableFeatures({ rowSelectionFeature, columnVisibilityFeature });
 const col = createColumnHelper<typeof features, ItemRow>();
 
-type Prefs = { filters: ItemFilters; groupBy: GroupBy; columns: ColumnId[]; viewId?: string | null };
+type Prefs = { filters: ItemFilters; groupBy: GroupBy; columns: ColumnId[]; viewId?: string | null; mode?: FilterMode };
 const prefsKey = (k: string) => `workloop:list:${k}`;
 function loadPrefs(k: string): Prefs {
   try {
@@ -54,11 +64,11 @@ function loadPrefs(k: string): Prefs {
 const LIST_GROUPS: GroupBy[] = ["none", "status", "assignee", "priority"];
 /** A saved view as list prefs; settings only another view understands (like the Timeline's) are dropped. */
 function prefsFromView(v: SavedView): Prefs {
-  const { groupBy, timeline: _timeline, ...filters } = (v.filters ?? {}) as ItemFilters & { groupBy?: GroupBy; timeline?: unknown };
+  const { groupBy, mode, timeline: _timeline, ...filters } = (v.filters ?? {}) as ItemFilters & { groupBy?: GroupBy; mode?: FilterMode; timeline?: unknown };
   void _timeline;
   const ids = new Set(ALL_COLUMNS.map((c) => c.id));
   const cols = ((v.columns as string[]) ?? []).filter((c): c is ColumnId => ids.has(c as ColumnId));
-  return { filters, groupBy: groupBy && LIST_GROUPS.includes(groupBy) ? groupBy : "none", columns: cols.length ? cols : DEFAULT_COLUMNS, viewId: v.id };
+  return { filters, groupBy: groupBy && LIST_GROUPS.includes(groupBy) ? groupBy : "none", columns: cols.length ? cols : DEFAULT_COLUMNS, viewId: v.id, mode: mode === "wql" ? "wql" : "basic" };
 }
 
 const SORTABLE: Partial<Record<string, NonNullable<ItemFilters["sort"]>>> = { ticket: "number", priority: "priority", due: "due", created: "created", updated: "updated" };
@@ -77,7 +87,10 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
   const { filters, groupBy, columns } = prefs;
   const setFilters = useCallback((f: ItemFilters) => setPrefs((p) => ({ ...p, filters: f })), []);
   const [limit, setLimit] = useState(500);
-  const list = useItems(projectKey, { ...filters, limit });
+  // WL-31: in WQL mode the query replaces the other filters (column sorting still works).
+  const wqlMode = prefs.mode === "wql";
+  const list = useItems(projectKey, wqlMode ? { wql: filters.wql, sort: filters.sort, dir: filters.dir, limit } : { ...filters, wql: undefined, limit });
+  const wqlProblem = wqlMode && list.error instanceof ApiClientError && list.error.status === 400 ? problemFrom(list.error) : null;
   const items = useMemo(() => list.data?.items ?? [], [list.data]);
   const canEdit = meta.data?.project.my_role === "admin" || meta.data?.project.my_role === "member";
   const scrum = meta.data?.project.method !== "kanban";
@@ -95,6 +108,15 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
   const pendingMap = usePendingItemFields();
   const { data: people } = usePeople();
   const m = meta.data;
+  const wqlNames = useMemo(() => namesFromMeta(m), [m]);
+  const valueSource = useValueSource(wqlNames, people);
+  const setMode = (mode: FilterMode) =>
+    setPrefs((p) => ({
+      ...p,
+      mode,
+      // Switching to WQL turns the picked filters into a query, so nothing is lost.
+      filters: mode === "wql" && !p.filters.wql?.trim() ? { ...p.filters, wql: filtersToWql(p.filters, m, people) } : p.filters,
+    }));
 
   const cols = useMemo(
     () => [
@@ -209,12 +231,45 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
   };
 
   const loading = list.isLoading || meta.isLoading;
-  const n = countFilters(filters) + (filters.q ? 1 : 0);
+  const n = wqlMode ? (filters.wql?.trim() ? 1 : 0) : countFilters(filters) + (filters.q ? 1 : 0);
+  const savedViews = (
+    <SavedViewsMenu
+      projectKey={projectKey}
+      viewId={prefs.viewId}
+      payload={{ filters: { ...prefs.filters, groupBy: prefs.groupBy, mode: prefs.mode ?? "basic" } as Record<string, unknown>, columns: prefs.columns, view_type: "list" }}
+      onApply={(v) => setPrefs(v ? prefsFromView(v) : { ...prefs, viewId: null })}
+    />
+  );
+  const exportAndCount = (
+    <>
+      <ExportListButton projectKey={projectKey} filters={wqlMode ? { wql: filters.wql, sort: filters.sort, dir: filters.dir } : { ...filters, wql: undefined }} meta={m} columns={columns.filter((c) => visibility[c]) as TicketCsvColumn[]} />
+      <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">{list.data ? `${list.data.total} ticket${list.data.total === 1 ? "" : "s"}` : ""}</span>
+    </>
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b px-4 py-3 md:px-6">
+        {wqlMode ? (
+          <div className="flex flex-wrap items-start gap-2" data-testid="wql-bar">
+            <WqlModeToggle mode="wql" onChange={setMode} />
+            <WqlInput
+              value={filters.wql ?? ""}
+              onRun={(q) => setFilters({ ...filters, wql: q, sort: undefined, dir: undefined })}
+              values={valueSource}
+              customFields={wqlNames?.custom_fields}
+              problem={wqlProblem}
+              className="min-w-[16rem] basis-80"
+            />
+            <div className="flex h-8 items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setMode("basic")}>Go back to filter</Button>
+              {savedViews}
+              {exportAndCount}
+            </div>
+          </div>
+        ) : (
         <FiltersBar
+          left={<WqlModeToggle mode="basic" onChange={setMode} />}
           meta={m}
           filters={filters}
           onChange={setFilters}
@@ -225,17 +280,12 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
           scrum={scrum}
           right={
             <>
-              <SavedViewsMenu
-                projectKey={projectKey}
-                viewId={prefs.viewId}
-                payload={{ filters: { ...prefs.filters, groupBy: prefs.groupBy } as Record<string, unknown>, columns: prefs.columns, view_type: "list" }}
-                onApply={(v) => setPrefs(v ? prefsFromView(v) : { ...prefs, viewId: null })}
-              />
-              <ExportListButton projectKey={projectKey} filters={filters} meta={m} columns={columns.filter((c) => visibility[c]) as TicketCsvColumn[]} />
-              <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">{list.data ? `${list.data.total} ticket${list.data.total === 1 ? "" : "s"}` : ""}</span>
+              {savedViews}
+              {exportAndCount}
             </>
           }
         />
+        )}
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-auto">
@@ -249,10 +299,10 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
                   <SearchX />
                 </EmptyMedia>
                 <EmptyTitle>No tickets match</EmptyTitle>
-                <EmptyDescription>Try fewer filters or a different search.</EmptyDescription>
+                <EmptyDescription>{wqlMode ? (wqlProblem ? "Fix the query above and search again." : "Try a different query.") : "Try fewer filters or a different search."}</EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
-                <Button variant="outline" size="sm" onClick={() => setFilters({ include_done: filters.include_done, sort: filters.sort, dir: filters.dir })}>
+                <Button variant="outline" size="sm" onClick={() => setFilters(wqlMode ? { ...filters, wql: "" } : { include_done: filters.include_done, sort: filters.sort, dir: filters.dir })}>
                   Clear filters
                 </Button>
               </EmptyContent>

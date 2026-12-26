@@ -57,6 +57,7 @@ import {
 } from "./hooks";
 import type { Overdue, ProjectHealth, Throughput, WorkloadRow } from "./types";
 import { AgeingWidget, BreakdownWidget, CfdWidget, CycleTimeWidget, SprintsWidget, groupLabel } from "./flow-widgets";
+import { WqlWidget, WqlWidgetMenu } from "@/components/wql/wql-widget";
 import { HEALTH_RULE, HealthGrid, KpiRow, OverdueList, ThroughputChart, Widget, WidgetError, WorkloadTable } from "./widgets";
 
 /** Tailwind needs whole class names, so each size spells out its columns. */
@@ -435,7 +436,9 @@ function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWidget; da
           </button>
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{label}</span>
           {w.kind === "breakdown" ? <GroupMenu w={w} onChange={onChange} /> : null}
-          {isPageCard(w.kind) ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
+          {w.kind === "wql" ? <WqlWidgetMenu w={w} onChange={onChange} /> : null}
+          {/* A WQL card's query is its whole filter, so the dashboard filter doesn't apply to it. */}
+          {isPageCard(w.kind) || w.kind === "wql" ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
           <SizeMenu w={w} def={def} onChange={onChange} />
           <Tooltip>
             <TooltipTrigger asChild>
@@ -543,6 +546,7 @@ function WidgetBody({ w, filter }: { w: DashboardWidget; filter: AnalyticsFilter
     case "throughput": return <ThroughputWidget w={w} filter={filter} label={label} />;
     case "overdue": return <OverdueWidget w={w} filter={filter} label={label} />;
     case "workload": return <WorkloadWidget w={w} filter={filter} label={label} />;
+    case "wql": return <WqlWidget w={w} label={label} />;
     default: return <FlowBody w={w} filter={filter} label={label} />;
   }
 }

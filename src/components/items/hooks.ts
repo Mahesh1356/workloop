@@ -44,6 +44,7 @@ export function filtersToQuery(f: ItemFilters): string {
     due_before: f.due_before,
     due_after: f.due_after,
     q: f.q?.trim() || undefined,
+    wql: f.wql?.trim() || undefined,
     include_done: f.include_done === false ? "0" : undefined,
     sort: f.sort && f.sort !== "rank" ? f.sort : undefined,
     dir: f.dir,

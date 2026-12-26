@@ -130,6 +130,15 @@ describe("AI connection (MCP)", () => {
 
     const list = await tool(token, "list_tickets", { project: key, include_done: true });
     expect(list.data.tickets.map((t: any) => t.key)).toContain(k);
+
+    // WL-31: the same ticket through a WQL query; a mistake comes back as a tool error
+    const q = await tool(token, "query", { wql: `project = ${key} ORDER BY created DESC` });
+    expect(q.data.kind).toBe("ticket");
+    expect(q.data.tickets.map((t: any) => t.key)).toContain(k);
+    const inList = await tool(token, "list_tickets", { project: key, include_done: true, wql: "ORDER BY created DESC" });
+    expect(inList.data.tickets.map((t: any) => t.key)).toContain(k);
+    const bad = await tool(token, "query", { wql: "statuz = Done" });
+    expect(bad.isError).toBe(true);
   });
 
   it("only sees what the person can see", async () => {

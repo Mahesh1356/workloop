@@ -99,7 +99,7 @@ export function MyWork() {
             {editing ? (
               <>
                 {saved ? <Button variant="ghost" size="sm" onClick={() => setWidgets(defaultMyWork())}><RotateCcw /> Reset</Button> : null}
-                <AddWidget dash={board} kinds={MY_WORK_KINDS} where="page" allowed={(k) => isPageCard(k) || dashboards} onAdd={(w) => setWidgets([...widgets, w])} />
+                <AddWidget dash={board} kinds={MY_WORK_KINDS} where="page" allowed={(k) => isPageCard(k) || k === "wql" || dashboards} onAdd={(w) => setWidgets([...widgets, w])} />
               </>
             ) : null}
             <Button variant={editing ? "default" : "outline"} size="sm" onClick={() => setEditing((v) => !v)} aria-pressed={editing}>

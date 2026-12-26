@@ -147,6 +147,8 @@ export type ItemFilters = {
   due_before?: string;
   due_after?: string;
   q?: string;
+  /** WL-31: a WQL query; used instead of the other filters when the list is in WQL mode. */
+  wql?: string;
   include_done?: boolean;
   sort?: "rank" | "updated" | "created" | "priority" | "due" | "number";
   dir?: "asc" | "desc";

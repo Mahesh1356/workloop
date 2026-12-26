@@ -48,6 +48,7 @@ export const WIDGETS = [
   { kind: "cfd", label: "Cumulative flow", description: "Tickets to do, in progress and done at the end of each day. A widening middle band means work is piling up.", sizes: ["m", "l", "xl"], defaultSize: "l" },
   { kind: "sprints", label: "Sprint report", description: "Per sprint: committed at the start, added, removed, done and carried over. Filter by sprint to pick sprints.", sizes: ["m", "l", "xl"], defaultSize: "xl" },
   { kind: "breakdown", label: "Breakdown", description: "Open and done tickets grouped by any field: status, priority, type, project, assignee, label, sprint, milestone or a custom field.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
+  { kind: "wql", label: "WQL query", description: "Tickets that match a WQL query (like Jira's JQL), across every project you can see. Write the query once; the list stays up to date.", sizes: ["m", "l", "xl"], defaultSize: "l" },
   // Project overview cards: each person arranges the overview, the same on every project.
   { kind: "ov_stats", label: "Ticket counts", description: "Total, open, in progress, done and overdue tickets in this project.", sizes: ["l", "xl"], defaultSize: "xl", place: "project" },
   { kind: "ov_sprint", label: "Active sprint", description: "The running sprint: goal, days left and progress. Scrum projects only.", sizes: ["m", "l", "xl"], defaultSize: "m", place: "project" },
@@ -102,6 +103,8 @@ export const widgetSchema = z
     title: z.string().trim().max(80).optional(),
     /** Breakdown: what to group by. */
     group: z.string().regex(/^(status|status_category|priority|type|project|assignee|label|sprint|milestone|field:[0-9a-f-]{36})$/).optional(),
+    /** WQL query widget: the query (WL-31). */
+    wql: z.string().trim().max(2000).optional(),
     /** My work ticket list: which tickets, filters, grouping and order. */
     options: myWorkViewSchema.partial().optional(),
     /** Added to the dashboard's filter: its own dates win, conditions are added. */
@@ -136,7 +139,7 @@ export const DASHBOARD_KINDS: readonly string[] = (WIDGETS as readonly WidgetDef
 /** Kinds My work can hold: its own cards, plus charts that show only your tickets. */
 export const MY_WORK_KINDS: readonly string[] = [
   ...(WIDGETS as readonly WidgetDef[]).filter((w) => w.place === "me").map((w) => w.kind),
-  "throughput", "cycle_time", "ageing", "cfd", "breakdown",
+  "throughput", "cycle_time", "ageing", "cfd", "breakdown", "wql",
 ];
 
 /** A card drawn by its page (overview or My work), not a dashboard widget. */

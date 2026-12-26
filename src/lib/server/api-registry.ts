@@ -159,4 +159,5 @@ export const API_ROUTES: ApiRouteEntry[] = [
   { path: "/updates", methods: [{"method":"GET","doc":"Is a newer Workloop release out? (admins). Checked at most twice a day. If GitHub can't be reached or the repo is private (404), there is simply no update."}], load: () => import("@/app/api/v1/updates/route") },
   { path: "/updates/skip", methods: [{"method":"POST","doc":"Hide the banner until the next release (admins). Security releases can't be skipped."}], load: () => import("@/app/api/v1/updates/skip/route") },
   { path: "/wql", methods: [{"method":"GET","doc":"WL-31: run a WQL query across every project, doc space and form you can see. `kind = doc` or `kind = form` switches from tickets to docs or forms. A mistake answers 400 with details.start/end pointing at the wrong word."}], load: () => import("@/app/api/v1/wql/route") },
+  { path: "/wql/values", methods: [{"method":"GET","doc":"WL-31: names for WQL suggestions across everything you can see: projects, statuses, types, labels, sprints, milestones, doc spaces, forms, teams and custom fields (with your access)."}], load: () => import("@/app/api/v1/wql/values/route") },
 ];

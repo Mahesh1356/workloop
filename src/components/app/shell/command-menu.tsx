@@ -4,7 +4,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
-import { BookOpen, ClipboardList, FileText, FolderKanban, Inbox, Moon, Plus, Settings, Sun, Target } from "lucide-react";
+import { BookOpen, ClipboardList, FileText, FolderKanban, Inbox, ListFilter, Moon, Plus, Settings, Sun, Target } from "lucide-react";
+import { quoteValue } from "@/lib/shared/wql/suggest";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
 import { get, qs } from "@/lib/client/api";
 import { useStartNavigation } from "./nav-pending";
@@ -91,6 +92,21 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
               ))}
             </CommandGroup>
           ) : null}
+          {dq ? (
+            // WL-31: full-text search (descriptions and comments too) on the All tickets page.
+            <CommandGroup heading="Search everywhere">
+              {([
+                ["ticket", "Tickets", `text ~ ${quoteValue(dq)} ORDER BY updated DESC`],
+                ["doc", "Docs", `kind = doc AND text ~ ${quoteValue(dq)}`],
+                ["form", "Forms", `kind = form AND text ~ ${quoteValue(dq)}`],
+              ] as const).map(([k, label, wql]) => (
+                <CommandItem key={k} value={`search-everywhere-${k} ${dq}`} onSelect={() => go(`/tickets?wql=${encodeURIComponent(wql)}`)}>
+                  {k === "doc" ? <FileText /> : k === "form" ? <ClipboardList /> : <ListFilter />}
+                  <span className="truncate">{label} with “{dq}”{k === "ticket" ? " in the title, description or comments" : ""}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
           {!dq ? (
             <>
               <CommandGroup heading="Create">
@@ -107,6 +123,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
               <CommandSeparator />
               <CommandGroup heading="Go to">
                 <CommandItem onSelect={() => go("/my-work")}><Target /> My work</CommandItem>
+                <CommandItem onSelect={() => go("/tickets")}><ListFilter /> All tickets (WQL)</CommandItem>
                 <CommandItem onSelect={() => go("/inbox")}><Inbox /> Inbox</CommandItem>
                 <CommandItem onSelect={() => go("/forms")}><ClipboardList /> Forms</CommandItem>
                 <CommandItem onSelect={() => go("/settings")}><Settings /> Settings</CommandItem>
