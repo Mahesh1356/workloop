@@ -261,7 +261,7 @@ function ResponseSheet({ form, id, onClose, onOpen }: { form: Form; id: string |
                   <li key={f.id} className="flex gap-3 p-4">
                     <FieldTypeIcon type={f.type} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs text-muted-foreground"><span className="tabular-nums">{i + 1}.</span> {f.label || "Untitled question"}</p>
+                      <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/70 tabular-nums">Q{i + 1}</span> · {f.label || "Untitled question"}</p>
                       <div className="mt-1 text-sm break-words whitespace-pre-wrap text-foreground">
                         <AnswerView form={form} field={f} r={r} />
                       </div>
@@ -374,7 +374,7 @@ function Summary({ form }: { form: Form }) {
         <Stat label="Questions" value={data.fields.length} className="hidden sm:block" />
       </div>
       <div className="grid gap-3 md:grid-cols-2">
-        {data.fields.map((f) => <FieldCard key={f.id} f={f} total={data.total} />)}
+        {data.fields.map((f, i) => <FieldCard key={f.id} f={f} n={i + 1} total={data.total} />)}
       </div>
     </div>
   );
@@ -389,14 +389,14 @@ function Stat({ label, value, className }: { label: string; value: number; class
   );
 }
 
-function FieldCard({ f, total }: { f: FieldSummary; total: number }) {
+function FieldCard({ f, n, total }: { f: FieldSummary; n: number; total: number }) {
   const max = Math.max(1, ...(f.counts ?? []).map((c) => c.count));
   return (
     <div className="rounded-xl border bg-card p-4">
       <div className="flex items-start gap-2">
         <FieldTypeIcon type={f.type} />
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium">{f.label}</div>
+          <div className="text-sm font-medium"><span className="mr-1.5 text-xs font-semibold text-muted-foreground tabular-nums">Q{n}</span>{f.label}</div>
           <div className="text-xs text-muted-foreground">{f.answered} of {total} answered{f.type === "rating" && f.average != null ? ` · average ${f.average}` : ""}</div>
         </div>
       </div>

@@ -149,14 +149,24 @@ function QuestionCard({
   return (
     <div className="group/q rounded-xl border bg-card p-4 shadow-(--card-shadow) focus-within:border-foreground/25 md:p-5" data-testid="question-editor">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        <Input
-          value={f.label}
-          onChange={(e) => onChange({ ...f, label: e.target.value })}
-          placeholder="Question"
-          aria-label={`Question ${index + 1}`}
-          maxLength={300}
-          className={cn("h-10 flex-1 bg-muted/30 text-[15px] font-medium", !f.label.trim() && "border-warning/50")}
-        />
+        <div className="flex min-w-0 flex-1 gap-2">
+          <span
+            className="tint flex h-10 shrink-0 items-center justify-center rounded-md border px-2.5 text-xs font-semibold tabular-nums"
+            style={{ "--tint": FIELD_TINT[f.type] } as React.CSSProperties}
+            title={`Question ${index + 1}`}
+            data-testid="question-number"
+          >
+            Q{index + 1}
+          </span>
+          <Input
+            value={f.label}
+            onChange={(e) => onChange({ ...f, label: e.target.value })}
+            placeholder="Question"
+            aria-label={`Question ${index + 1}`}
+            maxLength={300}
+            className={cn("h-10 min-w-0 flex-1 bg-muted/30 text-[15px] font-medium", !f.label.trim() && "border-warning/50")}
+          />
+        </div>
         <Select value={f.type} onValueChange={(v) => changeType(v as FieldType)}>
           <SelectTrigger className="h-10 w-full sm:w-44" aria-label="Question type">
             <SelectValue />
