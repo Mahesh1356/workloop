@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import Link from "@/components/app/link";
-import { Archive, ChevronRight, FolderKanban, Globe, LayoutGrid, List, Lock, Plus, Search, Trash2, Users } from "lucide-react";
+import { Archive, ChevronRight, FolderKanban, Globe, Lock, Plus, Search, Trash2, Users } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { groupByShortcuts, useShortcuts } from "@/components/app/shell/shortcuts";
 import { StarButton } from "@/components/common/star-button";
@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { CardGridSkeleton } from "@/components/app/skeletons";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ViewToggle, useViewPref } from "@/components/common/view-toggle";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -25,30 +25,13 @@ import { useMe } from "@/lib/client/hooks";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 
-const VIEW_KEY = "wl:projects:view";
-const viewStore = {
-  subscribe: (cb: () => void) => {
-    window.addEventListener("storage", cb);
-    window.addEventListener("wl:projects:view", cb);
-    return () => {
-      window.removeEventListener("storage", cb);
-      window.removeEventListener("wl:projects:view", cb);
-    };
-  },
-  get: () => (localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid"),
-  set: (v: string) => {
-    localStorage.setItem(VIEW_KEY, v);
-    window.dispatchEvent(new Event("wl:projects:view"));
-  },
-};
-
 export default function ProjectsPage() {
   useCrumbs([{ label: "Projects" }]);
   const { data: me } = useMe();
   const { data, isPending, error } = useProjectsOverview();
   const create = useCreateDialogs();
   const [q, setQ] = useState("");
-  const view = useSyncExternalStore(viewStore.subscribe, viewStore.get, () => "grid");
+  const [view, setView] = useViewPref("projects");
   const canCreate = me?.user.workspace_role !== "guest";
   const { data: shortcuts } = useShortcuts();
 
@@ -82,10 +65,7 @@ export default function ProjectsPage() {
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="h-8 pl-8" aria-label="Search projects" />
           </div>
-          <ToggleGroup className="ml-auto shrink-0" type="single" size="sm" variant="outline" value={view} onValueChange={(v) => v && viewStore.set(v)} aria-label="Layout">
-            <ToggleGroupItem value="grid" aria-label="Grid"><LayoutGrid /></ToggleGroupItem>
-            <ToggleGroupItem value="list" aria-label="List"><List /></ToggleGroupItem>
-          </ToggleGroup>
+          <ViewToggle className="ml-auto shrink-0" value={view} onChange={setView} />
         </div>
 
         {isPending ? (
@@ -137,7 +117,7 @@ function Grouped({ rows, view, searching, shortcuts }: { rows: ProjectOverviewRo
   const g = groupByShortcuts(rows, "project", (p) => p.id, shortcuts, 3);
   const show = (list: ProjectOverviewRow[]) =>
     view === "grid" ? (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => <ProjectCard key={p.id} p={p} starred={g.isStarred(p.id)} />)}</div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{list.map((p) => <ProjectCard key={p.id} p={p} starred={g.isStarred(p.id)} />)}</div>
     ) : (
       <ProjectTable rows={list} isStarred={g.isStarred} />
     );
@@ -233,35 +213,38 @@ function ProjectCard({ p, starred }: { p: ProjectOverviewRow; starred: boolean }
   );
 }
 
+/** Projects as a list: one row each, with the details that fit the screen (fewer on phones). */
 function ProjectTable({ rows, muted, isStarred }: { rows: ProjectOverviewRow[]; muted?: boolean; isStarred?: (id: string) => boolean }) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <div className="min-w-[640px] divide-y">
-        <div className="grid grid-cols-[minmax(0,1fr)_6rem_8rem_5rem_7rem_6rem] items-center gap-3 bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
-          <span>Name</span><span>Method</span><span>Lead</span><span className="text-right">Open</span><span>Updated</span><span />
-        </div>
-        {rows.map((p) => (
-          <div key={p.id} className={cn("group grid grid-cols-[minmax(0,1fr)_6rem_8rem_5rem_7rem_6rem] items-center gap-3 px-3 py-2 text-sm hover:bg-accent/40", muted && "text-muted-foreground")}>
-            <Link href={`/p/${p.key}`} className="flex min-w-0 items-center gap-2.5">
-              <ProjectBadge icon={p.icon} color={p.color} label={p.key} size="sm" className={muted ? "opacity-70" : undefined} />
-              <span className="truncate font-medium text-foreground">{p.name}</span>
-              <span className="font-mono text-xs text-muted-foreground">{p.key}</span>
-              <VisibilityIcon visibility={p.visibility} />
-            </Link>
-            <span><MethodBadge method={p.method} /></span>
-            <span className="flex min-w-0 items-center gap-1.5 text-xs">
+    <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+      {rows.map((p) => (
+        <li key={p.id} className={cn("group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent/40", muted && "text-muted-foreground")}>
+          <Link href={`/p/${p.key}`} className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none">
+            <ProjectBadge icon={p.icon} color={p.color} label={p.key} size="md" className={cn("size-9", muted && "opacity-70")} />
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate text-sm font-semibold text-foreground">{p.name}</span>
+                <VisibilityIcon visibility={p.visibility} />
+              </div>
+              <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                <span className="font-mono">{p.key}</span>
+                <MethodBadge method={p.method} />
+                <span className="truncate sm:hidden">{p.open_count} open</span>
+              </div>
+            </div>
+            <span className="hidden w-36 shrink-0 items-center gap-1.5 text-xs md:flex">
               <UserAvatar user={p.lead_id ? { user_id: p.lead_id, display_name: p.lead_name, avatar_path: p.lead_avatar } : null} size="xs" />
-              <span className="truncate">{p.lead_name ?? "—"}</span>
+              <span className="truncate">{p.lead_name ?? "No lead"}</span>
             </span>
-            <span className="text-right tabular-nums">{p.open_count}</span>
-            <span className="text-xs text-muted-foreground">{relativeTime(p.deleted_at ?? p.archived_at ?? p.updated_at)}</span>
-            <span className="flex justify-end">
-              {(p.deleted_at || p.archived_at) && p.my_role === "admin" ? <RestoreButton projectKey={p.key} trashed={!!p.deleted_at} /> : null}
-              {isStarred ? <StarButton kind="project" id={p.id} name={p.name} starred={isStarred(p.id)} /> : null}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+            <span className="hidden w-20 shrink-0 text-right text-ui tabular-nums sm:block">{p.open_count} <span className="text-xs text-muted-foreground">open</span></span>
+            <span className="hidden w-28 shrink-0 truncate text-right text-xs text-muted-foreground lg:block">{relativeTime(p.deleted_at ?? p.archived_at ?? p.updated_at)}</span>
+          </Link>
+          <span className="flex shrink-0 justify-end">
+            {(p.deleted_at || p.archived_at) && p.my_role === "admin" ? <RestoreButton projectKey={p.key} trashed={!!p.deleted_at} /> : null}
+            {isStarred ? <StarButton kind="project" id={p.id} name={p.name} starred={isStarred(p.id)} /> : null}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

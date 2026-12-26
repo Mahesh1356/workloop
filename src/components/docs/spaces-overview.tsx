@@ -8,6 +8,7 @@ import { Archive, BookOpen, FileText, Lock, Plus, RotateCcw, Trash2, Users } fro
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { groupByShortcuts, hueColor, useShortcuts } from "@/components/app/shell/shortcuts";
 import { StarButton } from "@/components/common/star-button";
+import { ViewToggle, useViewPref } from "@/components/common/view-toggle";
 import { ListGroup, RecentIcon, StarredIcon } from "@/components/common/list-group";
 import { DynamicIcon } from "@/components/common/item-meta";
 import type { CSSProperties } from "react";
@@ -82,6 +83,53 @@ function SpaceCard({ s, starred }: { s: SpaceOverviewRow; starred: boolean }) {
   return <Link href={`/docs/${s.id}`} className={cls}>{body}</Link>;
 }
 
+/** One space as a row in the list view: icon, name, description, pages, members and when it was edited. */
+function SpaceRow({ s, starred }: { s: SpaceOverviewRow; starred: boolean }) {
+  const invalidate = useInvalidateDocs();
+  const restore = useMutation({
+    mutationFn: () => post(`/spaces/${s.id}/restore`),
+    onSuccess: () => {
+      invalidate(s.id);
+      toast.success(`${s.name} restored`);
+    },
+    onError: (e) => toast.error(errorText(e, "Couldn't restore the space")),
+  });
+  const body = (
+    <>
+      <span className="tint flex size-9 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4.5" style={{ "--tint": hueColor(s.id) } as CSSProperties} aria-hidden>
+        <DynamicIcon name={s.icon || "book-open"} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-sm font-semibold">{s.name}</span>
+          {s.visibility === "private" ? <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Private" /> : null}
+          {s.archived_at ? <Badge variant="secondary" className="gap-1"><Archive className="size-3" /> Archived</Badge> : null}
+          {s.deleted_at ? <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge> : null}
+        </div>
+        <p className="truncate text-xs text-muted-foreground">{s.description || "No description"}</p>
+      </div>
+      <span className="hidden w-20 shrink-0 text-right text-ui tabular-nums sm:block">{s.doc_count} <span className="text-xs text-muted-foreground">{s.doc_count === 1 ? "page" : "pages"}</span></span>
+      <span className="hidden w-14 shrink-0 items-center justify-end gap-1 text-xs text-muted-foreground md:flex" title="Members"><Users className="size-3.5" /> {s.member_count}</span>
+      <span className="hidden w-32 shrink-0 truncate text-right text-xs text-muted-foreground lg:block">
+        {s.last_edited_at ? `Edited ${formatDistanceToNow(new Date(s.last_edited_at), { addSuffix: true })}` : "No pages yet"}
+      </span>
+      <span className="flex w-8 shrink-0 justify-end">
+        {!s.deleted_at && !s.archived_at ? <StarButton kind="space" id={s.id} name={s.name} starred={starred} /> : null}
+      </span>
+    </>
+  );
+  const cls = "group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:outline-none";
+  if (s.deleted_at) {
+    return (
+      <li className={cn(cls, "opacity-70")}>
+        {body}
+        <PendingButton variant="outline" size="sm" onClick={() => restore.mutate()} pending={restore.isPending}><RotateCcw /> Restore</PendingButton>
+      </li>
+    );
+  }
+  return <li><Link href={`/docs/${s.id}`} className={cls}>{body}</Link></li>;
+}
+
 /** /docs: all spaces as cards, recently edited pages, create a space. */
 export function SpacesOverview() {
   useCrumbs([{ label: "Docs" }]);
@@ -94,14 +142,19 @@ export function SpacesOverview() {
   const other = (spaces ?? []).filter((s) => s.deleted_at || s.archived_at);
   const { data: shortcuts } = useShortcuts();
   const g = groupByShortcuts(active, "space", (s) => s.id, shortcuts, 3);
-  const grid = (list: SpaceOverviewRow[], withNew = false) => (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  const [view, setView] = useViewPref("docs");
+  const grid = (list: SpaceOverviewRow[], withNew = false) => view === "list" ? (
+    <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+      {list.map((s) => <SpaceRow key={s.id} s={s} starred={g.isStarred(s.id)} />)}
+    </ul>
+  ) : (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {list.map((s) => <SpaceCard key={s.id} s={s} starred={g.isStarred(s.id)} />)}
       {withNew && canCreate ? (
         <button
           type="button"
           onClick={() => create.open("space")}
-          className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-accent/40 hover:text-foreground"
+          className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-accent/40 hover:text-foreground"
         >
           <Plus className="size-5" /> New space
         </button>
@@ -116,7 +169,12 @@ export function SpacesOverview() {
         title="Docs"
         description="Specs, notes and handbooks, edited together live."
         icon={<PageIcon icon={BookOpen} />}
-        actions={canCreate ? <Button size="sm" onClick={() => create.open("space")}><Plus /> New space</Button> : null}
+        actions={
+          <>
+            <ViewToggle value={view} onChange={setView} />
+            {canCreate ? <Button size="sm" onClick={() => create.open("space")}><Plus /> New space</Button> : null}
+          </>
+        }
       />
       <PageBody className="space-y-8">
         {recent && recent.length ? (
@@ -166,7 +224,7 @@ export function SpacesOverview() {
           <>
             {g.starred.length ? <ListGroup title="Starred" count={g.starred.length} icon={<StarredIcon />}>{grid(g.starred)}</ListGroup> : null}
             {g.recent.length ? <ListGroup title="Recently opened" icon={<RecentIcon />}>{grid(g.recent)}</ListGroup> : null}
-            <ListGroup title="All other spaces" count={g.rest.length}>{grid(g.rest, true)}</ListGroup>
+            {!g.rest.length && view === "list" ? null : <ListGroup title="All other spaces" count={g.rest.length}>{grid(g.rest, true)}</ListGroup>}
           </>
         ) : (
           <ListGroup title="Spaces" count={active.length} icon={<BookOpen />}>{grid(active, true)}</ListGroup>
@@ -175,7 +233,7 @@ export function SpacesOverview() {
         {other.length ? (
           <section>
             <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Archived and trash</h2>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{other.map((s) => <SpaceCard key={s.id} s={s} starred={false} />)}</div>
+            {grid(other)}
           </section>
         ) : null}
       </PageBody>

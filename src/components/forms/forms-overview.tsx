@@ -8,6 +8,7 @@ import { ClipboardList, ExternalLink, Globe, Plus, RotateCcw, Ticket, Trash2, Us
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { groupByShortcuts, hueColor, useShortcuts } from "@/components/app/shell/shortcuts";
 import { StarButton } from "@/components/common/star-button";
+import { ViewToggle, useViewPref } from "@/components/common/view-toggle";
 import { ListGroup, RecentIcon, StarredIcon } from "@/components/common/list-group";
 import type { CSSProperties } from "react";
 import { PageBody, PageHeader, PageIcon } from "@/components/common/page";
@@ -94,6 +95,57 @@ function FormCard({ f, projectName, starred }: { f: FormSummaryRow; projectName:
   return <Link href={`/forms/${f.id}`} className={cls} data-testid="form-card">{body}</Link>;
 }
 
+/** One form as a row in the list view: icon, title, status, who can fill it, responses and the latest one. */
+function FormRow({ f, projectName, starred }: { f: FormSummaryRow; projectName: (id: string | null) => string | undefined; starred: boolean }) {
+  const restore = useRestoreForm();
+  const body = (
+    <>
+      <span className="tint flex size-9 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4.5" style={{ "--tint": hueColor(f.id) } as CSSProperties} aria-hidden>
+        <ClipboardList />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-sm font-semibold">{f.title}</span>
+          {f.deleted_at ? <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge> : null}
+        </div>
+        <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+          {f.deleted_at ? null : f.accepting ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-success"><span className="size-1.5 rounded-full bg-success" /> Accepting responses</span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span className="size-1.5 rounded-full bg-muted-foreground/50" /> Closed</span>
+          )}
+          <AccessBadge form={f} projectName={projectName(f.access_project_id)} />
+          {f.ticket_enabled ? <span className="inline-flex items-center gap-1 text-xs text-info"><Ticket className="size-3.5" /> Makes tickets</span> : null}
+        </div>
+      </div>
+      <span className="hidden w-24 shrink-0 text-right text-ui tabular-nums sm:block">{f.response_count} <span className="text-xs text-muted-foreground">{f.response_count === 1 ? "response" : "responses"}</span></span>
+      <span className="hidden w-32 shrink-0 truncate text-right text-xs text-muted-foreground lg:block">
+        {f.last_response_at ? `Last ${formatDistanceToNow(new Date(f.last_response_at), { addSuffix: true })}` : "No responses yet"}
+      </span>
+      <span className="flex w-8 shrink-0 justify-end">
+        {!f.deleted_at ? <StarButton kind="form" id={f.id} name={f.title} starred={starred} /> : null}
+      </span>
+    </>
+  );
+  const cls = "group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:outline-none";
+  if (f.deleted_at) {
+    return (
+      <li className={cn(cls, "opacity-70")}>
+        {body}
+        <PendingButton
+          variant="outline"
+          size="sm"
+          pending={restore.isPending}
+          onClick={() => restore.mutate(f.id, { onSuccess: () => toast.success(`${f.title} restored`), onError: (e) => toast.error(errorText(e, "Couldn't restore the form")) })}
+        >
+          <RotateCcw /> Restore
+        </PendingButton>
+      </li>
+    );
+  }
+  return <li><Link href={`/forms/${f.id}`} className={cls} data-testid="form-card">{body}</Link></li>;
+}
+
 /** /forms: forms you made (or all, for admins), forms shared with you to fill, and the trash. */
 export function FormsOverview() {
   useCrumbs([{ label: "Forms" }]);
@@ -110,14 +162,19 @@ export function FormsOverview() {
   const { data: shortcuts } = useShortcuts();
   const g = groupByShortcuts(active, "form", (f) => f.id, shortcuts, 3);
   const grouped = g.starred.length > 0 || g.recent.length > 0;
-  const grid = (list: FormSummaryRow[], withNew = false) => (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  const [view, setView] = useViewPref("forms");
+  const grid = (list: FormSummaryRow[], withNew = false) => view === "list" ? (
+    <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+      {list.map((f) => <FormRow key={f.id} f={f} projectName={projectName} starred={g.isStarred(f.id)} />)}
+    </ul>
+  ) : (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {list.map((f) => <FormCard key={f.id} f={f} projectName={projectName} starred={g.isStarred(f.id)} />)}
       {withNew && canCreate ? (
         <button
           type="button"
           onClick={newForm}
-          className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-accent/40 hover:text-foreground"
+          className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-accent/40 hover:text-foreground"
         >
           <Plus className="size-5" /> New form
         </button>
@@ -136,7 +193,12 @@ export function FormsOverview() {
         title="Forms"
         description="Collect requests from your team or anyone with a link, and turn answers into tickets."
         icon={<PageIcon icon={ClipboardList} />}
-        actions={canCreate ? <PendingButton size="sm" pending={create.isPending} onClick={newForm}><Plus /> New form</PendingButton> : null}
+        actions={
+          <>
+            {active.length ? <ViewToggle value={view} onChange={setView} /> : null}
+            {canCreate ? <PendingButton size="sm" pending={create.isPending} onClick={newForm}><Plus /> New form</PendingButton> : null}
+          </>
+        }
       />
       <PageBody className="space-y-8">
         {isPending ? (
@@ -160,9 +222,11 @@ export function FormsOverview() {
           <>
             {grouped && g.starred.length ? <ListGroup title="Starred" count={g.starred.length} icon={<StarredIcon />}>{grid(g.starred)}</ListGroup> : null}
             {grouped && g.recent.length ? <ListGroup title="Recently opened" icon={<RecentIcon />}>{grid(g.recent)}</ListGroup> : null}
+{grouped && !g.rest.length && view === "list" ? null : (
             <ListGroup title={grouped ? "All other forms" : "Your forms"} count={grouped ? g.rest.length : active.length} icon={grouped ? undefined : <ClipboardList />}>
               {grid(grouped ? g.rest : active, true)}
             </ListGroup>
+            )}
           </>
         )}
 
@@ -189,7 +253,7 @@ export function FormsOverview() {
         {trashed.length ? (
           <section>
             <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Trash</h2>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{trashed.map((f) => <FormCard key={f.id} f={f} projectName={projectName} starred={false} />)}</div>
+            {grid(trashed)}
           </section>
         ) : null}
       </PageBody>
