@@ -20,7 +20,7 @@ Everything else (workspace name, logo, week start, date format, defaults for new
 | --- | --- |
 | `SUPABASE_JWT_SECRET` | Supabase's JWT secret (Project Settings → API). Signs 5-minute tokens for live co-editing of docs. Without it, docs still work but not live together. Set by the integration. |
 | `APP_URL` | Optional. Your public address, e.g. `https://work.example.com`. Without it, Workloop uses Vercel's production domain on Vercel (your shortest custom domain, after the next deploy), and elsewhere the address saved at first-run setup, which admins can change in **Settings → General → Site address** (Workloop offers to switch when an admin opens it at a new address). |
-| `WORKLOOP_DEPLOY_REPO` | Your copy of the repository, `owner/repo` (e.g. `acme/workloop`). The Update button then opens the "Update Workloop" action in it. |
+| `WORKLOOP_DEPLOY_REPO` | Your copy of the repository, `owner/repo` (e.g. `acme/workloop`). One-click update uses it as the repository to update; without it Workloop uses the one Vercel reports it was deployed from. |
 
 ## Optional
 

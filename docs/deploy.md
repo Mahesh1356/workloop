@@ -58,7 +58,7 @@ Shown as a checklist in Settings:
 
 - **Custom domain:** in Vercel → your project → Settings → Domains, add e.g. `work.example.com` and follow the DNS instructions. Redeploy once (Deployments → ⋯ → Redeploy): Vercel then reports the new domain to Workloop, and invite links, notifications and chat apps use it. You don't need `APP_URL` for this; set it only to pick a different address.
 - **Require two-step sign-in:** Settings → Security (owner only; set up your own first).
-- **Updates:** set `WORKLOOP_DEPLOY_REPO` to your copy (e.g. `acme/workloop`) so the Update button opens the right page. See [updating.md](updating.md).
+- **Updates:** if Workloop can't tell which repository it was deployed from, set `WORKLOOP_DEPLOY_REPO` to your copy (e.g. `acme/workloop`) so one-click update finds it. See [updating.md](updating.md).
 - **Backups:** Supabase Free has none. For company use, upgrade the Supabase project to Pro (daily backups, no pausing).
 
 ## Free plan limits

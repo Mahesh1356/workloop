@@ -3,8 +3,10 @@ export const SUPPORT_EMAIL = "mahesh@seozial.com";
 export const SPONSORS_URL = "https://github.com/sponsors/Mahesh1356";
 export const REPO_URL = "https://github.com/Mahesh1356/workloop";
 export const DOCS_URL = `${REPO_URL}/tree/main/docs`;
-export const UPDATING_DOCS_URL = `${REPO_URL}/blob/main/docs/updating.md`;
-export const MANUAL_UPDATE_DOCS_URL = `${REPO_URL}/blob/main/docs/manual-update.md`;
+/** Guides on the Workloop website. */
+export const WEBSITE_DOCS_URL = "https://workloop.seozial.com/docs";
+export const UPDATING_DOCS_URL = `${WEBSITE_DOCS_URL}/updating`;
+export const MANUAL_UPDATE_DOCS_URL = `${WEBSITE_DOCS_URL}/manual-update`;
 
 /** A prefilled "new issue" link for feature suggestions (nothing is sent by our server). */
 export function featureRequestUrl(title: string, description: string, meta?: string): string {

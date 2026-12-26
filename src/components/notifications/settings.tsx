@@ -5,12 +5,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
-import { BellOff, BellRing, CheckCircle2, Laptop, MailX, Monitor, Send, Smartphone, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { ArrowRight, BellOff, BellRing, CheckCircle2, Laptop, MailX, Monitor, Send, Smartphone, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Section, SettingsPage } from "@/components/settings/settings-nav";
+import { can } from "@/components/settings/roles-hooks";
+import Link from "@/components/app/link";
+import { useMe } from "@/lib/client/hooks";
 import { ApiClientError, del, get, post } from "@/lib/client/api";
 import { relativeTime } from "@/lib/shared/dates";
 import { KIND_LABELS, NOTIFICATION_KINDS } from "@/lib/shared/notification-prefs";
@@ -211,14 +214,17 @@ function BrowserSection() {
   );
 }
 
-function Notice({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+function Notice({ icon, title, children, action }: { icon: React.ReactNode; title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex gap-3 rounded-lg border border-dashed bg-muted/30 p-3.5">
-      <span className="mt-0.5 text-muted-foreground">{icon}</span>
-      <div className="min-w-0">
-        <div className="text-sm font-medium">{title}</div>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{children}</p>
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed bg-muted/30 p-3.5">
+      <div className="flex min-w-0 flex-1 basis-64 gap-3">
+        <span className="mt-0.5 text-muted-foreground">{icon}</span>
+        <div className="min-w-0">
+          <div className="text-sm font-medium">{title}</div>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{children}</p>
+        </div>
       </div>
+      {action}
     </div>
   );
 }
@@ -333,6 +339,9 @@ function EmailSection() {
   const status = useQuery({ queryKey: ["email-status"], queryFn: ({ signal }) => get<EmailStatus>("/email", signal) });
   const on = prefs.data?.email ?? true;
   const ready = status.data?.connected && status.data.enabled;
+  // Only people who can manage settings can open Settings › Email, so only they get the button.
+  const { data: me } = useMe();
+  const canSetUp = can(me, "settings.manage");
   return (
     <Section
       title="Email"
@@ -344,8 +353,20 @@ function EmailSection() {
         </div>
       ) : !ready ? (
         <div className="py-4">
-          <Notice icon={<MailX className="size-4" />} title="Email isn't set up on this workspace">
-            An admin connects an email account in Settings → Email. Until then, notifications show only in the app and the browser.
+          <Notice
+            icon={<MailX className="size-4" />}
+            title="Email isn't set up on this workspace"
+            action={
+              canSetUp ? (
+                <Button size="sm" variant="outline" asChild>
+                  <Link href="/settings/email">Set up email <ArrowRight /></Link>
+                </Button>
+              ) : null
+            }
+          >
+            {canSetUp
+              ? "Connect an email account in Settings → Email. Until then, notifications show only in the app and the browser."
+              : "An admin connects an email account in Settings → Email. Until then, notifications show only in the app and the browser."}
           </Notice>
         </div>
       ) : (

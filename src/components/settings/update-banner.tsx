@@ -14,9 +14,9 @@ import { SupportBanner } from "@/components/support/support-banner";
 import { FeedbackDialogHost } from "@/components/support/feedback-dialog";
 import { sk, useUpdates, type UpdateInfo } from "./hooks";
 import { ReleaseNotes } from "./release-notes";
-import { UpdateStepsDialog, useStartUpdate } from "./updates";
+import { useStartUpdate } from "./updates";
 import { SiteAddressNotice } from "./site-address";
-import { InstallDialog } from "./one-click-update";
+import { UpdatePanel } from "./one-click-update";
 
 /**
  * Banners under the top bar: the update notice (owners and admins) and the
@@ -44,7 +44,7 @@ function UpdateNotice() {
 function Notice({ u }: { u: UpdateInfo }) {
   const qc = useQueryClient();
   const [notesOpen, setNotesOpen] = useState(false);
-  const { open, setOpen, start, installOpen, setInstallOpen } = useStartUpdate();
+  const { start, panelOpen, setPanelOpen } = useStartUpdate();
   const skip = useMutation({
     mutationFn: () => post("/updates/skip", { version: u.latest }),
     onSuccess: () => {
@@ -75,7 +75,7 @@ function Notice({ u }: { u: UpdateInfo }) {
           ) : null}
         </p>
         <div className="flex items-center gap-1.5">
-          <Button size="xs" onClick={() => start(u)}>{u.oneClick ? "Update now" : <>Update <ExternalLink /></>}</Button>
+          <Button size="xs" onClick={() => start()}>Update now</Button>
           {!security ? (
             <PendingButton size="xs" variant="ghost" onClick={() => skip.mutate()} pending={skip.isPending} className="text-muted-foreground">
               <span className="hidden sm:inline">Skip this version</span>
@@ -98,12 +98,11 @@ function Notice({ u }: { u: UpdateInfo }) {
                 <a href={u.url} target="_blank" rel="noreferrer">Release page <ExternalLink /></a>
               </Button>
             ) : null}
-            <Button onClick={() => { setNotesOpen(false); start(u); }}>Update</Button>
+            <Button onClick={() => { setNotesOpen(false); start(); }}>Update</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <UpdateStepsDialog open={open} onOpenChange={setOpen} version={u.latest} />
-      <InstallDialog open={installOpen} onOpenChange={setInstallOpen} version={u.latest} />
+      <UpdatePanel open={panelOpen} onOpenChange={setPanelOpen} version={u.latest} />
     </div>
   );
 }
