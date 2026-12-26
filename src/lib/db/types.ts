@@ -1351,6 +1351,30 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"dashboards": {
+                  Row: {
+                    "created_at": string,"filter": Json,"id": string,"name": string,"owner_id": string,"updated_at": string,"version": number,"widgets": Json
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"name": string,"owner_id"?: string,"updated_at"?: string,"version"?: number,"widgets"?: Json
+                  }
+                  Update: {
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"name"?: string,"owner_id"?: string,"updated_at"?: string,"version"?: number,"widgets"?: Json
+                  }
+                  Relationships: []
+                },"dashboard_prefs": {
+                  Row: {
+                    "current_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "current_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "current_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: []
                 },"analytics_filters": {
                   Row: {
                     "created_at": string,"filter": Json,"id": string,"name": string,"owner_id": string,"updated_at": string,"version": number

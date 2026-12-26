@@ -271,7 +271,11 @@ function HeadHint({ label, hint }: { label: string; hint: string }) {
 
 /* ------------------------------------------------------------------ overdue */
 
-export function OverdueList({ data, loading, showAssignee = true }: { data: Overdue | undefined; loading: boolean; showAssignee?: boolean }) {
+export function OverdueList({ data, loading, showAssignee = true, footer }: {
+  data: Overdue | undefined; loading: boolean; showAssignee?: boolean;
+  /** Replaces the "Showing the oldest…" line, e.g. with a Show all button. */
+  footer?: ReactNode;
+}) {
   if (loading && !data) return <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}</div>;
   if (!data?.items.length) {
     return (
@@ -302,7 +306,7 @@ export function OverdueList({ data, loading, showAssignee = true }: { data: Over
           </li>
         ))}
       </ul>
-      {data.total > data.items.length ? <p className="mt-2 text-xs text-muted-foreground">Showing the oldest {data.items.length} of {data.total}.</p> : null}
+      {footer !== undefined ? footer : (data.total > data.items.length ? <p className="mt-2 text-xs text-muted-foreground">Showing the oldest {data.items.length} of {data.total}.</p> : null)}
     </div>
   );
 }

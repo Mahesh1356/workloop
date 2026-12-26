@@ -1,7 +1,11 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { get, qs } from "@/lib/client/api";
+import { useCallback, useEffect, useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ApiClientError, del, get, patch, post, put, qs } from "@/lib/client/api";
+import { EMPTY_FILTER, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
+import type { DashboardWidget } from "@/lib/shared/dashboard-widgets";
 import type { DashFilters, DashPeople, MyDashboard, ProjectHealth } from "./types";
 
 /** Whose numbers I may see (WL-17), and those people for the Person filter. */
@@ -32,4 +36,131 @@ export function useMyDashboard(f: Pick<DashFilters, "from" | "to">, enabled = tr
     staleTime: 60_000,
     placeholderData: keepPreviousData,
   });
+}
+
+/* ------------------------------------------------------------------ WL-19: my dashboards */
+
+export type Dashboard = {
+  id: string;
+  name: string;
+  filter: AnalyticsFilter;
+  widgets: DashboardWidget[];
+  version: number;
+  created_at: string;
+  updated_at: string;
+};
+type DashboardList = { dashboards: Dashboard[]; current_id: string };
+type Editable = Partial<Pick<Dashboard, "name" | "filter" | "widgets">>;
+
+export const dk = { list: ["dashboards"] as const };
+
+/** Stored dashboards may come from an older version: fill in what's missing. */
+function tidy(d: Dashboard): Dashboard {
+  const f = (d.filter ?? {}) as Partial<AnalyticsFilter>;
+  return { ...d, filter: { range: f.range ?? EMPTY_FILTER.range, where: f.where ?? [] }, widgets: Array.isArray(d.widgets) ? d.widgets : [] };
+}
+
+export function useDashboards(enabled = true) {
+  return useQuery({
+    queryKey: dk.list,
+    queryFn: ({ signal }) => get<DashboardList>("/dashboards", signal).then((r) => ({ ...r, dashboards: r.dashboards.map(tidy) })),
+    enabled,
+    // Edits are saved in the background; a refetch mid-edit would bring back the old layout.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
+function writeList(qc: QueryClient, fn: (l: DashboardList) => DashboardList) {
+  qc.setQueryData<DashboardList>(dk.list, (l) => (l ? fn(l) : l));
+}
+function writeDash(qc: QueryClient, id: string, fn: (d: Dashboard) => Dashboard) {
+  writeList(qc, (l) => ({ ...l, dashboards: l.dashboards.map((d) => (d.id === id ? fn(d) : d)) }));
+}
+
+/** Open another dashboard, and remember it for next time. */
+export function useSwitchDashboard() {
+  const qc = useQueryClient();
+  return useCallback((id: string) => {
+    writeList(qc, (l) => ({ ...l, current_id: id }));
+    void put("/dashboards/current", { id }).catch(() => undefined);
+  }, [qc]);
+}
+
+export function useCreateDashboard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; copy_from?: string }) => post<{ dashboard: Dashboard }>("/dashboards", body).then((r) => tidy(r.dashboard)),
+    meta: { toast: { error: "Couldn't create the dashboard" } },
+    onSuccess: (d) => writeList(qc, (l) => ({ dashboards: [...l.dashboards, d], current_id: d.id })),
+  });
+}
+
+export function useDeleteDashboard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => del(`/dashboards/${id}`),
+    meta: { toast: { success: "Dashboard deleted", error: "Couldn't delete the dashboard" } },
+    onSettled: () => qc.invalidateQueries({ queryKey: dk.list }),
+  });
+}
+
+/**
+ * Change a dashboard at once on screen and save it shortly after. Quick changes (dragging,
+ * resizing, filters) are grouped into one save; a save waits for the one before it.
+ */
+export function useDashboardEdits() {
+  const qc = useQueryClient();
+  const [saving, setSaving] = useState(false);
+  const [saver] = useState(() => createSaver(qc, setSaving));
+  // Leaving the page saves what's waiting.
+  useEffect(() => () => saver.flushAll(), [saver]);
+  return { change: saver.change, saving };
+}
+
+function createSaver(qc: QueryClient, setSaving: (v: boolean) => void) {
+  const pending = new Map<string, Editable>();
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const inflight = new Set<string>();
+
+  async function flush(id: string): Promise<void> {
+    if (inflight.has(id)) return; // runs again when the current save ends
+    const fields = pending.get(id);
+    if (!fields) return;
+    pending.delete(id);
+    const cur = qc.getQueryData<DashboardList>(dk.list)?.dashboards.find((d) => d.id === id);
+    if (!cur) return;
+    inflight.add(id);
+    setSaving(true);
+    try {
+      const { dashboard } = await patch<{ dashboard: Dashboard }>(`/dashboards/${id}`, { version: cur.version, ...fields });
+      // Keep what's on screen (it may have changed meanwhile); take the new version.
+      writeDash(qc, id, (d) => ({ ...d, version: dashboard.version, updated_at: dashboard.updated_at }));
+    } catch (e) {
+      const conflict = e instanceof ApiClientError && e.status === 409;
+      toast.error(conflict ? "This dashboard was changed in another tab. Showing the latest." : "Couldn't save the dashboard", {
+        description: conflict || !(e instanceof Error) ? undefined : e.message,
+      });
+      pending.delete(id);
+      await qc.invalidateQueries({ queryKey: dk.list });
+    } finally {
+      inflight.delete(id);
+      setSaving(inflight.size > 0);
+      if (pending.has(id)) void flush(id);
+    }
+  }
+
+  return {
+    change(id: string, fields: Editable) {
+      writeDash(qc, id, (d) => ({ ...d, ...fields }));
+      pending.set(id, { ...pending.get(id), ...fields });
+      clearTimeout(timers.get(id));
+      timers.set(id, setTimeout(() => void flush(id), 500));
+    },
+    flushAll() {
+      timers.forEach(clearTimeout);
+      timers.clear();
+      for (const id of [...pending.keys()]) void flush(id);
+    },
+  };
 }

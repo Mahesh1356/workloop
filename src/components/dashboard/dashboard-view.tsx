@@ -2,22 +2,18 @@
 
 import { pendingClass, pendingProps } from "@/components/common/pending";
 import { cn } from "@/lib/utils";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Gauge, HeartHandshake } from "lucide-react";
+import { Gauge } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PageHeader, PageIcon } from "@/components/common/page";
-import { StorageMeter } from "@/components/media/storage-meter";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { useMe } from "@/lib/client/hooks";
 import { can } from "@/components/settings/roles-hooks";
 import { addDays, formatPlainDate, todayUtc } from "@/lib/shared/dates";
-import { useDashPeople, useHealth, useMyDashboard } from "./hooks";
-import type { Overdue, ProjectHealth, Throughput, WorkloadRow } from "./types";
-import { FilterBar } from "@/components/analytics/filter-bar";
-import { useAnalytics } from "@/components/analytics/hooks";
-import { EMPTY_FILTER, decodeFilter, encodeFilter, resolveRange, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
-import { HEALTH_RULE, HealthGrid, Kpi, KpiRow, OverdueList, ThroughputChart, Widget, WidgetError, WorkloadTable } from "./widgets";
+import { useHealth, useMyDashboard } from "./hooks";
+import { CustomDashboard } from "./custom-dashboard";
+import { HEALTH_RULE, HealthGrid, Kpi, OverdueList, ThroughputChart, Widget, WidgetError } from "./widgets";
 
 const RANGES = [
   { value: "4w", label: "4 weeks", days: 28 },
@@ -52,10 +48,9 @@ export function DashboardView() {
   const { data: me } = useMe();
   useCrumbs([{ label: "Dashboard" }]);
   if (!me) return null;
-  // The team view is for people whose role lets them see others' numbers (WL-17).
-  // The server checks this again on every request.
-  const seesOthers = can(me, "dashboard.view") && PEOPLE_PERMS.some((p) => can(me, p));
-  return seesOthers ? <TeamDashboard /> : <PersonalDashboard />;
+  // Everyone who may see the dashboard arranges their own (WL-19). Whose numbers each
+  // widget shows follows their role (WL-17), and the server checks it on every request.
+  return can(me, "dashboard.view") ? <CustomDashboard /> : <PersonalDashboard />;
 }
 
 function Header({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {
@@ -77,85 +72,6 @@ function RangeToggle({ value, onChange }: { value: RangeValue; onChange: (v: Ran
         <ToggleGroupItem key={r.value} value={r.value} className="px-2.5 text-xs" aria-label={r.label}>{r.value}</ToggleGroupItem>
       ))}
     </ToggleGroup>
-  );
-}
-
-const PEOPLE_PERMS = ["analytics.people_all", "analytics.people_teams", "analytics.people_projects"];
-
-function useDashFilter() {
-  const sp = useSearchParams();
-  const pathname = usePathname();
-  const [filter, setFilterState] = useState<AnalyticsFilter>(() => decodeFilter(sp.get("f")) ?? EMPTY_FILTER);
-  const setFilter = useCallback((f: AnalyticsFilter) => {
-    setFilterState(f);
-    const next = new URLSearchParams(sp.toString());
-    if (f.where.length === 0 && f.range.preset === EMPTY_FILTER.range.preset) next.delete("f");
-    else next.set("f", encodeFilter(f));
-    const q = next.toString();
-    window.history.replaceState(null, "", `${pathname}${q ? `?${q}` : ""}`);
-  }, [sp, pathname]);
-  return { filter, setFilter };
-}
-
-function TeamDashboard() {
-  const { filter, setFilter } = useDashFilter();
-  const { data: visible } = useDashPeople();
-  const throughput = useAnalytics<Throughput>("throughput", filter);
-  const health = useAnalytics<ProjectHealth[]>("health", filter);
-  const workload = useAnalytics<{ from: string; to: string; people: WorkloadRow[] }>("workload", filter);
-  const overdue = useAnalytics<Overdue>("overdue", filter);
-  const { from, to } = resolveRange(filter.range, todayUtc());
-  const period = `${formatPlainDate(from)} – ${formatPlainDate(to)}`;
-  const personFiltered = filter.where.some((c) => c.field === "assignee" || c.field === "team");
-
-  return (
-    <>
-      <Header title="Dashboard" description={`How projects are moving and where work is piling up · ${period}`} />
-      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6">
-      <FilterBar value={filter} onChange={setFilter} />
-
-      {throughput.error ? (
-        <WidgetError error={throughput.error} />
-      ) : (
-        <div {...pendingProps(throughput.isPlaceholderData)} className={pendingClass(throughput.isPlaceholderData)}>
-          <KpiRow t={throughput.data} loading={throughput.isPending || throughput.isPlaceholderData} />
-        </div>
-      )}
-
-      <Widget
-        title="Project health"
-        description={personFiltered ? "Health covers whole projects, not the people filtered." : "Milestone projections, or overdue share where there's no target date."}
-        info={HEALTH_RULE}
-        refreshing={health.isPlaceholderData}
-      >
-        {health.error ? <WidgetError error={health.error} /> : <HealthGrid rows={health.data} loading={health.isPending || health.isPlaceholderData} />}
-      </Widget>
-
-      <div className="grid gap-5 xl:grid-cols-5">
-        <Widget title="Throughput" description="Tickets finished and created per week" className="xl:col-span-3" refreshing={throughput.isPlaceholderData}>
-          {throughput.error ? <WidgetError error={throughput.error} /> : <ThroughputChart t={throughput.data} loading={throughput.isPending || throughput.isPlaceholderData} />}
-        </Widget>
-        <Widget title="Overdue" description={overdue.data ? `${overdue.data.total} open past their due date` : "Open past their due date"} className="xl:col-span-2" refreshing={overdue.isPlaceholderData}>
-          {overdue.error ? <WidgetError error={overdue.error} /> : <OverdueList data={overdue.data} loading={overdue.isPending || overdue.isPlaceholderData} />}
-        </Widget>
-      </div>
-
-      <Widget
-        title="Workload"
-        description={
-          <span className="inline-flex items-center gap-1.5">
-            <HeartHandshake className="size-3.5" /> Use this to balance work, not to score people. Sorted by name.
-            {visible?.scope === "some" ? " Shows you and the people in teams and projects you lead." : null}
-          </span>
-        }
-        refreshing={workload.isPlaceholderData}
-      >
-        {workload.error ? <WidgetError error={workload.error} /> : <WorkloadTable rows={workload.data?.people} loading={workload.isPending || workload.isPlaceholderData} />}
-      </Widget>
-
-      <StorageMeter compact />
-      </div>
-    </>
   );
 }
 

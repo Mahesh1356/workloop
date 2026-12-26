@@ -1,0 +1,94 @@
+import { z } from "zod";
+import { conditionSchema, rangeSchema } from "./analytics-filter";
+
+/**
+ * WL-19: the widgets a dashboard can hold. Each person arranges their own: which widgets,
+ * their order, their size and an optional filter of their own (added to the dashboard's).
+ * The server checks kinds, sizes and permissions again when a dashboard is saved.
+ */
+
+/** Columns a widget takes on a wide screen (the grid has 4). Phones always show one column. */
+export const WIDGET_SIZES = [
+  { value: "s", label: "Small", cols: 1 },
+  { value: "m", label: "Medium", cols: 2 },
+  { value: "l", label: "Large", cols: 3 },
+  { value: "xl", label: "Full width", cols: 4 },
+] as const;
+export type WidgetSize = (typeof WIDGET_SIZES)[number]["value"];
+
+export const PEOPLE_PERMISSIONS = ["analytics.people_all", "analytics.people_teams", "analytics.people_projects"] as const;
+
+export type WidgetDef = {
+  kind: string;
+  label: string;
+  description: string;
+  sizes: readonly WidgetSize[];
+  defaultSize: WidgetSize;
+  /** The viewer needs at least one of these to add or see the widget. */
+  anyOf?: readonly string[];
+  /** Why the permission is needed, shown when it's missing. */
+  needs?: string;
+};
+
+export const WIDGETS = [
+  { kind: "kpis", label: "Headline numbers", description: "Open, in progress, overdue and done in the period, with the change from the period before.", sizes: ["l", "xl"], defaultSize: "xl" },
+  { kind: "health", label: "Project health", description: "Milestone projections, or overdue share where there's no target date.", sizes: ["m", "l", "xl"], defaultSize: "xl" },
+  { kind: "throughput", label: "Throughput", description: "Tickets finished and created per week.", sizes: ["m", "l", "xl"], defaultSize: "m" },
+  { kind: "overdue", label: "Overdue", description: "Open tickets past their due date.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
+  {
+    kind: "workload", label: "Workload", description: "Open work and points per person, to balance work.",
+    sizes: ["m", "l", "xl"], defaultSize: "xl", anyOf: PEOPLE_PERMISSIONS,
+    needs: "Your role needs one of the people analytics permissions to see other people's workload.",
+  },
+] as const satisfies readonly WidgetDef[];
+
+export type WidgetKind = (typeof WIDGETS)[number]["kind"];
+const KINDS = WIDGETS.map((w) => w.kind) as [WidgetKind, ...WidgetKind[]];
+
+export function widgetDef(kind: string): WidgetDef | undefined {
+  return (WIDGETS as readonly WidgetDef[]).find((w) => w.kind === kind);
+}
+
+/** Whether someone holding these permissions may add or see a widget of this kind. */
+export function canUseWidget(kind: string, perms: readonly string[]): boolean {
+  const def = widgetDef(kind);
+  if (!def) return false;
+  return !def.anyOf || def.anyOf.some((p) => perms.includes(p));
+}
+
+export const MAX_WIDGETS = 24;
+export const MAX_DASHBOARDS = 20;
+
+export const widgetSchema = z
+  .object({
+    id: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/),
+    kind: z.enum(KINDS),
+    size: z.enum(WIDGET_SIZES.map((s) => s.value) as [WidgetSize, ...WidgetSize[]]),
+    title: z.string().trim().max(80).optional(),
+    /** Added to the dashboard's filter: its own dates win, conditions are added. */
+    filter: z.object({ range: rangeSchema.optional(), where: z.array(conditionSchema).max(30).optional() }).optional(),
+  })
+  .refine((w) => (widgetDef(w.kind)!.sizes as readonly string[]).includes(w.size), { message: "That size isn't available for this widget", path: ["size"] });
+export type DashboardWidget = z.infer<typeof widgetSchema>;
+
+export const widgetsSchema = z
+  .array(widgetSchema)
+  .max(MAX_WIDGETS, `A dashboard holds up to ${MAX_WIDGETS} widgets`)
+  .refine((ws) => new Set(ws.map((w) => w.id)).size === ws.length, { message: "Each widget needs its own id" });
+
+/** A short random id for a new widget. */
+export function newWidgetId(): string {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+/** The widgets a new dashboard starts with: everything the person may see. */
+export function defaultWidgets(perms: readonly string[]): DashboardWidget[] {
+  return (WIDGETS as readonly WidgetDef[])
+    .filter((w) => canUseWidget(w.kind, perms))
+    .map((w) => ({ id: w.kind, kind: w.kind as WidgetKind, size: w.defaultSize }));
+}
+
+/** Kinds in this list the person may not use (to refuse a save). */
+export function forbiddenKinds(widgets: readonly { kind: string }[], perms: readonly string[]): string[] {
+  return [...new Set(widgets.filter((w) => !canUseWidget(w.kind, perms)).map((w) => w.kind))];
+}
