@@ -90,7 +90,7 @@ function PersonalDashboard() {
         <Button variant="ghost" size="sm" asChild><Link href="/dashboard/people/me"><UserRound /> Your work over time</Link></Button>
         <RangeToggle value={range} onChange={(v) => set("range", v)} />
       </Header>
-      <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 md:px-6 md:py-6">
+      <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 md:px-6 md:py-6">
       {mine.error ? <WidgetError error={mine.error} /> : (
         <div {...pendingProps(mine.isPlaceholderData)} className={cn("grid grid-cols-2 gap-3 md:grid-cols-4", pendingClass(mine.isPlaceholderData))}>
           <Kpi label="Open" value={w?.open ?? 0} loading={loading} sub={<span>{w?.open_points ?? 0} points</span>} />
@@ -99,7 +99,7 @@ function PersonalDashboard() {
           <Kpi label="Done in period" value={t?.totals.done ?? 0} loading={loading} delta={t ? { now: t.totals.done, prev: t.totals.done_prev } : undefined} />
         </div>
       )}
-      <div className="grid gap-5 xl:grid-cols-5">
+      <div className="grid gap-4 xl:grid-cols-5">
         <Widget title="Your throughput" description="Your tickets finished, and new tickets assigned to you, per week" className="xl:col-span-3" refreshing={mine.isPlaceholderData}>
           <ThroughputChart t={t} loading={loading} />
         </Widget>

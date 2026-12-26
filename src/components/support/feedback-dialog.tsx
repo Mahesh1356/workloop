@@ -17,7 +17,7 @@ export function FeedbackDialogHost() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Lightbulb className="size-4 text-amber-500" /> Suggest a feature</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><Lightbulb className="size-4 text-(--tone-yellow)" /> Suggest a feature</DialogTitle>
           <DialogDescription>Workloop is built in the open. Good ideas from teams like yours shape what comes next.</DialogDescription>
         </DialogHeader>
         {open ? <FeedbackForm compact onSent={() => setOpen(false)} /> : null}

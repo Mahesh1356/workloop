@@ -129,7 +129,7 @@ export function DateRangeControl({ value, onChange, className }: { value: DateRa
               }
             }}
           />
-          <p className="px-1 text-[11px] text-muted-foreground">Pick a start date, then an end date.</p>
+          <p className="px-1 text-2xs text-muted-foreground">Pick a start date, then an end date.</p>
         </div>
       </PopoverContent>
     </Popover>

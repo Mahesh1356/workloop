@@ -455,7 +455,7 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
                 return <div key={s.id} className={cn("absolute inset-y-0 border-x border-dashed border-border/70", i % 2 ? "bg-muted/25" : "bg-muted/50", s.state === "active" && "bg-(--tone-blue)/[0.07]")} style={{ left: xOf(a), width: (b - a + 1) * ppd }} />;
               })}
               {milestones.map((ms) => <div key={ms.id} className="absolute inset-y-0 border-l border-dashed border-foreground/40" style={{ left: xOf(toDay(ms.target_date!)) + ppd / 2 }} />)}
-              <div className="absolute inset-y-0 w-px bg-red-500/70" style={{ left: xOf(today) + ppd / 2 }} />
+              <div className="absolute inset-y-0 w-px bg-(--tone-red)/70" style={{ left: xOf(today) + ppd / 2 }} />
             </div>
 
             {/* Dependency arrows */}
@@ -478,7 +478,7 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
                   const y2 = rb * ROW_H + ROW_H / 2;
                   const late = b[0] <= a[1];
                   const d = x2 - x1 >= 16 ? `M${x1},${y1} H${x1 + 8} V${y2} H${x2}` : `M${x1},${y1} H${x1 + 8} V${y2 + (y2 > y1 ? -ROW_H / 2 : ROW_H / 2)} H${x2 - 10} V${y2} H${x2}`;
-                  return <path key={l.id} d={d} fill="none" strokeWidth={1.5} className={late ? "stroke-red-500" : "stroke-current opacity-70"} markerEnd="url(#wl-arrow)" data-testid="dependency" />;
+                  return <path key={l.id} d={d} fill="none" strokeWidth={1.5} className={late ? "stroke-(--tone-red)" : "stroke-current opacity-70"} markerEnd="url(#wl-arrow)" data-testid="dependency" />;
                 })}
               </svg>
             ) : null}
@@ -559,7 +559,7 @@ function Legend({ colorBy, items, people }: { colorBy: ColorBy; items: ItemRow[]
   }
   const shown = entries.slice(0, 10);
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-1.5 text-[11px] text-muted-foreground md:px-4" aria-label="Colour key">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-1.5 text-2xs text-muted-foreground md:px-4" aria-label="Colour key">
       <span className="font-medium">Colour: {COLOR_BY.find((c) => c.id === colorBy)?.label}</span>
       {shown.map((e) => (
         <span key={e.label} className="inline-flex items-center gap-1.5">
@@ -626,7 +626,7 @@ function Scale({
           <div key={b.x} className={cn("absolute inset-y-0 truncate border-l border-border/60 text-muted-foreground", zoom === "day" ? "text-center leading-6" : "px-1.5 leading-6", b.weekend && "bg-muted/40")} style={{ left: b.x, width: b.w }}>
             {zoom === "day" ? (
               <>
-                <span className="mr-0.5 text-[10px] opacity-60">{b.sub}</span>
+                <span className="mr-0.5 text-3xs opacity-60">{b.sub}</span>
                 {b.label}
               </>
             ) : (
@@ -634,7 +634,7 @@ function Scale({
             )}
           </div>
         ))}
-        <div className="absolute top-0.5 z-10 -translate-x-1/2 rounded bg-red-500 px-1 text-[10px] leading-4 font-medium text-white" style={{ left: x(today) + ppd / 2 }}>Today</div>
+        <div className="absolute top-0.5 z-10 -translate-x-1/2 rounded bg-(--tone-red) px-1 text-3xs leading-4 font-medium text-white" style={{ left: x(today) + ppd / 2 }}>Today</div>
       </div>
       <div className="absolute inset-x-0 top-12 h-6">
         {sprints.map((s) => {
@@ -643,7 +643,7 @@ function Scale({
           return (
             <Tooltip key={s.id}>
               <TooltipTrigger asChild>
-                <div className={cn("absolute top-1 h-4 truncate rounded-sm border px-1.5 text-[10px] leading-[14px] text-muted-foreground", s.state === "active" ? "tint font-medium [--tint:var(--tone-blue)]" : "bg-muted")} style={{ left: x(a) + 1, width: Math.max((b - a + 1) * ppd - 2, 6) }}>
+                <div className={cn("absolute top-1 h-4 truncate rounded-sm border px-1.5 text-3xs leading-[14px] text-muted-foreground", s.state === "active" ? "tint font-medium [--tint:var(--tone-blue)]" : "bg-muted")} style={{ left: x(a) + 1, width: Math.max((b - a + 1) * ppd - 2, 6) }}>
                   {s.name}
                 </div>
               </TooltipTrigger>
@@ -656,8 +656,8 @@ function Scale({
           return (
             <Tooltip key={ms.id}>
               <TooltipTrigger asChild>
-                <div className="absolute top-0.5 z-10 flex -translate-x-1/2 items-center gap-1 rounded-sm bg-background px-1 text-[10px] leading-5 font-medium whitespace-nowrap" style={{ left: x(d) + ppd / 2 }}>
-                  <Flag className={cn("size-3", ms.state === "done" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground")} />
+                <div className="absolute top-0.5 z-10 flex -translate-x-1/2 items-center gap-1 rounded-sm bg-background px-1 text-3xs leading-5 font-medium whitespace-nowrap" style={{ left: x(d) + ppd / 2 }}>
+                  <Flag className={cn("size-3", ms.state === "done" ? "text-success" : "text-foreground")} />
                   {ms.name}
                 </div>
               </TooltipTrigger>
@@ -748,7 +748,7 @@ function GroupRow({
         >
           {g.label}
         </button>
-        <span className={cn("mr-auto shrink-0 rounded bg-background/70 px-1 text-[11px] text-muted-foreground tabular-nums", phone && "hidden")}>{g.items.length}</span>
+        <span className={cn("mr-auto shrink-0 rounded bg-background/70 px-1 text-2xs text-muted-foreground tabular-nums", phone && "hidden")}>{g.items.length}</span>
         {epic && !phone ? <Cells item={epic} visibleCols={visibleCols} people={people} meta={meta} /> : null}
       </div>
       <div className="relative shrink-0" style={{ width }}>
@@ -900,13 +900,13 @@ function ItemRowView({
         ) : null}
         {s && !label && !phone ? <span className="pointer-events-none absolute top-0 truncate text-xs leading-9 text-muted-foreground" style={{ left: xOf(s[1]) + ppd + 6, maxWidth: 260 }}>{item.title}</span> : null}
         {s && dragging?.moved ? (
-          <span className="pointer-events-none absolute -top-0.5 z-20 rounded bg-popover px-1.5 text-[10px] leading-4 whitespace-nowrap text-popover-foreground shadow" style={{ left: xOf(s[0]) }}>
+          <span className="pointer-events-none absolute -top-0.5 z-20 rounded bg-popover px-1.5 text-3xs leading-4 whitespace-nowrap text-popover-foreground shadow" style={{ left: xOf(s[0]) }}>
             {fmtRange(s[0], s[1])}
           </span>
         ) : null}
         {!s && dragging?.mode === "new" ? (
           <div className="pointer-events-none absolute top-[7px] h-[22px] rounded-md border border-dashed border-foreground/50 bg-foreground/10" style={{ left: xOf(dragging.s), width: (dragging.e - dragging.s + 1) * ppd }}>
-            <span className="absolute -top-4 left-0 text-[10px] whitespace-nowrap text-muted-foreground">{fmtRange(dragging.s, dragging.e)}</span>
+            <span className="absolute -top-4 left-0 text-3xs whitespace-nowrap text-muted-foreground">{fmtRange(dragging.s, dragging.e)}</span>
           </div>
         ) : !s && hoverDay !== null ? (
           <div className="pointer-events-none absolute top-[7px] h-[22px] rounded-md border border-dashed border-foreground/30" style={{ left: xOf(hoverDay), width: newLen * ppd }} />
@@ -962,7 +962,7 @@ function DisplayMenu({ prefs, set, scrum }: { prefs: Prefs; set: <K extends keyo
           <Toggle label="Completed tickets" checked={prefs.filters.include_done !== false} onChange={(c) => set("filters", { ...prefs.filters, include_done: c ? undefined : false })} />
         </div>
         <div>
-          <div className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Columns</div>
+          <div className="mb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Columns</div>
           <div className="flex flex-wrap gap-1.5">
             <span className="h-7 rounded-md border border-primary/30 bg-primary/10 px-2 text-xs leading-[26px] font-medium text-primary opacity-70" title="Always shown">Title</span>
             {COLS.map((c) => {

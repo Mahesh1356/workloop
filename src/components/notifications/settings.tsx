@@ -150,7 +150,7 @@ function BrowserSection() {
         ) : (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", thisOne ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground")}>
+              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", thisOne ? "bg-success/10 text-success" : "bg-muted text-muted-foreground")}>
                 {thisOne ? <BellRing className="size-4.5" /> : <BellOff className="size-4.5" />}
               </span>
               <div className="min-w-0">
@@ -190,8 +190,8 @@ function BrowserSection() {
                 <li key={s.id} className="flex items-center gap-3 py-2">
                   <Icon className="size-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px]">{d.label}</div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="truncate text-ui">{d.label}</div>
+                    <div className="text-2xs text-muted-foreground">
                       Added {relativeTime(s.created_at)}
                       {s.last_used_at ? ` · last notified ${relativeTime(s.last_used_at)}` : ""}
                     </div>
@@ -216,7 +216,7 @@ function BrowserSection() {
 
 function Notice({ icon, title, children, action }: { icon: React.ReactNode; title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed bg-muted/30 p-3.5">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed bg-muted/30 p-3">
       <div className="flex min-w-0 flex-1 basis-64 gap-3">
         <span className="mt-0.5 text-muted-foreground">{icon}</span>
         <div className="min-w-0">
@@ -290,7 +290,7 @@ function SoundSection() {
 
 function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: string; hint: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3 py-3.5">
+    <div className="flex items-start gap-3 py-3">
       <span className="mt-0.5 text-muted-foreground">{icon}</span>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-medium">{title}</div>
@@ -310,7 +310,7 @@ function KindsSection() {
     <Section title="Notify me about" description="Your inbox always keeps everything. These choices control pop-ups, sounds and browser notifications.">
       <div className="divide-y">
         {NOTIFICATION_KINDS.map((k) => (
-          <label key={k} className="flex cursor-pointer items-center gap-3 py-3.5">
+          <label key={k} className="flex cursor-pointer items-center gap-3 py-3">
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium">{KIND_LABELS[k].label}</div>
               <p className="mt-0.5 text-xs text-muted-foreground">{KIND_LABELS[k].hint}</p>
@@ -373,7 +373,7 @@ function EmailSection() {
         </div>
       ) : (
         <div className="divide-y">
-          <label className="flex cursor-pointer items-center gap-3 py-3.5">
+          <label className="flex cursor-pointer items-center gap-3 py-3">
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium">Email me</div>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -387,7 +387,7 @@ function EmailSection() {
           </label>
           {on
             ? NOTIFICATION_KINDS.map((k) => (
-                <label key={k} className="flex cursor-pointer items-center gap-3 py-3.5 pl-4">
+                <label key={k} className="flex cursor-pointer items-center gap-3 py-3 pl-4">
                   <div className="min-w-0 flex-1">
                     <div className="text-sm">{KIND_LABELS[k].label}</div>
                     <p className="mt-0.5 text-xs text-muted-foreground">{KIND_LABELS[k].hint}</p>
@@ -404,7 +404,7 @@ function EmailSection() {
               ))
             : null}
           {on && getsWeekly ? (
-            <label className="flex cursor-pointer items-center gap-3 py-3.5 pl-4">
+            <label className="flex cursor-pointer items-center gap-3 py-3 pl-4">
               <div className="min-w-0 flex-1">
                 <div className="text-sm">Weekly summary</div>
                 <p className="mt-0.5 text-xs text-muted-foreground">On Mondays: last week’s numbers from your dashboard, projects that are slipping and the oldest overdue tickets</p>

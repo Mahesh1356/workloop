@@ -49,8 +49,8 @@ function Empty({ children }: { children: ReactNode }) {
 
 function TicketLink({ i, right }: { i: ItemRef; right: ReactNode }) {
   return (
-    <Link href={`/p/${i.project_key}/items/${i.number}`} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] hover:bg-muted/60">
-      <span className="w-14 shrink-0 truncate font-mono text-[11px] text-muted-foreground sm:w-16">{i.key}</span>
+    <Link href={`/p/${i.project_key}/items/${i.number}`} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-ui hover:bg-muted/60">
+      <span className="w-14 shrink-0 truncate font-mono text-2xs text-muted-foreground sm:w-16">{i.key}</span>
       <span className="min-w-0 flex-1 truncate">{i.title}</span>
       {right}
     </Link>
@@ -226,7 +226,7 @@ export function SprintsWidget({ filter, label, description }: { filter: Analytic
             </BarChart>
           </ChartContainer>
           <div className="-mx-4 overflow-x-auto md:-mx-5">
-            <Table className="min-w-[640px] text-[13px]">
+            <Table className="min-w-[640px] text-ui">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="pl-4 md:pl-5">Sprint</TableHead>
@@ -290,7 +290,7 @@ export function BreakdownWidget({ filter, label, group, groupName, description }
       ) : (
         <ul className="space-y-2">
           {b.rows.map((r) => (
-            <li key={r.key} className="text-[13px]">
+            <li key={r.key} className="text-ui">
               <div className="mb-1 flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 truncate">{r.label}</span>
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.open} open · {r.done} done</span>

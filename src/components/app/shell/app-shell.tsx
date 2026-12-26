@@ -137,7 +137,7 @@ function Topbar() {
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
       <Breadcrumb className="min-w-0 flex-1">
-        <BreadcrumbList className="flex-nowrap gap-1 text-[13px] sm:gap-1.5">
+        <BreadcrumbList className="flex-nowrap gap-1 text-ui sm:gap-1.5">
           {crumbs.map((c, i) => {
             const last = i === crumbs.length - 1;
             // Phones show the parent and the current page; wider screens show the whole trail.

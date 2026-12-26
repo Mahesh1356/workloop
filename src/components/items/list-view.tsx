@@ -274,7 +274,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
           )
         ) : (
           <PendingCtx.Provider value={pendingMap}>
-            <table className="w-full min-w-max border-separate border-spacing-0 text-[13px]">
+            <table className="w-full min-w-max border-separate border-spacing-0 text-ui">
               <thead className="sticky top-0 z-20">
                 <tr>
                   {leafHeaders.map((h, i) => {
@@ -435,7 +435,7 @@ function GroupRows({ group, span, collapsed, onToggle, show, children }: { group
       {show ? (
         <tr>
           <td colSpan={span} className="h-9 border-b bg-muted/25 p-0">
-            <button type="button" onClick={onToggle} className="sticky left-0 flex h-9 items-center gap-2 px-4 text-[13px] font-medium md:px-6">
+            <button type="button" onClick={onToggle} className="sticky left-0 flex h-9 items-center gap-2 px-4 text-ui font-medium md:px-6">
               {collapsed ? <ChevronRight className="size-3.5 text-muted-foreground" /> : <ChevronDown className="size-3.5 text-muted-foreground" />}
               {group.label}
               <span className="text-xs font-normal text-muted-foreground tabular-nums">{group.items.length}</span>

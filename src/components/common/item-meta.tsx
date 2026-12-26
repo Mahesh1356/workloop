@@ -69,7 +69,7 @@ export function ProjectIcon({ project, className }: { project: { icon?: string |
   return (
     <span
       className={cn(
-        "inline-flex size-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold",
+        "inline-flex size-5 shrink-0 items-center justify-center rounded-md text-3xs font-semibold",
         color ? "text-white ring-1 ring-inset ring-white/15" : "bg-foreground/[0.08] text-foreground ring-1 ring-foreground/10 ring-inset",
         className,
       )}

@@ -21,6 +21,7 @@ import { fileUrl, usePeople } from "@/lib/client/hooks";
 import { get } from "@/lib/client/api";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { SectionCount, SectionIcon } from "@/components/common/section-icon";
 import { progressColor } from "@/lib/shared/progress-tone";
 import { useCreateItem, useLinkMutations, usePendingItem, useUpdateItem } from "./hooks";
 import { StatusPicker, personName } from "./pickers";
@@ -31,10 +32,11 @@ export function Section({ title, count, actions, children, className }: { title:
   return (
     <section className={cn("border-t pt-4", className)} data-testid={`section-${title.toLowerCase().replace(/\s+/g, "-")}`}>
       <div className="mb-2 flex items-center gap-2">
-        <button type="button" onClick={() => setOpen((o) => !o)} className="group flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="group flex items-center gap-1.5 text-ui font-medium text-foreground">
           <ChevronDown className={cn("size-3.5 text-muted-foreground transition-transform", !open && "-rotate-90")} />
+          <SectionIcon title={title} />
           {title}
-          {count !== undefined ? <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span> : null}
+          {count !== undefined ? <SectionCount title={title} count={count} /> : null}
         </button>
         <div className="ml-auto flex items-center gap-1">{actions}</div>
       </div>
@@ -114,7 +116,7 @@ export function SubtasksSection({ detail, meta, canEdit, onOpen }: { detail: Ite
           </form>
         ) : null}
       </div>
-      {!subtasks.length && !adding ? <p className="text-[13px] text-muted-foreground">Break this ticket into smaller steps.</p> : null}
+      {!subtasks.length && !adding ? <p className="text-ui text-muted-foreground">Break this ticket into smaller steps.</p> : null}
     </Section>
   );
 }
@@ -168,7 +170,7 @@ export function LinksSection({ detail, canEdit, onOpen }: { detail: ItemDetail; 
           ))}
         </div>
       ) : (
-        <p className="text-[13px] text-muted-foreground">Link tickets that block, relate to or duplicate this one.</p>
+        <p className="text-ui text-muted-foreground">Link tickets that block, relate to or duplicate this one.</p>
       )}
     </Section>
   );
@@ -320,7 +322,7 @@ export function AttachmentsSection({ attachments, canEdit, onAttach }: { attachm
           })}
         </div>
       ) : (
-        <p className="text-[13px] text-muted-foreground">No files yet.</p>
+        <p className="text-ui text-muted-foreground">No files yet.</p>
       )}
     </Section>
   );

@@ -81,7 +81,7 @@ export function PersonView({ id }: { id: string }) {
           </>
         }
       />
-      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6">
+      <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 md:px-6 md:py-6">
         {status === 403 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl border bg-card px-6 py-12 text-center">
             <ShieldAlert className="size-6 text-muted-foreground" />
@@ -202,7 +202,7 @@ function TicketList({ rows, empty }: { rows: Row[]; empty: string }) {
     <ul className="divide-y">
       {rows.map((t) => (
         <li key={t.id}>
-          <Link href={`/p/${t.project_key}/items/${t.number}`} className="flex items-center gap-2.5 px-1 py-2 text-[13px] hover:bg-muted/60">
+          <Link href={`/p/${t.project_key}/items/${t.number}`} className="flex items-center gap-2.5 px-1 py-2 text-ui hover:bg-muted/60">
             <span className="w-20 shrink-0 font-mono text-xs text-muted-foreground">{t.key}</span>
             <span className="min-w-0 flex-1 truncate">{t.title}</span>
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{t.right}</span>

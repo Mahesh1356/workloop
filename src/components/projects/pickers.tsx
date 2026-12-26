@@ -9,7 +9,7 @@ import { PROJECT_COLORS, PROJECT_ICONS, STATUS_COLORS } from "./constants";
 
 /** Square project badge: colored tile with a lucide icon (or the key's first letters). */
 export function ProjectBadge({ icon, color, label, size = "md", className }: { icon?: string | null; color?: string | null; label?: string; size?: "sm" | "md" | "lg" | "xl"; className?: string }) {
-  const s = { sm: "size-6 rounded-md [&_svg]:size-3.5 text-[10px]", md: "size-8 rounded-lg [&_svg]:size-4 text-xs", lg: "size-10 rounded-lg [&_svg]:size-5 text-sm", xl: "size-12 rounded-xl [&_svg]:size-6 text-base" }[size];
+  const s = { sm: "size-6 rounded-md [&_svg]:size-3.5 text-3xs", md: "size-8 rounded-lg [&_svg]:size-4 text-xs", lg: "size-10 rounded-lg [&_svg]:size-5 text-sm", xl: "size-12 rounded-xl [&_svg]:size-6 text-base" }[size];
   return (
     <span
       className={cn("inline-flex shrink-0 items-center justify-center font-semibold text-white shadow-sm ring-1 ring-black/5 ring-inset", s, className)}
@@ -50,7 +50,7 @@ export function IconColorPicker({
           <button
             type="button"
             onClick={() => onChange({ icon: null, color })}
-            className={cn("flex size-7 items-center justify-center rounded-md border text-[10px] font-semibold text-muted-foreground hover:bg-accent", !icon && "border-primary bg-accent text-foreground")}
+            className={cn("flex size-7 items-center justify-center rounded-md border text-3xs font-semibold text-muted-foreground hover:bg-accent", !icon && "border-primary bg-accent text-foreground")}
             title="Letters"
           >
             Aa

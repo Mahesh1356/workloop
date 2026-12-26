@@ -121,7 +121,7 @@ function TeamCard({ team, onEdit }: { team: Team; onEdit: () => void }) {
             <li key={m.user_id} {...pendingProps(remove.isPending && remove.variables === m.user_id)} className={cn("group flex items-center gap-2.5 px-4 py-2", pendingClass(remove.isPending && remove.variables === m.user_id))}>
               <UserAvatar user={m} size="sm" />
               <span className="min-w-0 truncate text-sm">{m.display_name}</span>
-              {m.is_lead ? <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-[10px] font-medium">Lead</Badge> : null}
+              {m.is_lead ? <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-3xs font-medium">Lead</Badge> : null}
               <span className="flex-1" />
               <span className="hidden max-w-[45%] min-w-0 truncate text-xs text-muted-foreground sm:inline">{m.email}</span>
               <Tooltip>
@@ -131,7 +131,7 @@ function TeamCard({ team, onEdit }: { team: Team; onEdit: () => void }) {
                     size="icon-xs"
                     className={cn(
                       "data-[pending]:opacity-100 md:focus-visible:opacity-100",
-                      m.is_lead ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground opacity-100 md:opacity-0 md:group-hover:opacity-100",
+                      m.is_lead ? "text-warning" : "text-muted-foreground opacity-100 md:opacity-0 md:group-hover:opacity-100",
                     )}
                     aria-label={m.is_lead ? `Remove ${m.display_name} as lead` : `Make ${m.display_name} a lead`}
                     aria-pressed={m.is_lead}

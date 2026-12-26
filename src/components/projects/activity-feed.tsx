@@ -26,13 +26,13 @@ export function ActivityFeed({ detail }: { detail: ProjectDetail }) {
   const first = data?.pages[0];
   const rows = first?.activity ?? [];
   return (
-    <Card className="gap-4 py-5">
-      <CardHeader className="px-5">
+    <Card className="gap-4 py-4 md:py-5">
+      <CardHeader className="px-4 md:px-5">
         <CardTitle className="flex items-center gap-2 text-sm">
           <History className="size-4 text-muted-foreground" /> Recent activity
         </CardTitle>
       </CardHeader>
-      <CardContent className="px-5">
+      <CardContent className="px-4 md:px-5">
         {isPending ? (
           <ActivitySkeleton rows={5} />
         ) : rows.length === 0 ? (

@@ -274,7 +274,7 @@ function AnswerView({ form, field: f, r }: { form: Form; field: FormField; r: Fo
   if (f.type === "rating" && typeof v === "number") {
     return (
       <span className="inline-flex items-center gap-0.5" aria-label={`${v} of ${f.max}`}>
-        {Array.from({ length: f.max }, (_, i) => <Star key={i} className={cn("size-4", i < v ? "fill-amber-400 text-amber-500" : "text-muted-foreground/30")} />)}
+        {Array.from({ length: f.max }, (_, i) => <Star key={i} className={cn("size-4", i < v ? "fill-(--tone-yellow) text-(--tone-yellow)" : "text-muted-foreground/30")} />)}
       </span>
     );
   }

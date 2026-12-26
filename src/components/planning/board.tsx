@@ -283,7 +283,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
           <>
           {scrum ? (
             <Select value={sprint} onValueChange={setSprint}>
-              <SelectTrigger size="sm" className="h-8 w-auto min-w-40 max-w-64 text-[13px]" aria-label="Sprint">
+              <SelectTrigger size="sm" className="h-8 w-auto min-w-40 max-w-64 text-ui" aria-label="Sprint">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -430,13 +430,13 @@ function BoardColumn({
     >
       <header className="flex h-10 items-center gap-2 px-3 pt-1">
         <StatusIcon category={status.category} color={status.color} className="size-3.5" />
-        <h2 className="truncate text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{status.name}</h2>
-        <span className={cn("rounded-md px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground", over && "bg-foreground font-semibold text-background", atLimit && "bg-foreground/[0.08] text-foreground")}>
+        <h2 className="truncate text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{status.name}</h2>
+        <span className={cn("rounded-md px-1.5 py-px text-2xs font-medium tabular-nums text-muted-foreground", over && "bg-foreground font-semibold text-background", atLimit && "bg-foreground/[0.08] text-foreground")}>
           {count}
           {status.wip_limit !== null && status.wip_limit !== undefined ? ` / ${status.wip_limit}` : ""}
         </span>
         {over ? (
-          <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-destructive" title="Work-in-progress limit exceeded">
+          <span className="ml-auto inline-flex items-center gap-1 text-2xs font-medium text-destructive" title="Work-in-progress limit exceeded">
             <TriangleAlert className="size-3.5" /> Over limit
           </span>
         ) : null}
@@ -509,7 +509,7 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mx-2 mb-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        className="mx-2 mb-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-ui text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
       >
         <Plus className="size-3.5" /> Add ticket
       </button>
@@ -523,7 +523,7 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
         maxLength={500}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="What needs to be done?"
-        className="min-h-14 resize-none border-0 p-1 text-[13px] shadow-none focus-visible:ring-0"
+        className="min-h-14 resize-none border-0 p-1 text-ui shadow-none focus-visible:ring-0"
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
@@ -536,7 +536,7 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
         }}
       />
       <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-[11px] text-muted-foreground">Enter to add · Esc to close</span>
+        <span className="text-2xs text-muted-foreground">Enter to add · Esc to close</span>
         <div className="flex gap-1">
           <Button size="xs" variant="ghost" onClick={() => { setOpen(false); setTitle(""); }}>Cancel</Button>
           <PendingButton size="xs" onClick={() => void submit()} disabled={!title.trim()} pending={add.isPending}>Add</PendingButton>

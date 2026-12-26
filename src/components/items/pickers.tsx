@@ -153,7 +153,7 @@ export function PropButton({
         variant === "property" && "h-8 w-full rounded-md px-2 hover:bg-accent disabled:hover:bg-transparent",
         variant === "chip" && "h-7 rounded-md border bg-card px-2 text-xs shadow-xs hover:bg-accent [&_svg:not([class*='size-'])]:size-3.5",
         variant === "icon" && "size-7 justify-center rounded-md hover:bg-accent",
-        variant === "cell" && "h-7 w-full rounded-md px-1.5 text-[13px] hover:bg-accent",
+        variant === "cell" && "h-7 w-full rounded-md px-1.5 text-ui hover:bg-accent",
         variant === "cell" && muted && "[&>svg]:opacity-70",
         pendingClass(pending),
         className,
@@ -386,7 +386,7 @@ export function SprintPicker({ meta, value, onChange, ...c }: Common & { meta: P
   const cur = meta?.sprints.find((s) => s.id === value);
   const options = (meta?.sprints ?? [])
     .filter((s) => s.state !== "closed" || s.id === value)
-    .map((s) => ({ value: s.id, label: s.name, hint: s.state === "active" ? "Active" : s.state === "closed" ? "Closed" : undefined, icon: <Zap className={cn("size-4", s.state === "active" ? "text-amber-500" : "text-muted-foreground")} /> }));
+    .map((s) => ({ value: s.id, label: s.name, hint: s.state === "active" ? "Active" : s.state === "closed" ? "Closed" : undefined, icon: <Zap className={cn("size-4", s.state === "active" ? "text-(--tone-yellow)" : "text-muted-foreground")} /> }));
   return (
     <Picker
       placeholder="Move to sprint…"

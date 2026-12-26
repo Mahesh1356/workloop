@@ -32,7 +32,7 @@ export function StatCard({
   className?: string;
 }) {
   return (
-    <div className={cn("min-w-0 rounded-xl border bg-card p-3.5 shadow-(--card-shadow) md:p-4", alert && "border-destructive/25 bg-destructive/[0.03] dark:bg-destructive/[0.06]", className)}>
+    <div className={cn("min-w-0 rounded-xl border bg-card p-3 shadow-(--card-shadow) md:p-4", alert && "border-destructive/25 bg-destructive/[0.03] dark:bg-destructive/[0.06]", className)}>
       <div className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
         <span className="truncate">{label}</span>
         {I && tone ? (

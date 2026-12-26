@@ -24,7 +24,7 @@ const TABLE_LABELS: Record<string, string> = {
 
 function tone(pct: number) {
   if (pct >= 90) return { bar: "bg-destructive", text: "text-destructive" };
-  if (pct >= 70) return { bar: "bg-amber-500", text: "text-amber-600 dark:text-amber-400" };
+  if (pct >= 70) return { bar: "bg-(--tone-yellow)", text: "text-warning" };
   return { bar: "bg-primary", text: "text-muted-foreground" };
 }
 
@@ -33,7 +33,7 @@ function Meter({ icon, label, used, limit, detail }: { icon: React.ReactNode; la
   const t = tone(pct);
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 text-[13px]">
+      <div className="flex items-center gap-2 text-ui">
         <span className="flex size-6 items-center justify-center rounded-md bg-muted text-muted-foreground [&_svg]:size-3.5">{icon}</span>
         <span className="font-medium">{label}</span>
         <span className="ml-auto tabular-nums">
@@ -116,7 +116,7 @@ function StorageBody({ s, compact }: { s: StorageStats; compact: boolean }) {
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <div className="rounded-lg border bg-muted/20 p-3">
             <p className="mb-2 text-xs font-medium text-muted-foreground">Files</p>
-            <dl className="grid grid-cols-2 gap-y-1.5 text-[13px]">
+            <dl className="grid grid-cols-2 gap-y-1.5 text-ui">
               <dt className="text-muted-foreground">Images</dt>
               <dd className="text-right tabular-nums">{a.images.toLocaleString()} · {prettyBytes(a.image_bytes)}</dd>
               <dt className="text-muted-foreground">Other files</dt>
@@ -131,7 +131,7 @@ function StorageBody({ s, compact }: { s: StorageStats; compact: boolean }) {
             <p className="mb-2 text-xs font-medium text-muted-foreground">Largest tables</p>
             <ul className="space-y-1.5">
               {top.map((t) => (
-                <li key={t.name} className="text-[13px]">
+                <li key={t.name} className="text-ui">
                   <div className="flex items-center gap-2">
                     <span className="truncate" title={t.name}>{TABLE_LABELS[t.name] ?? t.name.replaceAll("_", " ")}</span>
                     <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{prettyBytes(t.bytes)}</span>
@@ -146,7 +146,7 @@ function StorageBody({ s, compact }: { s: StorageStats; compact: boolean }) {
         </div>
       ) : null}
       <div className="flex gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-        <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
+        <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-(--tone-yellow)" />
         <p>
           Images and docs use the most space; delete old media in the{" "}
           <Link href="/settings/media" className="inline-flex items-center gap-0.5 font-medium text-foreground underline-offset-2 hover:underline">

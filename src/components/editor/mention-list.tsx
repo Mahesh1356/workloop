@@ -53,7 +53,7 @@ export const MentionList = forwardRef<MentionListHandle, { items: MentionItem[];
 
     return (
       <div className="w-72 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg" role="listbox">
-        <div className="px-2 pt-1 pb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        <div className="px-2 pt-1 pb-1.5 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
           {char === "#" ? "Link a ticket" : "Mention someone"}
         </div>
         <div className="max-h-64 overflow-y-auto">

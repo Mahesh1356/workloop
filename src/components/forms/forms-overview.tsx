@@ -101,7 +101,7 @@ export function FormsOverview() {
       />
       <PageBody className="space-y-10">
         <section>
-          <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Your forms</h2>
+          <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Your forms</h2>
           {isPending ? (
             <CardGridSkeleton count={3} />
           ) : active.length === 0 ? (
@@ -137,7 +137,7 @@ export function FormsOverview() {
 
         {shared.length ? (
           <section>
-            <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Shared with you</h2>
+            <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Shared with you</h2>
             <div className="divide-y rounded-xl border bg-card">
               {shared.map((f) => (
                 <div key={f.id} className="flex items-center gap-3 px-4 py-3">
@@ -157,7 +157,7 @@ export function FormsOverview() {
 
         {trashed.length ? (
           <section>
-            <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Trash</h2>
+            <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Trash</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{trashed.map((f) => <FormCard key={f.id} f={f} projectName={projectName} />)}</div>
           </section>
         ) : null}

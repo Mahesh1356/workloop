@@ -62,7 +62,7 @@ export function RolesSettings() {
         <ul className="divide-y">
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => (
-                <li key={i} className="flex items-center gap-3 py-3.5"><Skeleton className="h-4 w-32" /><Skeleton className="h-4 w-64" /></li>
+                <li key={i} className="flex items-center gap-3 py-3"><Skeleton className="h-4 w-32" /><Skeleton className="h-4 w-64" /></li>
               ))
             : roles.map((r) => (
                 <RoleRow
@@ -102,7 +102,7 @@ function RoleRow({ role, usage, catalog, onEdit, onDuplicate, onDelete }: {
   const count = role.scope === "workspace" ? usage?.people : usage?.members;
   const labels = catalog.filter((p) => role.permissions.includes(p.key)).map((p) => p.label);
   return (
-    <li className="flex items-start gap-3 py-3.5">
+    <li className="flex items-start gap-3 py-3">
       <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/40 text-muted-foreground">
         {locked ? <Lock className="size-4" /> : <ShieldCheck className="size-4" />}
       </span>
@@ -112,7 +112,7 @@ function RoleRow({ role, usage, catalog, onEdit, onDuplicate, onDelete }: {
           <Badge variant="outline" className="font-normal text-muted-foreground">{BASE_LABEL[role.base]} level</Badge>
           {role.is_system ? <Badge variant="secondary" className="font-normal">Default</Badge> : null}
         </div>
-        {role.description ? <p className="mt-0.5 text-[13px] text-muted-foreground">{role.description}</p> : null}
+        {role.description ? <p className="mt-0.5 text-ui text-muted-foreground">{role.description}</p> : null}
         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground/80">{labels.length ? labels.join(" · ") : "Read only"}</p>
       </div>
       <span className="hidden shrink-0 pt-1 text-xs text-muted-foreground tabular-nums sm:block">
@@ -200,7 +200,7 @@ function RoleDialog({ role, scope, copyOf, data, onClose }: { role: Role | null;
             <div className="space-y-4">
               {areas.map((area) => (
                 <fieldset key={area} className="space-y-1">
-                  <legend className="mb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">{area}</legend>
+                  <legend className="mb-1 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{area}</legend>
                   {catalog.filter((p) => p.area === area).map((p) => {
                     const ok = allowed.includes(p.key);
                     return (

@@ -151,7 +151,7 @@ function Section({ icon, title, count, hint, children }: { icon: React.ReactNode
 
 function MethodBadge({ method }: { method: "scrum" | "kanban" }) {
   return (
-    <Badge variant="outline" className="h-5 rounded-md px-1.5 text-[11px] font-medium text-muted-foreground capitalize">
+    <Badge variant="outline" className="h-5 rounded-md px-1.5 text-2xs font-medium text-muted-foreground capitalize">
       {method}
     </Badge>
   );
@@ -190,7 +190,7 @@ function ProjectCard({ p }: { p: ProjectOverviewRow }) {
           </div>
         </div>
       </div>
-      <p className="relative line-clamp-2 min-h-[2.5rem] text-[13px] leading-5 text-muted-foreground">{p.description || "No description"}</p>
+      <p className="relative line-clamp-2 min-h-[2.5rem] text-ui leading-5 text-muted-foreground">{p.description || "No description"}</p>
       <div className="relative space-y-1.5">
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground">

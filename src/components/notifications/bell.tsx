@@ -55,7 +55,7 @@ export function NotificationsBell({ className }: { className?: string }) {
               {unread ? (
                 <span
                   ref={badge}
-                  className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
+                  className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-3xs leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
                 >
                   {unread > 99 ? "99+" : unread}
                 </span>
@@ -96,7 +96,7 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
           <div className="flex items-center gap-1.5 text-sm font-semibold">
             Notifications
             <span
-              className={cn("size-1.5 rounded-full", status === "live" ? "bg-emerald-500" : status === "polling" ? "bg-amber-500" : "bg-muted-foreground/40")}
+              className={cn("size-1.5 rounded-full", status === "live" ? "bg-(--tone-green)" : status === "polling" ? "bg-(--tone-yellow)" : "bg-muted-foreground/40")}
               title={status === "live" ? "Live" : status === "polling" ? "Checking every 30 seconds" : "Connecting"}
             />
           </div>
@@ -157,14 +157,14 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
                     </span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] leading-snug text-muted-foreground">
+                    <span className="block text-ui leading-snug text-muted-foreground">
                       <span className="font-medium text-foreground">{noticeActor(n)}</span> {notificationText(n.kind, n.changes)}
                     </span>
-                    <span className={cn("mt-0.5 block truncate text-[13px] leading-snug", n.read_at ? "text-muted-foreground" : "font-medium text-foreground")}>
-                      {n.project_key && n.item_number ? <span className="mr-1 font-mono text-[11px] text-muted-foreground">{`${n.project_key}-${n.item_number}`}</span> : null}
+                    <span className={cn("mt-0.5 block truncate text-ui leading-snug", n.read_at ? "text-muted-foreground" : "font-medium text-foreground")}>
+                      {n.project_key && n.item_number ? <span className="mr-1 font-mono text-2xs text-muted-foreground">{`${n.project_key}-${n.item_number}`}</span> : null}
                       {n.item_title ?? n.title}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">{relativeTime(n.created_at)}</span>
+                    <span className="mt-0.5 block text-2xs text-muted-foreground">{relativeTime(n.created_at)}</span>
                   </span>
                   {!n.read_at ? <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" /> : null}
                 </button>

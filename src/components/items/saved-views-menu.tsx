@@ -57,7 +57,7 @@ export function SavedViewsMenu({
               <DropdownMenuItem key={v.id} onSelect={() => apply(v)} className="gap-2">
                 <Bookmark className={cn(v.id === viewId && "text-primary")} />
                 <span className="truncate">{v.name}</span>
-                <span className="ml-auto text-[10px] text-muted-foreground uppercase">{v.shared ? "Shared" : "Personal"}</span>
+                <span className="ml-auto text-3xs text-muted-foreground uppercase">{v.shared ? "Shared" : "Personal"}</span>
               </DropdownMenuItem>
             ))
           ) : (

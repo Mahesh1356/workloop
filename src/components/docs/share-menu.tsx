@@ -117,7 +117,7 @@ export function ShareMenu({ detail }: { detail: DocDetail }) {
             <p className="text-xs text-muted-foreground">People with access to this space can open this link.</p>
           </div>
           <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => copy(internal, "internal")}>
-            {copied === "internal" ? <Check className="text-emerald-600" /> : <Link2 />} {copied === "internal" ? "Copied" : "Copy page link"}
+            {copied === "internal" ? <Check className="text-success" /> : <Link2 />} {copied === "internal" ? "Copied" : "Copy page link"}
           </Button>
         </div>
         <div className="space-y-3 border-t bg-muted/30 p-4">
@@ -137,7 +137,7 @@ export function ShareMenu({ detail }: { detail: DocDetail }) {
               aria-label="Public link"
             />
           </div>
-          {pub.enabled && pub.expired ? <p className="text-xs text-amber-700 dark:text-amber-300">The last public link expired. Turn it on again for a new one.</p> : null}
+          {pub.enabled && pub.expired ? <p className="text-xs text-warning">The last public link expired. Turn it on again for a new one.</p> : null}
           {on && isAdmin ? (
             <div className="space-y-2">
               {url ? (
@@ -169,7 +169,7 @@ export function ShareMenu({ detail }: { detail: DocDetail }) {
                   {enable.isPending ? <ButtonSpinner /> : <RefreshCw />} New link
                 </Button>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 {pub.expires_at ? `Works until ${format(new Date(pub.expires_at), "PPp")}.` : "Works until you turn it off."}
               </p>
             </div>

@@ -89,7 +89,7 @@ function useDimOptions(meta: ProjectMeta | undefined) {
       label: "Sprint",
       icon: <Zap />,
       options: [
-        { value: "active", label: "Active sprint", icon: <Zap className="text-amber-500" /> },
+        { value: "active", label: "Active sprint", icon: <Zap className="text-(--tone-yellow)" /> },
         { value: "none", label: "No sprint (backlog)", icon: <Zap className="opacity-50" /> },
         ...(meta?.sprints ?? []).filter((s) => s.state !== "closed").map((s) => ({ value: s.id, label: s.name, icon: <Zap /> })),
       ],
@@ -346,7 +346,7 @@ function DisplayMenu({
           <Switch checked={filters.include_done !== false} onCheckedChange={(c) => onChange({ ...filters, include_done: c ? undefined : false })} />
         </label>
         <div>
-          <div className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Columns</div>
+          <div className="mb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Columns</div>
           <div className="flex flex-wrap gap-1.5">
             {cols.map((c) => {
               const on = columns.includes(c.id);

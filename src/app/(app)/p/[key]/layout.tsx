@@ -81,7 +81,7 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
         <ProjectTabs projectKey={project?.key ?? rawKey.toUpperCase()} method={project?.method ?? "scrum"} />
       </div>
       {project?.deleted_at || project?.archived_at ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-amber-500/10 px-4 py-2 text-sm text-amber-800 md:px-6 dark:text-amber-300">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-warning/10 px-4 py-2 text-sm text-warning md:px-6">
           {project.deleted_at ? <Trash2 className="size-4" /> : <Archive className="size-4" />}
           <span className="flex-1">
             {project.deleted_at

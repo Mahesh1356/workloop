@@ -60,7 +60,7 @@ function UpdateCard({ u }: { u: UpdateInfo }) {
   return (
     <section className="rounded-xl border bg-card">
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${u.available ? (u.security ? "bg-red-500/10 text-red-600" : "bg-primary/10 text-primary") : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"}`}>
+        <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${u.available ? (u.security ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary") : "bg-success/10 text-success"}`}>
           {u.available ? (u.security ? <ShieldAlert className="size-5" /> : <ArrowUpCircle className="size-5" />) : <CheckCircle2 className="size-5" />}
         </span>
         <div className="min-w-0 flex-1">
@@ -84,7 +84,7 @@ function UpdateCard({ u }: { u: UpdateInfo }) {
       {u.available && u.notes ? (
         <div className="border-t px-5 py-4">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">What&apos;s new</h3>
+            <h3 className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">What&apos;s new</h3>
             {u.url ? <a href={u.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">Release page <ExternalLink className="size-3" /></a> : null}
           </div>
           <ReleaseNotes text={u.notes} className="max-h-80 overflow-y-auto text-sm leading-relaxed" />

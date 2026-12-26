@@ -27,7 +27,7 @@ export function LoadingRegion({ children, className, label = "Loading" }: { chil
 /** Mirrors `PageHeader`: icon, title, description and an optional action on the right. */
 export function PageHeaderSkeleton({ action = true, toolbar, wideAction }: { action?: boolean; toolbar?: ReactNode; wideAction?: boolean }) {
   return (
-    <div className="flex shrink-0 flex-col gap-3 border-b px-4 py-3.5 md:px-6 md:py-4">
+    <div className="flex shrink-0 flex-col gap-3 border-b px-4 py-3 md:px-6 md:py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <Skeleton className="size-8 shrink-0 rounded-lg md:size-9" />
@@ -134,7 +134,7 @@ export function AppFrameSkeleton() {
           <Skeleton className="h-8 w-28 rounded-md" />
         </div>
         <PageHeaderSkeleton action={false} />
-        <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 md:px-6">
+        <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4 md:px-6 md:py-6">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[86px] rounded-xl" />)}
           </div>
@@ -151,7 +151,7 @@ export function MyWorkSkeleton() {
   return (
     <LoadingRegion>
       <PageHeaderSkeleton action={false} />
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-4 py-5 md:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-4 py-4 md:px-6 md:py-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[86px] rounded-xl" />)}
@@ -171,7 +171,7 @@ export function DashboardSkeleton() {
   return (
     <LoadingRegion>
       <PageHeaderSkeleton wideAction />
-      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6">
+      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-4 md:px-6 md:py-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
         </div>
@@ -206,7 +206,7 @@ export function InboxSkeleton() {
   return (
     <LoadingRegion>
       <PageHeaderSkeleton wideAction />
-      <div className="mx-auto w-full max-w-3xl px-4 py-5 md:px-6">
+      <div className="mx-auto w-full max-w-3xl px-4 py-4 md:px-6 md:py-6">
         <InboxRowsSkeleton />
       </div>
     </LoadingRegion>
@@ -423,7 +423,7 @@ export function StatCardsSkeleton() {
 export function ProjectOverviewSkeleton() {
   return (
     <LoadingRegion>
-      <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 md:px-6">
+      <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-4 md:px-6 md:py-6">
         <div className="flex items-start gap-4">
           <Skeleton className="size-14 rounded-xl" />
           <div className="flex-1 space-y-2">
@@ -473,7 +473,7 @@ export function AppCardGridSkeleton({ count = 6, className }: { count?: number; 
 export function IntegrationsSkeleton() {
   return (
     <LoadingRegion>
-      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6 md:px-6">
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 md:px-6 md:py-6">
         <div className="flex items-end justify-between gap-3">
           <div className="space-y-2">
             <Skeleton className="h-6 w-32" />
@@ -496,7 +496,7 @@ export function IntegrationsSkeleton() {
 export function ProjectSettingsSkeleton() {
   return (
     <LoadingRegion>
-      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6 md:px-6">
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 md:px-6 md:py-6">
         <Skeleton className="h-6 w-48" />
         <div className="flex gap-1.5">
           {[72, 80, 64, 76, 84].map((w, i) => <Skeleton key={i} className="h-8 rounded-md" style={{ width: w }} />)}
@@ -603,7 +603,7 @@ export function FormEditorSkeleton() {
   return (
     <LoadingRegion>
       <PageHeaderSkeleton wideAction toolbar={<div className="flex gap-1.5">{[84, 92, 72].map((w, i) => <Skeleton key={i} className="h-8 rounded-md" style={{ width: w }} />)}</div>} />
-      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 md:px-6">
+      <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 md:px-6 md:py-6">
         <Skeleton className="h-10 w-72 max-w-full" />
         <Skeleton className="h-40 w-full rounded-xl" />
         <Skeleton className="h-40 w-full rounded-xl" />
@@ -648,7 +648,7 @@ export function ResponseDetailSkeleton() {
 export function SectionCardSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="rounded-xl border bg-card">
-      <div className="space-y-1.5 border-b px-4 py-3.5 md:px-5">
+      <div className="space-y-1.5 border-b px-4 py-3 md:px-5">
         <Skeleton className="h-4 w-36" />
         <Skeleton className="h-3 w-64 max-w-full" />
       </div>
@@ -668,7 +668,7 @@ export function SectionCardSkeleton({ rows = 5 }: { rows?: number }) {
 export function SettingsPageSkeleton() {
   return (
     <LoadingRegion className="flex-none">
-      <div className="mx-auto w-full max-w-4xl px-4 py-6 md:px-8 md:py-8">
+      <div className="mx-auto w-full max-w-4xl px-4 py-6 md:px-6 md:py-8">
         <div className="mb-6 space-y-2 border-b pb-5">
           <Skeleton className="h-6 w-40" />
           <Skeleton className="h-4 w-80 max-w-full" />

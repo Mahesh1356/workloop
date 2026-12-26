@@ -23,7 +23,7 @@ export function PortalSettings({ projectKey, canManage }: { projectKey: string; 
           <Presentation className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-semibold">Client portal</h2>
+          <h2 className="text-sm font-semibold">Client portal</h2>
           <p className="text-sm text-muted-foreground">
             A read-only progress page for clients. Invite them as guests and add them to this project as viewers; when they sign in they land on the portal.
           </p>
@@ -37,10 +37,10 @@ export function PortalSettings({ projectKey, canManage }: { projectKey: string; 
           )
         ) : null}
       </header>
-      <div className="grid gap-4 p-4 text-[13px] sm:grid-cols-2 md:p-5">
+      <div className="grid gap-4 p-4 text-ui sm:grid-cols-2 md:p-5">
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Clients see</p>
-          <ul className="space-y-1">{SHOWN.map((s) => <li key={s} className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-500" />{s}</li>)}</ul>
+          <ul className="space-y-1">{SHOWN.map((s) => <li key={s} className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-(--tone-green)" />{s}</li>)}</ul>
         </div>
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted-foreground">Never shown</p>

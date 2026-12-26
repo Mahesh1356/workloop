@@ -137,7 +137,7 @@ function Consent() {
           </Alert>
         ) : (
           <fieldset className="grid gap-2">
-            <legend className="mb-2 text-[13px] font-medium">What {data.app.name} may do</legend>
+            <legend className="mb-2 text-ui font-medium">What {data.app.name} may do</legend>
             {SCOPES.map((s) => {
               const on = s.id === "read" || chosen.has(s.id);
               const disabled = s.id === "read" || readOnly;
@@ -161,15 +161,15 @@ function Consent() {
                       {s.label}
                       {s.id === "read" ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">always on</span> : null}
                     </span>
-                    <span className="text-[13px] text-muted-foreground">{s.text}</span>
+                    <span className="text-ui text-muted-foreground">{s.text}</span>
                   </span>
                 </label>
               );
             })}
-            {readOnly ? <p className="text-[13px] text-muted-foreground">An admin made the AI connection read-only, so apps can only read for now.</p> : null}
+            {readOnly ? <p className="text-ui text-muted-foreground">An admin made the AI connection read-only, so apps can only read for now.</p> : null}
           </fieldset>
         )}
-        <div className="rounded-lg bg-muted/50 p-3 text-[13px] text-muted-foreground">
+        <div className="rounded-lg bg-muted/50 p-3 text-ui text-muted-foreground">
           {data.app.local ? (
             <p className="flex items-start gap-2">
               <Laptop className="mt-0.5 size-4 shrink-0" aria-hidden />

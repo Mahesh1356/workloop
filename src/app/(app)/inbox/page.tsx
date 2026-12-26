@@ -78,7 +78,7 @@ export default function InboxPage() {
         }
       />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-4 py-5 md:px-6">
+        <div className="mx-auto max-w-3xl px-4 py-4 md:px-6 md:py-6">
           {q.isLoading ? (
             <InboxRowsSkeleton />
           ) : !all.length ? (
@@ -95,7 +95,7 @@ export default function InboxPage() {
             <div className="space-y-6">
               {groups.map((g) => (
                 <section key={g.label}>
-                  <h2 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.label}</h2>
+                  <h2 className="mb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{g.label}</h2>
                   <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
                     {g.items.map((n) => (
                       <div

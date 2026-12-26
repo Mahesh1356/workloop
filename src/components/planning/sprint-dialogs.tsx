@@ -216,7 +216,7 @@ function StartForm({ projectKey, sprint, sprintDays, onDone }: { projectKey: str
         <Stat label="Points" value={sprint.points_total} />
         <Stat label="Capacity" value={cap ?? "—"} tone={over ? "bad" : undefined} />
       </div>
-      {over ? <p className="-mt-2 text-xs text-amber-700 dark:text-amber-400">This sprint has {sprint.points_total - cap!} more points than its capacity.</p> : null}
+      {over ? <p className="-mt-2 text-xs text-warning">This sprint has {sprint.points_total - cap!} more points than its capacity.</p> : null}
       {sprint.count === 0 ? <p className="-mt-2 text-xs text-muted-foreground">This sprint has no tickets yet. You can still start it and add tickets later.</p> : null}
       <div className="grid gap-2">
         <Label htmlFor="start-dates">Dates</Label>
@@ -233,8 +233,8 @@ function StartForm({ projectKey, sprint, sprintDays, onDone }: { projectKey: str
 function Stat({ label, value, tone }: { label: string; value: number | string; tone?: "bad" }) {
   return (
     <div>
-      <div className={cn("text-lg font-semibold tabular-nums", tone === "bad" && "text-amber-700 dark:text-amber-400")}>{value}</div>
-      <div className="text-[11px] tracking-wide text-muted-foreground uppercase">{label}</div>
+      <div className={cn("text-lg font-semibold tabular-nums", tone === "bad" && "text-warning")}>{value}</div>
+      <div className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{label}</div>
     </div>
   );
 }

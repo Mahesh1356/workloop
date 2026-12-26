@@ -259,7 +259,7 @@ function TwoStepSection() {
         <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
           {factors.isLoading ? <Skeleton className="h-9 w-full" /> : verified.length ? (
             <>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><ShieldCheck className="size-4" /></span>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success"><ShieldCheck className="size-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">On</p>
                 <p className="text-xs text-muted-foreground">Set up {new Date(verified[0]!.createdAt).toLocaleDateString()}{requireMfa ? " · required by your workspace" : ""}</p>
@@ -317,7 +317,7 @@ function EnrollDialog({ data, onClose, onDone }: { data: { factorId: string; qrC
             </div>
             <details className="text-center text-xs text-muted-foreground">
               <summary className="cursor-pointer">Can&apos;t scan? Enter this key instead</summary>
-              <code className="mt-2 block rounded-md bg-muted px-2 py-1.5 font-mono text-[11px] tracking-wider break-all text-foreground select-all">{data.secret}</code>
+              <code className="mt-2 block rounded-md bg-muted px-2 py-1.5 font-mono text-2xs tracking-wider break-all text-foreground select-all">{data.secret}</code>
             </details>
             <div className="flex justify-center">
               <InputOTP maxLength={6} value={code} onChange={(v) => { setCode(v); if (v.length === 6) verify.mutate(v); }} disabled={verify.isPending} autoFocus>
@@ -363,9 +363,9 @@ function PhonesSection() {
             <li key={p.id} className={cn("flex items-center gap-3 py-3", removing === p.id && "opacity-60")}>
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Smartphone className="size-4" /></span>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 truncate text-[13px] font-medium">
+                <p className="flex items-center gap-1.5 truncate text-ui font-medium">
                   {p.device_name}
-                  {p.current ? <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-normal">This phone</Badge> : null}
+                  {p.current ? <Badge variant="outline" className="h-4 px-1.5 text-3xs font-normal">This phone</Badge> : null}
                 </p>
                 <p className="text-xs text-muted-foreground sm:truncate">
                   {PLATFORM[p.platform] ?? "Phone"}{p.app_version ? ` · app ${p.app_version}` : ""} · signed in {relativeTime(p.created_at)} · last used {relativeTime(p.last_used_at)}
@@ -376,7 +376,7 @@ function PhonesSection() {
               </Button>
             </li>
           ))}
-          {!phones.length ? <li className="py-4 text-[13px] text-muted-foreground">No phones yet. Sign in to the Workloop app on your phone and it shows up here.</li> : null}
+          {!phones.length ? <li className="py-4 text-ui text-muted-foreground">No phones yet. Sign in to the Workloop app on your phone and it shows up here.</li> : null}
         </ul>
       )}
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>

@@ -19,7 +19,7 @@ export default function ProjectOverviewPage() {
 
   if (!detail) {
     return (
-      <div className="space-y-6 px-4 py-6 md:px-6">
+      <div className="space-y-4 px-4 py-4 md:px-6 md:py-6">
         <div className="flex items-center gap-4">
           <Skeleton className="size-12 rounded-xl" />
           <div className="space-y-2"><Skeleton className="h-5 w-48" /><Skeleton className="h-4 w-72" /></div>
@@ -32,7 +32,7 @@ export default function ProjectOverviewPage() {
   const empty = sum && sum.summary.total === 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 md:px-6">
+    <div className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-4 md:px-6 md:py-6">
       <OverviewHeader detail={detail} />
       {isPending || !sum ? (
         <StatCardsSkeleton />

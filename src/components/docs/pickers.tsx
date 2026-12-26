@@ -100,7 +100,7 @@ export function EmojiPicker({
         <div className="max-h-72 space-y-2 overflow-y-auto">
           {EMOJI_GROUPS.map((g) => (
             <div key={g.label}>
-              <div className="mb-1 px-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{g.label}</div>
+              <div className="mb-1 px-1 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{g.label}</div>
               <div className="grid grid-cols-10 gap-0.5">
                 {g.items.map((e) => (
                   <button

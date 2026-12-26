@@ -86,7 +86,7 @@ export function SpacesOverview() {
       <PageBody className="space-y-10">
         {recent && recent.length ? (
           <section>
-            <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Recently edited</h2>
+            <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Recently edited</h2>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {recent.map((d, i) => (
                 <Link
@@ -111,7 +111,7 @@ export function SpacesOverview() {
         ) : null}
 
         <section>
-          <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Spaces</h2>
+          <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Spaces</h2>
           {isPending ? (
             <CardGridSkeleton count={3} />
           ) : active.length === 0 ? (
@@ -147,7 +147,7 @@ export function SpacesOverview() {
 
         {other.length ? (
           <section>
-            <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Archived and trash</h2>
+            <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Archived and trash</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{other.map((s) => <SpaceCard key={s.id} s={s} />)}</div>
           </section>
         ) : null}

@@ -231,7 +231,7 @@ function ProjectStep({
       <div className="space-y-5 px-5 py-6 sm:px-7">
         {created ? (
           <div className="flex items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
-            <Check className="size-4 text-emerald-600" />
+            <Check className="size-4 text-success" />
             <span><span className="font-medium">{created.name}</span> was created with key <span className="font-mono font-medium">{created.key}</span>.</span>
           </div>
         ) : (

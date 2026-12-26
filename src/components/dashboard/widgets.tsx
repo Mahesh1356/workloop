@@ -69,7 +69,7 @@ export function Kpi({ label, value, sub, delta, loading, icon, tone }: {
     // More done is better: up is green, down is red, the same stays grey.
     trend = (
       <span
-        className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums", d === 0 ? "bg-muted text-muted-foreground" : "tint")}
+        className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-2xs font-medium tabular-nums", d === 0 ? "bg-muted text-muted-foreground" : "tint")}
         style={d === 0 ? undefined : ({ "--tint": d > 0 ? "var(--tone-green)" : "var(--tone-red)" } as CSSProperties)}
         title="Compared with the previous period of the same length"
       >
@@ -161,18 +161,18 @@ export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[]
         {(all ? rows : rows.slice(0, limit)).map((r) => {
           const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
           return (
-            <li key={r.project.id} className="flex flex-col rounded-lg border p-3.5">
+            <li key={r.project.id} className="flex flex-col rounded-lg border p-3">
               <div className="flex items-start gap-2.5">
                 <ProjectBadge icon={r.project.icon} color={r.project.color} label={r.project.key} size="sm" />
-                <Link href={`/p/${r.project.key}`} className="min-w-0 flex-1 truncate text-[13px] font-semibold hover:underline">{r.project.name}</Link>
+                <Link href={`/p/${r.project.key}`} className="min-w-0 flex-1 truncate text-ui font-semibold hover:underline">{r.project.name}</Link>
                 <HealthPill health={r.health} />
               </div>
               <p className="mt-2 line-clamp-2 min-h-8 text-xs leading-4 text-muted-foreground">{r.reason}</p>
               <div className="mt-3 flex items-center gap-2">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", HEALTH[r.health].dot)} style={{ width: `${pct}%` }} /></div>
-                <span className="text-[11px] text-muted-foreground tabular-nums">{pct}% done</span>
+                <span className="text-2xs text-muted-foreground tabular-nums">{pct}% done</span>
               </div>
-              <dl className="mt-3 grid grid-cols-3 gap-2 border-t pt-2.5 text-[11px] text-muted-foreground">
+              <dl className="mt-3 grid grid-cols-3 gap-2 border-t pt-2.5 text-2xs text-muted-foreground">
                 <div><dt>Open</dt><dd className="text-sm font-semibold text-foreground tabular-nums">{r.open}</dd></div>
                 <div><dt>Overdue</dt><dd className="text-sm font-semibold text-foreground tabular-nums">{r.overdue}</dd></div>
                 <div><dt>Pace / wk</dt><dd className="text-sm font-semibold text-foreground tabular-nums">{r.pace}</dd></div>
@@ -227,7 +227,7 @@ export function WorkloadTable({ rows, loading }: { rows: WorkloadRow[] | undefin
   const max = Math.max(1, ...rows.map((r) => r.open));
   return (
     <div className="-mx-4 overflow-x-auto md:-mx-5">
-      <Table className="min-w-[720px] text-[13px]">
+      <Table className="min-w-[720px] text-ui">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead className="pl-4 md:pl-5">Person</TableHead>
@@ -253,7 +253,7 @@ export function WorkloadTable({ rows, loading }: { rows: WorkloadRow[] | undefin
                 <span className="flex items-center gap-2">
                   <span className="w-6 text-right tabular-nums">{r.open}</span>
                   <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-(--chart-1)" style={{ width: `${(r.open / max) * 100}%` }} /></span>
-                  {r.open_points ? <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">{r.open_points} pt</span> : <span className="w-10" />}
+                  {r.open_points ? <span className="w-10 text-right text-2xs text-muted-foreground tabular-nums">{r.open_points} pt</span> : <span className="w-10" />}
                 </span>
               </TableCell>
               <TableCell className="text-right tabular-nums">{r.in_progress}</TableCell>
@@ -302,9 +302,9 @@ export function OverdueList({ data, loading, showAssignee = true, footer }: {
       <ul className="-mx-2 divide-y">
         {data.items.map((i) => (
           <li key={i.id}>
-            <Link href={`/p/${i.project_key}/items/${i.number}`} className="flex items-center gap-2.5 rounded-md px-2 py-2 text-[13px] hover:bg-muted/60">
+            <Link href={`/p/${i.project_key}/items/${i.number}`} className="flex items-center gap-2.5 rounded-md px-2 py-2 text-ui hover:bg-muted/60">
               <PriorityIcon priority={i.priority} className="size-3.5 shrink-0" />
-              <span className="w-14 shrink-0 truncate font-mono text-[11px] text-muted-foreground sm:w-16">{i.key}</span>
+              <span className="w-14 shrink-0 truncate font-mono text-2xs text-muted-foreground sm:w-16">{i.key}</span>
               <span className="min-w-0 flex-1 truncate">{i.title}</span>
               {showAssignee ? (
                 <span className="hidden sm:inline-flex" title={i.assignee_name ?? "Unassigned"}>

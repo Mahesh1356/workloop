@@ -50,7 +50,7 @@ export function PeopleSettings() {
 
 function roleBadge(role: Role, name?: string) {
   const cls = {
-    owner: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    owner: "border-warning/40 bg-warning/10 text-warning",
     admin: "border-primary/30 bg-primary/5 text-primary",
     member: "",
     guest: "border-dashed text-muted-foreground",
@@ -171,7 +171,7 @@ function PeopleList() {
                       </td>
                       <td className="hidden px-3 py-2.5 sm:table-cell">
                         {p.mfa_enabled ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"><ShieldCheck className="size-3.5" /> On</span>
+                          <span className="inline-flex items-center gap-1 text-xs text-success"><ShieldCheck className="size-3.5" /> On</span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><ShieldOff className="size-3.5" /> Off</span>
                         )}

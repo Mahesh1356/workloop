@@ -96,7 +96,7 @@ export function FieldInput({
         {field.label || "Untitled question"}
         {field.required ? <span className="ml-1 text-destructive" aria-label="required">*</span> : null}
       </label>
-      {field.help ? <p className="mt-1 text-[13px] text-muted-foreground">{field.help}</p> : null}
+      {field.help ? <p className="mt-1 text-ui text-muted-foreground">{field.help}</p> : null}
       <div className="mt-3">{input}</div>
       {error ? <p className="mt-2 text-xs text-destructive" role="alert">{error}</p> : null}
     </div>
@@ -115,9 +115,9 @@ function Rating({ id, max, value, onChange, disabled }: { id: string; max: numbe
           aria-label={`${n} of ${max}`}
           disabled={disabled}
           onClick={() => onChange(value === n ? 0 : n)}
-          className="rounded-md p-1 text-muted-foreground/50 transition-colors hover:text-amber-500 disabled:opacity-60"
+          className="rounded-md p-1 text-muted-foreground/50 transition-colors hover:text-(--tone-yellow) disabled:opacity-60"
         >
-          <Star className={cn("size-6", n <= value && "fill-amber-400 text-amber-500")} />
+          <Star className={cn("size-6", n <= value && "fill-(--tone-yellow) text-(--tone-yellow)")} />
         </button>
       ))}
     </div>

@@ -79,7 +79,7 @@ export function FieldsTab({ detail }: { detail: ProjectDetail }) {
                   <InlineText value={f.name} disabled={!admin} ariaLabel={f.name} pending={nameSaving(f.id)} onSave={(name) => update.mutate({ f, patch: { name } })} />
                   <PendingDot show={rowSaving(f.id) || (reorder.isPending && order?.includes(f.id))} />
                 </div>
-                <Badge variant="outline" className="hidden text-[11px] sm:inline-flex">{kindMeta(f.kind).label}</Badge>
+                <Badge variant="outline" className="hidden text-2xs sm:inline-flex">{kindMeta(f.kind).label}</Badge>
                 {admin ? (
                   <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={`Delete ${f.name}`} onClick={() => setDeleting(f)}>
                     <Trash2 />

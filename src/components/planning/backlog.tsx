@@ -443,7 +443,7 @@ function SprintBox({
         title={
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="truncate">{sprint.name}</span>
-            {active ? <Badge className="tint h-5 border px-1.5 text-[11px] [--tint:var(--status-done)]">Active</Badge> : null}
+            {active ? <Badge className="tint h-5 border px-1.5 text-2xs [--tint:var(--status-done)]">Active</Badge> : null}
             <span className="inline-flex flex-wrap items-center gap-1 text-xs font-normal text-muted-foreground">
               <CalendarRange className="size-3.5" /> <span className="whitespace-nowrap">{sprintRange(sprint)}</span>
               {active ? <span className="ml-1 whitespace-nowrap text-foreground/70">· {sprintTimeLeft(sprint)}</span> : null}
@@ -637,7 +637,7 @@ function Row({
       onClick={(e) => onRowClick(e, card)}
       {...pendingProps(saving)}
       className={cn(
-        "group/row flex cursor-pointer items-center gap-2 bg-card px-2 py-2 text-[13px] transition-[background-color,opacity] select-none hover:bg-accent/50 sm:px-3",
+        "group/row flex cursor-pointer items-center gap-2 bg-card px-2 py-2 text-ui transition-[background-color,opacity] select-none hover:bg-accent/50 sm:px-3",
         saving && !dragging && "opacity-70",
         isSel && "bg-primary/[0.06] hover:bg-primary/[0.09]",
         dragging && "opacity-40",

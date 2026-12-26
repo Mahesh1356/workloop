@@ -89,7 +89,7 @@ export function CustomDashboard() {
     return (
       <>
         <Header />
-        <div className="mx-auto w-full max-w-7xl px-4 py-5 md:px-6"><WidgetError error={list.error} /></div>
+        <div className="mx-auto w-full max-w-7xl px-4 py-4 md:px-6 md:py-6"><WidgetError error={list.error} /></div>
       </>
     );
   }
@@ -128,7 +128,7 @@ export function CustomDashboard() {
           <Button variant="outline" size="sm" onClick={copy} disabled={create.isPending}><Copy /> Make a copy</Button>
         )}
       </Header>
-      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6">
+      <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 md:px-6 md:py-6">
         {base.mine ? null : (
           <p className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
             <Eye className="size-3.5 shrink-0" />
@@ -163,10 +163,10 @@ function DashboardSkeleton() {
   return (
     <>
       <Header />
-      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6" role="status" aria-label="Loading dashboard" aria-busy="true">
+      <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 md:px-6 md:py-6" role="status" aria-label="Loading dashboard" aria-busy="true">
         <Skeleton className="h-8 w-80" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
-        <div className="grid gap-5 md:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
+        <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
       </div>
     </>
   );
@@ -217,7 +217,7 @@ function DashboardSwitcher({ current, mine, shared, onRename, onSwitch }: {
             {mine.map((d) => (
               <DropdownMenuRadioItem key={d.id} value={d.id}>
                 <span className="truncate">{d.name}</span>
-                {d.is_default ? <Badge variant="secondary" className="ml-auto text-[10px]">Default</Badge> : null}
+                {d.is_default ? <Badge variant="secondary" className="ml-auto text-3xs">Default</Badge> : null}
               </DropdownMenuRadioItem>
             ))}
             {shared.length ? (
@@ -335,7 +335,7 @@ export function AddWidget({ dash, onAdd, kinds = DASHBOARD_KINDS, where = "dashb
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-sm font-medium">
                     {w.label}
-                    {count ? <Badge variant="secondary" className="text-[11px]">On this {where}{count > 1 ? ` ×${count}` : ""}</Badge> : null}
+                    {count ? <Badge variant="secondary" className="text-2xs">On this {where}{count > 1 ? ` ×${count}` : ""}</Badge> : null}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{w.description}</p>
                   {!allowed && w.needs ? <p className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3" /> {w.needs}</p> : null}
@@ -396,7 +396,7 @@ export function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit, emptyTex
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <SortableContext items={dash.widgets.map((w) => w.id)} strategy={rectSortingStrategy} disabled={!editing}>
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {dash.widgets.map((w) => (
             <SortableWidget key={w.id} w={w} dash={dash} editing={editing} onChange={(n) => update(w.id, n)} />
           ))}

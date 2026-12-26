@@ -172,7 +172,7 @@ function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDet
   const role = meta?.project.my_role ?? project.my_role;
   return (
     <div className="flex h-12 shrink-0 items-center gap-1 border-b px-3 @lg:px-4">
-      <nav className="flex min-w-0 flex-1 items-center gap-1 text-[13px] text-muted-foreground">
+      <nav className="flex min-w-0 flex-1 items-center gap-1 text-ui text-muted-foreground">
         <Link href={`/p/${project.key}`} className="flex shrink-0 items-center gap-1.5 rounded px-1 py-0.5 hover:bg-accent hover:text-foreground">
           <ProjectIcon project={project} className="size-4 text-[8px]" />
           <span className="hidden @md:inline">{project.name}</span>
@@ -202,7 +202,7 @@ function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDet
       <Tooltip>
         <TooltipTrigger asChild>
           <PendingButton variant="ghost" size="icon-sm" pending={watch.isPending} onClick={() => watch.mutate(!detail.watching)} aria-label={detail.watching ? "Stop watching" : "Watch"} aria-pressed={detail.watching}>
-            {detail.watching ? <Eye className="text-emerald-600 dark:text-emerald-400" /> : <EyeOff />}
+            {detail.watching ? <Eye className="text-success" /> : <EyeOff />}
           </PendingButton>
         </TooltipTrigger>
         <TooltipContent>{detail.watching ? "Watching: you get updates" : "Watch for updates"}</TooltipContent>
@@ -433,7 +433,7 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-1" data-testid={`prop-${label.toLowerCase().replace(/\s+/g, "-")}`}>
-      <span className="truncate pl-2 text-[13px] text-muted-foreground">{label}</span>
+      <span className="truncate pl-2 text-ui text-muted-foreground">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -449,7 +449,7 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
   const pf = usePendingItem(item.id);
   return (
     <div className="space-y-0.5">
-      <div className="px-2 pt-1 pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Properties</div>
+      <div className="px-2 pt-1 pb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Properties</div>
       <Row label="Status">
         <StatusPicker meta={meta} value={item.status_id} onChange={(status_id) => set({ status_id })} disabled={d} pending={pf.has("status_id")} />
       </Row>
@@ -603,7 +603,7 @@ function PrUrlField({ value, disabled, onSave }: { value: string | null; disable
     }
     return (
       <div className="group flex h-8 items-center gap-1 px-2">
-        <GitPullRequest className="size-4 shrink-0 text-emerald-600" />
+        <GitPullRequest className="size-4 shrink-0 text-success" />
         <a href={value} target="_blank" rel="noopener noreferrer nofollow" className="truncate text-sm text-primary hover:underline">
           {label}
         </a>
@@ -735,7 +735,7 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
       {canComment ? <CommentComposer m={m} onUploadImage={uploadImage} className="mb-3" /> : null}
       <div className="relative">
         <div className="absolute top-2 bottom-2 left-[11px] w-px bg-border" aria-hidden />
-        {entries.length === 0 ? <p className="relative bg-background py-2 pl-8 text-[13px] text-muted-foreground">No {filter === "all" ? "activity" : filter} yet.</p> : null}
+        {entries.length === 0 ? <p className="relative bg-background py-2 pl-8 text-ui text-muted-foreground">No {filter === "all" ? "activity" : filter} yet.</p> : null}
         {entries.map((e) =>
           e.kind === "comment" ? (
             <CommentThread

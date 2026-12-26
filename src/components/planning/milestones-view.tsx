@@ -143,7 +143,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
         <div className="mx-auto w-full max-w-6xl px-3 py-4 md:px-6">
           {/* Desktop table */}
           <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
-            <table className="w-full text-[13px]">
+            <table className="w-full text-ui">
               <thead>
                 <tr className="border-b bg-muted/30 text-left text-xs text-muted-foreground">
                   <th className="px-4 py-2 font-medium">Milestone</th>
@@ -165,7 +165,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
                       {m.description ? <p className="mt-0.5 truncate pl-5.5 text-xs text-muted-foreground">{m.description}</p> : null}
                     </td>
                     <td className="px-3 py-3"><TargetDate m={m} /></td>
-                    <td className="px-3 py-3"><Badge variant="outline" className={cn("h-5 px-1.5 text-[11px]", STATE_META[m.state].className)}>{STATE_META[m.state].label}</Badge></td>
+                    <td className="px-3 py-3"><Badge variant="outline" className={cn("h-5 px-1.5 text-2xs", STATE_META[m.state].className)}>{STATE_META[m.state].label}</Badge></td>
                     <td className="px-3 py-3"><ProgressCell m={m} /></td>
                     <td className="max-w-56 px-3 py-3"><EpicChips epics={m.epics} /></td>
                     <td className="px-2 py-3 text-right">{menu(m)}</td>
@@ -182,7 +182,7 @@ export function MilestonesView({ projectKey }: { projectKey: string }) {
                   <div className="flex items-center gap-2">
                     <Flag className={cn("size-4 shrink-0", m.state === "done" ? "text-status-done" : "text-primary")} />
                     <span className="min-w-0 flex-1 truncate font-medium">{m.name}</span>
-                    <Badge variant="outline" className={cn("h-5 px-1.5 text-[11px]", STATE_META[m.state].className)}>{STATE_META[m.state].label}</Badge>
+                    <Badge variant="outline" className={cn("h-5 px-1.5 text-2xs", STATE_META[m.state].className)}>{STATE_META[m.state].label}</Badge>
                     {menu(m)}
                   </div>
                   <div className="text-xs"><TargetDate m={m} /></div>
@@ -231,12 +231,12 @@ function EpicChips({ epics }: { epics: MilestoneRow["epics"] }) {
   return (
     <span className="flex flex-wrap gap-1">
       {epics.slice(0, 3).map((e) => (
-        <span key={e.id} className="inline-flex max-w-40 items-center gap-1 rounded-md border bg-status-review/5 px-1.5 py-0.5 text-[11px]" title={`${e.key} ${e.title}`}>
+        <span key={e.id} className="inline-flex max-w-40 items-center gap-1 rounded-md border bg-status-review/5 px-1.5 py-0.5 text-2xs" title={`${e.key} ${e.title}`}>
           <Zap className="size-3 shrink-0 text-status-review" />
           <span className="truncate">{e.title}</span>
         </span>
       ))}
-      {epics.length > 3 ? <span className="text-[11px] text-muted-foreground">+{epics.length - 3}</span> : null}
+      {epics.length > 3 ? <span className="text-2xs text-muted-foreground">+{epics.length - 3}</span> : null}
     </span>
   );
 }
@@ -344,7 +344,7 @@ function MilestoneSheet({ projectKey, id, onClose, onEdit, editable }: { project
           <SheetTitle className="flex items-center gap-2"><Flag className="size-4 text-primary" />{m?.name ?? <Skeleton className="h-5 w-40" />}</SheetTitle>
           <SheetDescription asChild>
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              {m ? <><TargetDate m={m} /><Badge variant="outline" className={cn("h-5 px-1.5 text-[11px]", STATE_META[m.state].className)}>{STATE_META[m.state].label}</Badge></> : null}
+              {m ? <><TargetDate m={m} /><Badge variant="outline" className={cn("h-5 px-1.5 text-2xs", STATE_META[m.state].className)}>{STATE_META[m.state].label}</Badge></> : null}
             </div>
           </SheetDescription>
           {m && editable ? <Button size="xs" variant="outline" className="mt-2 w-fit" onClick={() => onEdit(m)}><Pencil className="size-3.5" /> Edit</Button> : null}
@@ -357,13 +357,13 @@ function MilestoneSheet({ projectKey, id, onClose, onEdit, editable }: { project
             <ProgressCell m={m} />
             {m.epic_rollups.length ? (
               <section>
-                <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Epics</h3>
+                <h3 className="mb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Epics</h3>
                 <ul className="flex flex-col gap-1.5">
                   {m.epic_rollups.map((e) => (
                     <li key={e.id}>
-                      <button type="button" onClick={() => item.open(projectKey, e.number)} className="flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent/50">
+                      <button type="button" onClick={() => item.open(projectKey, e.number)} className="flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-ui transition-colors hover:bg-accent/50">
                         <Zap className="size-3.5 shrink-0 text-status-review" />
-                        <span className="font-mono text-[11px] text-muted-foreground">{e.key}</span>
+                        <span className="font-mono text-2xs text-muted-foreground">{e.key}</span>
                         <span className="min-w-0 flex-1 truncate font-medium">{e.title}</span>
                         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{e.children_done}/{e.children}</span>
                         <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-status-review" style={{ width: `${pct(e.children_done, e.children)}%` }} /></span>
@@ -388,15 +388,15 @@ function TicketGroup({ label, cards, onOpen }: { label: string; cards: Card[]; o
   if (!cards.length) return null;
   return (
     <section>
-      <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <h3 className="mb-2 flex items-center gap-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
         {label} <span className="font-normal tabular-nums">{cards.length}</span>
       </h3>
       <ul className="divide-y overflow-hidden rounded-lg border">
         {cards.map((c) => (
           <li key={c.id}>
-            <button type="button" onClick={() => onOpen(c)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent/50">
+            <button type="button" onClick={() => onOpen(c)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-ui transition-colors hover:bg-accent/50">
               <StatusIcon category={c.category} className="size-3.5" />
-              <span className="w-16 shrink-0 truncate font-mono text-[11px] text-muted-foreground">{c.key}</span>
+              <span className="w-16 shrink-0 truncate font-mono text-2xs text-muted-foreground">{c.key}</span>
               <span className={cn("min-w-0 flex-1 truncate", c.category === "done" && "text-muted-foreground")}>{c.title}</span>
               {c.priority !== "none" ? <PriorityIcon priority={c.priority} className="size-3.5" /> : null}
               <PointsChip points={c.story_points} />

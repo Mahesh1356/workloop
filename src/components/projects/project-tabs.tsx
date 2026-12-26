@@ -99,7 +99,7 @@ function SortableTab({ tab: t, href, active, justDragged }: { tab: ProjectView; 
       }}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        "relative flex h-11 shrink-0 touch-pan-x items-center gap-1.5 rounded-none px-2.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground transition-colors select-none hover:text-foreground",
+        "relative flex h-11 shrink-0 touch-pan-x items-center gap-1.5 rounded-none px-2.5 text-ui font-medium whitespace-nowrap text-muted-foreground transition-colors select-none hover:text-foreground",
         "after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent",
         active && "text-foreground after:bg-primary",
         isDragging && "z-10 cursor-grabbing bg-background text-foreground opacity-90",

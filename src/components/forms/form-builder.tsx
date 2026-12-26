@@ -79,7 +79,7 @@ export function FormBuilder({ form }: { form: Form }) {
   return (
     <div className="mx-auto max-w-3xl space-y-3" data-testid="form-builder">
       <div className="flex h-5 items-center justify-end text-xs text-muted-foreground" aria-live="polite" data-testid="save-state">
-        {pending ? "Saving…" : dirty && !valid ? <span className="text-amber-600 dark:text-amber-400">{invalidText}</span> : saveError ? <span className="text-destructive">{saveError}</span> : dirty ? "Saving…" : "All changes saved"}
+        {pending ? "Saving…" : dirty && !valid ? <span className="text-warning">{invalidText}</span> : saveError ? <span className="text-destructive">{saveError}</span> : dirty ? "Saving…" : "All changes saved"}
       </div>
       <div className="rounded-2xl border border-t-4 border-t-foreground bg-card p-5 shadow-(--card-shadow) md:p-6">
         <Input
@@ -165,7 +165,7 @@ function QuestionCard({
           placeholder="Question"
           aria-label={`Question ${index + 1}`}
           maxLength={300}
-          className={cn("h-10 flex-1 bg-muted/30 text-[15px] font-medium", !f.label.trim() && "border-amber-500/50")}
+          className={cn("h-10 flex-1 bg-muted/30 text-[15px] font-medium", !f.label.trim() && "border-warning/50")}
         />
         <Select value={f.type} onValueChange={(v) => changeType(v as FieldType)}>
           <SelectTrigger className="h-10 w-full sm:w-44" aria-label="Question type">
@@ -184,7 +184,7 @@ function QuestionCard({
         </Select>
       </div>
       {showHelp ? (
-        <Input value={f.help} onChange={(e) => onChange({ ...f, help: e.target.value })} placeholder="Help text shown under the question" maxLength={500} className="mt-2 h-8 text-[13px]" aria-label="Help text" />
+        <Input value={f.help} onChange={(e) => onChange({ ...f, help: e.target.value })} placeholder="Help text shown under the question" maxLength={500} className="mt-2 h-8 text-ui" aria-label="Help text" />
       ) : null}
 
       <div className="mt-3">

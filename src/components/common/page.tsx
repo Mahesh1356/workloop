@@ -42,13 +42,13 @@ export function PageHeader({
   stackUntil?: "sm" | "lg";
 }) {
   return (
-    <div className={cn("flex shrink-0 flex-col gap-3 border-b px-4 py-3.5 md:px-6 md:py-4", className)}>
+    <div className={cn("flex shrink-0 flex-col gap-3 border-b px-4 py-3 md:px-6 md:py-4", className)}>
       <div className={cn("flex flex-col gap-3", stackUntil === "lg" ? "lg:flex-row lg:items-center lg:justify-between" : "sm:flex-row sm:items-center sm:justify-between")}>
         <div className="flex min-w-0 items-center gap-3">
           {icon}
           <div className="min-w-0">
             <h1 className="truncate text-base font-semibold tracking-tight md:text-lg">{title}</h1>
-            {description ? <p className="line-clamp-2 text-[13px] text-muted-foreground">{description}</p> : null}
+            {description ? <p className="line-clamp-2 text-ui text-muted-foreground">{description}</p> : null}
           </div>
         </div>
         {actions ? <div className={cn("flex flex-wrap items-center gap-2", stackUntil === "lg" ? "lg:shrink-0 lg:justify-end" : "sm:shrink-0 sm:justify-end")}>{actions}</div> : null}
@@ -105,7 +105,7 @@ export function PageBody({ children, className }: { children: ReactNode; classNa
 export function SectionLabel({ children, className, actions }: { children: ReactNode; className?: string; actions?: ReactNode }) {
   return (
     <div className={cn("mb-2.5 flex items-center justify-between gap-2", className)}>
-      <h2 className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{children}</h2>
+      <h2 className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{children}</h2>
       {actions}
     </div>
   );

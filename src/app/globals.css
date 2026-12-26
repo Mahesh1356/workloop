@@ -45,6 +45,19 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  /* Type scale (docs/ui-rules.md). Tailwind's xs/sm/base/lg/xl/2xl plus three app sizes. */
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.25rem;
+
+  /* Meaning colours for text, icons and soft fills (docs/ui-rules.md). Red is --destructive. */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
   /* Work-tracker semantics */
   --color-status-todo: var(--status-todo);
   --color-status-progress: var(--status-progress);
@@ -125,6 +138,10 @@
   --tone-blue: oklch(0.58 0.14 250);
   --tone-violet: oklch(0.58 0.15 293);
   --tone-cyan: oklch(0.66 0.11 215);
+  /* Readable text versions of the tones (>= 4.5:1 on page and card). */
+  --success: oklch(0.5 0.12 152);
+  --warning: oklch(0.55 0.12 65);
+  --info: oklch(0.5 0.14 250);
 
   /* Meaningful but muted */
   --status-todo: oklch(0.62 0.01 286);
@@ -184,6 +201,9 @@
   --sidebar-border: #26262a;
   --sidebar-ring: #6e6e78;
 
+  --success: oklch(0.76 0.12 152);
+  --warning: oklch(0.8 0.12 80);
+  --info: oklch(0.74 0.11 250);
   --status-todo: oklch(0.62 0.01 286);
   --status-progress: oklch(0.78 0.11 75);
   --status-review: oklch(0.7 0.11 293);

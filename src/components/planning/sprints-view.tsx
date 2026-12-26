@@ -102,7 +102,7 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
             {groups.map((g) =>
               g.rows.length ? (
                 <section key={g.title} className="overflow-hidden rounded-xl border bg-card">
-                  <h2 className="border-b bg-muted/30 px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <h2 className="border-b bg-muted/30 px-3 py-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
                     {g.title} <span className="font-normal tabular-nums">{g.rows.length}</span>
                   </h2>
                   <ul className="divide-y">
@@ -166,9 +166,9 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
 }
 
 function StateBadge({ state }: { state: SprintWithTotals["state"] }) {
-  if (state === "active") return <Badge variant="info" className="h-5 px-1.5 text-[11px]">Active</Badge>;
-  if (state === "planned") return <Badge variant="outline" className="h-5 px-1.5 text-[11px]">Planned</Badge>;
-  return <Badge variant="success" className="h-5 px-1.5 text-[11px]">Completed</Badge>;
+  if (state === "active") return <Badge variant="info" className="h-5 px-1.5 text-2xs">Active</Badge>;
+  if (state === "planned") return <Badge variant="outline" className="h-5 px-1.5 text-2xs">Planned</Badge>;
+  return <Badge variant="success" className="h-5 px-1.5 text-2xs">Completed</Badge>;
 }
 
 function SprintActions({ sprint, onAction }: { sprint: SprintWithTotals; onAction: (k: "edit" | "start" | "complete" | "delete") => void }) {
@@ -229,9 +229,9 @@ function SprintRowItem({
         {/* Name, then how far along it is. */}
         <div className="flex items-center gap-2">
           {sprint.state === "active" ? <CircleDot className="size-3.5 shrink-0 text-(--tone-blue)" /> : sprint.state === "closed" ? <CheckCircle2 className="size-3.5 shrink-0 text-status-done" /> : <Clock className="size-3.5 shrink-0 text-muted-foreground" />}
-          <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{sprint.name}</span>
+          <span className="min-w-0 flex-1 truncate text-ui font-medium">{sprint.name}</span>
           {sprint.count ? (
-            <span className="tint shrink-0 rounded-full border px-1.5 text-[11px] leading-[18px] font-semibold tabular-nums" style={{ "--tint": color } as CSSProperties}>{p}%</span>
+            <span className="tint shrink-0 rounded-full border px-1.5 text-2xs leading-[18px] font-semibold tabular-nums" style={{ "--tint": color } as CSSProperties}>{p}%</span>
           ) : null}
           {editable && sprint.state !== "closed" ? <SprintActions sprint={sprint} onAction={onAction} /> : null}
         </div>
@@ -244,9 +244,9 @@ function SprintRowItem({
           <div className="h-full rounded-full" style={{ width: `${p}%`, backgroundColor: color }} />
         </div>
         {/* What's done, in words. */}
-        <div className="flex items-center gap-2 pl-5.5 text-[11px] text-muted-foreground tabular-nums">
+        <div className="flex items-center gap-2 pl-5.5 text-2xs text-muted-foreground tabular-nums">
           <span>{sprint.count ? `${sprint.done_count} of ${sprint.count} tickets` : "No tickets yet"}</span>
-          {closedShort ? <span className="font-medium text-amber-700 dark:text-amber-400">· {left} left over</span> : null}
+          {closedShort ? <span className="font-medium text-warning">· {left} left over</span> : null}
           {sprint.points_total ? <span className="ml-auto">{sprint.points_done} of {sprint.points_total} pts</span> : null}
         </div>
       </div>
@@ -308,9 +308,9 @@ function SprintDetail({ sprint, editable, onAction }: { sprint: SprintWithTotals
 function Tile({ label, value, hint, warn }: { label: string; value: string; hint?: string; warn?: boolean }) {
   return (
     <div className="bg-card px-4 py-3">
-      <div className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{label}</div>
-      <div className={cn("mt-0.5 text-lg font-semibold tabular-nums", warn && "text-amber-700 dark:text-amber-400")}>{value}</div>
-      {hint ? <div className="text-[11px] text-muted-foreground">{hint}</div> : null}
+      <div className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{label}</div>
+      <div className={cn("mt-0.5 text-lg font-semibold tabular-nums", warn && "text-warning")}>{value}</div>
+      {hint ? <div className="text-2xs text-muted-foreground">{hint}</div> : null}
     </div>
   );
 }

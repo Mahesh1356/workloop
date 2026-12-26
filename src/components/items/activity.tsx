@@ -158,7 +158,7 @@ export function activityLines(a: Activity, ctx: Ctx): ActivityLine[] {
 export function ActivityRow({ line, people }: { line: ActivityLine; people: PersonLite[] | undefined }) {
   const actor = people?.find((p) => p.user_id === line.actorId);
   return (
-    <div className="relative flex items-start gap-2.5 py-1.5 pl-0.5 text-[13px] text-muted-foreground">
+    <div className="relative flex items-start gap-2.5 py-1.5 pl-0.5 text-ui text-muted-foreground">
       <span className="relative z-10 mt-px bg-background">{line.icon}</span>
       <p className="min-w-0 flex-1 leading-5">
         {actor ? (

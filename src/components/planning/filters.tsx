@@ -69,7 +69,7 @@ export function QuickFilters({
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search tickets"
           aria-label="Search tickets"
-          className="h-8 pl-8 text-[13px]"
+          className="h-8 pl-8 text-ui"
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               setQ("");
@@ -130,7 +130,7 @@ export function QuickFilters({
             <Button variant="outline" size="sm" className={cn("h-8 shrink-0 gap-1.5", menuCount > 0 && "border-primary/40 text-primary")}>
               <ListFilter className="size-3.5" />
               Filters
-              {menuCount ? <span className="rounded bg-primary/10 px-1 text-[11px] tabular-nums">{menuCount}</span> : null}
+              {menuCount ? <span className="rounded bg-primary/10 px-1 text-2xs tabular-nums">{menuCount}</span> : null}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-52">

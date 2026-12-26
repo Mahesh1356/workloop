@@ -70,7 +70,7 @@ export function ImageMenu({ editor, pluginKey = "wlImageMenu" }: { editor: Edito
             title={alt ? `Alt text: ${alt}` : "Describe this image for people who use a screen reader"}
             className="inline-flex h-7 max-w-64 items-center gap-1.5 rounded-md px-2 text-muted-foreground hover:bg-accent hover:text-foreground"
           >
-            <span className="shrink-0 rounded border px-1 text-[10px] leading-4 font-semibold tracking-wide">ALT</span>
+            <span className="shrink-0 rounded border px-1 text-3xs leading-4 font-semibold tracking-wide">ALT</span>
             <span className={cn("truncate", alt && "text-foreground")}>{alt || "Add alt text"}</span>
           </button>
           <ToolDivider />

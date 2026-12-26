@@ -203,17 +203,17 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
     <section aria-labelledby="int-title" className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 id="int-title" className="text-lg font-semibold tracking-tight">Integrations</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">Connect AI apps, code, chat and support tools to Workloop. Open a card to set it up or see its details.</p>
+          <h1 id="int-title" className="text-base font-semibold tracking-tight md:text-lg">Integrations</h1>
+          <p className="mt-0.5 text-ui text-muted-foreground">Connect AI apps, code, chat and support tools to Workloop. Open a card to set it up or see its details.</p>
         </div>
         <div className="flex gap-2" data-testid="integrations-count">
           <div className="rounded-lg border bg-card px-3 py-1.5 text-right">
             <p className="text-lg leading-tight font-semibold tabular-nums">{INTEGRATIONS.length}</p>
-            <p className="text-[11px] text-muted-foreground">apps supported</p>
+            <p className="text-2xs text-muted-foreground">apps supported</p>
           </div>
           <div className="rounded-lg border bg-card px-3 py-1.5 text-right">
             <p className="text-lg leading-tight font-semibold tabular-nums">{loading ? <span className="skeleton my-1 ml-auto block h-5 w-5 rounded-md" aria-label="Loading" /> : connected}</p>
-            <p className="text-[11px] text-muted-foreground">connected</p>
+            <p className="text-2xs text-muted-foreground">connected</p>
           </div>
         </div>
       </div>
@@ -230,7 +230,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
       </div>
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-8 text-center text-[13px] text-muted-foreground">
+        <p className="rounded-xl border border-dashed p-8 text-center text-ui text-muted-foreground">
           {status === "connected" ? "Nothing connected here yet. Open a card to set one up." : "Everything here is connected."}
         </p>
       ) : (
@@ -251,12 +251,12 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
                   <>
                     {s.count ? <span className="text-foreground">{s.count}</span> : null}
                     {s.warn ? (
-                      <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"><AlertTriangle className="size-3" aria-hidden /> {s.warn}</span>
+                      <span className="inline-flex items-center gap-1 text-warning"><AlertTriangle className="size-3" aria-hidden /> {s.warn}</span>
                     ) : null}
                   </>
                 ) : null}
                 badges={a.ways.map((w) => (
-                  <Badge key={w.key} variant="outline" className="h-5 gap-1 px-1.5 text-[11px] font-normal">
+                  <Badge key={w.key} variant="outline" className="h-5 gap-1 px-1.5 text-2xs font-normal">
                     {s.done.has(w.key) ? <Check className="size-3" aria-label="set up" /> : null}
                     {w.label}
                   </Badge>
@@ -312,7 +312,7 @@ function IntegrationPanel({ app, state, startAdding, opening, onClose, projectKe
       text={app.text}
       testId="integration-panel"
       note={state.warn ? (
-        <p className="mt-2 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"><AlertTriangle className="size-3.5" aria-hidden /> {state.warn}. Check the list below.</p>
+        <p className="mt-2 inline-flex items-center gap-1 text-xs text-warning"><AlertTriangle className="size-3.5" aria-hidden /> {state.warn}. Check the list below.</p>
       ) : null}
     >
       {app.ai ? <AiPanel app={app} state={state} /> : null}
@@ -350,7 +350,7 @@ function AiPanel({ app, state }: { app: App; state: State }) {
           <ConnectedAppsList brand={app.brand} />
         </PanelSection>
         <details className="rounded-lg border px-3 py-2">
-          <summary className="cursor-pointer text-[13px] font-medium select-none">Connect {app.name} on another device</summary>
+          <summary className="cursor-pointer text-ui font-medium select-none">Connect {app.name} on another device</summary>
           <div className="min-w-0">{guide}</div>
         </details>
       </>
@@ -384,7 +384,7 @@ function ChatAppBlock({ app, state, isSettingsAdmin }: { app: App; state: State;
     <PanelSection title={name}>
       <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px]">{CHAT_APP_TEXT[kind]}</p>
+          <p className="text-ui">{CHAT_APP_TEXT[kind]}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {isSettingsAdmin ? (on ? "On for this workspace." : "Not set up yet.") : "Workspace admins manage it in Settings › Chat apps."}
           </p>
@@ -406,7 +406,7 @@ function EmailBlock({ state, isSettingsAdmin }: { state: State; isSettingsAdmin:
     <PanelSection title="Workspace email">
       <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px]">
+          <p className="text-ui">
             {on
               ? "Connected for the whole workspace. Every project sends its notification emails through it."
               : "Not set up yet. Once a workspace admin connects an email account, every project uses it."}

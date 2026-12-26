@@ -292,7 +292,7 @@ export function WorkloadView({ projectKey }: { projectKey: string }) {
                 <div key={c.id} className={cn("shrink-0 border-r px-3 py-2", c.active && "bg-muted/50")} style={{ width: COL_W }}>
                   <div className="flex items-center gap-1.5 text-sm font-semibold">
                     <span className="truncate">{c.label}</span>
-                    {c.active ? <span className="tint rounded border px-1 text-[10px] font-medium [--tint:var(--tone-blue)]">{c.kind === "sprint" ? "Active" : "Now"}</span> : null}
+                    {c.active ? <span className="tint rounded border px-1 text-3xs font-medium [--tint:var(--tone-blue)]">{c.kind === "sprint" ? "Active" : "Now"}</span> : null}
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span className="truncate">{c.sub}</span>
@@ -435,7 +435,7 @@ function CellHeader({
         <div className={cn("h-full rounded-full", tone === "over" ? "bg-(--tone-red)" : tone === "near" ? "bg-(--tone-yellow)" : "bg-(--tone-green)")} style={{ width: `${Math.round(pct * 100)}%` }} />
       </div>
     ) : null;
-  const status = tone === "over" ? <span className="font-medium text-red-600 dark:text-red-400">Over by {fmtNum(load - (cap?.cap ?? 0))}</span> : tone === "near" ? <span className="font-medium text-amber-600 dark:text-amber-400">Nearly full</span> : null;
+  const status = tone === "over" ? <span className="font-medium text-destructive">Over by {fmtNum(load - (cap?.cap ?? 0))}</span> : tone === "near" ? <span className="font-medium text-warning">Nearly full</span> : null;
   if (column.kind === "backlog" || column.kind === "nodate") return <div className="text-xs text-muted-foreground">{text}</div>;
   const head = (
     <div className="space-y-1 text-left text-xs text-muted-foreground">
@@ -447,7 +447,7 @@ function CellHeader({
       {cap && cap.away > 0 ? (
         <div className="flex items-center gap-1"><Plane className="size-3" /> Away {cap.away} {cap.away === 1 ? "day" : "days"}{cap.base != null && unit !== "tickets" ? `, capacity ${fmtNum(cap.base)} → ${fmtNum(cap.cap ?? 0)}` : ""}</div>
       ) : null}
-      {canCap && cap?.base == null ? <div className="text-[11px] opacity-70">No capacity set</div> : null}
+      {canCap && cap?.base == null ? <div className="text-2xs opacity-70">No capacity set</div> : null}
     </div>
   );
   if (!canCap) return head;

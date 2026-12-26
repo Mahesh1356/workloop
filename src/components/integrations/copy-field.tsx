@@ -21,8 +21,8 @@ export async function copyText(text: string, what = "Copied") {
 export function CopyField({ value, label, secret, className }: { value: string; label: string; secret?: boolean; className?: string }) {
   const [done, setDone] = useState(false);
   return (
-    <div className={cn("flex min-w-0 items-center gap-1 rounded-md border bg-muted/40 py-1 pr-1 pl-2.5", secret && "border-amber-500/40 bg-amber-500/5", className)}>
-      <code className="min-w-0 flex-1 truncate font-mono text-[12px] select-all" title={secret ? undefined : value}>{value}</code>
+    <div className={cn("flex min-w-0 items-center gap-1 rounded-md border bg-muted/40 py-1 pr-1 pl-2.5", secret && "border-warning/40 bg-warning/5", className)}>
+      <code className="min-w-0 flex-1 truncate font-mono text-xs select-all" title={secret ? undefined : value}>{value}</code>
       <Button
         type="button"
         size="icon"
@@ -36,7 +36,7 @@ export function CopyField({ value, label, secret, className }: { value: string; 
           }
         }}
       >
-        {done ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+        {done ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       </Button>
     </div>
   );

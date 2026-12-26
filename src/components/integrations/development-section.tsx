@@ -14,9 +14,9 @@ import { useGitRefs, useUnlinkRef } from "./hooks";
 import type { GitRef } from "./types";
 
 const STATE = {
-  open: { label: "Open", icon: GitPullRequest, className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
-  merged: { label: "Merged", icon: GitMerge, className: "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400" },
-  closed: { label: "Closed", icon: GitPullRequestClosed, className: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400" },
+  open: { label: "Open", icon: GitPullRequest, className: "border-success/30 bg-success/10 text-success" },
+  merged: { label: "Merged", icon: GitMerge, className: "border-status-review/30 bg-status-review/10 text-status-review" },
+  closed: { label: "Closed", icon: GitPullRequestClosed, className: "border-destructive/30 bg-destructive/10 text-destructive" },
 } as const;
 
 /**
@@ -40,14 +40,14 @@ export function DevelopmentSection({ itemId, itemKey, title, prUrl, canEdit }: {
         {isPending ? (
           <Skeleton className="h-9 w-full" />
         ) : count === 0 ? (
-          <p className="text-[13px] text-muted-foreground">
-            Mention <code className="rounded bg-muted px-1 font-mono text-[12px]">{itemKey}</code> in a branch, commit or pull request title and it shows up here.
+          <p className="text-ui text-muted-foreground">
+            Mention <code className="rounded bg-muted px-1 font-mono text-xs">{itemKey}</code> in a branch, commit or pull request title and it shows up here.
           </p>
         ) : (
           <ul className="divide-y overflow-hidden rounded-lg border">
             {prs.map((r) => <PrRow key={r.id} r={r} canEdit={canEdit} onUnlink={() => unlink.mutate(r.id)} />)}
             {manual ? (
-              <li className="flex items-center gap-2.5 px-3 py-2 text-[13px]">
+              <li className="flex items-center gap-2.5 px-3 py-2 text-ui">
                 <GitPullRequest className="size-4 shrink-0 text-muted-foreground" />
                 <a href={manual} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 flex-1 truncate hover:underline">{manual.replace(/^https:\/\//, "")}</a>
                 <span className="shrink-0 text-xs text-muted-foreground">Linked by hand</span>
@@ -55,13 +55,13 @@ export function DevelopmentSection({ itemId, itemKey, title, prUrl, canEdit }: {
             ) : null}
             {branches.map((r) => (
               <RefRow key={r.id} r={r} icon={<GitBranch className="size-4 text-muted-foreground" />} canEdit={canEdit} onUnlink={() => unlink.mutate(r.id)}>
-                <span className="font-mono text-[12px]">{r.title}</span>
+                <span className="font-mono text-xs">{r.title}</span>
                 {r.state === "closed" ? <span className="ml-1.5 text-xs text-muted-foreground">deleted</span> : null}
               </RefRow>
             ))}
             {(allCommits ? commits : commits.slice(0, 5)).map((r) => (
               <RefRow key={r.id} r={r} icon={<GitCommitHorizontal className="size-4 text-muted-foreground" />} canEdit={canEdit} onUnlink={() => unlink.mutate(r.id)}>
-                <code className="mr-1.5 text-[11px] text-muted-foreground">{r.sha?.slice(0, 7)}</code>
+                <code className="mr-1.5 text-2xs text-muted-foreground">{r.sha?.slice(0, 7)}</code>
                 {r.title}
               </RefRow>
             ))}
@@ -87,7 +87,7 @@ function PrRow({ r, canEdit, onUnlink }: { r: GitRef; canEdit: boolean; onUnlink
   const st = STATE[r.state ?? "open"];
   return (
     <RefRow r={r} canEdit={canEdit} onUnlink={onUnlink} icon={<st.icon className={cn("size-4", st.className.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" "))} />}
-      badge={<span className={cn("inline-flex h-5 shrink-0 items-center rounded-full border px-1.5 text-[11px] font-medium", st.className)}>{st.label}</span>}>
+      badge={<span className={cn("inline-flex h-5 shrink-0 items-center rounded-full border px-1.5 text-2xs font-medium", st.className)}>{st.label}</span>}>
       <span className="mr-1 text-muted-foreground">#{r.number}</span>
       {r.title}
     </RefRow>
@@ -97,7 +97,7 @@ function PrRow({ r, canEdit, onUnlink }: { r: GitRef; canEdit: boolean; onUnlink
 function RefRow({ r, icon, badge, children, canEdit, onUnlink }: { r: GitRef; icon: React.ReactNode; badge?: React.ReactNode; children: React.ReactNode; canEdit: boolean; onUnlink: () => void }) {
   const body = <span className="min-w-0 flex-1 truncate">{children}</span>;
   return (
-    <li className="group flex items-center gap-2.5 px-3 py-2 text-[13px]">
+    <li className="group flex items-center gap-2.5 px-3 py-2 text-ui">
       <span className="flex shrink-0">{icon}</span>
       {r.url ? (
         <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="flex min-w-0 flex-1 items-center gap-1 hover:underline">

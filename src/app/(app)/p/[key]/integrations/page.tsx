@@ -14,7 +14,7 @@ export default function ProjectIntegrationsPage() {
   const canManage = detail.my_role === "admin";
   const projectKey = detail.project.key;
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 md:px-6">
+    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-4 md:px-6 md:py-6">
       <IntegrationsOverview projectKey={projectKey} canManage={canManage} />
       <PortalSettings projectKey={projectKey} canManage={canManage} />
     </div>

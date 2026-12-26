@@ -110,7 +110,7 @@ export function CommentCard({
             "rounded-lg border bg-card shadow-xs transition-[box-shadow,background-color] duration-700 data-[highlighted]:bg-accent/60 data-[highlighted]:ring-2 data-[highlighted]:ring-ring/40 motion-reduce:transition-none",
         )}
       >
-        <div className={cn("flex items-center gap-2 text-[13px]", !reply && "px-3 pt-2")}>
+        <div className={cn("flex items-center gap-2 text-ui", !reply && "px-3 pt-2")}>
           <span className="font-medium">{comment.author?.display_name ?? "Former member"}</span>
           <time dateTime={comment.created_at} title={formatMoment(comment.created_at)} className="text-muted-foreground">
             {relativeTime(comment.created_at)}

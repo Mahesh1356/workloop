@@ -172,7 +172,7 @@ function OneClick({ app }: { app: AiAppId }) {
 function TokenFallback({ token, children }: { token?: string | null; children: React.ReactNode }) {
   return (
     <details className="rounded-lg border px-3 py-2" open={!!token}>
-      <summary className="cursor-pointer text-[13px] font-medium select-none">Use an access token instead</summary>
+      <summary className="cursor-pointer text-ui font-medium select-none">Use an access token instead</summary>
       <div className="space-y-2 pt-2">
         {!token ? <p className="text-muted-foreground">Make a token in <B>Settings › Profile › AI connection</B>, then replace {TOKEN_PLACEHOLDER} below with it.</p> : null}
         {children}
@@ -199,7 +199,7 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
   const allow = <>Workloop opens in your browser: sign in if asked, choose what the app may do and press <B>Allow</B>.</>;
   const local = typeof window !== "undefined" && /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
   return (
-    <div className="min-w-0 space-y-4 py-4 text-[13px]">
+    <div className="min-w-0 space-y-4 py-4 text-ui">
       {only && ADDRESS_IN_STEPS.has(app) ? null : (
         <div className="space-y-1.5">
           <Label>Server address</Label>
@@ -381,10 +381,10 @@ export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: Rea
             <li key={a.id} className={cn("flex items-center gap-3 py-3", removing === a.id && "opacity-60")}>
               <BrandTile brand={brandForApp(a.app_name)} className="size-9" />
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium">
+                <p className="flex flex-wrap items-center gap-1.5 text-ui font-medium">
                   <span className="truncate">{a.app_name}</span>
                   {a.scopes.map((s) => (
-                    <Badge key={s} variant="outline" className="h-4 px-1.5 text-[10px] font-normal capitalize">{s}</Badge>
+                    <Badge key={s} variant="outline" className="h-4 px-1.5 text-3xs font-normal capitalize">{s}</Badge>
                   ))}
                 </p>
                 <p className="text-xs text-muted-foreground sm:truncate">
@@ -404,7 +404,7 @@ export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: Rea
               )}
             </li>
           ))}
-          {!apps.length ? <li className="py-4 text-[13px] text-muted-foreground">{empty ?? "No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here."}</li> : null}
+          {!apps.length ? <li className="py-4 text-ui text-muted-foreground">{empty ?? "No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here."}</li> : null}
         </ul>
       )}
     </>
@@ -464,7 +464,7 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
               text={AI_HOW[a.id].text}
               testId={`ai-app-${a.id}`}
               onOpen={() => setOpen(a.id)}
-              badges={<Badge variant="outline" className="h-5 px-1.5 text-[11px] font-normal">{AI_HOW[a.id].how}</Badge>}
+              badges={<Badge variant="outline" className="h-5 px-1.5 text-2xs font-normal">{AI_HOW[a.id].how}</Badge>}
               action={off ? null : shortcut}
             />
           );
@@ -536,14 +536,14 @@ export function AiTokensSection() {
       {q.isPending ? (
         <Skeleton className="my-4 h-20 rounded-lg" />
       ) : !access?.allowed ? (
-        <p className="py-4 text-[13px] text-muted-foreground">
+        <p className="py-4 text-ui text-muted-foreground">
           {access?.enabled ? "A workspace admin has turned the AI connection off for you." : "A workspace admin hasn't turned on the AI connection yet. Ask them to switch it on in Settings › AI connection."}
         </p>
       ) : (
         <>
           {secret ? (
             <div className="my-4 space-y-2 rounded-lg border border-foreground/15 bg-muted/40 p-3">
-              <p className="text-[13px] font-medium">Copy your new token now. You won&apos;t see it again.</p>
+              <p className="text-ui font-medium">Copy your new token now. You won&apos;t see it again.</p>
               <CopyField value={secret} label="token" />
             </div>
           ) : null}
@@ -552,10 +552,10 @@ export function AiTokensSection() {
               <li key={t.id} className={cn("flex items-center gap-3 py-3", revoking === t.id && "opacity-60")}>
                 <KeyRound className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-[13px] font-medium">
+                  <p className="flex items-center gap-1.5 truncate text-ui font-medium">
                     {t.name}
                     {(t.scopes ?? ["read"]).map((s) => (
-                      <Badge key={s} variant="outline" className="h-4 px-1.5 text-[10px] font-normal capitalize">{s}</Badge>
+                      <Badge key={s} variant="outline" className="h-4 px-1.5 text-3xs font-normal capitalize">{s}</Badge>
                     ))}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -568,10 +568,10 @@ export function AiTokensSection() {
                 </Button>
               </li>
             ))}
-            {!active.length ? <li className="py-4 text-[13px] text-muted-foreground">No tokens yet.</li> : null}
+            {!active.length ? <li className="py-4 text-ui text-muted-foreground">No tokens yet.</li> : null}
           </ul>
           <details className="group border-t" open={!!secret || !active.length}>
-            <summary className="cursor-pointer py-3 text-[13px] font-medium select-none">How to connect an AI app</summary>
+            <summary className="cursor-pointer py-3 text-ui font-medium select-none">How to connect an AI app</summary>
             <SetupGuide key={secret ? "with-token" : "no-token"} token={secret} app={secret ? "claude-code" : "claude"} />
           </details>
         </>
@@ -610,15 +610,15 @@ function NewTokenDialog({ open, onOpenChange, onMade }: { open: boolean; onOpenC
           </div>
           <fieldset className="space-y-2">
             <legend className="mb-1.5 text-sm font-medium">What the AI may do</legend>
-            <label className="flex items-start gap-2.5 text-[13px]">
+            <label className="flex items-start gap-2.5 text-ui">
               <Checkbox checked disabled className="mt-0.5" aria-label="Read" />
               <span><span className="font-medium">Read</span><span className="block text-xs text-muted-foreground">See projects, tickets, docs and people you can see.</span></span>
             </label>
-            <label className="flex items-start gap-2.5 text-[13px]">
+            <label className="flex items-start gap-2.5 text-ui">
               <Checkbox checked={write} onCheckedChange={(v) => { setWrite(v === true); if (v !== true) setRemove(false); }} className="mt-0.5" aria-label="Write" />
               <span><span className="font-medium">Write</span><span className="block text-xs text-muted-foreground">Create and change tickets, docs, sprints, labels, comments and anything else you can change.</span></span>
             </label>
-            <label className="flex items-start gap-2.5 text-[13px]">
+            <label className="flex items-start gap-2.5 text-ui">
               <Checkbox checked={remove} disabled={!write} onCheckedChange={(v) => setRemove(v === true)} className="mt-0.5" aria-label="Delete" />
               <span><span className="font-medium">Delete</span><span className="block text-xs text-muted-foreground">Move things to the trash and remove people, labels or fields you are allowed to remove.</span></span>
             </label>
@@ -691,7 +691,7 @@ export function AiConnectionAdmin() {
             <div className="divide-y">
               <label className="flex items-start justify-between gap-4 py-4">
                 <span>
-                  <span className="block text-[13px] font-medium">Allow the AI connection</span>
+                  <span className="block text-ui font-medium">Allow the AI connection</span>
                   <span className="block text-xs text-muted-foreground">People can connect AI apps: Claude and ChatGPT sign in with Workloop, editors use a token from the person&apos;s profile. Turning this off stops every app and token at once.</span>
                 </span>
                 <span className="flex items-center gap-2">
@@ -701,7 +701,7 @@ export function AiConnectionAdmin() {
               </label>
               <label className="flex items-start justify-between gap-4 py-4">
                 <span>
-                  <span className="block text-[13px] font-medium">Read-only</span>
+                  <span className="block text-ui font-medium">Read-only</span>
                   <span className="block text-xs text-muted-foreground">AI apps can look things up but can&apos;t create, change or comment.</span>
                 </span>
                 <span className="flex items-center gap-2">
@@ -721,7 +721,7 @@ export function AiConnectionAdmin() {
           <Section title="People with AI apps" description="Who has working tokens or connected apps. People remove their own in their profile; turning someone off above stops theirs at once.">
             <ul className="divide-y">
               {q.data!.tokens.map((t) => (
-                <li key={t.user_id} className="flex items-center gap-3 py-3 text-[13px]">
+                <li key={t.user_id} className="flex items-center gap-3 py-3 text-ui">
                   <UserAvatar user={{ user_id: t.user_id, display_name: t.display_name }} size="sm" />
                   <span className="min-w-0 flex-1 truncate font-medium">{t.display_name}</span>
                   <span className="text-xs text-muted-foreground">
@@ -729,7 +729,7 @@ export function AiConnectionAdmin() {
                   </span>
                 </li>
               ))}
-              {!q.data!.tokens.length ? <li className="py-4 text-[13px] text-muted-foreground">Nobody has connected an AI app yet.</li> : null}
+              {!q.data!.tokens.length ? <li className="py-4 text-ui text-muted-foreground">Nobody has connected an AI app yet.</li> : null}
             </ul>
           </Section>
         </>
@@ -787,7 +787,7 @@ function RulesSection({ data }: { data: AdminData }) {
       </div>
       <ul className="divide-y border-t">
         {data.rules.map((r) => (
-          <li key={r.id} className={cn("flex items-center gap-3 py-3 text-[13px]", removing === r.id && "opacity-60")}>
+          <li key={r.id} className={cn("flex items-center gap-3 py-3 text-ui", removing === r.id && "opacity-60")}>
             {r.person ? <UserAvatar user={r.person} size="sm" /> : <Bot className="size-4 text-muted-foreground" />}
             <span className="min-w-0 flex-1 truncate">
               <span className="font-medium">{r.person?.display_name ?? r.team?.name}</span>
@@ -799,7 +799,7 @@ function RulesSection({ data }: { data: AdminData }) {
             </Button>
           </li>
         ))}
-        {!data.rules.length ? <li className="py-4 text-[13px] text-muted-foreground">No exceptions: everyone can connect while the switch is on.</li> : null}
+        {!data.rules.length ? <li className="py-4 text-ui text-muted-foreground">No exceptions: everyone can connect while the switch is on.</li> : null}
       </ul>
     </Section>
   );

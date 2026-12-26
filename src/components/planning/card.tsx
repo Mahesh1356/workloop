@@ -76,12 +76,12 @@ export const BoardCard = memo(function BoardCard({
         <PendingDot show={pending} />
         {card.is_blocked ? (
           <Tip label="Blocked">
-            <span className="tint inline-flex items-center gap-0.5 rounded px-1 text-[10px] font-semibold uppercase [--tint:var(--destructive)]">
+            <span className="tint inline-flex items-center gap-0.5 rounded px-1 text-3xs font-semibold uppercase [--tint:var(--destructive)]">
               <OctagonAlert className="size-3" /> Blocked
             </span>
           </Tip>
         ) : null}
-        {card.form_id ? <FormBadge className="h-4 px-1 text-[10px]" /> : null}
+        {card.form_id ? <FormBadge className="h-4 px-1 text-3xs" /> : null}
         <span className="ml-auto">
           {person ? (
             <Tip label={person.display_name}>
@@ -94,7 +94,7 @@ export const BoardCard = memo(function BoardCard({
       </div>
       {card.parent ? (
         <Tip label={`Parent: ${card.parent.key} ${card.parent.title}`}>
-          <p className="-mb-1 flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
+          <p className="-mb-1 flex min-w-0 items-center gap-1 text-2xs text-muted-foreground">
             <CornerLeftUp className="size-3 shrink-0" aria-hidden />
             <span className="sr-only">Parent: </span>
             <span className="shrink-0 font-mono">{card.parent.key}</span>
@@ -102,7 +102,7 @@ export const BoardCard = memo(function BoardCard({
           </p>
         </Tip>
       ) : null}
-      <p data-fx-title className={cn("line-clamp-2 text-[13px] font-medium leading-snug text-foreground", done && "text-muted-foreground")}>{card.title}</p>
+      <p data-fx-title className={cn("line-clamp-2 text-ui font-medium leading-snug text-foreground", done && "text-muted-foreground")}>{card.title}</p>
       <div className="flex flex-wrap items-center gap-1.5">
         <PriorityChip priority={card.priority} />
         <PointsChip points={card.story_points} />

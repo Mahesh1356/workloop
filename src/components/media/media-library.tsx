@@ -430,7 +430,7 @@ function UsedInCell({ item, limit = 2 }: { item: MediaItem; limit?: number }) {
       ))}
       {item.used_in.length > limit ? <span className="text-xs text-muted-foreground">+{item.used_in.length - limit}</span> : null}
       {!item.in_use ? (
-        <Badge variant="warning" className="h-5 px-1.5 text-[10px]">
+        <Badge variant="warning" className="h-5 px-1.5 text-3xs">
           Unused
         </Badge>
       ) : null}
@@ -525,13 +525,13 @@ function MediaRow({
             </p>
           </div>
         </div>
-        <span className="text-right text-[13px] tabular-nums">{prettyBytes(i.size)}</span>
+        <span className="text-right text-ui tabular-nums">{prettyBytes(i.size)}</span>
         <UsedInCell item={i} />
-        <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
+        <span className="flex min-w-0 items-center gap-1.5 text-ui">
           <UserAvatar user={{ user_id: i.uploaded_by ?? undefined, display_name: i.uploader_name, avatar_path: i.uploader_avatar }} size="xs" />
           <span className="truncate">{i.uploader_name ?? "Former member"}</span>
         </span>
-        <span className="text-[13px] text-muted-foreground" title={formatMoment(i.created_at)}>
+        <span className="text-ui text-muted-foreground" title={formatMoment(i.created_at)}>
           {relativeTime(i.created_at)}
         </span>
         <RowMenu item={i} canManage={canManage} onRemove={onRemove} onNote={onNote} onLink={onLink} />
@@ -599,7 +599,7 @@ function DetailSheet({
                 )}
               </div>
 
-              <dl className="grid grid-cols-[110px_1fr] gap-y-2 text-[13px]">
+              <dl className="grid grid-cols-[110px_1fr] gap-y-2 text-ui">
                 <dt className="text-muted-foreground">Uploaded by</dt>
                 <dd className="flex items-center gap-1.5">
                   <UserAvatar user={{ user_id: item.uploaded_by ?? undefined, display_name: item.uploader_name, avatar_path: item.uploader_avatar }} size="xs" />
@@ -633,7 +633,7 @@ function DetailSheet({
                 {item.used_in.length ? (
                   <ul className="overflow-hidden rounded-lg border">
                     {item.used_in.map((u) => (
-                      <li key={`${u.type}:${u.id}:${u.via}`} className="flex items-center gap-2 border-t px-2.5 py-2 text-[13px] first:border-t-0">
+                      <li key={`${u.type}:${u.id}:${u.via}`} className="flex items-center gap-2 border-t px-2.5 py-2 text-ui first:border-t-0">
                         <UsedInIcon u={u} className="size-3.5" />
                         <Link href={usedInHref(u)} title={`Open ${usedInText(u)}`} className="flex min-w-0 flex-1 hover:underline">
                           <UsedInLabel u={u} />
@@ -651,13 +651,13 @@ function DetailSheet({
                             {unlink.isPending && unlink.variables?.linkId === u.link_id ? <ButtonSpinner /> : <Link2Off />}
                           </Button>
                         ) : (
-                          <span className="text-[11px] text-muted-foreground">uploaded here</span>
+                          <span className="text-2xs text-muted-foreground">uploaded here</span>
                         )}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-[13px] text-muted-foreground">Not used anywhere you can see.</p>
+                  <p className="text-ui text-muted-foreground">Not used anywhere you can see.</p>
                 )}
               </div>
 

@@ -41,9 +41,9 @@ import { progressColor } from "@/lib/shared/progress-tone";
 // Red late, yellow today, blue this week, violet later, grey none, green done.
 const BUCKET_LOOK: Record<DueBucket | "done", { icon: typeof Sun; tone: string; color: string }> = {
   overdue: { icon: AlarmClock, tone: "text-destructive", color: "var(--tone-red)" },
-  today: { icon: Sun, tone: "text-amber-700 dark:text-amber-400", color: "var(--tone-yellow)" },
-  week: { icon: CalendarDays, tone: "text-blue-700 dark:text-blue-400", color: "var(--tone-blue)" },
-  later: { icon: CalendarRange, tone: "text-violet-700 dark:text-violet-400", color: "var(--tone-violet)" },
+  today: { icon: Sun, tone: "text-warning", color: "var(--tone-yellow)" },
+  week: { icon: CalendarDays, tone: "text-info", color: "var(--tone-blue)" },
+  later: { icon: CalendarRange, tone: "text-status-review", color: "var(--tone-violet)" },
   none: { icon: CalendarRange, tone: "text-muted-foreground", color: "var(--muted-foreground)" },
   done: { icon: CheckCircle2, tone: "text-status-done", color: "var(--status-done)" },
 };
@@ -108,7 +108,7 @@ export function MyWork() {
         }
       />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-5 md:px-6">
+        <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 md:px-6 md:py-6">
           {editing ? <p className="text-xs text-muted-foreground">Your own layout. Drag the grip to move a widget; charts you add show only your tickets.</p> : null}
           <ExtraWidgets.Provider value={render}>
             <WidgetGrid dash={board} editing={editing} onWidgets={setWidgets} onEdit={() => setEditing(true)} canEdit emptyText="My work is empty" />
@@ -130,7 +130,7 @@ function CountsCard() {
     return c;
   }, [data, today, weekEnd]);
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {DUE_BUCKETS.slice(0, 4).map((b) => (
         <StatCard key={b.value} label={b.label} icon={BUCKET_LOOK[b.value].icon} tone={BUCKET_LOOK[b.value].color}
           loading={isLoading} value={counts[b.value]} alert={b.value === "overdue" && counts.overdue > 0} />
@@ -167,7 +167,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
         </Select>
         <div className="relative order-3 basis-full sm:order-none sm:min-w-32 sm:flex-1 sm:basis-0">
           <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search these tickets" className="h-8 pl-7 text-[13px]" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search these tickets" className="h-8 pl-7 text-ui" />
         </div>
         <div className="order-2 sm:order-none"><FiltersButton view={view} set={set} projects={projects} count={n} /></div>
         <Select value={view.group} onValueChange={(v) => set({ group: v as MyWorkView["group"] })}>
@@ -200,7 +200,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
             return (
               <section key={g.key}>
                 {view.group !== "none" ? (
-                  <h3 className={cn("mb-2 flex items-center gap-2 text-[13px] font-medium", look?.tone)}>
+                  <h3 className={cn("mb-2 flex items-center gap-2 text-ui font-medium", look?.tone)}>
                     {look ? <look.icon className="size-4" /> : null}
                     {g.label}
                     <span className="text-xs font-normal text-muted-foreground tabular-nums">{g.rows.length}</span>
@@ -231,7 +231,7 @@ function TicketRow({ it, today, onOpen }: { it: ItemRow; today: string; onOpen: 
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-2.5 border-t px-3 py-2.5 text-left text-[13px] transition-colors first:border-t-0 hover:bg-accent/50 sm:gap-3"
+      className="flex w-full items-center gap-2.5 border-t px-3 py-2.5 text-left text-ui transition-colors first:border-t-0 hover:bg-accent/50 sm:gap-3"
     >
       <StatusIcon category={it.status_category} />
       <ProjectIcon project={{ key: it.project_key, color: it.project_color ?? null, icon: it.project_icon ?? null }} className="hidden size-4 text-[8px] sm:inline-flex" />
@@ -251,7 +251,7 @@ function TicketRow({ it, today, onOpen }: { it: ItemRow; today: string; onOpen: 
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <Label className="flex cursor-pointer items-center gap-2 py-1 text-[13px] font-normal">
+    <Label className="flex cursor-pointer items-center gap-2 py-1 text-ui font-normal">
       <Checkbox checked={checked} onCheckedChange={(v) => onChange(v === true)} />
       {label}
     </Label>
@@ -290,10 +290,10 @@ function FiltersButton({ view, set, projects, count }: {
           </fieldset>
         ) : null}
         <div className="space-y-2 border-t pt-3">
-          <Label className="flex cursor-pointer items-center justify-between gap-2 text-[13px] font-normal">
+          <Label className="flex cursor-pointer items-center justify-between gap-2 text-ui font-normal">
             Blocked only <Switch checked={view.blocked} onCheckedChange={(v) => set({ blocked: v })} />
           </Label>
-          <div className="flex items-center justify-between gap-2 text-[13px]">
+          <div className="flex items-center justify-between gap-2 text-ui">
             <span>Show done</span>
             <Select value={String(view.done_days)} onValueChange={(v) => set({ done_days: Number(v) as MyWorkView["done_days"] })}>
               <SelectTrigger size="sm" className="w-36" aria-label="Show done tickets"><SelectValue /></SelectTrigger>
@@ -342,11 +342,11 @@ function InboxCard() {
             >
               <UserAvatar user={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="xs" className="mt-0.5" />
               <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-[13px] leading-snug">
+                <span className="line-clamp-2 text-ui leading-snug">
                   <span className="font-medium">{noticeActor(n)}</span> {notificationText(n.kind, n.changes)}{" "}
                   <span className={cn("text-muted-foreground", n.project_key && n.item_number && "font-mono text-xs whitespace-nowrap")}>{n.project_key && n.item_number ? `${n.project_key}-${n.item_number}` : n.title}</span>
                 </span>
-                <span className="text-[11px] text-muted-foreground">{relativeTime(n.created_at)}</span>
+                <span className="text-2xs text-muted-foreground">{relativeTime(n.created_at)}</span>
               </span>
               {!n.read_at ? <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" /> : null}
             </button>
@@ -379,7 +379,7 @@ function UpcomingCard() {
               const list = byDay.get(d) ?? [];
               const weekday = new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
               return (
-                <li key={d} className={cn("min-h-20 rounded-lg border p-1.5 text-[11px]", d === today && "border-primary/40 bg-primary/5", !list.length && "opacity-60")}>
+                <li key={d} className={cn("min-h-20 rounded-lg border p-1.5 text-2xs", d === today && "border-primary/40 bg-primary/5", !list.length && "opacity-60")}>
                   <div className="flex items-baseline justify-between gap-1 text-muted-foreground">
                     <span>{weekday}</span><span className="tabular-nums">{d.slice(8)}</span>
                   </div>
@@ -418,7 +418,7 @@ function SprintsCard() {
           const p = mine.length ? Math.round((done / mine.length) * 100) : 0;
           return (
             <div key={s.id} className="space-y-1.5">
-              <div className="flex items-center gap-2 text-[13px]">
+              <div className="flex items-center gap-2 text-ui">
                 <Zap className="size-3.5 shrink-0 text-status-progress" />
                 {key ? <Link href={`/p/${key}/backlog`} className="min-w-0 flex-1 truncate font-medium hover:underline">{s.name}</Link> : <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>}
                 <span className="shrink-0 text-xs text-muted-foreground">{left == null ? "" : left < 0 ? "Ended" : `${left}d left`}</span>

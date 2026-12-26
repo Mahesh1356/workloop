@@ -126,7 +126,7 @@ export function FormEditor({ id }: { id: string }) {
           </TabsList>
         </Tabs>
       </PageHeader>
-      <div className="flex-1 bg-muted/20 px-4 py-6 md:px-6">
+      <div className="flex-1 bg-muted/20 px-4 py-4 md:px-6 md:py-6">
         {tab === "questions" ? <FormBuilder form={form} /> : null}
         {tab === "sharing" ? <FormSharing form={form} /> : null}
         {tab === "tickets" ? <FormTickets form={form} /> : null}

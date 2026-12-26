@@ -37,14 +37,14 @@ export function OverviewHeader({ detail }: { detail: ProjectDetail }) {
       <div className="flex min-w-0 items-start gap-4">
         <ProjectBadge icon={p.icon} color={p.color} label={p.key} size="xl" />
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold tracking-tight">{p.name}</h1>
+          <h1 className="truncate text-base font-semibold tracking-tight md:text-lg">{p.name}</h1>
           <p className="mt-0.5 line-clamp-2 max-w-2xl text-sm text-muted-foreground">{p.description || "No description yet."}</p>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-0.5">
               <span className="font-mono">{p.key}</span>
               <CopyKey value={p.key} />
             </span>
-            <Badge variant={p.method === "scrum" ? "info" : "success"} className="h-5 gap-1 rounded-md px-1.5 text-[11px] capitalize">
+            <Badge variant={p.method === "scrum" ? "info" : "success"} className="h-5 gap-1 rounded-md px-1.5 text-2xs capitalize">
               {p.method === "scrum" ? <Zap className="size-3" /> : <Kanban className="size-3" />} {p.method}
             </Badge>
             <span className="capitalize">{p.visibility === "private" ? "Private" : "Workspace"}</span>
@@ -129,12 +129,12 @@ export function StatusChart({ data }: { data: ProjectSummaryPayload["by_status"]
   );
   const rows = data.map((d) => ({ ...d, fill: d.color ?? "#94a3b8", key: d.status_id }));
   return (
-    <Card className="gap-4 py-5">
-      <CardHeader className="px-5">
+    <Card className="gap-4 py-4 md:py-5">
+      <CardHeader className="px-4 md:px-5">
         <CardTitle className="text-sm">Tickets by status</CardTitle>
-        <CardDescription>Where work sits right now</CardDescription>
+        <CardDescription className="text-xs">Where work sits right now</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col items-center gap-5 px-5 sm:flex-row">
+      <CardContent className="flex flex-col items-center gap-5 px-4 md:px-5 sm:flex-row">
         <ChartContainer config={config} className="aspect-square h-40 shrink-0">
           <PieChart>
             <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel nameKey="key" />} />
@@ -145,7 +145,7 @@ export function StatusChart({ data }: { data: ProjectSummaryPayload["by_status"]
                   viewBox && "cx" in viewBox ? (
                     <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
                       <tspan x={viewBox.cx} y={viewBox.cy} className="fill-foreground text-2xl font-semibold">{total}</tspan>
-                      <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) + 18} className="fill-muted-foreground text-[11px]">tickets</tspan>
+                      <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) + 18} className="fill-muted-foreground text-2xs">tickets</tspan>
                     </text>
                   ) : null
                 }
@@ -178,12 +178,12 @@ function daysBetween(aIso: string, bIso: string) {
 export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: ProjectSummaryPayload["active_sprint"]; projectKey: string; estimates: boolean }) {
   if (!sprint) {
     return (
-      <Card className="gap-3 py-5">
-        <CardHeader className="px-5">
+      <Card className="gap-3 py-4 md:py-5">
+        <CardHeader className="px-4 md:px-5">
           <CardTitle className="flex items-center gap-2 text-sm"><Zap className="size-4 text-muted-foreground" /> Active sprint</CardTitle>
-          <CardDescription>No sprint is running. Plan one from the backlog and start it when the team is ready.</CardDescription>
+          <CardDescription className="text-xs">No sprint is running. Plan one from the backlog and start it when the team is ready.</CardDescription>
         </CardHeader>
-        <CardContent className="px-5">
+        <CardContent className="px-4 md:px-5">
           <Button asChild size="sm" variant="outline"><Link href={`/p/${projectKey}/backlog`}><ListTodo /> Open backlog</Link></Button>
         </CardContent>
       </Card>
@@ -200,15 +200,15 @@ export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: Pr
   const elapsedPct = totalDays && sprint.start_at ? Math.min(100, Math.max(0, Math.round((daysBetween(sprint.start_at, now) / totalDays) * 100))) : null;
   const behind = elapsedPct != null && pct + 10 < elapsedPct;
   return (
-    <Card className="gap-4 py-5">
-      <CardHeader className="px-5">
+    <Card className="gap-4 py-4 md:py-5">
+      <CardHeader className="px-4 md:px-5">
         <CardTitle className="flex items-center gap-2 text-sm"><Zap className="size-4 text-status-progress" /> {sprint.name}</CardTitle>
-        <CardDescription className="line-clamp-1">{sprint.goal || "No sprint goal"}</CardDescription>
+        <CardDescription className="line-clamp-1 text-xs">{sprint.goal || "No sprint goal"}</CardDescription>
         <CardAction>
           <Button asChild size="xs" variant="ghost"><Link href={`/p/${projectKey}/sprints`}>View</Link></Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="space-y-4 px-5">
+      <CardContent className="space-y-4 px-4 md:px-5">
         <div className="flex items-end justify-between gap-4">
           <div>
             <div className="text-3xl font-semibold tracking-tight tabular-nums">{pct}%</div>
@@ -216,7 +216,7 @@ export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: Pr
           </div>
           <div className="text-right text-xs text-muted-foreground">
             {left != null ? (
-              <div className={cn("flex items-center justify-end gap-1 font-medium", left < 0 ? "text-destructive" : left <= 2 ? "text-amber-700 dark:text-amber-400" : "text-foreground")}>
+              <div className={cn("flex items-center justify-end gap-1 font-medium", left < 0 ? "text-destructive" : left <= 2 ? "text-warning" : "text-foreground")}>
                 <Timer className="size-3.5" /> {left < 0 ? `${-left}d over` : left === 0 ? "Ends today" : `${left}d left`}
               </div>
             ) : null}
@@ -230,9 +230,9 @@ export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: Pr
               <span className="absolute -top-3.5 h-3 w-px bg-foreground/40" style={{ left: `${elapsedPct}%` }} title="Time elapsed" />
             </div>
           ) : null}
-          <div className="flex justify-between text-[11px] text-muted-foreground">
+          <div className="flex justify-between text-2xs text-muted-foreground">
             <span>{live.done}/{live.total} tickets</span>
-            {behind ? <span className="text-amber-700 dark:text-amber-400">Behind schedule</span> : elapsedPct != null ? <span>{elapsedPct}% of time used</span> : null}
+            {behind ? <span className="text-warning">Behind schedule</span> : elapsedPct != null ? <span>{elapsedPct}% of time used</span> : null}
           </div>
         </div>
         {sprint.capacity_points ? (
@@ -249,15 +249,15 @@ export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: Pr
 export function MilestonesCard({ milestones, projectKey }: { milestones: ProjectSummaryPayload["milestones"]; projectKey: string }) {
   const today = todayUtc();
   return (
-    <Card className="gap-4 py-5">
-      <CardHeader className="px-5">
+    <Card className="gap-4 py-4 md:py-5">
+      <CardHeader className="px-4 md:px-5">
         <CardTitle className="flex items-center gap-2 text-sm"><Flag className="size-4 text-muted-foreground" /> Milestones</CardTitle>
-        <CardDescription>Progress toward target dates</CardDescription>
+        <CardDescription className="text-xs">Progress toward target dates</CardDescription>
         <CardAction>
           <Button asChild size="xs" variant="ghost"><Link href={`/p/${projectKey}/milestones`}>All</Link></Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="px-5">
+      <CardContent className="px-4 md:px-5">
         {milestones.length === 0 ? (
           <div className="flex items-center gap-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
             <Target className="size-5 shrink-0" />
@@ -300,12 +300,12 @@ export function WorkloadCard({ workload, estimates }: { workload: ProjectSummary
   const rows = workload.filter((w) => w.todo + w.in_progress > 0);
   const max = Math.max(1, ...rows.map((w) => w.todo + w.in_progress));
   return (
-    <Card className="gap-4 py-5">
-      <CardHeader className="px-5">
+    <Card className="gap-4 py-4 md:py-5">
+      <CardHeader className="px-4 md:px-5">
         <CardTitle className="text-sm">Workload</CardTitle>
-        <CardDescription>Open tickets per person</CardDescription>
+        <CardDescription className="text-xs">Open tickets per person</CardDescription>
       </CardHeader>
-      <CardContent className="px-5">
+      <CardContent className="px-4 md:px-5">
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">No open work assigned yet.</p>
         ) : (
@@ -324,7 +324,7 @@ export function WorkloadCard({ workload, estimates }: { workload: ProjectSummary
                     </div>
                     <div className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-muted" style={{ width: `${Math.max(12, (open / max) * 100)}%` }}>
                       <span className="h-full bg-status-progress" style={{ width: `${(w.in_progress / open) * 100}%` }} title={`${w.in_progress} in progress`} />
-                      <span className="h-full bg-slate-400/70" style={{ width: `${(w.todo / open) * 100}%` }} title={`${w.todo} to do`} />
+                      <span className="h-full bg-muted-foreground/40" style={{ width: `${(w.todo / open) * 100}%` }} title={`${w.todo} to do`} />
                     </div>
                   </div>
                 </li>
@@ -333,9 +333,9 @@ export function WorkloadCard({ workload, estimates }: { workload: ProjectSummary
           </ul>
         )}
         {rows.length ? (
-          <div className="mt-4 flex gap-4 text-[11px] text-muted-foreground">
+          <div className="mt-4 flex gap-4 text-2xs text-muted-foreground">
             <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-status-progress" /> In progress</span>
-            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-slate-400/70" /> To do</span>
+            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-muted-foreground/40" /> To do</span>
           </div>
         ) : null}
       </CardContent>
@@ -378,7 +378,7 @@ export function EmptyProject({ detail }: { detail: ProjectDetail }) {
           {steps.map((s, i) => (
             <div key={s.title} className="rounded-lg border bg-card p-3">
               <div className="flex items-center gap-2 text-sm font-medium">
-                <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-[11px] text-primary">{i + 1}</span>
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-2xs text-primary">{i + 1}</span>
                 {s.title}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">{s.text}</p>
@@ -409,7 +409,7 @@ function CopyKey({ value }: { value: string }) {
             }
           }}
         >
-          {done ? <Check className="size-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="size-3" />}
+          {done ? <Check className="size-3 text-success" /> : <Copy className="size-3" />}
         </Button>
       </TooltipTrigger>
       <TooltipContent>Copy project key</TooltipContent>

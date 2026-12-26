@@ -64,9 +64,9 @@ export function ChatAppsAdmin() {
       ) : (
         <>
           {!q.data.apps[0]?.public_https ? (
-            <div className="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-[13px]">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
-              <p>Slack, Teams and Intercom can only reach Workloop on a public https address. Set <code className="font-mono text-[12px]">APP_URL</code> to your site&apos;s address, then come back here.</p>
+            <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-ui">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+              <p>Slack, Teams and Intercom can only reach Workloop on a public https address. Set <code className="font-mono text-xs">APP_URL</code> to your site&apos;s address, then come back here.</p>
             </div>
           ) : null}
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -139,10 +139,10 @@ function Card({ brand, title, blurb, app, children }: { brand: Brand; title: str
 
 function Steps({ items }: { items: ReactNode[] }) {
   return (
-    <ol className="space-y-2 text-[13px]">
+    <ol className="space-y-2 text-ui">
       {items.map((s, i) => (
         <li key={i} className="flex gap-2.5">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-medium">{i + 1}</span>
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-2xs font-medium">{i + 1}</span>
           <div className="min-w-0 flex-1">{s}</div>
         </li>
       ))}
@@ -313,7 +313,7 @@ function IntercomCard({ app }: { app: AppView }) {
           <>From <b>Authentication</b>, copy the <b>Access token</b>. From <b>Basic information</b>, copy the <b>Client secret</b>.</>,
           <>Open <b>Webhooks</b>, paste the URL below as the endpoint, tick the topic <b>conversation.admin.noted</b>, and save.</>,
           <>Paste the token and secret below, save, and turn it on.</>,
-          <>In a conversation, write a note: <code className="font-mono text-[12px]">workloop new WL Checkout fails on Safari</code> creates a ticket; <code className="font-mono text-[12px]">workloop link WL-12</code> links an existing one. Teammates are matched by email.</>,
+          <>In a conversation, write a note: <code className="font-mono text-xs">workloop new WL Checkout fails on Safari</code> creates a ticket; <code className="font-mono text-xs">workloop link WL-12</code> links an existing one. Teammates are matched by email.</>,
         ]}
       />
       <div>

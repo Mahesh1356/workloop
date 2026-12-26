@@ -93,7 +93,7 @@ export const SlashList = forwardRef<ListHandle, { items: SlashItem[]; command: (
   }, [active]);
   return (
     <div className="w-72 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg" role="listbox" aria-label="Insert a block">
-      <div className="flex items-center justify-between px-2 pt-1 pb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+      <div className="flex items-center justify-between px-2 pt-1 pb-1.5 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
         <span>Blocks</span>
         <span className="normal-case tracking-normal opacity-80">↑↓ to pick · ↵ to insert</span>
       </div>
@@ -124,7 +124,7 @@ export const SlashList = forwardRef<ListHandle, { items: SlashItem[]; command: (
                 <span className="block truncate text-xs text-muted-foreground">{it.hint}</span>
               </span>
               {it.shortcut ? (
-                <kbd className="ml-auto shrink-0 rounded border bg-muted/50 px-1.5 py-px font-mono text-[11px] text-muted-foreground">{it.shortcut}</kbd>
+                <kbd className="ml-auto shrink-0 rounded border bg-muted/50 px-1.5 py-px font-mono text-2xs text-muted-foreground">{it.shortcut}</kbd>
               ) : null}
             </button>
           ))

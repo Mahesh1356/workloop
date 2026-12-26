@@ -60,7 +60,7 @@ export function GithubConnections({ projectKey, canManage, provider, startAdding
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-medium">{list.length} {host} {list.length === 1 ? "repository" : "repositories"}</p>
+        <p className="text-ui font-medium">{list.length} {host} {list.length === 1 ? "repository" : "repositories"}</p>
         <Button size="sm" variant="outline" onClick={() => setView("add")}><Plus /> Add another</Button>
       </div>
       <ul className="divide-y rounded-lg border @container">
@@ -92,7 +92,7 @@ function AddForm({ provider, pending, onCreate, onCancel }: {
       }}
     >
       <div>
-        <p className="text-[13px] font-semibold">Connect a {PROVIDER_NAME[provider]} repository</p>
+        <p className="text-ui font-semibold">Connect a {PROVIDER_NAME[provider]} repository</p>
         <p className="text-xs text-muted-foreground">Workloop makes a webhook address and a secret for one repository. You paste both into the repository&apos;s settings on {PROVIDER_NAME[provider]} next.</p>
       </div>
       <div className="space-y-1.5">
@@ -113,7 +113,7 @@ function AddForm({ provider, pending, onCreate, onCancel }: {
 function ToggleRow({ id, checked, onChange, title, hint, disabled }: { id: string; checked: boolean; onChange: (v: boolean) => void; title: string; hint?: string; disabled?: boolean }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <Label htmlFor={id} className="flex flex-col items-start gap-0.5 text-[13px] font-medium">
+      <Label htmlFor={id} className="flex flex-col items-start gap-0.5 text-ui font-medium">
         {title}
         {hint ? <span className="text-xs font-normal text-muted-foreground">{hint}</span> : null}
       </Label>
@@ -126,12 +126,12 @@ function RevealView({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) 
   return (
     <section aria-label={reveal.title} className="space-y-4 rounded-lg border p-4">
       <div>
-        <p className="text-[13px] font-semibold">{reveal.title}</p>
+        <p className="text-ui font-semibold">{reveal.title}</p>
         <p className="text-xs text-muted-foreground">Add this webhook to your repository on {PROVIDER_NAME[reveal.provider]}. The secret is shown only once.</p>
       </div>
           <div className="space-y-4">
             {reveal.provider === "bitbucket" ? (
-              <ol className="space-y-3 text-[13px]">
+              <ol className="space-y-3 text-ui">
                 <Step n={1}>In Bitbucket, open the repository, choose <b>More actions (…)</b> next to its name, then <b>Settings</b>. Under <b>Workflow</b>, choose <b>Webhooks → Add webhook</b>, and give it a title such as Workloop.</Step>
                 <Step n={2}>
                   <span className="mb-1.5 block"><b>URL</b></span>
@@ -143,10 +143,10 @@ function RevealView({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) 
                   <span className="mt-1.5 block text-xs text-muted-foreground">Paste this one; don&apos;t use Bitbucket&apos;s Generate secret button.</span>
                 </Step>
                 <Step n={4}>Under <b>Triggers</b>, choose <b>Choose from a full list of triggers</b> and tick <b>Repository → Push</b> and <b>Pull Request → Created, Updated, Merged, Declined</b>. Then <b>Save</b>.</Step>
-                <Step n={5}>Put the ticket key in branch names, commit messages or pull request titles, for example <code className="rounded bg-muted px-1 font-mono text-[12px]">WL-12-fix-login</code>.</Step>
+                <Step n={5}>Put the ticket key in branch names, commit messages or pull request titles, for example <code className="rounded bg-muted px-1 font-mono text-xs">WL-12-fix-login</code>.</Step>
               </ol>
             ) : (
-            <ol className="space-y-3 text-[13px]">
+            <ol className="space-y-3 text-ui">
               <Step n={1}>In GitHub, open the repository, then <b>Settings → Webhooks → Add webhook</b>.</Step>
               <Step n={2}>
                 <span className="mb-1.5 block"><b>Payload URL</b></span>
@@ -160,7 +160,7 @@ function RevealView({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) 
               <Step n={5}>Choose <b>Let me select individual events</b>, tick <b>Pull requests</b> and <b>Pushes</b>, keep <b>Active</b> ticked, then <b>Add webhook</b>. GitHub sends a ping, which shows below as connected.</Step>
             </ol>
             )}
-            <div className="flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300">
+            <div className="flex gap-2 rounded-md border border-warning/30 bg-warning/10 p-2.5 text-xs text-warning">
               <KeyRound className="mt-px size-3.5 shrink-0" />
               Copy the secret now. You won&apos;t see it again; if you lose it, generate a new one from the connection&apos;s menu.
             </div>
@@ -175,7 +175,7 @@ function RevealView({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) 
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <li className="flex gap-2.5">
-      <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold tabular-nums">{n}</span>
+      <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-2xs font-semibold tabular-nums">{n}</span>
       <div className="min-w-0 flex-1 leading-5">{children}</div>
     </li>
   );
@@ -274,7 +274,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
       </div>
 
       {confirm ? (
-        <div role="alert" className="mt-3 flex flex-col gap-3 rounded-lg border border-dashed p-3 text-[13px] @lg:flex-row @lg:items-center">
+        <div role="alert" className="mt-3 flex flex-col gap-3 rounded-lg border border-dashed p-3 text-ui @lg:flex-row @lg:items-center">
           <p className="min-w-0 flex-1">
             <b>{confirm === "delete" ? `Remove ${title}?` : "Generate a new secret?"}</b>{" "}
             <span className="text-muted-foreground">
@@ -314,7 +314,7 @@ function DeliveryRow({ d }: { d: Delivery }) {
       <Icon
         className={cn(
           "size-3.5 shrink-0",
-          d.status === "ok" ? "text-emerald-600 dark:text-emerald-400" : d.status === "error" ? "text-red-600 dark:text-red-400" : "text-muted-foreground",
+          d.status === "ok" ? "text-success" : d.status === "error" ? "text-destructive" : "text-muted-foreground",
         )}
       />
       <span className="shrink-0 font-medium">{d.event.replace("_", " ").replace("pullrequest", "pull request").replace("repo", "push")}{d.action && d.action !== "push" ? ` · ${d.action}` : ""}</span>

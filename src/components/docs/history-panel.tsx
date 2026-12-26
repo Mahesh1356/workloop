@@ -131,7 +131,7 @@ export function HistoryPanel({
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
                             <span className={cn("truncate text-sm", v.name ? "font-medium" : "")}>{label(v)}</span>
-                            {v.name ? <Badge variant="secondary" className="h-4 px-1 text-[10px]">Named</Badge> : null}
+                            {v.name ? <Badge variant="secondary" className="h-4 px-1 text-3xs">Named</Badge> : null}
                           </span>
                           <span className="block truncate text-xs text-muted-foreground">
                             {v.author?.display_name ?? "Someone"} · {formatDistanceToNow(new Date(v.updated_at), { addSuffix: true })}

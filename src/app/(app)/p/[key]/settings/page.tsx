@@ -41,10 +41,10 @@ function SettingsInner() {
   if (!detail) return <ProjectSettingsSkeleton />;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-6">
+    <div className="mx-auto w-full max-w-5xl px-4 py-4 md:px-6 md:py-6">
       <div className="mb-5">
-        <h1 className="text-lg font-semibold tracking-tight">Project settings</h1>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">
+        <h1 className="text-base font-semibold tracking-tight md:text-lg">Project settings</h1>
+        <p className="mt-0.5 text-ui text-muted-foreground">
           {detail.my_role === "admin" ? "Configure how this project works." : "You can view this project's configuration. Only project admins can change it."}
         </p>
       </div>
@@ -56,7 +56,7 @@ function SettingsInner() {
               <TabsTrigger
                 key={t.value}
                 value={t.value}
-                className="relative h-10 flex-none gap-1.5 rounded-none border-0 bg-transparent px-2.5 text-[13px] text-muted-foreground shadow-none after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:rounded-full data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-primary dark:data-[state=active]:bg-transparent"
+                className="relative h-10 flex-none gap-1.5 rounded-none border-0 bg-transparent px-2.5 text-ui text-muted-foreground shadow-none after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:rounded-full data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-primary dark:data-[state=active]:bg-transparent"
               >
                 <t.icon className="size-4" /> {t.label}
               </TabsTrigger>
