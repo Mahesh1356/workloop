@@ -28,7 +28,7 @@ test("journey 3: create a ticket, edit it in the side sheet, sub-task, link, com
   // --- New ticket dialog ---------------------------------------------------------------------------------------
   await page.goto(`/p/${key}/board`);
   await expect(page.getByRole("heading", { name: "Board", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "New ticket" }).click();
+  await page.getByRole("button", { name: "New ticket", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New ticket" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: key })).toBeVisible(); // project preselected from the URL
@@ -205,7 +205,7 @@ test("new ticket form: toolbar, a table from the / menu and a pasted screenshot 
   await signIn(page, alice);
   const { key } = await createProjectViaApi(page, { method: "kanban" });
   await page.goto(`/p/${key}/board`);
-  await page.getByRole("button", { name: "New ticket" }).click();
+  await page.getByRole("button", { name: "New ticket", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New ticket" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Checkout breaks on Safari");
 

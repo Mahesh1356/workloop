@@ -93,7 +93,8 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
               ))}
             </CommandGroup>
           ) : null}
-          {dq ? (
+          {dq && !search.isFetching ? (
+            // Shown once results are in, so Enter still opens the best match (a ticket typed by key).
             // WL-31: full-text search (descriptions and comments too) on the Advanced search page.
             <CommandGroup heading="Search everywhere">
               {([

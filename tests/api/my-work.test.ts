@@ -39,7 +39,8 @@ describe("my work lists", () => {
 
   it("lists tickets I reported and tickets I watch", async () => {
     expect(titles((await me.api.get("/my-work?scope=reported")).body)).toEqual(["I reported it"]);
-    expect(titles((await me.api.get("/my-work?scope=watching")).body)).toEqual([]);
+    // Reporters and assignees watch their tickets automatically.
+    expect(titles((await me.api.get("/my-work?scope=watching")).body)).toEqual(["I reported it", "Open and mine"]);
     expect((await me.api.post(`/items/${ids.watched}/watch`, {})).status).toBeLessThan(300);
     expect(titles((await me.api.get("/my-work?scope=watching")).body)).toContain("I watch it");
     expect((await me.api.get("/my-work?scope=everything")).status).toBe(400);

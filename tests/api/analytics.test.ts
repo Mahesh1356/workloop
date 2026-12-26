@@ -114,7 +114,8 @@ describe("flow widgets (WL-21)", () => {
     await admin.from("work_items").update({ status_id: F.statuses.progress }).eq("id", a.id);
     await admin.from("work_items").update({ status_id: F.statuses.done, completed_at: new Date().toISOString() }).eq("id", a.id);
     await admin.from("work_items").update({ status_id: F.statuses.progress }).eq("id", b.id);
-    const events = await admin.from("work_item_events").select("kind,to_category").eq("work_item_id", a.id).order("at");
+    // Assignee changes are kept too (WL-14); here we check the status moves.
+    const events = await admin.from("work_item_events").select("kind,to_category").eq("work_item_id", a.id).eq("kind", "status").order("at");
     expect(events.data!.map((e) => e.to_category)).toEqual(["todo", "in_progress", "done"]);
 
     const where = [{ field: "project", op: "is", values: [F.id] }];
