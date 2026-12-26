@@ -21,7 +21,7 @@ import { errorText } from "@/lib/client/action-toast";
 import { del, get, patch, post, put } from "@/lib/client/api";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
-import { AI_KIND_LABEL, AI_PROVIDERS, AI_SCOPE_LABEL, CONNECTOR_PAGES, OTHER_AI_PROVIDER, claudeCodeCommand, installLink, type AiKind, type AiProvider, type AiSetupId, type AiSurface } from "@/lib/shared/ai-apps";
+import { AI_KIND_LABEL, AI_PROVIDERS, AI_SCOPE_LABEL, CODEX_LOGIN, CONNECTOR_PAGES, OTHER_AI_PROVIDER, claudeCodeCommand, codexCommand, installLink, type AiKind, type AiProvider, type AiSetupId, type AiSurface } from "@/lib/shared/ai-apps";
 import { BrandLogo, BrandTile, type Brand } from "@/components/integrations/brand-logo";
 import { AppCard, AppPanel, PanelSection, type CardStatus } from "@/components/integrations/app-cards";
 import { useAdminPeople, useTeams } from "./hooks";
@@ -83,6 +83,7 @@ export const AI_APPS = [
   { id: "claude", name: "Claude", brand: "claude" },
   { id: "chatgpt", name: "ChatGPT", brand: "chatgpt" },
   { id: "claude-code", name: "Claude Code", brand: "claude_code" },
+  { id: "codex", name: "Codex", brand: "codex" },
   { id: "cursor", name: "Grok Build (Cursor)", brand: "cursor" },
   { id: "vscode", name: "VS Code", brand: "vscode" },
   { id: "antigravity", name: "Antigravity", brand: "antigravity" },
@@ -93,7 +94,7 @@ export type AiAppId = (typeof AI_APPS)[number]["id"];
 const _sameApps: [AiAppId, AiSetupId] extends [AiSetupId, AiAppId] ? true : never = true;
 void _sameApps;
 
-export { CONNECTOR_PAGES, installLink, claudeCodeCommand };
+export { CONNECTOR_PAGES, installLink, claudeCodeCommand, codexCommand };
 
 /**
  * The fastest way to start connecting each app: an install link where the app
@@ -107,7 +108,7 @@ export function useOneClick() {
       window.location.href = installLink(app, url);
       return;
     }
-    const text = app === "claude-code" ? claudeCodeCommand(url) : url;
+    const text = app === "claude-code" ? claudeCodeCommand(url) : app === "codex" ? codexCommand(url) : url;
     let copied = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -120,6 +121,9 @@ export function useOneClick() {
       const where = app === "claude" ? "In Claude, press Add, then Add custom connector" : "In ChatGPT, press +, then Add custom MCP server";
       if (copied) toast.success(`Address copied. ${where}, and paste it.`);
       else toast.message(`Copy your Workloop address first. ${where}, and paste it.`);
+    } else if (app === "codex") {
+      if (copied) toast.success(`Command copied. Run it, then run ${CODEX_LOGIN} to sign in.`);
+      else toast.error("Couldn't copy. Select the command and copy it yourself.");
     } else if (app === "claude-code") {
       if (copied) toast.success("Command copied. Run it, then type /mcp in Claude Code to sign in.");
       else toast.error("Couldn't copy. Select the command and copy it yourself.");
@@ -130,13 +134,14 @@ export function useOneClick() {
 }
 
 /** Apps whose steps already hold the address (in the command or the install link), so a one-app guide skips the separate field. */
-const ADDRESS_IN_STEPS = new Set<AiAppId>(["claude", "chatgpt", "claude-code", "cursor", "vscode"]);
+const ADDRESS_IN_STEPS = new Set<AiAppId>(["claude", "chatgpt", "claude-code", "codex", "cursor", "vscode"]);
 
 /** The main button for each app, with words that say what one press does. */
 export const ONE_CLICK_LABEL: Record<AiAppId, string> = {
   claude: "Open Claude",
   chatgpt: "Open ChatGPT",
   "claude-code": "Copy command",
+  codex: "Copy command",
   cursor: "Add to Grok Build",
   vscode: "Add to VS Code",
   antigravity: "Copy address",
@@ -196,6 +201,7 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
   const url = serverUrl();
   const t = token || TOKEN_PLACEHOLDER;
   const claudeCodeToken = `claude mcp add --transport http --scope user workloop ${url} \\\n  --header "Authorization: Bearer ${t}"`;
+  const codexToken = `export WORKLOOP_TOKEN="${t}"\ncodex mcp add workloop --url ${url} --bearer-token-env-var WORKLOOP_TOKEN`;
   const cursor = JSON.stringify({ mcpServers: { workloop: { url, headers: { Authorization: `Bearer ${t}` } } } }, null, 2);
   const vscode = JSON.stringify({ servers: { workloop: { type: "http", url, headers: { Authorization: `Bearer ${t}` } } } }, null, 2);
   const antigravity = JSON.stringify({ mcpServers: { workloop: { serverUrl: url, headers: { Authorization: `Bearer ${t}` } } } }, null, 2);
@@ -271,6 +277,26 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
             <CodeBlock code={claudeCodeToken} label="Claude Code command with a token" />
           </TokenFallback>
         </TabsContent>
+        <TabsContent value="codex" className="space-y-3 pt-2">
+          <OneClick app="codex" />
+          <Steps
+            items={[
+              <>
+                Run the copied command in a terminal:
+                <CodeBlock code={codexCommand(url)} label="Codex command" />
+              </>,
+              <>
+                Then sign in:
+                <CodeBlock code={CODEX_LOGIN} label="Codex sign-in command" />
+                {allow}
+              </>,
+              <>Codex in the terminal, the editor extension and the Codex app share this setup.</>,
+            ]}
+          />
+          <TokenFallback token={token}>
+            <CodeBlock code={codexToken} label="Codex commands with a token" />
+          </TokenFallback>
+        </TabsContent>
         <TabsContent value="cursor" className="space-y-3 pt-2">
           <OneClick app="cursor" />
           <Steps
@@ -340,6 +366,7 @@ export function brandForApp(name: string): Brand {
   const n = name.toLowerCase();
   if (n.includes("claude code")) return "claude_code";
   if (n.includes("claude")) return "claude";
+  if (n.includes("codex")) return "codex";
   if (n.includes("chatgpt") || n.includes("openai")) return "chatgpt";
   if (n.includes("cursor") || n.includes("grok")) return "cursor";
   if (n.includes("antigravity")) return "antigravity";
@@ -445,30 +472,20 @@ export function useAiCounts() {
   return { count, loading: apps.isLoading };
 }
 
-/** The ways to use one maker's AI, as rows on its card: what each is, where it runs and whether you connected it. */
-export function AiSurfaceRows({ provider, count, loading }: { provider: AiProvider; count: (app: AiAppId) => number; loading?: boolean }) {
+/**
+ * A maker's ways to connect, as small tags on its card (a check on the ones you
+ * connected). What each one is, and its steps, are in the side panel.
+ */
+export function AiSurfaceTags({ provider, count, loading }: { provider: AiProvider; count: (app: AiAppId) => number; loading?: boolean }) {
   return (
-    <ul className="w-full divide-y rounded-lg border bg-muted/30" data-testid={`ai-surfaces-${provider.id}`}>
-      {provider.surfaces.map((s) => {
-        const n = count(s.app);
-        return (
-          <li key={s.app} className="flex min-w-0 items-center gap-2 px-2.5 py-2">
-            <div className="min-w-0 flex-1">
-              <p className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate text-xs font-medium text-foreground">{s.name}</span>
-                <AiKindChip kind={s.kind} />
-              </p>
-              <p className="mt-0.5 truncate text-2xs text-muted-foreground">{s.where}</p>
-            </div>
-            {loading ? (
-              <Skeleton className="h-3 w-14" />
-            ) : n ? (
-              <span className="inline-flex shrink-0 items-center gap-1 text-2xs font-medium text-success"><Check className="size-3" aria-hidden /> {n > 1 ? `${n} connected` : "Connected"}</span>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {provider.surfaces.map((s) => (
+        <Badge key={s.app} variant="outline" className="h-5 gap-1 px-1.5 text-2xs font-normal" data-testid={`ai-tag-${s.app}`}>
+          {!loading && count(s.app) ? <Check className="size-3 text-success" aria-label="connected" /> : null}
+          {s.name}
+        </Badge>
+      ))}
+    </>
   );
 }
 
@@ -603,7 +620,7 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
               testId={`ai-app-${p.id}`}
               loading={loading}
               onOpen={() => setOpen(p.id)}
-              badges={<AiSurfaceRows provider={p} count={count} loading={loading} />}
+              badges={<AiSurfaceTags provider={p} count={count} loading={loading} />}
               action={off ? null : providerShortcut(p, st.tone === "on", () => setOpen(p.id), go)}
             />
           );

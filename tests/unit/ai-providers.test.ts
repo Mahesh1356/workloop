@@ -6,7 +6,7 @@ describe("AI apps grouped by maker", () => {
   const apps = all.flatMap((p) => p.surfaces.map((s) => s.app));
 
   it("lists every app with setup steps exactly once", () => {
-    expect([...apps].sort()).toEqual(["antigravity", "chatgpt", "claude", "claude-code", "cursor", "other", "vscode"]);
+    expect([...apps].sort()).toEqual(["antigravity", "chatgpt", "claude", "claude-code", "codex", "cursor", "other", "vscode"]);
     expect(new Set(apps).size).toBe(apps.length);
   });
 
@@ -27,5 +27,12 @@ describe("AI apps grouped by maker", () => {
 
   it("has unique card ids", () => {
     expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
+  });
+});
+
+describe("ChatGPT and Codex", () => {
+  it("puts ChatGPT and Codex on one ChatGPT card", () => {
+    const p = AI_PROVIDERS.find((x) => x.id === "chatgpt")!;
+    expect(p.surfaces.map((s) => [s.app, s.kind])).toEqual([["chatgpt", "chat"], ["codex", "coding"]]);
   });
 });

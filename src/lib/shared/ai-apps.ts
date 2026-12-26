@@ -22,6 +22,10 @@ export function installLink(app: "cursor" | "vscode", url: string): string {
   return `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: "workloop", type: "http", url }))}`;
 }
 
+/** The commands that add Workloop to Codex, then sign in to it. */
+export const codexCommand = (url: string) => `codex mcp add workloop --url ${url}`;
+export const CODEX_LOGIN = "codex mcp login workloop";
+
 /** The one command that adds Workloop to Claude Code for all your projects. */
 export const claudeCodeCommand = (url: string) => `claude mcp add --transport http --scope user workloop ${url}`;
 
@@ -32,7 +36,7 @@ export const claudeCodeCommand = (url: string) => `claude mcp add --transport ht
  * ------------------------------------------------------------------------- */
 
 /** Every app with its own setup steps. */
-export type AiSetupId = "claude" | "chatgpt" | "claude-code" | "cursor" | "vscode" | "antigravity" | "other";
+export type AiSetupId = "claude" | "chatgpt" | "claude-code" | "codex" | "cursor" | "vscode" | "antigravity" | "other";
 
 /** What kind of app a way to connect is. */
 export type AiKind = "chat" | "coding" | "editor" | "any";
@@ -75,8 +79,11 @@ export const AI_PROVIDERS: AiProvider[] = [
   {
     id: "chatgpt",
     name: "ChatGPT",
-    text: "Look up and change tickets and docs from ChatGPT.",
-    surfaces: [{ app: "chatgpt", name: "ChatGPT", where: "Web", kind: "chat", scope: "personal" }],
+    text: "Look up and change tickets and docs from ChatGPT, or from Codex while you code.",
+    surfaces: [
+      { app: "chatgpt", name: "ChatGPT", where: "Web", kind: "chat", scope: "personal" },
+      { app: "codex", name: "Codex", where: "Terminal and editors", kind: "coding", scope: "personal" },
+    ],
   },
   {
     id: "cursor",

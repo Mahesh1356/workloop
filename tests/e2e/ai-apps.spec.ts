@@ -66,9 +66,10 @@ test("an AI app signs in with Workloop: sign-in, consent, back to the app, then 
   const proj = await createProjectViaApi(page);
   await mp.goto(`/p/${proj.key}/integrations`);
   const claudeCard = mp.getByTestId("integration-claude");
-  await expect(claudeCard.getByText("Connected", { exact: true }).first()).toHaveClass(/emerald|success/);
-  // The row for the Claude app inside the card says it's the one connected.
-  await expect(mp.getByTestId("ai-surfaces-claude").getByText("Claude app")).toBeVisible();
+  await expect(claudeCard.getByText("Connected", { exact: true })).toHaveClass(/emerald|success/);
+  // The Claude app's tag on the card has a check; Claude Code's doesn't.
+  await expect(claudeCard.getByTestId("ai-tag-claude").getByLabel("connected")).toBeVisible();
+  await expect(claudeCard.getByTestId("ai-tag-claude-code").getByLabel("connected")).toHaveCount(0);
   await expect(mp.getByTestId("connect-claude")).toHaveCount(0);
   await mp.getByTestId("manage-claude").click();
   await expect(mp.getByTestId("integration-panel").getByText("Your connections")).toBeVisible();
@@ -123,12 +124,13 @@ test("the Integrations tab lists every supported app with its state and setup st
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 
-  // Claude is one card with its chat apps and Claude Code inside; its panel has a tab for each.
-  await expect(page.getByTestId("ai-surfaces-claude").getByText("Claude Code")).toBeVisible();
-  await expect(page.getByTestId("ai-surfaces-claude").getByText("Coding agent")).toBeVisible();
+  // Claude is one card (tagged Claude app and Claude Code); its side panel has a tab for each.
+  await expect(page.getByTestId("integration-claude").getByTestId("ai-tag-claude-code")).toBeVisible();
+  await expect(page.getByTestId("integration-claude").getByText("Coding agent")).toHaveCount(0);
   await page.getByTestId("connect-claude").click();
   await expect(dialog.getByRole("tab")).toHaveCount(2);
   await dialog.getByTestId("ai-surface-claude-code").click();
+  await expect(dialog.getByText("Coding agent").first()).toBeVisible();
   await expect(dialog.getByText("Connect Claude Code to Workloop")).toBeVisible();
   await expect(dialog.getByText("claude mcp add --transport http --scope user workloop", { exact: false }).first()).toBeVisible();
   await expect(dialog.getByText("Server address")).toHaveCount(0);
