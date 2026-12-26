@@ -24,6 +24,7 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
+import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
 import { CalendarRange, CheckCircle2, Kanban, ListTodo, Plus, Target, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PendingButton } from "@/components/common/pending-button";
@@ -416,6 +417,7 @@ function BoardColumn({
   isMoving: (id: string) => boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status.id });
+  const dialogs = useCreateDialogs();
   const over = status.wip_limit !== null && status.wip_limit !== undefined && count > status.wip_limit;
   const atLimit = status.wip_limit !== null && status.wip_limit !== undefined && count === status.wip_limit;
   return (
@@ -439,6 +441,18 @@ function BoardColumn({
           <span className="ml-auto inline-flex items-center gap-1 text-2xs font-medium text-destructive" title="Work-in-progress limit exceeded">
             <TriangleAlert className="size-3.5" /> Over limit
           </span>
+        ) : null}
+        {quickAdd ? (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className={cn("text-muted-foreground hover:text-foreground", !over && "ml-auto")}
+            aria-label={`New ticket in ${status.name}`}
+            title={`New ticket in ${status.name}`}
+            onClick={() => dialogs.open("item", { projectKey: quickAdd.projectKey, status_id: quickAdd.statusId, ...(quickAdd.sprintId ? { sprint_id: quickAdd.sprintId } : {}) })}
+          >
+            <Plus />
+          </Button>
         ) : null}
       </header>
       <SortableContext id={status.id} items={ids} strategy={verticalListSortingStrategy}>
