@@ -2403,6 +2403,11 @@ isOneToOne: false
 "media_list":
 { Args: { "p"?: Json }; Returns: Json
                            },
+"item_work_time":
+{ Args: { "p_item": string }; Returns: {
+              "minutes": number,"started_at": string | null,"done_at": string | null,"in_progress": boolean,"time_zone": string
+            }[]
+                           },
 "my_permissions":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },

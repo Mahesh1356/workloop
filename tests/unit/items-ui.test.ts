@@ -43,6 +43,7 @@ globalThis.fetch = vi.fn(async (url: any) => {
   const u = String(url);
   let body: any = {};
   if (u.includes("/items/meta")) body = meta;
+  else if (u.includes("/work-time")) body = { minutes: 0, started_at: null, done_at: null, in_progress: false, time_zone: "UTC", estimate_hours: null };
   else if (u.includes("/projects/WL/items/1")) body = detail;
   else if (u.includes("/projects/WL/items")) body = { items: [row(1), row(2)], total: 2 };
   else if (u.includes("/my-work")) body = { items: [row(1)] };
