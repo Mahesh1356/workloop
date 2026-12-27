@@ -89,7 +89,7 @@ function useDimOptions(meta: ProjectMeta | undefined) {
       label: "Sprint",
       icon: <Zap />,
       options: [
-        { value: "active", label: "Active sprint", icon: <Zap className="text-amber-500" /> },
+        { value: "active", label: "Active sprint", icon: <Zap className="text-(--tone-yellow)" /> },
         { value: "none", label: "No sprint (backlog)", icon: <Zap className="opacity-50" /> },
         ...(meta?.sprints ?? []).filter((s) => s.state !== "closed").map((s) => ({ value: s.id, label: s.name, icon: <Zap /> })),
       ],
@@ -128,6 +128,7 @@ export function FiltersBar({
   onColumns,
   scrum,
   right,
+  left,
   display,
 }: {
   meta: ProjectMeta | undefined;
@@ -139,6 +140,8 @@ export function FiltersBar({
   onColumns: (c: ColumnId[]) => void;
   scrum: boolean;
   right?: ReactNode;
+  /** Shown first in the row (the Basic / WQL switch). */
+  left?: ReactNode;
   /** Replaces the list's Display menu (the Timeline has its own). */
   display?: ReactNode;
 }) {
@@ -168,6 +171,7 @@ export function FiltersBar({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
+        {left}
         <div className="relative min-w-0 basis-full sm:max-w-72 sm:flex-1 sm:basis-auto">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -346,7 +350,7 @@ function DisplayMenu({
           <Switch checked={filters.include_done !== false} onCheckedChange={(c) => onChange({ ...filters, include_done: c ? undefined : false })} />
         </label>
         <div>
-          <div className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Columns</div>
+          <div className="mb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Columns</div>
           <div className="flex flex-wrap gap-1.5">
             {cols.map((c) => {
               const on = columns.includes(c.id);

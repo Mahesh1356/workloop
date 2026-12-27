@@ -93,7 +93,8 @@ test("cards open a side panel, set up inside it, and show what's connected", asy
   await page.getByRole("tab", { name: /^Not connected/ }).click();
   await expect(discord).toHaveCount(0);
   await expect(page.getByTestId("integration-slack")).toBeVisible();
-  await page.getByRole("tab", { name: /^Not connected/ }).click();
+  // Any shows everything again.
+  await page.getByRole("tab", { name: /^Any/ }).click();
   await expect(discord).toBeVisible();
 
   // A connected card opens its details: the channel, with its actions.

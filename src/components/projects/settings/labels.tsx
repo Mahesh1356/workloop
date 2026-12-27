@@ -11,6 +11,7 @@ import { PendingButton } from "@/components/common/pending-button";
 import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
 import { canEdit, useProjectMutation, type ProjectDetail, type ProjectLabel } from "../hooks";
 import { InlineText, SectionTitle } from "./bits";
+import { CopyFromProject } from "./copy-from-project";
 
 export function LabelsTab({ detail }: { detail: ProjectDetail }) {
   const p = detail.project;
@@ -28,7 +29,7 @@ export function LabelsTab({ detail }: { detail: ProjectDetail }) {
 
   return (
     <div className="space-y-4">
-      <SectionTitle title="Labels" description="Tag tickets across types and statuses. Project members can add and edit labels." />
+      <SectionTitle title="Labels" description="Tag tickets across types and statuses. Project members can add and edit labels." action={editable ? <CopyFromProject projectKey={p.key} kind="labels" /> : undefined} />
       {editable ? (
         <form
           className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center"
@@ -78,3 +79,5 @@ export function LabelsTab({ detail }: { detail: ProjectDetail }) {
     </div>
   );
 }
+
+/** Copy every label of another project into this one; names this project already has are skipped. */

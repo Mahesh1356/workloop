@@ -17,7 +17,7 @@ import { PendingButton } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ListRowsSkeleton } from "@/components/app/skeletons";
+import { TableRowsSkeleton } from "@/components/app/skeletons";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
@@ -33,11 +33,23 @@ import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, Picker, Poin
 import type { ItemFilters, ItemRow, ProjectMeta, SavedView } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
 import { SavedViewsMenu } from "./saved-views-menu";
+import { ApiClientError } from "@/lib/client/api";
+import { WqlInput, type WqlProblem } from "@/components/wql/wql-input";
+import { WqlModeToggle, type FilterMode } from "@/components/wql/mode-toggle";
+import { filtersToWql, namesFromMeta, useValueSource } from "@/components/wql/values";
+
+/** A WQL mistake from the server (400 with the place of the wrong word). */
+function problemFrom(e: ApiClientError): WqlProblem {
+  const d = (e.details ?? {}) as { start?: number; end?: number };
+  return { message: e.message, start: d.start ?? 0, end: d.end ?? 0 };
+}
+import { ExportListButton } from "./export-tickets";
+import type { TicketCsvColumn } from "@/lib/shared/tickets-csv";
 
 const features = tableFeatures({ rowSelectionFeature, columnVisibilityFeature });
 const col = createColumnHelper<typeof features, ItemRow>();
 
-type Prefs = { filters: ItemFilters; groupBy: GroupBy; columns: ColumnId[]; viewId?: string | null };
+type Prefs = { filters: ItemFilters; groupBy: GroupBy; columns: ColumnId[]; viewId?: string | null; mode?: FilterMode };
 const prefsKey = (k: string) => `workloop:list:${k}`;
 function loadPrefs(k: string): Prefs {
   try {
@@ -52,11 +64,11 @@ function loadPrefs(k: string): Prefs {
 const LIST_GROUPS: GroupBy[] = ["none", "status", "assignee", "priority"];
 /** A saved view as list prefs; settings only another view understands (like the Timeline's) are dropped. */
 function prefsFromView(v: SavedView): Prefs {
-  const { groupBy, timeline: _timeline, ...filters } = (v.filters ?? {}) as ItemFilters & { groupBy?: GroupBy; timeline?: unknown };
+  const { groupBy, mode, timeline: _timeline, ...filters } = (v.filters ?? {}) as ItemFilters & { groupBy?: GroupBy; mode?: FilterMode; timeline?: unknown };
   void _timeline;
   const ids = new Set(ALL_COLUMNS.map((c) => c.id));
   const cols = ((v.columns as string[]) ?? []).filter((c): c is ColumnId => ids.has(c as ColumnId));
-  return { filters, groupBy: groupBy && LIST_GROUPS.includes(groupBy) ? groupBy : "none", columns: cols.length ? cols : DEFAULT_COLUMNS, viewId: v.id };
+  return { filters, groupBy: groupBy && LIST_GROUPS.includes(groupBy) ? groupBy : "none", columns: cols.length ? cols : DEFAULT_COLUMNS, viewId: v.id, mode: mode === "wql" ? "wql" : "basic" };
 }
 
 const SORTABLE: Partial<Record<string, NonNullable<ItemFilters["sort"]>>> = { ticket: "number", priority: "priority", due: "due", created: "created", updated: "updated" };
@@ -75,7 +87,10 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
   const { filters, groupBy, columns } = prefs;
   const setFilters = useCallback((f: ItemFilters) => setPrefs((p) => ({ ...p, filters: f })), []);
   const [limit, setLimit] = useState(500);
-  const list = useItems(projectKey, { ...filters, limit });
+  // WL-31: in WQL mode the query replaces the other filters (column sorting still works).
+  const wqlMode = prefs.mode === "wql";
+  const list = useItems(projectKey, wqlMode ? { wql: filters.wql, sort: filters.sort, dir: filters.dir, limit } : { ...filters, wql: undefined, limit });
+  const wqlProblem = wqlMode && list.error instanceof ApiClientError && list.error.status === 400 ? problemFrom(list.error) : null;
   const items = useMemo(() => list.data?.items ?? [], [list.data]);
   const canEdit = meta.data?.project.my_role === "admin" || meta.data?.project.my_role === "member";
   const scrum = meta.data?.project.method !== "kanban";
@@ -93,6 +108,15 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
   const pendingMap = usePendingItemFields();
   const { data: people } = usePeople();
   const m = meta.data;
+  const wqlNames = useMemo(() => namesFromMeta(m), [m]);
+  const valueSource = useValueSource(wqlNames, people);
+  const setMode = (mode: FilterMode) =>
+    setPrefs((p) => ({
+      ...p,
+      mode,
+      // Switching to WQL turns the picked filters into a query, so nothing is lost.
+      filters: mode === "wql" && !p.filters.wql?.trim() ? { ...p.filters, wql: filtersToWql(p.filters, m, people) } : p.filters,
+    }));
 
   const cols = useMemo(
     () => [
@@ -123,7 +147,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
       col.display({
         id: "priority",
         header: "Priority",
-        cell: ({ row }) => <PF id={row.original.id} f="priority">{(p) => <PriorityPicker value={row.original.priority} variant="cell" pending={p} disabled={!canEdit} onChange={(priority) => update.mutate({ item: row.original, patch: { priority } })} />}</PF>,
+        cell: ({ row }) => <PF id={row.original.id} f="priority">{(p) => <PriorityPicker value={row.original.priority} priorityId={row.original.priority_id} projectId={row.original.project_id} variant="cell" pending={p} disabled={!canEdit} onChange={(v) => update.mutate({ item: row.original, patch: v })} />}</PF>,
       }),
       col.display({
         id: "assignee",
@@ -206,13 +230,50 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
     } else setFilters({ ...filters, sort: s, dir: undefined });
   };
 
-  const loading = list.isLoading || meta.isLoading;
-  const n = countFilters(filters) + (filters.q ? 1 : 0);
+  // Running a different WQL query shows the shimmer instead of the previous query's rows.
+  const wqlText = wqlMode ? (filters.wql ?? "") : "";
+  const [settledWql, setSettledWql] = useState(wqlText);
+  if (list.data && !list.isPlaceholderData && settledWql !== wqlText) setSettledWql(wqlText);
+  const loading = list.isLoading || meta.isLoading || (wqlMode && list.isFetching && list.isPlaceholderData && settledWql !== wqlText);
+  const n = wqlMode ? (filters.wql?.trim() ? 1 : 0) : countFilters(filters) + (filters.q ? 1 : 0);
+  const savedViews = (
+    <SavedViewsMenu
+      projectKey={projectKey}
+      viewId={prefs.viewId}
+      payload={{ filters: { ...prefs.filters, groupBy: prefs.groupBy, mode: prefs.mode ?? "basic" } as Record<string, unknown>, columns: prefs.columns, view_type: "list" }}
+      onApply={(v) => setPrefs(v ? prefsFromView(v) : { ...prefs, viewId: null })}
+    />
+  );
+  const exportAndCount = (
+    <>
+      <ExportListButton projectKey={projectKey} filters={wqlMode ? { wql: filters.wql, sort: filters.sort, dir: filters.dir } : { ...filters, wql: undefined }} meta={m} columns={columns.filter((c) => visibility[c]) as TicketCsvColumn[]} />
+      <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">{list.data ? `${list.data.total} ticket${list.data.total === 1 ? "" : "s"}` : ""}</span>
+    </>
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b px-4 py-3 md:px-6">
+        {wqlMode ? (
+          <div className="flex flex-wrap items-start gap-2" data-testid="wql-bar">
+            <WqlModeToggle mode="wql" onChange={setMode} />
+            <WqlInput
+              value={filters.wql ?? ""}
+              onRun={(q) => setFilters({ ...filters, wql: q, sort: undefined, dir: undefined })}
+              values={valueSource}
+              customFields={wqlNames?.custom_fields}
+              problem={wqlProblem}
+              className="min-w-[16rem] basis-80"
+            />
+            <div className="flex h-8 items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setMode("basic")}>Go back to filter</Button>
+              {savedViews}
+              {exportAndCount}
+            </div>
+          </div>
+        ) : (
         <FiltersBar
+          left={<WqlModeToggle mode="basic" onChange={setMode} />}
           meta={m}
           filters={filters}
           onChange={setFilters}
@@ -223,22 +284,16 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
           scrum={scrum}
           right={
             <>
-              <SavedViewsMenu
-                projectKey={projectKey}
-                viewId={prefs.viewId}
-                payload={{ filters: { ...prefs.filters, groupBy: prefs.groupBy } as Record<string, unknown>, columns: prefs.columns, view_type: "list" }}
-                onApply={(v) => setPrefs(v ? prefsFromView(v) : { ...prefs, viewId: null })}
-              />
-              <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">{list.data ? `${list.data.total} ticket${list.data.total === 1 ? "" : "s"}` : ""}</span>
+              {savedViews}
+              {exportAndCount}
             </>
           }
         />
+        )}
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-auto">
-        {loading ? (
-          <ListRowsSkeleton />
-        ) : items.length === 0 ? (
+        {!loading && items.length === 0 ? (
           n ? (
             <Empty className="py-16">
               <EmptyHeader>
@@ -246,10 +301,10 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
                   <SearchX />
                 </EmptyMedia>
                 <EmptyTitle>No tickets match</EmptyTitle>
-                <EmptyDescription>Try fewer filters or a different search.</EmptyDescription>
+                <EmptyDescription>{wqlMode ? (wqlProblem ? "Fix the query above and search again." : "Try a different query.") : "Try fewer filters or a different search."}</EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
-                <Button variant="outline" size="sm" onClick={() => setFilters({ include_done: filters.include_done, sort: filters.sort, dir: filters.dir })}>
+                <Button variant="outline" size="sm" onClick={() => setFilters(wqlMode ? { ...filters, wql: "" } : { include_done: filters.include_done, sort: filters.sort, dir: filters.dir })}>
                   Clear filters
                 </Button>
               </EmptyContent>
@@ -274,7 +329,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
           )
         ) : (
           <PendingCtx.Provider value={pendingMap}>
-            <table className="w-full min-w-max border-separate border-spacing-0 text-[13px]">
+            <table className="w-full min-w-max border-separate border-spacing-0 text-ui" aria-busy={loading || undefined}>
               <thead className="sticky top-0 z-20">
                 <tr>
                   {leafHeaders.map((h, i) => {
@@ -312,7 +367,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
                 </tr>
               </thead>
               <tbody>
-                {groups.map((g) => (
+                {loading ? <TableRowsSkeleton columns={leafHeaders.length} /> : groups.map((g) => (
                   <GroupRows key={g.key} group={g} span={leafHeaders.length} collapsed={collapsed.has(g.key)} onToggle={() => setCollapsed((c) => toggleSet(c, g.key))} show={groupBy !== "none"}>
                     {g.items.map((it) => {
                       const row = rowById.get(it.id);
@@ -435,7 +490,7 @@ function GroupRows({ group, span, collapsed, onToggle, show, children }: { group
       {show ? (
         <tr>
           <td colSpan={span} className="h-9 border-b bg-muted/25 p-0">
-            <button type="button" onClick={onToggle} className="sticky left-0 flex h-9 items-center gap-2 px-4 text-[13px] font-medium md:px-6">
+            <button type="button" onClick={onToggle} className="sticky left-0 flex h-9 items-center gap-2 px-4 text-ui font-medium md:px-6">
               {collapsed ? <ChevronRight className="size-3.5 text-muted-foreground" /> : <ChevronDown className="size-3.5 text-muted-foreground" />}
               {group.label}
               <span className="text-xs font-normal text-muted-foreground tabular-nums">{group.items.length}</span>
@@ -486,7 +541,7 @@ function BulkBar({ projectKey, meta, ids, scrum, onClear }: { projectKey: string
         <span className="h-5 w-px shrink-0 bg-border" />
         <StatusPicker meta={meta} value={null} variant="chip" align="center" onChange={(status_id) => run({ ids, set: { status_id } }, statusName(status_id) ? `Status changed to ${statusName(status_id)}` : "Status changed")} />
         <AssigneePicker value={null} variant="chip" align="center" onChange={(assignee_id) => run({ ids, set: { assignee_id } }, "Assignee changed")} />
-        <PriorityPicker value={null} variant="chip" align="center" onChange={(priority) => run({ ids, set: { priority } }, "Priority changed")} />
+        <PriorityPicker value={null} variant="chip" align="center" onChange={({ priority }) => run({ ids, set: { priority } }, "Priority changed")} />
         {scrum ? <SprintPicker meta={meta} value={null} variant="chip" align="center" onChange={(sprint_id) => run({ ids, set: { sprint_id } }, "Moved")} /> : null}
         <MilestonePicker meta={meta} value={null} variant="chip" align="center" onChange={(milestone_id) => run({ ids, set: { milestone_id } }, "Milestone set")} />
         <Picker

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, Check, Copy, ExternalLink, KeyRound, Plus, Trash2, X } from "lucide-react";
+import { Bot, Check, Code2, Copy, ExternalLink, Info, KeyRound, MessagesSquare, Plug, Plus, ShieldCheck, Terminal, Trash2, TriangleAlert, User, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,11 +21,12 @@ import { errorText } from "@/lib/client/action-toast";
 import { del, get, patch, post, put } from "@/lib/client/api";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
-import { CONNECTOR_PAGES, claudeCodeCommand, installLink } from "@/lib/shared/ai-apps";
+import { AI_KIND_LABEL, AI_PROVIDERS, AI_SCOPE_LABEL, CODEX_LOGIN, CONNECTOR_PAGES, OTHER_AI_PROVIDER, claudeCodeCommand, codexCommand, installLink, type AiKind, type AiProvider, type AiSetupId, type AiSurface } from "@/lib/shared/ai-apps";
 import { BrandLogo, BrandTile, type Brand } from "@/components/integrations/brand-logo";
 import { AppCard, AppPanel, PanelSection, type CardStatus } from "@/components/integrations/app-cards";
 import { useAdminPeople, useTeams } from "./hooks";
 import { Section, SettingsPage } from "./settings-nav";
+import { ACCENT, TONE } from "@/lib/shared/tones";
 
 /* ----------------------------------------------------------------------------
  * Shared bits
@@ -83,14 +84,18 @@ export const AI_APPS = [
   { id: "claude", name: "Claude", brand: "claude" },
   { id: "chatgpt", name: "ChatGPT", brand: "chatgpt" },
   { id: "claude-code", name: "Claude Code", brand: "claude_code" },
+  { id: "codex", name: "Codex", brand: "codex" },
   { id: "cursor", name: "Grok Build (Cursor)", brand: "cursor" },
   { id: "vscode", name: "VS Code", brand: "vscode" },
   { id: "antigravity", name: "Antigravity", brand: "antigravity" },
   { id: "other", name: "Other apps", brand: "mcp" },
 ] as const satisfies readonly { id: string; name: string; brand: Brand }[];
 export type AiAppId = (typeof AI_APPS)[number]["id"];
+// The shared list of setup ids and this one must name the same apps.
+const _sameApps: [AiAppId, AiSetupId] extends [AiSetupId, AiAppId] ? true : never = true;
+void _sameApps;
 
-export { CONNECTOR_PAGES, installLink, claudeCodeCommand };
+export { CONNECTOR_PAGES, installLink, claudeCodeCommand, codexCommand };
 
 /**
  * The fastest way to start connecting each app: an install link where the app
@@ -104,7 +109,7 @@ export function useOneClick() {
       window.location.href = installLink(app, url);
       return;
     }
-    const text = app === "claude-code" ? claudeCodeCommand(url) : url;
+    const text = app === "claude-code" ? claudeCodeCommand(url) : app === "codex" ? codexCommand(url) : url;
     let copied = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -117,6 +122,9 @@ export function useOneClick() {
       const where = app === "claude" ? "In Claude, press Add, then Add custom connector" : "In ChatGPT, press +, then Add custom MCP server";
       if (copied) toast.success(`Address copied. ${where}, and paste it.`);
       else toast.message(`Copy your Workloop address first. ${where}, and paste it.`);
+    } else if (app === "codex") {
+      if (copied) toast.success(`Command copied. Run it, then run ${CODEX_LOGIN} to sign in.`);
+      else toast.error("Couldn't copy. Select the command and copy it yourself.");
     } else if (app === "claude-code") {
       if (copied) toast.success("Command copied. Run it, then type /mcp in Claude Code to sign in.");
       else toast.error("Couldn't copy. Select the command and copy it yourself.");
@@ -127,13 +135,14 @@ export function useOneClick() {
 }
 
 /** Apps whose steps already hold the address (in the command or the install link), so a one-app guide skips the separate field. */
-const ADDRESS_IN_STEPS = new Set<AiAppId>(["claude", "chatgpt", "claude-code", "cursor", "vscode"]);
+const ADDRESS_IN_STEPS = new Set<AiAppId>(["claude", "chatgpt", "claude-code", "codex", "cursor", "vscode"]);
 
 /** The main button for each app, with words that say what one press does. */
 export const ONE_CLICK_LABEL: Record<AiAppId, string> = {
   claude: "Open Claude",
   chatgpt: "Open ChatGPT",
   "claude-code": "Copy command",
+  codex: "Copy command",
   cursor: "Add to Grok Build",
   vscode: "Add to VS Code",
   antigravity: "Copy address",
@@ -142,14 +151,26 @@ export const ONE_CLICK_LABEL: Record<AiAppId, string> = {
 
 function Steps({ items }: { items: React.ReactNode[] }) {
   return (
-    <ol className="grid min-w-0 gap-1.5 text-muted-foreground">
+    <ol className="grid min-w-0 gap-4">
       {items.map((it, i) => (
-        <li key={i} className="flex min-w-0 gap-2">
-          <span className="w-4 shrink-0 font-medium text-foreground tabular-nums">{i + 1}.</span>
-          <span className="min-w-0">{it}</span>
+        <li key={i} className="relative flex min-w-0 gap-3">
+          {i < items.length - 1 ? <span aria-hidden className="absolute top-7 -bottom-3 left-[11px] w-px bg-border" /> : null}
+          <span className="relative flex size-6 shrink-0 items-center justify-center rounded-full border bg-background text-2xs font-semibold text-foreground tabular-nums">{i + 1}</span>
+          <div className="min-w-0 flex-1 pt-0.5 leading-relaxed text-muted-foreground">{it}</div>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** A short side note under the steps: grey, or amber when something won't work. */
+function Note({ warn = false, children }: { warn?: boolean; children: React.ReactNode }) {
+  const Icon = warn ? TriangleAlert : Info;
+  return (
+    <div className={cn("flex gap-2.5 rounded-lg px-3 py-2.5 text-xs leading-relaxed", warn ? "border border-warning/30 bg-warning/5 text-foreground" : "bg-muted/60 text-muted-foreground")}>
+      <Icon className={cn("mt-px size-3.5 shrink-0", warn ? "text-warning" : "text-muted-foreground")} aria-hidden />
+      <div className="min-w-0">{children}</div>
+    </div>
   );
 }
 
@@ -172,7 +193,7 @@ function OneClick({ app }: { app: AiAppId }) {
 function TokenFallback({ token, children }: { token?: string | null; children: React.ReactNode }) {
   return (
     <details className="rounded-lg border px-3 py-2" open={!!token}>
-      <summary className="cursor-pointer text-[13px] font-medium select-none">Use an access token instead</summary>
+      <summary className="cursor-pointer text-ui font-medium select-none">Use an access token instead</summary>
       <div className="space-y-2 pt-2">
         {!token ? <p className="text-muted-foreground">Make a token in <B>Settings › Profile › AI connection</B>, then replace {TOKEN_PLACEHOLDER} below with it.</p> : null}
         {children}
@@ -193,13 +214,14 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
   const url = serverUrl();
   const t = token || TOKEN_PLACEHOLDER;
   const claudeCodeToken = `claude mcp add --transport http --scope user workloop ${url} \\\n  --header "Authorization: Bearer ${t}"`;
+  const codexToken = `export WORKLOOP_TOKEN="${t}"\ncodex mcp add workloop --url ${url} --bearer-token-env-var WORKLOOP_TOKEN`;
   const cursor = JSON.stringify({ mcpServers: { workloop: { url, headers: { Authorization: `Bearer ${t}` } } } }, null, 2);
   const vscode = JSON.stringify({ servers: { workloop: { type: "http", url, headers: { Authorization: `Bearer ${t}` } } } }, null, 2);
   const antigravity = JSON.stringify({ mcpServers: { workloop: { serverUrl: url, headers: { Authorization: `Bearer ${t}` } } } }, null, 2);
   const allow = <>Workloop opens in your browser: sign in if asked, choose what the app may do and press <B>Allow</B>.</>;
   const local = typeof window !== "undefined" && /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
   return (
-    <div className="min-w-0 space-y-4 py-4 text-[13px]">
+    <div className={cn("min-w-0 space-y-4 text-ui", only ? "pt-1" : "py-4")}>
       {only && ADDRESS_IN_STEPS.has(app) ? null : (
         <div className="space-y-1.5">
           <Label>Server address</Label>
@@ -222,36 +244,36 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
             items={[
               <>
                 Copy your Workloop address:
-                <div className="mt-1.5"><CopyField value={url} label="Workloop address" /></div>
+                <div className="mt-2"><CopyField value={url} label="Workloop address" /></div>
               </>,
               <>
                 Open Claude&apos;s connectors page in a new tab:
-                <div className="mt-1.5"><OneClick app="claude" /></div>
+                <div className="mt-2"><OneClick app="claude" /></div>
               </>,
               <>In Claude, press <B>Add</B> at the top right and choose <B>Add custom connector</B>. Paste the address and press <B>Continue</B>.</>,
               <>Keep the name <B>Workloop</B>, check that sign-in is set to <B>OAuth</B>, and press <B>Add</B>.</>,
               <>Find <B>Workloop</B> in your list and press <B>Connect</B>. {allow}</>,
             ]}
           />
-          <p className="text-xs text-muted-foreground">Works in Claude on the web, Claude Desktop and the phone app. On Team and Enterprise plans an Owner adds it once in <B>Organization settings › Connectors</B> (<B>Add › Custom › Web</B>), then each person finds Workloop in their list and presses <B>Connect</B>.</p>
+          <Note>Works in Claude on the web, Claude Desktop and the phone app. On Team and Enterprise plans an Owner adds it once in <B>Organization settings › Connectors</B> (<B>Add › Custom › Web</B>), then each person finds Workloop in their list and presses <B>Connect</B>.</Note>
         </TabsContent>
         <TabsContent value="chatgpt" className="space-y-3 pt-2">
           <Steps
             items={[
               <>
                 Copy your Workloop address:
-                <div className="mt-1.5"><CopyField value={url} label="Workloop address" /></div>
+                <div className="mt-2"><CopyField value={url} label="Workloop address" /></div>
               </>,
               <>
                 Open ChatGPT&apos;s plugins page in a new tab:
-                <div className="mt-1.5"><OneClick app="chatgpt" /></div>
+                <div className="mt-2"><OneClick app="chatgpt" /></div>
               </>,
               <>In ChatGPT, press <B>+</B> and choose <B>Add custom MCP server</B>. Name it <B>Workloop</B> and paste the address under <B>Connection</B>.</>,
               <>Choose <B>OAuth</B> for sign-in, tick <B>I understand and want to continue</B>, and press <B>Create as a plugin</B>.</>,
               <>When ChatGPT asks, sign in to Workloop, choose what ChatGPT may do and press <B>Allow</B>.</>,
             ]}
           />
-          <p className="text-xs text-muted-foreground">Works in ChatGPT on the web. On Business, Enterprise and Edu plans, an admin or owner adds it. On other plans ChatGPT may let the app only read.</p>
+          <Note>Works in ChatGPT on the web. On Business, Enterprise and Edu plans, an admin or owner adds it. On other plans ChatGPT may let the app only read.</Note>
         </TabsContent>
         <TabsContent value="claude-code" className="space-y-3 pt-2">
           <OneClick app="claude-code" />
@@ -266,6 +288,26 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
           />
           <TokenFallback token={token}>
             <CodeBlock code={claudeCodeToken} label="Claude Code command with a token" />
+          </TokenFallback>
+        </TabsContent>
+        <TabsContent value="codex" className="space-y-3 pt-2">
+          <OneClick app="codex" />
+          <Steps
+            items={[
+              <>
+                Run the copied command in a terminal:
+                <CodeBlock code={codexCommand(url)} label="Codex command" />
+              </>,
+              <>
+                Then sign in:
+                <CodeBlock code={CODEX_LOGIN} label="Codex sign-in command" />
+                {allow}
+              </>,
+              <>Codex in the terminal, the editor extension and the Codex app share this setup.</>,
+            ]}
+          />
+          <TokenFallback token={token}>
+            <CodeBlock code={codexToken} label="Codex commands with a token" />
           </TokenFallback>
         </TabsContent>
         <TabsContent value="cursor" className="space-y-3 pt-2">
@@ -313,10 +355,11 @@ export function SetupGuide({ token, app = "claude", only = false }: { token?: st
           <p>Any MCP app that supports remote servers over HTTP (Streamable HTTP) works. Apps that support OAuth sign-in need only the address; others take the header <code>Authorization: Bearer &lt;token&gt;</code> with a token from your profile.</p>
         </TabsContent>
       </Tabs>
-      {local && (!only || app === "claude" || app === "chatgpt") ? <p className="text-xs text-muted-foreground">Claude and ChatGPT reach Workloop from the internet, so they can&apos;t connect to a copy running on this computer (localhost). Use your deployed site&apos;s address.</p> : null}
-      <p className="text-xs text-muted-foreground">
-        The AI works as you, sees only what you can see, and stays within what you allowed (read, write, delete) and the admin&apos;s switches. Remove an app any time in Settings › Profile › Connected apps.
-      </p>
+      {local && (!only || app === "claude" || app === "chatgpt") ? <Note warn>Claude and ChatGPT reach Workloop from the internet, so they can&apos;t connect to a copy running on this computer (localhost). Use your deployed site&apos;s address.</Note> : null}
+      <div className="flex gap-2.5 rounded-lg bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+        <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden />
+        <p className="min-w-0">The AI works as you, sees only what you can see, and stays within what you allowed (read, write, delete) and the admin&apos;s switches. Remove an app any time in Settings › Profile › Connected apps.</p>
+      </div>
     </div>
   );
 }
@@ -337,6 +380,7 @@ export function brandForApp(name: string): Brand {
   const n = name.toLowerCase();
   if (n.includes("claude code")) return "claude_code";
   if (n.includes("claude")) return "claude";
+  if (n.includes("codex")) return "codex";
   if (n.includes("chatgpt") || n.includes("openai")) return "chatgpt";
   if (n.includes("cursor") || n.includes("grok")) return "cursor";
   if (n.includes("antigravity")) return "antigravity";
@@ -381,10 +425,10 @@ export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: Rea
             <li key={a.id} className={cn("flex items-center gap-3 py-3", removing === a.id && "opacity-60")}>
               <BrandTile brand={brandForApp(a.app_name)} className="size-9" />
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium">
+                <p className="flex flex-wrap items-center gap-1.5 text-ui font-medium">
                   <span className="truncate">{a.app_name}</span>
                   {a.scopes.map((s) => (
-                    <Badge key={s} variant="outline" className="h-4 px-1.5 text-[10px] font-normal capitalize">{s}</Badge>
+                    <Badge key={s} variant="outline" className="h-4 px-1.5 text-3xs font-normal capitalize">{s}</Badge>
                   ))}
                 </p>
                 <p className="text-xs text-muted-foreground sm:truncate">
@@ -404,7 +448,7 @@ export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: Rea
               )}
             </li>
           ))}
-          {!apps.length ? <li className="py-4 text-[13px] text-muted-foreground">{empty ?? "No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here."}</li> : null}
+          {!apps.length ? <li className="py-4 text-ui text-muted-foreground">{empty ?? "No apps yet. Add Workloop in Claude or ChatGPT and sign in there; the app shows up here."}</li> : null}
         </ul>
       )}
     </>
@@ -415,30 +459,161 @@ export function ConnectedAppsList({ brand, empty }: { brand?: Brand; empty?: Rea
  * AI apps as cards, with the setup in a side panel
  * ------------------------------------------------------------------------- */
 
-/** What each app's setup comes down to, for its card. */
-const AI_HOW: Record<AiAppId, { text: string; how: string }> = {
-  claude: { text: "Claude on the web, Claude Desktop and the phone app.", how: "Add a custom connector, then sign in" },
-  chatgpt: { text: "ChatGPT on the web.", how: "Add a custom MCP server, then sign in" },
-  "claude-code": { text: "Claude Code in your terminal.", how: "One command, then sign in" },
-  cursor: { text: "The agent in Grok Build, formerly Cursor.", how: "One-click install, then sign in" },
-  vscode: { text: "Agent mode in VS Code.", how: "One-click install, then sign in" },
-  antigravity: { text: "Antigravity's agents.", how: "Add by address, then sign in" },
-  other: { text: "Any app that supports remote MCP servers.", how: "Workloop's address, with sign-in or a token" },
-};
+/** The logo for one app with setup steps. */
+export const brandOfApp = (app: AiAppId): Brand => AI_APPS.find((a) => a.id === app)!.brand;
+/** A maker's logo: that of its first app. */
+export const providerBrand = (p: AiProvider): Brand => brandOfApp(p.surfaces[0].app);
 
-/** The AI apps as cards: your status and how each connects; a click opens the setup in a side panel. */
-export function AiAppCards({ off = false }: { off?: boolean }) {
+const KIND_ICON: Record<AiKind, LucideIcon> = { chat: MessagesSquare, coding: Terminal, editor: Code2, any: Plug };
+const KIND_TINT: Record<AiKind, string> = { chat: ACCENT.blue, coding: ACCENT.violet, editor: ACCENT.teal, any: TONE.neutral };
+
+/** A small coloured label for what kind of app it is: chat app, coding agent… */
+export function AiKindChip({ kind }: { kind: AiKind }) {
+  const Icon = KIND_ICON[kind];
+  return (
+    <span className="tint inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-2xs font-medium" style={{ "--tint": KIND_TINT[kind] } as React.CSSProperties}>
+      <Icon className="size-3" aria-hidden />
+      {AI_KIND_LABEL[kind]}
+    </span>
+  );
+}
+
+/** How many of your connections each app has, from the apps that signed in. */
+export function useAiCounts() {
   const apps = useConnectedApps();
+  const brands = (apps.data?.apps ?? []).map((a) => brandForApp(a.app_name));
+  const count = (app: AiAppId) => (app === "other" ? 0 : brands.filter((b) => b === brandOfApp(app)).length);
+  return { count, loading: apps.isLoading };
+}
+
+/**
+ * A maker's ways to connect, as small tags on its card (a check on the ones you
+ * connected). What each one is, and its steps, are in the side panel.
+ */
+export function AiSurfaceTags({ provider, count, loading }: { provider: AiProvider; count: (app: AiAppId) => number; loading?: boolean }) {
+  return (
+    <>
+      {provider.surfaces.map((s) => (
+        <Badge key={s.app} variant="outline" className="h-5 gap-1 px-1.5 text-2xs font-normal" data-testid={`ai-tag-${s.app}`}>
+          {!loading && count(s.app) ? <Check className="size-3 text-success" aria-label="connected" /> : null}
+          {s.name}
+        </Badge>
+      ))}
+    </>
+  );
+}
+
+/** One way to connect, inside a maker's side panel: your connections when you have some, otherwise its steps. */
+function AiSurfaceBody({ surface, n, blocked }: { surface: AiSurface; n: number; blocked?: React.ReactNode }) {
+  const brand = brandOfApp(surface.app);
+  const KindIcon = KIND_ICON[surface.kind];
+  const facts = (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5"><KindIcon className="size-3.5" aria-hidden />{AI_KIND_LABEL[surface.kind]}</span>
+      <span className="inline-flex items-center gap-1.5" title="Each person connects their own, and it works as them"><User className="size-3.5" aria-hidden />{AI_SCOPE_LABEL[surface.scope]}</span>
+      <span>{surface.where}</span>
+    </div>
+  );
+  const guide = <SetupGuide app={surface.app} only />;
+  if (n) {
+    return (
+      <div className="min-w-0 space-y-4">
+        {facts}
+        <PanelSection title="Your connections">
+          <p className="text-xs text-muted-foreground">These are yours and work in every project. Remove one and it stops at once.</p>
+          <ConnectedAppsList brand={brand} />
+        </PanelSection>
+        <details className="rounded-lg border px-3 py-2">
+          <summary className="cursor-pointer text-ui font-medium select-none">Connect {surface.name} on another device</summary>
+          <div className="min-w-0">{guide}</div>
+        </details>
+      </div>
+    );
+  }
+  return (
+    <div className="min-w-0 space-y-4">
+      {facts}
+      <PanelSection title={surface.app === "other" ? "Connect another app to Workloop" : `Connect ${surface.name} to Workloop`}>
+        {blocked ?? (
+          surface.app === "other" ? null : (
+            <p className="-mt-1.5 text-xs leading-relaxed text-muted-foreground">{surface.name} asks you to sign in with Workloop in your browser, and you choose what it may do. No token needed.</p>
+          )
+        )}
+        <div className="min-w-0">{guide}</div>
+      </PanelSection>
+    </div>
+  );
+}
+
+/**
+ * The inside of a maker's side panel. A maker with one app shows it straight
+ * away; Claude, with its chat apps and Claude Code, gets a tab for each,
+ * opening on the one you connected (or the first).
+ */
+export function AiProviderBody({ provider, count, blocked }: { provider: AiProvider; count: (app: AiAppId) => number; blocked?: React.ReactNode }) {
+  const first = provider.surfaces.find((s) => count(s.app))?.app ?? provider.surfaces[0].app;
+  const [tab, setTab] = useState<string>(first);
+  if (provider.surfaces.length === 1) {
+    const s = provider.surfaces[0];
+    return <AiSurfaceBody surface={s} n={count(s.app)} blocked={blocked} />;
+  }
+  return (
+    <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+      <TabsList className="grid h-auto w-full gap-1 p-1" style={{ gridTemplateColumns: `repeat(${provider.surfaces.length}, minmax(0, 1fr))` }}>
+        {provider.surfaces.map((s) => {
+          const n = count(s.app);
+          return (
+            <TabsTrigger key={s.app} value={s.app} className="h-auto flex-col items-start gap-0.5 px-3 py-2 text-left" data-testid={`ai-surface-${s.app}`}>
+              <span className="text-ui font-medium">{s.name}</span>
+              <span className={cn("text-2xs", n ? "font-medium text-success" : "text-muted-foreground")}>{n ? "Connected" : AI_KIND_LABEL[s.kind]}</span>
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+      {provider.surfaces.map((s) => (
+        <TabsContent key={s.app} value={s.app} className="mt-4 min-w-0">
+          <AiSurfaceBody surface={s} n={count(s.app)} blocked={blocked} />
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
+
+/** A maker's status for its card: connected if you connected any of its apps. */
+export function providerStatus(p: AiProvider, count: (app: AiAppId) => number): { n: number; status: CardStatus } {
+  const n = p.surfaces.reduce((t, s) => t + count(s.app), 0);
+  return { n, status: n ? { label: "Connected", tone: "on" } : { label: "Not connected", tone: "off" } };
+}
+
+/** The button on a maker's card: Manage once connected; Connect where there are steps to read; otherwise the one-press shortcut. */
+export function providerShortcut(p: AiProvider, connected: boolean, open: () => void, go: (app: AiAppId) => Promise<void>) {
+  const t = (k: string) => `${k}-${p.id}`;
+  if (connected) return <Button size="sm" variant="outline" onClick={open} data-testid={t("manage")}>Manage</Button>;
+  const s = p.surfaces[0];
+  if (p.surfaces.length > 1 || s.app === "claude" || s.app === "chatgpt") {
+    return <Button size="sm" variant="outline" onClick={open} data-testid={t("connect")}>Connect</Button>;
+  }
+  if (s.app === "other") return <Button size="sm" variant="outline" onClick={open}>Steps</Button>;
+  return (
+    <Button size="sm" variant="outline" onClick={() => { void go(s.app); if (s.app === "antigravity") open(); }}>
+      {ONE_CLICK_LABEL[s.app]}
+    </Button>
+  );
+}
+
+/** Settings › AI connection: one card per AI maker with its apps inside; a click opens the setup in a side panel. */
+export function AiAppCards({ off = false }: { off?: boolean }) {
+  const { count, loading } = useAiCounts();
   const go = useOneClick();
-  const [open, setOpen] = useState<AiAppId | null>(null);
-  const mine = (apps.data?.apps ?? []).map((a) => brandForApp(a.app_name));
-  const statusOf = (a: (typeof AI_APPS)[number]): CardStatus => {
+  const [open, setOpen] = useState<string | null>(null);
+  const providers = [...AI_PROVIDERS, OTHER_AI_PROVIDER];
+  const statusOf = (p: AiProvider): CardStatus => {
     if (off) return { label: "Off in this workspace", tone: "muted" };
-    if (a.id === "other") return { label: "Any MCP app", tone: "off" };
-    const n = mine.filter((b) => b === a.brand).length;
-    return n ? { label: n > 1 ? `Connected by you (${n})` : "Connected by you", tone: "on" } : { label: "Not connected", tone: "off" };
+    if (p.id === "other") return { label: "Any MCP app", tone: "off" };
+    const { n, status } = providerStatus(p, count);
+    return n ? { label: "Connected by you", tone: "on" } : status;
   };
-  const current = AI_APPS.find((a) => a.id === open);
+  const current = providers.find((p) => p.id === open);
   return (
     <div className="py-4">
       <div className="mb-4 space-y-1.5">
@@ -446,26 +621,20 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
         <CopyField value={serverUrl()} label="server address" />
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {AI_APPS.map((a) => {
-          const st = statusOf(a);
-          const shortcut = st.tone === "on" ? (
-            <Button size="sm" variant="outline" onClick={() => setOpen(a.id)}>Manage</Button>
-          ) : a.id === "claude" || a.id === "chatgpt" || a.id === "other" ? (
-            <Button size="sm" variant="outline" onClick={() => setOpen(a.id)}>{a.id === "other" ? "Steps" : "Connect"}</Button>
-          ) : (
-            <Button size="sm" variant="outline" onClick={() => { void go(a.id); if (a.id === "claude-code" || a.id === "antigravity") setOpen(a.id); }}>{ONE_CLICK_LABEL[a.id]}</Button>
-          );
+        {providers.map((p) => {
+          const st = statusOf(p);
           return (
             <AppCard
-              key={a.id}
-              brand={a.brand}
-              name={a.name}
+              key={p.id}
+              brand={providerBrand(p)}
+              name={p.name}
               status={st}
-              text={AI_HOW[a.id].text}
-              testId={`ai-app-${a.id}`}
-              onOpen={() => setOpen(a.id)}
-              badges={<Badge variant="outline" className="h-5 px-1.5 text-[11px] font-normal">{AI_HOW[a.id].how}</Badge>}
-              action={off ? null : shortcut}
+              text={p.text}
+              testId={`ai-app-${p.id}`}
+              loading={loading}
+              onOpen={() => setOpen(p.id)}
+              badges={<AiSurfaceTags provider={p} count={count} loading={loading} />}
+              action={off ? null : providerShortcut(p, st.tone === "on", () => setOpen(p.id), go)}
             />
           );
         })}
@@ -473,24 +642,19 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
       <AppPanel
         open={!!current}
         onClose={() => setOpen(null)}
-        brand={current?.brand}
-        name={current ? `${current.name}` : ""}
+        brand={current ? providerBrand(current) : undefined}
+        name={current?.name ?? ""}
         status={current ? statusOf(current) : { label: "", tone: "off" }}
-        text={current ? `${AI_HOW[current.id].text} ${current.id === "other" ? "" : `${current.name} asks you to sign in with Workloop in your browser, and you choose what it may do.`}` : ""}
+        text={current?.text ?? ""}
         testId="ai-app-panel"
       >
         {current ? (
-          <>
-            {off ? <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">The AI connection is off. Turn on <b>Allow the AI connection</b> above first; until then these steps won&apos;t work.</p> : null}
-            {current.id !== "other" && statusOf(current).tone === "on" ? (
-              <PanelSection title="Your connections">
-                <ConnectedAppsList brand={current.brand} />
-              </PanelSection>
-            ) : null}
-            <PanelSection title={`Connect ${current.name === "Other apps" ? "another app" : current.name} to Workloop`}>
-              <SetupGuide app={current.id} only />
-            </PanelSection>
-          </>
+          <AiProviderBody
+            key={current.id}
+            provider={current}
+            count={count}
+            blocked={off ? <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">The AI connection is off. Turn on <b>Allow the AI connection</b> above first; until then these steps won&apos;t work.</p> : undefined}
+          />
         ) : null}
       </AppPanel>
     </div>
@@ -536,14 +700,14 @@ export function AiTokensSection() {
       {q.isPending ? (
         <Skeleton className="my-4 h-20 rounded-lg" />
       ) : !access?.allowed ? (
-        <p className="py-4 text-[13px] text-muted-foreground">
+        <p className="py-4 text-ui text-muted-foreground">
           {access?.enabled ? "A workspace admin has turned the AI connection off for you." : "A workspace admin hasn't turned on the AI connection yet. Ask them to switch it on in Settings › AI connection."}
         </p>
       ) : (
         <>
           {secret ? (
             <div className="my-4 space-y-2 rounded-lg border border-foreground/15 bg-muted/40 p-3">
-              <p className="text-[13px] font-medium">Copy your new token now. You won&apos;t see it again.</p>
+              <p className="text-ui font-medium">Copy your new token now. You won&apos;t see it again.</p>
               <CopyField value={secret} label="token" />
             </div>
           ) : null}
@@ -552,10 +716,10 @@ export function AiTokensSection() {
               <li key={t.id} className={cn("flex items-center gap-3 py-3", revoking === t.id && "opacity-60")}>
                 <KeyRound className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-[13px] font-medium">
+                  <p className="flex items-center gap-1.5 truncate text-ui font-medium">
                     {t.name}
                     {(t.scopes ?? ["read"]).map((s) => (
-                      <Badge key={s} variant="outline" className="h-4 px-1.5 text-[10px] font-normal capitalize">{s}</Badge>
+                      <Badge key={s} variant="outline" className="h-4 px-1.5 text-3xs font-normal capitalize">{s}</Badge>
                     ))}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -568,10 +732,10 @@ export function AiTokensSection() {
                 </Button>
               </li>
             ))}
-            {!active.length ? <li className="py-4 text-[13px] text-muted-foreground">No tokens yet.</li> : null}
+            {!active.length ? <li className="py-4 text-ui text-muted-foreground">No tokens yet.</li> : null}
           </ul>
           <details className="group border-t" open={!!secret || !active.length}>
-            <summary className="cursor-pointer py-3 text-[13px] font-medium select-none">How to connect an AI app</summary>
+            <summary className="cursor-pointer py-3 text-ui font-medium select-none">How to connect an AI app</summary>
             <SetupGuide key={secret ? "with-token" : "no-token"} token={secret} app={secret ? "claude-code" : "claude"} />
           </details>
         </>
@@ -610,15 +774,15 @@ function NewTokenDialog({ open, onOpenChange, onMade }: { open: boolean; onOpenC
           </div>
           <fieldset className="space-y-2">
             <legend className="mb-1.5 text-sm font-medium">What the AI may do</legend>
-            <label className="flex items-start gap-2.5 text-[13px]">
+            <label className="flex items-start gap-2.5 text-ui">
               <Checkbox checked disabled className="mt-0.5" aria-label="Read" />
               <span><span className="font-medium">Read</span><span className="block text-xs text-muted-foreground">See projects, tickets, docs and people you can see.</span></span>
             </label>
-            <label className="flex items-start gap-2.5 text-[13px]">
+            <label className="flex items-start gap-2.5 text-ui">
               <Checkbox checked={write} onCheckedChange={(v) => { setWrite(v === true); if (v !== true) setRemove(false); }} className="mt-0.5" aria-label="Write" />
               <span><span className="font-medium">Write</span><span className="block text-xs text-muted-foreground">Create and change tickets, docs, sprints, labels, comments and anything else you can change.</span></span>
             </label>
-            <label className="flex items-start gap-2.5 text-[13px]">
+            <label className="flex items-start gap-2.5 text-ui">
               <Checkbox checked={remove} disabled={!write} onCheckedChange={(v) => setRemove(v === true)} className="mt-0.5" aria-label="Delete" />
               <span><span className="font-medium">Delete</span><span className="block text-xs text-muted-foreground">Move things to the trash and remove people, labels or fields you are allowed to remove.</span></span>
             </label>
@@ -691,7 +855,7 @@ export function AiConnectionAdmin() {
             <div className="divide-y">
               <label className="flex items-start justify-between gap-4 py-4">
                 <span>
-                  <span className="block text-[13px] font-medium">Allow the AI connection</span>
+                  <span className="block text-ui font-medium">Allow the AI connection</span>
                   <span className="block text-xs text-muted-foreground">People can connect AI apps: Claude and ChatGPT sign in with Workloop, editors use a token from the person&apos;s profile. Turning this off stops every app and token at once.</span>
                 </span>
                 <span className="flex items-center gap-2">
@@ -701,7 +865,7 @@ export function AiConnectionAdmin() {
               </label>
               <label className="flex items-start justify-between gap-4 py-4">
                 <span>
-                  <span className="block text-[13px] font-medium">Read-only</span>
+                  <span className="block text-ui font-medium">Read-only</span>
                   <span className="block text-xs text-muted-foreground">AI apps can look things up but can&apos;t create, change or comment.</span>
                 </span>
                 <span className="flex items-center gap-2">
@@ -721,7 +885,7 @@ export function AiConnectionAdmin() {
           <Section title="People with AI apps" description="Who has working tokens or connected apps. People remove their own in their profile; turning someone off above stops theirs at once.">
             <ul className="divide-y">
               {q.data!.tokens.map((t) => (
-                <li key={t.user_id} className="flex items-center gap-3 py-3 text-[13px]">
+                <li key={t.user_id} className="flex items-center gap-3 py-3 text-ui">
                   <UserAvatar user={{ user_id: t.user_id, display_name: t.display_name }} size="sm" />
                   <span className="min-w-0 flex-1 truncate font-medium">{t.display_name}</span>
                   <span className="text-xs text-muted-foreground">
@@ -729,7 +893,7 @@ export function AiConnectionAdmin() {
                   </span>
                 </li>
               ))}
-              {!q.data!.tokens.length ? <li className="py-4 text-[13px] text-muted-foreground">Nobody has connected an AI app yet.</li> : null}
+              {!q.data!.tokens.length ? <li className="py-4 text-ui text-muted-foreground">Nobody has connected an AI app yet.</li> : null}
             </ul>
           </Section>
         </>
@@ -787,7 +951,7 @@ function RulesSection({ data }: { data: AdminData }) {
       </div>
       <ul className="divide-y border-t">
         {data.rules.map((r) => (
-          <li key={r.id} className={cn("flex items-center gap-3 py-3 text-[13px]", removing === r.id && "opacity-60")}>
+          <li key={r.id} className={cn("flex items-center gap-3 py-3 text-ui", removing === r.id && "opacity-60")}>
             {r.person ? <UserAvatar user={r.person} size="sm" /> : <Bot className="size-4 text-muted-foreground" />}
             <span className="min-w-0 flex-1 truncate">
               <span className="font-medium">{r.person?.display_name ?? r.team?.name}</span>
@@ -799,7 +963,7 @@ function RulesSection({ data }: { data: AdminData }) {
             </Button>
           </li>
         ))}
-        {!data.rules.length ? <li className="py-4 text-[13px] text-muted-foreground">No exceptions: everyone can connect while the switch is on.</li> : null}
+        {!data.rules.length ? <li className="py-4 text-ui text-muted-foreground">No exceptions: everyone can connect while the switch is on.</li> : null}
       </ul>
     </Section>
   );

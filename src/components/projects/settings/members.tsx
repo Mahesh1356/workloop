@@ -126,8 +126,8 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
                   <div className="flex items-center gap-2 text-sm font-medium">
                     <span className="truncate">{m.user?.display_name ?? m.team?.name}</span>
                     {isMe ? <span className="text-xs font-normal text-muted-foreground">(you)</span> : null}
-                    {m.user?.workspace_role === "guest" ? <Badge variant="outline" className="h-4 px-1 text-[10px]">Guest</Badge> : null}
-                    {m.user?.deactivated ? <Badge variant="outline" className="h-4 px-1 text-[10px]">Deactivated</Badge> : null}
+                    {m.user?.workspace_role === "guest" ? <Badge variant="outline" className="h-4 px-1 text-3xs">Guest</Badge> : null}
+                    {m.user?.deactivated ? <Badge variant="outline" className="h-4 px-1 text-3xs">Deactivated</Badge> : null}
                   </div>
                   <div className="truncate text-xs text-muted-foreground">
                     {m.user ? m.user.email : `Team · ${m.team?.member_count ?? 0} people`}

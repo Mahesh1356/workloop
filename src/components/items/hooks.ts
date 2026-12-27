@@ -11,7 +11,7 @@
  *   useCreateItem(), useBulkUpdate(key), useTrashItem(), useRestoreItem()
  *   itemKeys                     query keys; invalidate ["items", key] after writes elsewhere
  */
-import { useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { errorText } from "@/lib/client/action-toast";
 import { toast } from "sonner";
@@ -44,6 +44,7 @@ export function filtersToQuery(f: ItemFilters): string {
     due_before: f.due_before,
     due_after: f.due_after,
     q: f.q?.trim() || undefined,
+    wql: f.wql?.trim() || undefined,
     include_done: f.include_done === false ? "0" : undefined,
     sort: f.sort && f.sort !== "rank" ? f.sort : undefined,
     dir: f.dir,
@@ -468,6 +469,23 @@ export function useOlderActivity(itemId: string | undefined) {
 
 export function useMyWork() {
   return useQuery({ queryKey: itemKeys.myWork, queryFn: ({ signal }) => get<{ items: ItemRow[] }>("/my-work", signal), refetchInterval: 60_000 });
+}
+
+export type MyWorkSprint = { id: string; name: string; state: string; end_at: string | null; project_id: string };
+
+/**
+ * My work lists: tickets assigned to me, reported by me or watched, open only or with ones
+ * finished in the last 7 or 30 days. Under the My work key, so ticket edits update them too.
+ */
+export function useMyWorkList(scope: "assigned" | "reported" | "watching", doneDays: 0 | 7 | 30) {
+  const plain = scope === "assigned" && doneDays === 0;
+  return useQuery({
+    queryKey: plain ? itemKeys.myWork : [...itemKeys.myWork, scope, doneDays],
+    queryFn: ({ signal }) =>
+      get<{ items: ItemRow[]; sprints?: MyWorkSprint[] }>(`/my-work${plain ? "" : qs({ scope, done_days: String(doneDays) })}`, signal),
+    refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useNotifications(unreadOnly = false) {

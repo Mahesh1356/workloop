@@ -18,6 +18,7 @@ import {
   resolveProject,
   saveCustomFields,
 } from "../../../items/_lib/items";
+import { applyWql, compileWql, wqlContext } from "@/lib/server/wql";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATEGORIES = new Set(["todo", "in_progress", "done"]);
@@ -37,6 +38,8 @@ const listQuery = z.object({
   due_before: plainDate.optional(),
   due_after: plainDate.optional(),
   q: z.string().max(200).optional(),
+  /** WL-31: a WQL query (tickets only), on top of the other filters. Its ORDER BY wins over sort. */
+  wql: z.string().max(2000).optional(),
   include_done: z.enum(["0", "1"]).default("1"),
   updated_since: z.iso.datetime({ offset: true }).optional(),
   sort: z.enum(["rank", "updated", "created", "priority", "due", "number"]).default("rank"),
@@ -154,11 +157,21 @@ export const GET = route({ params: keyParam, query: listQuery }, async ({ db, pa
     if (parts.length) orGroups.push(parts.join(","));
   }
 
+  let wqlSorted = false;
+  if (query.wql?.trim()) {
+    const compiled = await compileWql(db, query.wql, await wqlContext(db, user.id));
+    if (compiled.kind !== "ticket") throw badRequest("This list shows tickets. Remove kind = … from the query.", { field: "wql" });
+    qb = applyWql(qb, compiled);
+    wqlSorted = compiled.order.length > 0;
+  }
+
   if (orGroups.length === 1) qb = qb.or(orGroups[0]!);
   else if (orGroups.length > 1) qb = qb.or(`and(${orGroups.map((g) => `or(${g})`).join(",")})`);
 
   const asc = (def: boolean) => (query.dir ? query.dir === "asc" : def);
-  switch (query.sort) {
+  switch (wqlSorted ? "wql" : query.sort) {
+    case "wql":
+      break;
     case "updated":
       qb = qb.order("updated_at", { ascending: asc(false) });
       break;
@@ -209,6 +222,7 @@ export const POST = route({ params: keyParam, body: createItemBody }, async ({ d
     type_id,
     status_id,
     priority: body.priority ?? "none",
+    priority_id: body.priority_id ?? null,
     assignee_id: body.assignee_id ?? null,
     parent_id: body.parent_id ?? null,
     sprint_id: body.sprint_id ?? null,

@@ -16,6 +16,8 @@ export type ItemRow = {
   status_id: string;
   status_category: StatusCategory;
   priority: Priority;
+  /** The project's own priority (name, icon, colour); `priority` is the level it counts as. */
+  priority_id?: string | null;
   assignee_id: string | null;
   reporter_id: string | null;
   parent_id: string | null;
@@ -145,6 +147,8 @@ export type ItemFilters = {
   due_before?: string;
   due_after?: string;
   q?: string;
+  /** WL-31: a WQL query; used instead of the other filters when the list is in WQL mode. */
+  wql?: string;
   include_done?: boolean;
   sort?: "rank" | "updated" | "created" | "priority" | "due" | "number";
   dir?: "asc" | "desc";
@@ -160,6 +164,7 @@ export type ItemPatch = Partial<
     | "type_id"
     | "status_id"
     | "priority"
+    | "priority_id"
     | "assignee_id"
     | "parent_id"
     | "sprint_id"

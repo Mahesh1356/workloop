@@ -10,8 +10,9 @@ import { PendingButton } from "@/components/common/pending-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { UserAvatar } from "@/components/common/user-avatar";
+import { ActorAvatar } from "@/components/common/user-avatar";
 import { useMarkRead, useNotifications } from "@/components/items/hooks";
+import { inboxPanel } from "./inbox-panel";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { notificationIcon, noticeActor, notificationText } from "@/components/items/notifications";
 import type { Notification } from "@/components/items/types";
@@ -55,7 +56,7 @@ export function NotificationsBell({ className }: { className?: string }) {
               {unread ? (
                 <span
                   ref={badge}
-                  className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
+                  className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-3xs leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background"
                 >
                   {unread > 99 ? "99+" : unread}
                 </span>
@@ -96,7 +97,7 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
           <div className="flex items-center gap-1.5 text-sm font-semibold">
             Notifications
             <span
-              className={cn("size-1.5 rounded-full", status === "live" ? "bg-emerald-500" : status === "polling" ? "bg-amber-500" : "bg-muted-foreground/40")}
+              className={cn("size-1.5 rounded-full", status === "live" ? "bg-(--tone-green)" : status === "polling" ? "bg-(--tone-yellow)" : "bg-muted-foreground/40")}
               title={status === "live" ? "Live" : status === "polling" ? "Checking every 30 seconds" : "Connecting"}
             />
           </div>
@@ -151,20 +152,20 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
                   )}
                 >
                   <span className="relative mt-0.5 shrink-0">
-                    <UserAvatar user={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="sm" />
+                    <ActorAvatar actor={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="sm" />
                     <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border bg-background text-muted-foreground">
                       {notificationIcon(n.kind)}
                     </span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] leading-snug text-muted-foreground">
+                    <span className="block text-ui leading-snug text-muted-foreground">
                       <span className="font-medium text-foreground">{noticeActor(n)}</span> {notificationText(n.kind, n.changes)}
                     </span>
-                    <span className={cn("mt-0.5 block truncate text-[13px] leading-snug", n.read_at ? "text-muted-foreground" : "font-medium text-foreground")}>
-                      {n.project_key && n.item_number ? <span className="mr-1 font-mono text-[11px] text-muted-foreground">{`${n.project_key}-${n.item_number}`}</span> : null}
+                    <span className={cn("mt-0.5 block truncate text-ui leading-snug", n.read_at ? "text-muted-foreground" : "font-medium text-foreground")}>
+                      {n.project_key && n.item_number ? <span className="mr-1 font-mono text-2xs text-muted-foreground">{`${n.project_key}-${n.item_number}`}</span> : null}
                       {n.item_title ?? n.title}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">{relativeTime(n.created_at)}</span>
+                    <span className="mt-0.5 block text-2xs text-muted-foreground">{relativeTime(n.created_at)}</span>
                   </span>
                   {!n.read_at ? <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" /> : null}
                 </button>
@@ -175,10 +176,8 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
       </div>
 
       <div className="border-t p-1">
-        <Button variant="ghost" size="sm" className="w-full justify-center text-muted-foreground" asChild>
-          <Link href="/inbox" onClick={onClose}>
-            <Inbox /> Open inbox
-          </Link>
+        <Button variant="ghost" size="sm" className="w-full justify-center text-muted-foreground" onClick={() => { onClose(); inboxPanel.open(); }}>
+          <Inbox /> See all
         </Button>
       </div>
     </div>

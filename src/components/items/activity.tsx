@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, CircleDot, Link2, Paperclip, Pencil, Plus, Tag, Trash2, Undo2, UserRound, FileText, GitBranch, ClipboardList } from "lucide-react";
 import { PRIORITY_META, StatusIcon } from "@/components/common/item-meta";
-import { UserAvatar } from "@/components/common/user-avatar";
+import { SystemAvatar, UserAvatar } from "@/components/common/user-avatar";
 import type { PersonLite } from "@/lib/client/types";
 import { formatMoment, formatPlainDate, relativeTime } from "@/lib/shared/dates";
 import type { Activity, Priority, ProjectMeta } from "./types";
@@ -158,7 +158,7 @@ export function activityLines(a: Activity, ctx: Ctx): ActivityLine[] {
 export function ActivityRow({ line, people }: { line: ActivityLine; people: PersonLite[] | undefined }) {
   const actor = people?.find((p) => p.user_id === line.actorId);
   return (
-    <div className="relative flex items-start gap-2.5 py-1.5 pl-0.5 text-[13px] text-muted-foreground">
+    <div className="relative flex items-start gap-2.5 py-1.5 pl-0.5 text-ui text-muted-foreground">
       <span className="relative z-10 mt-px bg-background">{line.icon}</span>
       <p className="min-w-0 flex-1 leading-5">
         {actor ? (
@@ -181,7 +181,10 @@ export function ActivityRow({ line, people }: { line: ActivityLine; people: Pers
             <B>A form</B>
           </span>
         ) : (
-          <B>Someone </B>
+          <span className="mr-1 inline-flex items-center gap-1 align-middle">
+            <SystemAvatar size="xs" className="size-4 [&_svg]:size-2.5" />
+            <B>Workloop</B>
+          </span>
         )}{" "}
         {line.text}
         <span className="mx-1.5 text-muted-foreground/50">·</span>

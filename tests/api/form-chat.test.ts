@@ -122,7 +122,9 @@ describe("forms in Slack and Teams", () => {
     const c = await owner.api.post("/forms", { title });
     const r = await owner.api.patch(`/forms/${c.body.form.id}`, { version: c.body.form.version, fields, ...patch });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
-    return r.body.form;
+    const p = await owner.api.post(`/forms/${c.body.form.id}/publish`, { version: r.body.form.version });
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    return p.body.form;
   }
 
   beforeAll(async () => {

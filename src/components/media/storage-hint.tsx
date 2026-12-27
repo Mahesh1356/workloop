@@ -29,7 +29,7 @@ export function StorageHint({ kind, text, label, className }: { kind?: StorageHi
           tabIndex={0}
           aria-label={tip}
           className={cn(
-            "inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-1.5 text-[11px] font-medium text-amber-700 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 dark:text-amber-300",
+            "inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-warning/25 bg-warning/10 px-1.5 text-2xs font-medium text-warning outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
             className,
           )}
         >

@@ -102,7 +102,7 @@ export function SaveBadge({ save, live, lastSavedAt }: { save: SaveState; live: 
   if (offline) {
     icon = <CloudOff className="size-3.5" />;
     text = "Offline: saved on this device";
-    tone = "text-amber-700 dark:text-amber-300 bg-amber-500/10";
+    tone = "text-warning bg-warning/10";
   } else if (save === "saving") {
     icon = <Loader2 className="size-3.5 animate-spin" />;
     text = "Saving…";
@@ -133,7 +133,7 @@ export function SaveBadge({ save, live, lastSavedAt }: { save: SaveState; live: 
     <Tooltip>
       <TooltipTrigger asChild>
         <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap", tone)} aria-live="polite">
-          {save !== "readonly" && live.status === "live" && !offline ? <Radio className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-label="Live" /> : null}
+          {save !== "readonly" && live.status === "live" && !offline ? <Radio className="size-3.5 text-success" aria-label="Live" /> : null}
           {icon}
           <span className={cn(offline ? "" : "max-sm:hidden")}>{text}</span>
         </span>
@@ -162,7 +162,7 @@ export function Presence({ users }: { users: LiveUser[] }) {
         </Tooltip>
       ))}
       {users.length > shown.length ? (
-        <span className="z-10 inline-flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-medium ring-2 ring-background">+{users.length - shown.length}</span>
+        <span className="z-10 inline-flex size-6 items-center justify-center rounded-full bg-muted text-3xs font-medium ring-2 ring-background">+{users.length - shown.length}</span>
       ) : null}
     </div>
   );

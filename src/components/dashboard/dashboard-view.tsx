@@ -4,18 +4,18 @@ import { pendingClass, pendingProps } from "@/components/common/pending";
 import { cn } from "@/lib/utils";
 import { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Gauge, HeartHandshake } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Gauge, UserRound } from "lucide-react";
+import Link from "@/components/app/link";
+import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ProjectIcon } from "@/components/common/item-meta";
 import { PageHeader, PageIcon } from "@/components/common/page";
-import { UserAvatar } from "@/components/common/user-avatar";
-import { StorageMeter } from "@/components/media/storage-meter";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
-import { isAdmin, useMe, usePeople, useProjects } from "@/lib/client/hooks";
+import { useMe } from "@/lib/client/hooks";
+import { can } from "@/components/settings/roles-hooks";
 import { addDays, formatPlainDate, todayUtc } from "@/lib/shared/dates";
-import { useHealth, useMyDashboard, useOverdue, useThroughput, useWorkload } from "./hooks";
-import { HEALTH_RULE, HealthGrid, Kpi, KpiRow, OverdueList, ThroughputChart, Widget, WidgetError, WorkloadTable } from "./widgets";
+import { useHealth, useMyDashboard } from "./hooks";
+import { CustomDashboard } from "./custom-dashboard";
+import { HEALTH_RULE, HealthGrid, Kpi, OverdueList, ThroughputChart, Widget, WidgetError } from "./widgets";
 
 const RANGES = [
   { value: "4w", label: "4 weeks", days: 28 },
@@ -50,12 +50,15 @@ export function DashboardView() {
   const { data: me } = useMe();
   useCrumbs([{ label: "Dashboard" }]);
   if (!me) return null;
-  return isAdmin(me) ? <AdminDashboard /> : <PersonalDashboard />;
+  // Everyone who may see the dashboard arranges their own (WL-19). Whose numbers each
+  // widget shows follows their role (WL-17), and the server checks it on every request.
+  return can(me, "dashboard.view") ? <CustomDashboard /> : <PersonalDashboard />;
 }
 
 function Header({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {
   return (
     <PageHeader
+      contained
       stackUntil="lg"
       icon={<PageIcon icon={Gauge} />}
       title={title}
@@ -75,89 +78,6 @@ function RangeToggle({ value, onChange }: { value: RangeValue; onChange: (v: Ran
   );
 }
 
-function AdminDashboard() {
-  const { range, filters, set } = useDashParams();
-  const { data: projects } = useProjects();
-  const { data: people } = usePeople();
-  const health = useHealth(filters.project);
-  const throughput = useThroughput(filters);
-  const workload = useWorkload(filters);
-  const overdue = useOverdue(filters);
-  const period = `${formatPlainDate(filters.from)} – ${formatPlainDate(filters.to)}`;
-  const activeProjects = (projects ?? []).filter((p) => !p.archived_at);
-  const members = (people ?? []).filter((p) => p.workspace_role !== "guest");
-
-  return (
-    <>
-      <Header title="Dashboard" description={`How projects are moving and where work is piling up · ${period}`}>
-        <Select value={filters.project ?? "all"} onValueChange={(v) => set("project", v === "all" ? undefined : v)}>
-          <SelectTrigger size="sm" className="w-[calc(50%-4px)] sm:w-44" aria-label="Project"><SelectValue placeholder="All projects" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All projects</SelectItem>
-            <SelectSeparator />
-            {activeProjects.map((p) => (
-              <SelectItem key={p.id} value={p.id}><ProjectIcon project={p} className="size-4" /> {p.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={filters.person ?? "all"} onValueChange={(v) => set("person", v === "all" ? undefined : v)}>
-          <SelectTrigger size="sm" className="w-[calc(50%-4px)] sm:w-44" aria-label="Person"><SelectValue placeholder="Everyone" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Everyone</SelectItem>
-            <SelectSeparator />
-            {members.map((p) => (
-              <SelectItem key={p.user_id} value={p.user_id}><UserAvatar user={p} size="xs" /> {p.display_name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <RangeToggle value={range} onChange={(v) => set("range", v)} />
-      </Header>
-      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 md:px-6 md:py-6">
-
-      {throughput.error ? (
-        <WidgetError error={throughput.error} />
-      ) : (
-        <div {...pendingProps(throughput.isPlaceholderData)} className={pendingClass(throughput.isPlaceholderData)}>
-          <KpiRow t={throughput.data} loading={throughput.isPending || throughput.isPlaceholderData} />
-        </div>
-      )}
-
-      <Widget
-        title="Project health"
-        description={filters.person ? "Health covers the whole project, not one person." : "Milestone projections, or overdue share where there's no target date."}
-        info={HEALTH_RULE}
-        refreshing={health.isPlaceholderData}
-      >
-        {health.error ? <WidgetError error={health.error} /> : <HealthGrid rows={health.data} loading={health.isPending || health.isPlaceholderData} />}
-      </Widget>
-
-      <div className="grid gap-5 xl:grid-cols-5">
-        <Widget title="Throughput" description="Tickets finished and created per week" className="xl:col-span-3" refreshing={throughput.isPlaceholderData}>
-          {throughput.error ? <WidgetError error={throughput.error} /> : <ThroughputChart t={throughput.data} loading={throughput.isPending || throughput.isPlaceholderData} />}
-        </Widget>
-        <Widget title="Overdue" description={overdue.data ? `${overdue.data.total} open past their due date` : "Open past their due date"} className="xl:col-span-2" refreshing={overdue.isPlaceholderData}>
-          {overdue.error ? <WidgetError error={overdue.error} /> : <OverdueList data={overdue.data} loading={overdue.isPending || overdue.isPlaceholderData} />}
-        </Widget>
-      </div>
-
-      <Widget
-        title="Workload"
-        description={
-          <span className="inline-flex items-center gap-1.5">
-            <HeartHandshake className="size-3.5" /> Use this to balance work, not to score people. Sorted by name.
-          </span>
-        }
-        refreshing={workload.isPlaceholderData}
-      >
-        {workload.error ? <WidgetError error={workload.error} /> : <WorkloadTable rows={workload.data?.people} loading={workload.isPending || workload.isPlaceholderData} />}
-      </Widget>
-
-      <StorageMeter compact />
-      </div>
-    </>
-  );
-}
-
 function PersonalDashboard() {
   const { range, filters, set } = useDashParams();
   const mine = useMyDashboard(filters);
@@ -168,9 +88,10 @@ function PersonalDashboard() {
   return (
     <>
       <Header title="Your dashboard" description={`Your own work and the health of your projects · ${formatPlainDate(filters.from)} – ${formatPlainDate(filters.to)}`}>
+        <Button variant="ghost" size="sm" asChild><Link href="/dashboard/people/me"><UserRound /> Your work over time</Link></Button>
         <RangeToggle value={range} onChange={(v) => set("range", v)} />
       </Header>
-      <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 md:px-6 md:py-6">
+      <div className="page-width space-y-4 px-4 py-4 md:px-6 md:py-6">
       {mine.error ? <WidgetError error={mine.error} /> : (
         <div {...pendingProps(mine.isPlaceholderData)} className={cn("grid grid-cols-2 gap-3 md:grid-cols-4", pendingClass(mine.isPlaceholderData))}>
           <Kpi label="Open" value={w?.open ?? 0} loading={loading} sub={<span>{w?.open_points ?? 0} points</span>} />
@@ -179,8 +100,8 @@ function PersonalDashboard() {
           <Kpi label="Done in period" value={t?.totals.done ?? 0} loading={loading} delta={t ? { now: t.totals.done, prev: t.totals.done_prev } : undefined} />
         </div>
       )}
-      <div className="grid gap-5 xl:grid-cols-5">
-        <Widget title="Your throughput" description="Your tickets finished, and new tickets assigned to you, per week" className="xl:col-span-3" refreshing={mine.isPlaceholderData}>
+      <div className="grid gap-4 xl:grid-cols-5">
+        <Widget title="Your throughput" description="Your tickets finished, and new tickets assigned to you, per week" className="xl:col-span-3" refreshing={mine.isPlaceholderData} fill>
           <ThroughputChart t={t} loading={loading} />
         </Widget>
         <Widget title="Your overdue tickets" className="xl:col-span-2" refreshing={mine.isPlaceholderData}>

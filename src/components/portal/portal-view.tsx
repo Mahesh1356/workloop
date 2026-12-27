@@ -18,7 +18,7 @@ function Bar({ value, className, tone = "primary" }: { value: number; className?
   return (
     <div className={cn("h-2 w-full overflow-hidden rounded-full bg-muted", className)} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
       <div
-        className={cn("h-full rounded-full transition-[width]", tone === "done" ? "bg-emerald-500" : tone === "late" ? "bg-amber-500" : "bg-primary")}
+        className={cn("h-full rounded-full transition-[width]", tone === "done" ? "bg-(--tone-green)" : tone === "late" ? "bg-(--tone-yellow)" : "bg-primary")}
         style={{ width: `${Math.max(value, value > 0 ? 2 : 0)}%` }}
       />
     </div>
@@ -40,7 +40,7 @@ function Card({ title, icon, children, className, aside }: { title: string; icon
 
 function TicketLine({ t, right }: { t: PortalTicket; right?: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-2.5 py-2 text-[13px]">
+    <li className="flex items-center gap-2.5 py-2 text-ui">
       <DynamicIcon name={t.type_icon ?? "square-check"} color={t.type_color} className="size-4 shrink-0" />
       <span className="min-w-0 flex-1 truncate">{t.title}</span>
       <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{t.type}</span>
@@ -81,7 +81,7 @@ function Loaded({ d, showBack }: { d: PortalData; showBack: boolean }) {
       <section className="relative overflow-hidden rounded-2xl border bg-card p-5 shadow-xs md:p-7">
         <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <ProjectBadge icon={d.project.icon} color={d.project.color} label={d.project.key} size="xl" />
             <div className="min-w-0">
               <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">{d.project.name}</h1>
@@ -91,7 +91,7 @@ function Loaded({ d, showBack }: { d: PortalData; showBack: boolean }) {
             </div>
           </div>
           {nextMs ? (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 self-start rounded-lg border bg-background/60 px-3 py-2 text-[13px] md:self-auto">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 self-start rounded-lg border bg-background/60 px-3 py-2 text-ui md:self-auto">
               <CalendarClock className="size-4 text-muted-foreground" />
               <span className="whitespace-nowrap text-muted-foreground">Next milestone</span>
               <span className="font-medium">{nextMs.name}</span>
@@ -118,17 +118,17 @@ function Loaded({ d, showBack }: { d: PortalData; showBack: boolean }) {
       <div className="grid gap-5 lg:grid-cols-5">
         <Card title="Milestones" icon={<Flag />} className="lg:col-span-3" aside={d.milestones.length ? `${d.milestones.filter((m) => m.state === "done").length} of ${d.milestones.length} reached` : undefined}>
           {d.milestones.length === 0 ? (
-            <p className="text-[13px] text-muted-foreground">No milestones yet.</p>
+            <p className="text-ui text-muted-foreground">No milestones yet.</p>
           ) : (
             <ul className="space-y-4">
               {d.milestones.map((m) => {
                 const p = m.state === "done" ? 100 : pct(m.done, m.total);
                 return (
                   <li key={`${m.name}-${m.target_date}`}>
-                    <div className="mb-1.5 flex items-center gap-2 text-[13px]">
-                      {m.state === "done" ? <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> : <Flag className="size-4 shrink-0 text-muted-foreground" />}
+                    <div className="mb-1.5 flex items-center gap-2 text-ui">
+                      {m.state === "done" ? <CheckCircle2 className="size-4 shrink-0 text-success" /> : <Flag className="size-4 shrink-0 text-muted-foreground" />}
                       <span className="min-w-0 flex-1 truncate font-medium">{m.name}</span>
-                      <span className={cn("shrink-0 text-xs tabular-nums", m.overdue ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
+                      <span className={cn("shrink-0 text-xs tabular-nums", m.overdue ? "text-warning" : "text-muted-foreground")}>
                         {m.state === "done" ? "Reached" : m.target_date ? `${m.overdue ? "Was due" : "Target"} ${formatPlainDate(m.target_date)}` : "No date yet"}
                       </span>
                     </div>
@@ -150,14 +150,14 @@ function Loaded({ d, showBack }: { d: PortalData; showBack: boolean }) {
           aside={d.sprint ? `${d.sprint.name}${d.sprint.ends_on ? ` · ends ${formatPlainDate(d.sprint.ends_on)}` : ""}` : undefined}
         >
           {d.next.length === 0 ? (
-            <p className="text-[13px] text-muted-foreground">Nothing planned right now.</p>
+            <p className="text-ui text-muted-foreground">Nothing planned right now.</p>
           ) : (
             <ul className="-my-2 divide-y">
               {d.next.map((t, i) => (
                 <TicketLine
                   key={`${t.title}-${i}`}
                   t={t}
-                  right={t.started ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"><Loader className="size-3" /> In progress</span> : null}
+                  right={t.started ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-2xs font-medium text-warning"><Loader className="size-3" /> In progress</span> : null}
                 />
               ))}
             </ul>
@@ -167,7 +167,7 @@ function Loaded({ d, showBack }: { d: PortalData; showBack: boolean }) {
 
       <Card title="Recently shipped" icon={<Rocket />} aside="Last 30 days">
         {d.shipped.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">Nothing shipped in the last 30 days.</p>
+          <p className="text-ui text-muted-foreground">Nothing shipped in the last 30 days.</p>
         ) : (
           <ul className="-my-2 divide-y">
             {d.shipped.map((t, i) => (

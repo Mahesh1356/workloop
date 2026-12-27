@@ -60,7 +60,7 @@ export default function SetupPage() {
         <ul className="grid gap-2 text-sm">
           {checks.map((c) => (
             <li key={c.label} className="flex items-start gap-2">
-              {c.ok ? <CheckCircle2 className="mt-0.5 size-4 text-emerald-600" /> : <CircleAlert className="mt-0.5 size-4 text-destructive" />}
+              {c.ok ? <CheckCircle2 className="mt-0.5 size-4 text-success" /> : <CircleAlert className="mt-0.5 size-4 text-destructive" />}
               <span>
                 {c.label}
                 {!c.ok && c.detail ? <span className="block text-xs text-muted-foreground">Missing: {c.detail}</span> : null}

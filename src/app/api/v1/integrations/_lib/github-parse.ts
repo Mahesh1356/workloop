@@ -133,11 +133,14 @@ export function parseDelivery(event: string, payload: unknown): ParsedDelivery {
     const title = str(pr.title);
     const keys = findKeys(title, head, str(pr.body));
     const state = merged ? "merged" : str(pr.state) === "closed" ? "closed" : "open";
+    const moveOnMerge = action === "closed" && merged;
     return {
       event,
       action,
       repo,
-      refs: keys.length
+      // A merged PR is sent even without keys: the database also closes tickets named in
+      // the commits pushed to its branch.
+      refs: keys.length || (moveOnMerge && head)
         ? [{
             kind: "pr",
             ref_key: String(number),
@@ -148,7 +151,7 @@ export function parseDelivery(event: string, payload: unknown): ParsedDelivery {
             author: str(obj(pr.user).login),
             branch: head?.slice(0, 255),
             keys,
-            move_on_merge: action === "closed" && merged,
+            move_on_merge: moveOnMerge,
           }]
         : [],
     };

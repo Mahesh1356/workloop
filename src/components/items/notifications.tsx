@@ -11,7 +11,7 @@ export function notificationText(kind: string, changes?: readonly string[] | nul
 
 /** Who a notice is from: a person, or Workloop itself for notices like "emails paused". */
 export function noticeActor(n: { kind: string; actor_name?: string | null }): string {
-  return n.kind === "email_failing" ? "Workloop" : (n.actor_name ?? "Someone");
+  return n.kind === "email_failing" ? "Workloop" : (n.actor_name ?? "Workloop");
 }
 
 export function notificationIcon(kind: string): ReactNode {

@@ -3,7 +3,7 @@ import { test, expect, createUser, signIn, createProjectViaApi, createItemViaApi
 let user: E2EUser;
 
 test.beforeAll(async () => {
-  // Admin: the Media library link is in the admin sidebar group.
+  // Admin: Media library is in Settings.
   user = await createUser("admin", "media");
 });
 
@@ -34,6 +34,7 @@ test("journey 13: attach an image to a ticket, remove it from the media library 
   // Remove it from the media library, with a note
   await sheet.getByRole("button", { name: "Close" }).first().click();
   await expect(sheet).toBeHidden();
+  await page.goto("/settings");
   await page.getByRole("link", { name: "Media library" }).click();
   await expect(page).toHaveURL(/\/settings\/media/);
   await page.getByRole("textbox", { name: "Search files" }).fill(base);
@@ -48,6 +49,8 @@ test("journey 13: attach an image to a ticket, remove it from the media library 
 
   // The ticket keeps a placeholder with the note. Go back in-app: a full reload within 15 s can restore the
   // ticket's attachment list from the IndexedDB query cache as if fresh (see README, "Stale list after a full reload").
+  // Back twice: from the Media library to Settings, then to the list.
+  await page.goBack();
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/p/${key}/list`));
   await page.locator("tbody tr").filter({ hasText: "Login screen glitch" }).getByText("Login screen glitch").click();

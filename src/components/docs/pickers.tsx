@@ -5,6 +5,7 @@ import { FileText, SmilePlus } from "lucide-react";
 import { DynamicIcon } from "@/components/common/item-meta";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { hueColor } from "@/lib/shared/item-color";
 import { cn } from "@/lib/utils";
 
 export const SPACE_ICONS = [
@@ -18,10 +19,15 @@ export const SPACE_ICONS = [
 const SPACE_TILE = "bg-foreground/[0.06] text-foreground/80 ring-1 ring-inset ring-foreground/[0.06]";
 
 /** Space badge: a lucide icon on a soft tint picked from the space id. */
-export function SpaceIcon({ icon, size = "md", className }: { id?: string; icon: string | null | undefined; size?: "sm" | "md" | "lg"; className?: string }) {
+/** A space's icon on a tile in the space's own colour (steady per space), so it's easy to tell spaces apart. */
+export function SpaceIcon({ id, icon, size = "md", className }: { id?: string; icon: string | null | undefined; size?: "sm" | "md" | "lg"; className?: string }) {
   const box = { sm: "size-5 rounded [&_svg]:size-3", md: "size-7 rounded-md [&_svg]:size-4", lg: "size-10 rounded-lg [&_svg]:size-5" }[size];
   return (
-    <span className={cn("inline-flex shrink-0 items-center justify-center", box, SPACE_TILE, className)} aria-hidden>
+    <span
+      className={cn("inline-flex shrink-0 items-center justify-center", box, id ? "tint border" : SPACE_TILE, className)}
+      style={id ? ({ "--tint": hueColor(id) } as React.CSSProperties) : undefined}
+      aria-hidden
+    >
       <DynamicIcon name={icon || "book-open"} className="size-auto" />
     </span>
   );
@@ -100,7 +106,7 @@ export function EmojiPicker({
         <div className="max-h-72 space-y-2 overflow-y-auto">
           {EMOJI_GROUPS.map((g) => (
             <div key={g.label}>
-              <div className="mb-1 px-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{g.label}</div>
+              <div className="mb-1 px-1 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{g.label}</div>
               <div className="grid grid-cols-10 gap-0.5">
                 {g.items.map((e) => (
                   <button

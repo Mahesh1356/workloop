@@ -16,8 +16,8 @@ export type CardStatus = { label: string; tone: "on" | "off" | "muted" };
 
 export function StatusDot({ s }: { s: CardStatus }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs", s.tone === "on" ? "font-medium text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")}>
-      <span aria-hidden className={cn("size-1.5 rounded-full", s.tone === "on" ? "bg-emerald-600 dark:bg-emerald-400" : s.tone === "off" ? "border border-muted-foreground/60" : "bg-muted-foreground/40")} />
+    <span className={cn("inline-flex items-center gap-1.5 text-xs", s.tone === "on" ? "font-medium text-success" : "text-muted-foreground")}>
+      <span aria-hidden className={cn("size-1.5 rounded-full", s.tone === "on" ? "bg-(--tone-green)" : s.tone === "off" ? "border border-muted-foreground/60" : "bg-muted-foreground/40")} />
       {s.label}
     </span>
   );
@@ -65,7 +65,7 @@ export function AppCard({ brand, icon, name, status, text, summary, badges, acti
           {loading ? <Skeleton className="mt-1 h-3 w-20" /> : <StatusDot s={status} />}
         </div>
       </div>
-      <p className="mt-3 flex-1 text-[13px] leading-relaxed text-muted-foreground">{text}</p>
+      <p className="mt-3 flex-1 text-ui leading-relaxed text-muted-foreground">{text}</p>
       {summary && !loading ? (
         <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-testid={testId ? `${testId}-summary` : undefined}>{summary}</p>
       ) : null}
@@ -119,7 +119,7 @@ export function AppPanel({ open, onClose, brand, icon, name, status, text, note,
           <div className="min-w-0 flex-1">
             <SheetTitle className="text-base">{name}</SheetTitle>
             <StatusDot s={status} />
-            <SheetDescription className="mt-1.5 text-[13px]">{text}</SheetDescription>
+            <SheetDescription className="mt-1.5 text-ui">{text}</SheetDescription>
             {note}
           </div>
           {aside ? <div className="shrink-0 pt-1">{aside}</div> : null}
@@ -133,7 +133,7 @@ export function AppPanel({ open, onClose, brand, icon, name, status, text, note,
 export function PanelSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="min-w-0 space-y-3">
-      <h3 className="text-[13px] font-semibold">{title}</h3>
+      <h3 className="text-ui font-semibold">{title}</h3>
       {children}
     </section>
   );

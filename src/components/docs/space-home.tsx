@@ -93,10 +93,10 @@ export function SpaceHome({ spaceId }: { spaceId: string }) {
         ) : (
           <>
             <section className="mt-10">
-              <h2 className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">Pages</h2>
+              <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Pages</h2>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {tree.map((n) => (
-                  <Link key={n.id} href={`/docs/${spaceId}/${n.id}`} className="group flex items-start gap-3 rounded-lg border bg-card p-3.5 transition-colors hover:border-foreground/20 hover:bg-accent/40">
+                  <Link key={n.id} href={`/docs/${spaceId}/${n.id}`} className="group flex items-start gap-3 rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20 hover:bg-accent/40">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-lg"><DocIcon icon={n.icon} className="size-4" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{n.title || "Untitled"}</span>
@@ -111,11 +111,11 @@ export function SpaceHome({ spaceId }: { spaceId: string }) {
               </div>
             </section>
             <section className="mt-10">
-              <h2 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Recently edited</h2>
+              <h2 className="mb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Recently edited</h2>
               <ul className="divide-y rounded-lg border">
                 {recent.map((d) => (
                   <li key={d.id}>
-                    <Link href={`/docs/${spaceId}/${d.id}`} className="flex items-center gap-3 px-3.5 py-2.5 text-sm hover:bg-accent/40">
+                    <Link href={`/docs/${spaceId}/${d.id}`} className="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-accent/40">
                       <DocIcon icon={d.icon} className="size-4" />
                       <span className="min-w-0 flex-1 truncate">{d.title || "Untitled"}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">{formatDistanceToNow(new Date(d.updated_at), { addSuffix: true })}</span>

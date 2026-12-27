@@ -9,14 +9,14 @@ import { PROJECT_COLORS, PROJECT_ICONS, STATUS_COLORS } from "./constants";
 
 /** Square project badge: colored tile with a lucide icon (or the key's first letters). */
 export function ProjectBadge({ icon, color, label, size = "md", className }: { icon?: string | null; color?: string | null; label?: string; size?: "sm" | "md" | "lg" | "xl"; className?: string }) {
-  const s = { sm: "size-6 rounded-md [&_svg]:size-3.5 text-[10px]", md: "size-8 rounded-lg [&_svg]:size-4 text-xs", lg: "size-10 rounded-lg [&_svg]:size-5 text-sm", xl: "size-12 rounded-xl [&_svg]:size-6 text-base" }[size];
+  const s = { sm: "size-6 rounded-md [&_svg]:size-3.5 text-3xs", md: "size-8 rounded-lg [&_svg]:size-4 text-xs", lg: "size-10 rounded-lg [&_svg]:size-5 text-sm", xl: "size-12 rounded-xl [&_svg]:size-6 text-base" }[size];
   return (
     <span
       className={cn("inline-flex shrink-0 items-center justify-center font-semibold text-white shadow-sm ring-1 ring-black/5 ring-inset", s, className)}
       style={{ background: `linear-gradient(135deg, ${color ?? "#27272A"}, color-mix(in oklab, ${color ?? "#27272A"} 78%, black))` }}
       aria-hidden
     >
-      {icon ? <DynamicIcon name={icon} /> : (label ?? "").slice(0, 2).toUpperCase()}
+      {icon ? <DynamicIcon name={icon} className="text-current" /> : (label ?? "").slice(0, 2).toUpperCase()}
     </span>
   );
 }
@@ -50,7 +50,7 @@ export function IconColorPicker({
           <button
             type="button"
             onClick={() => onChange({ icon: null, color })}
-            className={cn("flex size-7 items-center justify-center rounded-md border text-[10px] font-semibold text-muted-foreground hover:bg-accent", !icon && "border-primary bg-accent text-foreground")}
+            className={cn("flex size-7 items-center justify-center rounded-md border text-3xs font-semibold text-muted-foreground hover:bg-accent", !icon && "border-primary bg-accent text-foreground")}
             title="Letters"
           >
             Aa
@@ -98,7 +98,7 @@ export function ColorSwatches({ colors, value, onChange, size = "md" }: { colors
 
 /** Small dot that opens a color palette (statuses, labels, types). */
 export function ColorDot({ value, onChange, disabled, colors = STATUS_COLORS }: { value: string | null | undefined; onChange: (c: string) => void; disabled?: boolean; colors?: readonly string[] }) {
-  const dot = <span className="block size-3.5 rounded-full ring-1 ring-black/10 ring-inset" style={{ background: value ?? "#94a3b8" }} />;
+  const dot = <span className="block size-3.5 rounded-full ring-1 ring-black/10 ring-inset" style={{ background: value ?? "#c4c4ca" }} />;
   if (disabled) return <span className="inline-flex size-7 items-center justify-center">{dot}</span>;
   return (
     <Popover>

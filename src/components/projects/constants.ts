@@ -5,16 +5,25 @@ export const PROJECT_ICONS = [
   "compass", "cpu", "graduation-cap", "shopping-cart", "users", "wrench", "flask-conical", "sparkles",
 ] as const;
 
+/** The app palette as hex (matches the --tone-* colours in globals.css). */
 export const PROJECT_COLORS = [
-  "#18181B", "#3b82f6", "#0ea5e9", "#14b8a6", "#22c55e", "#84cc16",
-  "#eab308", "#f97316", "#ef4444", "#ec4899", "#8b5cf6", "#64748b",
+  "#18181b", "#4c84ec", "#3fa3d9", "#2a9db0", "#22a06b", "#84b545",
+  "#e8a93b", "#ec8a4b", "#e5534b", "#e0679a", "#6e5bf0", "#71717a",
 ] as const;
 
-export const STATUS_COLORS = ["#94a3b8", "#64748b", "#3b82f6", "#0ea5e9", "#14b8a6", "#22c55e", "#eab308", "#f59e0b", "#f97316", "#ef4444", "#ec4899", "#8b5cf6"] as const;
+export const STATUS_COLORS = ["#c4c4ca", "#a1a1aa", "#4c84ec", "#3fa3d9", "#2a9db0", "#22a06b", "#84b545", "#e8a93b", "#ec8a4b", "#e5534b", "#e0679a", "#6e5bf0"] as const;
 
 export const TYPE_ICONS = [
   "zap", "bookmark", "square-check", "bug", "git-branch", "flask-conical", "lightbulb", "file-text",
   "wrench", "shield", "sparkles", "target", "rocket", "message-square", "palette", "life-buoy",
+] as const;
+
+/** Icon choices for project priorities (lucide kebab-case names). */
+export const PRIORITY_ICONS = [
+  "octagon-alert", "siren", "flame", "triangle-alert", "circle-alert", "shield-alert", "alarm-clock", "zap",
+  "chevrons-up", "chevron-up", "arrow-up", "signal-high", "signal-medium", "signal-low", "signal", "equal",
+  "chevron-down", "chevrons-down", "arrow-down", "minus", "circle-dot", "flag", "star", "clock",
+  "snowflake", "coffee", "bug", "circle",
 ] as const;
 
 export const CATEGORY_META = {

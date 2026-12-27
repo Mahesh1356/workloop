@@ -15,12 +15,13 @@ const ICONS: Record<MediaKind, typeof FileIcon> = {
 };
 
 const TINT: Record<MediaKind, string> = {
-  image: "bg-violet-500/10 text-violet-600 dark:text-violet-300",
-  video: "bg-pink-500/10 text-pink-600 dark:text-pink-300",
-  pdf: "bg-red-500/10 text-red-600 dark:text-red-300",
-  archive: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  design: "bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-300",
-  document: "bg-sky-500/10 text-sky-600 dark:text-sky-300",
+  // Accents only tell file kinds apart (docs/ui-rules.md, Colour); archives stay grey.
+  image: "tint-square [--tint:var(--tone-violet)]",
+  video: "tint-square [--tint:var(--tone-cyan)]",
+  pdf: "tint-square [--tint:var(--tone-pink)]",
+  archive: "bg-muted text-muted-foreground",
+  design: "tint-square [--tint:var(--tone-violet)]",
+  document: "tint-square [--tint:var(--tone-blue)]",
   other: "bg-muted text-muted-foreground",
 };
 

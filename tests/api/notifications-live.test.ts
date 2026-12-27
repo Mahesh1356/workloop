@@ -151,10 +151,10 @@ describe("notification preferences API", () => {
   it("defaults to everything on, saves partial changes, rejects unknown kinds", async () => {
     const g = await u.api.get("/notifications/prefs");
     expect(g.status).toBe(200);
-    expect(g.body.prefs).toEqual({ sounds: true, kinds: { assigned: true, mentioned: true, commented: true, watched_changed: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true } });
+    expect(g.body.prefs).toEqual({ sounds: true, kinds: { assigned: true, mentioned: true, commented: true, watched_changed: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true }, weekly: true });
     const p = await u.api.patch("/notifications/prefs", { sounds: false, kinds: { commented: false } });
     expect(p.status).toBe(200);
-    expect(p.body.prefs).toEqual({ sounds: false, kinds: { assigned: true, mentioned: true, commented: false, watched_changed: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true } });
+    expect(p.body.prefs).toEqual({ sounds: false, kinds: { assigned: true, mentioned: true, commented: false, watched_changed: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true }, weekly: true });
     const p2 = await u.api.patch("/notifications/prefs", { kinds: { mentioned: false } });
     expect(p2.body.prefs.kinds).toMatchObject({ commented: false, mentioned: false, assigned: true });
     expect(p2.body.prefs.sounds).toBe(false);

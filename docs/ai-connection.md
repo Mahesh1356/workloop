@@ -122,6 +122,7 @@ curl -s https://YOUR-SITE/api/mcp \
 | --- | --- |
 | `whoami` | Who the token acts as, and whether the connection is read-only |
 | `search` | Find tickets, docs and projects by words or key |
+| `query` | Find tickets across projects with WQL (like Jira's JQL), or docs and forms with `kind = doc` / `kind = form`. See [WQL](wql.md) |
 | `list_projects`, `list_tickets`, `get_ticket`, `my_work`, `list_sprints` | Read projects, tickets (with comments, sub-tasks, links, linked docs), your open work and sprints. Image attachments come with a private link that works for one hour |
 | `list_doc_spaces`, `list_docs`, `get_doc` | Read docs as Markdown-like text |
 | `create_ticket`, `update_ticket`, `add_comment` | Create and change tickets and comment (Write) |

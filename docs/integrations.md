@@ -25,7 +25,7 @@ In a project, open **Integrations** and press **Set up** on the GitHub or Bitbuc
 
 Options per connection:
 
-- **Move tickets to Done when the pull request merges** (on by default).
+- **Move tickets to Done when the pull request merges** (on by default). This moves the tickets named in the pull request's title, branch name or description, and also those named in commit messages pushed to its branch since that branch was last merged. So a pull request with several tickets closes them all, even when only its commits name them.
 - **Also on "fixes WL-12" commits** pushed to the main branch.
 
 Limits: Bitbucket sends at most the 5 newest commits of each push, so older commits in a big push aren't linked (the branch and pull request still are). GitHub sends up to 2048, and Workloop links the newest 200. Deliveries over 4.5 MB are refused, which is Vercel's request limit.

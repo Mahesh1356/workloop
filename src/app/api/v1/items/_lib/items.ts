@@ -12,12 +12,12 @@ import { assertDocSize, mentionedUserIds, toPlainText } from "@/lib/shared/tipta
 export const ITEM_LIST_COLS =
   "id,project_id,project_key,number,key,title,type_id,status_id,status_category,priority,assignee_id,reporter_id,parent_id," +
   "sprint_id,milestone_id,story_points,start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at," +
-  "deleted_at,label_ids,children,children_done,estimate_hours,form_id";
+  "deleted_at,label_ids,children,children_done,estimate_hours,form_id,priority_id";
 
 /** Columns of public.work_items (no description, no search vector). */
 export const ITEM_TABLE_COLS =
   "id,project_id,number,title,type_id,status_id,priority,assignee_id,reporter_id,parent_id,sprint_id,milestone_id,story_points," +
-  "start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at,deleted_at,estimate_hours,form_id,form_response_id";
+  "start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at,deleted_at,estimate_hours,form_id,form_response_id,priority_id";
 
 export const ACTIVITY_COLS = "id,actor_id,actor_label,action,entity_type,entity_id,summary,before,after,created_at";
 
@@ -87,6 +87,8 @@ export const createItemBody = z.object({
   type_id: uuid.optional(),
   status_id: uuid.optional(),
   priority: priority.optional(),
+  /** One of the project's own priorities; wins over `priority` (which then follows it). */
+  priority_id: uuid.optional(),
   description: tiptapDoc.nullable().optional(),
   assignee_id: uuid.nullable().optional(),
   parent_id: uuid.nullable().optional(),
@@ -111,6 +113,7 @@ export const updateItemBody = z
     type_id: uuid.optional(),
     status_id: uuid.optional(),
     priority: priority.optional(),
+    priority_id: uuid.optional(),
     assignee_id: uuid.nullable().optional(),
     parent_id: uuid.nullable().optional(),
     sprint_id: uuid.nullable().optional(),
@@ -132,6 +135,7 @@ export const SIMPLE_FIELDS = [
   "type_id",
   "status_id",
   "priority",
+  "priority_id",
   "assignee_id",
   "parent_id",
   "sprint_id",

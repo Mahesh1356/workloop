@@ -5,6 +5,80 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-28
+
+### Added
+- **Notifications side panel.** **See all** in the bell, on My work and in Ctrl/Cmd + K opens all your notifications in a side panel (All or Unread, Mark all read) without leaving the page. Inbox is no longer in the left menu; its page still works.
+- **WQL, Workloop Query Language (WL-31).** Find exactly the tickets you want with one line, like Jira's JQL: `assignee = me() AND statusCategory != Done ORDER BY priority DESC`. Fields for project, status, type, priority, people, watchers, labels, sprint, milestone, parent, form, dates, points, words in titles, descriptions and comments, and custom fields by name. `AND`, `OR`, `NOT`, brackets, `IN`, `IS EMPTY`, `ORDER BY`, and functions like `me()`, `openSprints()`, `startOfWeek()` and `-7d`. `kind = doc` and `kind = form` search docs and forms. The query box colours the query, suggests fields and values as you type, and underlines mistakes with a note on how to fix them. Use it on the new **Advanced search** page, with **Basic | WQL** in a project's List (saved in Views), as a **WQL query** card on My work and dashboards, from **Search everywhere** in Ctrl/Cmd + K, and through the AI connection. A query only finds what you can see. See docs/wql.md.
+- **Automatic time tracking (WL-24).** The ticket panel shows how long a ticket was in progress, worked out from its status history: only working hours (9:00–17:00, weekdays, the assignee's time zone, skipping time off), against the Hours estimate. Nobody logs time by hand. See docs/time-tracking.md.
+- **Export tickets as CSV (WL-33).** **Export** in a project's List view downloads the tickets on screen, with the same filters, sort and columns (up to 5,000). Each ticket list on My work has a download button too.
+- **Export dashboard widgets as CSV (WL-23).** **Export** at the top of a dashboard downloads any widget's numbers at once, with the same filters and dates as on screen. A new **Export analytics** permission decides who can; Owner and Admin have it, and others can get it through a custom role.
+- **Forms for several projects (WL-30).** In a form's Sharing tab, **Members of chosen projects** lets you pick more than one project (up to 20) from a searchable list; anyone who can see one of them can fill the form. Forms set to one project keep working as before.
+- **Publish forms.** A new form is a draft until you press **Publish**; its link doesn't work before that. Once a form is live, edits to its title, description and questions are still saved as you type but stay unpublished until **Publish changes**, so people filling it never see a half-edited form. **Discard changes** goes back to the published version, and **Preview** lets you try your unpublished version. Forms made before this update count as published.
+- Drag form questions into a new order by the handle at the top of each question.
+
+- Priorities per project (Project settings › Priorities). Rename them, pick an icon and colour, add your own (for example "P0 Blocker"), drag to set the order, and delete one by moving its tickets to another. A new project starts with Urgent, High, Medium, Low and No priority. Each priority counts as one of those five levels, so My work, dashboards, sorting and the AI connection keep lining up across projects.
+- Copy labels from another project (Project settings › Labels › Copy from project). Labels the project already has are skipped.
+- Copy the workflow, ticket types, priorities and custom fields from another project too (Copy from project on each settings tab). It only adds what's missing, by name, so existing tickets aren't touched.
+- Duplicate a project without its tickets (Project settings › General › Duplicate project): same settings, workflow, ticket types, priorities, labels and custom fields, and optionally the same members. Tickets, sprints, milestones and integrations stay behind.
+- WL-17: analytics permissions. New permissions under Analytics in Settings › Roles decide who sees other people's numbers on the dashboard: people in teams they lead, people in projects they lead, or everyone, plus Share dashboards for shared dashboards later. Owner and Admin have them all; members get them through a custom role. Teams can now have leads (the crown in Settings › Teams). Everyone still sees their own numbers. The checks run in the database on every request.
+
+- WL-18: dashboard filters for any field. Pick a quick date range or custom dates with a calendar, and add conditions on project, team, assignee, reporter, type, status, status group, priority, label, sprint, milestone or custom fields (is, is not, is empty, is not empty). Filters can be saved and reused. See docs/dashboard.md.
+
+- WL-19: dashboards you arrange yourself. Overdue and Workload show 10 rows, with Show all opening the full list in a side panel, a page at a time. Choose Customise to add, remove, drag and resize widgets, and give a widget its own filter (for example one Throughput per team). Have several dashboards and switch between them from the name at the top; each person's are saved for them. A widget your role can't see can't be added. See docs/dashboard.md.
+
+- WL-20: shared dashboards. Share a dashboard with people, teams or everyone from the Share side panel. Others find it under Shared with you, see their own numbers in it, can change its filter for themselves and make a copy; only the owner changes it. Sharing with teams or everyone needs the Share dashboards permission. Admins can make one dashboard the default that new people start from.
+
+- Arrange the project overview yourself: move, resize and remove its cards, and add charts for just that project such as cycle time, cumulative flow and breakdown. Drag the project tabs into your own order. Both are yours and the same on every project.
+- My work you arrange yourself: move, resize and remove its cards and add more. Ticket lists can show tickets assigned to you, reported by you or that you watch, with search, filters (due, priority, status, project, blocked, recently done), grouping and sorting, all kept per list. New cards: Coming up (two-week calendar), Your sprints and Your week, plus dashboard charts for your own tickets.
+- WL-22: a weekly summary email on Mondays for people who see other people's numbers: last week's done, new, open and overdue counts, projects that are slipping or at risk, and the oldest overdue tickets, counting only what they can see. Sent through the email connection; each person can turn it off in Settings → Notifications.
+- WL-14: a 1:1 view of one person's work, by sprint, month or year: what they finished, reviewed, commented on and carried over, how long their work waited in review or on someone else's ticket, and reopened tickets with reopen counts. No ranking. Open it from **1:1 view** on the dashboard or by clicking a name in Workload; everyone can see their own.
+- WL-21: flow widgets. Cycle time (85% of work done within N days), Ageing work (what's been in progress too long), Cumulative flow, Sprint report (committed, added, removed, done, carried over) and Breakdown by any field, including custom fields. Status and sprint changes are now kept for these, even with history switched off.
+- A copy button next to the project key on the project overview.
+- A **+** button in each board column's header opens New ticket with that status (and the current sprint) already chosen.
+- Codex steps: connect Codex (terminal, editor extension and app) with `codex mcp add` and sign in with `codex mcp login`, or use a token.
+- Star projects, doc spaces and forms (the gold star on hover, in the side menu or on their pages). The side menu lists starred ones first, then the rest from A to Z, and shows 5 of each with Show more leading to the full page. Stars and recent visits are yours and follow you to other devices and the phone app.
+- Switch project from the project name at the top left of any project page. It opens a list of your projects (starred first) and keeps you on the same tab.
+
+### Changed
+- **A new look.** A fresh colour theme in light and dark mode: calm greys, a violet brand colour, a dark left menu and the Inter font. Project, status, type and label colours you never changed move to the new set; ones you picked stay as they are.
+- **Priorities show arrows, like Jira:** double up for Urgent, up for High, equals for Medium, down for Low. Priorities you renamed or gave your own icon keep it.
+- **Easier-to-read timeline.** Bars are rounded with a stronger fill and outline, show the assignee's picture when there's room, late tickets get a red ring, weekends are shaded, and today is a clear line with a label. To-do work is blue.
+- **Dashboard edit mode looks different.** Customise shows an "Editing layout" bar and a dashed frame around each card. While you drag a card, its new place is marked and a preview follows the pointer; after the drop the card stays put instead of jumping back first.
+- The settings menu stays in place while the page beside it scrolls, and the left menu no longer moves when a page scrolls. Each page opens at the top.
+- **Media library** moved out of the left menu; find it in Settings.
+- The Media library storage card is clearer: database and file storage each with a big number, % used and a bar, file counts, and the largest tables.
+- The AI app setup panel is cleaner: numbered steps with a line between them, and notes and warnings in boxes.
+- Changes made by Workloop itself (automations, merged pull requests) show "Workloop" with a computer icon on a grey circle instead of "Someone".
+- Board cards are rearranged: priority at the top right, labels in their own row, dates and the assignee at the bottom.
+- WQL queries are darker and bolder, so they're easier to read.
+- Checkboxes are easier to see, mostly in dark mode.
+- **Clearer Project health cards.** % done as a ring in the health colour next to the reason, and Open, Overdue and Pace in one row (overdue in red).
+
+- WL-27: a ticket's Development (pull requests, branches and commits from GitHub or Bitbucket) is now its own block in the right-hand column, under Properties: one line each for pull requests (with how many are open, merged and closed), branches and commits. Clicking a line opens a side panel on that tab: Pull requests grouped Open, Merged and Closed, Branches, and Commits grouped by day, split by repository when there's more than one. The hand-pasted pull request link and the branch name to copy moved into the same panel.
+- One set of UI rules for every screen (docs/ui-rules.md): a fixed set of text sizes, spacing steps, card padding, corners and meaning colours. Pages now line up: settings pages use the same title and side padding as the rest of the app, cards sit 16px apart, small uppercase labels look the same everywhere, and green, yellow, red and blue text switch correctly in dark mode.
+- The Projects, Docs and Forms pages are grouped Starred, Recently opened and the rest. Doc space and form cards have a coloured icon and wash, a big page or response count, and say when they were last edited; forms say whether they're accepting responses and whether they make tickets.
+- Customise on the project overview moved to the header, next to Settings.
+- Projects, Docs and Forms open as a list by default, one row each with the main details (fewer on phones). A List / Grid switch at the top shows cards instead, and each person's choice is kept per page in their browser. Cards are smaller: up to 4 in a row on wide screens.
+- New grid cards for doc spaces and forms. A space card shows its coloured icon, name, description and a row with pages, members and when it was last edited, with a second sheet peeking out underneath so it reads as a pile of pages. A form card shows its coloured icon, Open or Closed, who can fill it, whether it makes tickets, and its response count large at the bottom.
+- Each doc space and form has its own colour, the same everywhere: in the side menu, on its card, on its page and in pickers. Each kind of question (short text, long text, dropdown, checkbox, date, file, rating) has a colour too, in the form builder, the responses summary and the ticket field mapping. The form builder's top bar uses the form's colour, and each question shows its number (1, 2, 3…) in a grey box outside its card; the same numbers show on responses and in the summary.
+- Viewing a form response: the side panel shows the form's icon, Newer and Older arrows to move between responses, who sent it, when, from where and its ticket in one box, then each answer with its question's number and how many were answered.
+- AI apps are grouped by who makes them, on the Integrations tab and in Settings › AI connection. Claude is one card for the Claude app (web, desktop and phone) and Claude Code; ChatGPT is one card for ChatGPT and Codex. A card shows a small tag for each, with a check on the ones you connected, and its side panel has a tab for each with what kind it is (chat app or coding agent), that it's personal, and its steps. This leaves room for more kinds later, such as agents.
+- The Integrations tab header is simpler: one "N of 14 apps connected" summary with a progress bar, filters by kind and by status as two compact switches, and a search box (searching "codex" finds ChatGPT).
+- A ticket's sections (Sub-tasks, Links, Attachments, Linked docs, Activity) each have a soft colour and icon, so they're easier to tell apart.
+- A ticket's description box is at least 5 lines tall and the comment box at least 3, so there's room to start writing (also in the new ticket form).
+- The dashboard is now one view for everyone who may see it, instead of a personal and a team view. Workload shows only the people your role lets you see, and people who can't see others' numbers start with their own tickets. The filter is saved with each dashboard instead of in the page address.
+- More colour where it means something: charts use blue, green, yellow, violet and cyan, with done always green; number cards show a coloured icon; the dashboard's change chip is green when better and red when worse. Progress bars are coloured by how they're going: against time used when there's a deadline (green on track, yellow a little behind, red far behind or late), otherwise yellow, blue, then green as they fill. @person mentions are blue, #ticket mentions green, and mentions of you yellow. Sprint rows show a percentage, time left and counts in words, and say when work was left over. The timeline can colour bars by status, person or priority (Display › Colour by) with a colour key, shows each ticket's status on its bar, and crosses out done work. Workload cells with work are lightly tinted.
+- Standard colours for meaning, in light and dark mode: green for good or running, yellow for needs attention, red for failed or late, blue for information or planned. The Scrum badge is blue and Kanban green; planned sprints and open milestones are blue; active sprints and finished milestones green; failed GitHub deliveries red; unused media and the offline notice yellow.
+
+### Fixed
+- Project icons in the project switcher were hard to see on coloured backgrounds.
+- Two quick changes to a form's settings in a row no longer fail with "Someone else saved a newer version".
+
+- A merged pull request now also closes tickets named only in its commit messages (for example several tickets in one pull request), not just those in its title, branch name or description. Only commits pushed to its branch since that branch was last merged count, so long-lived branches don't close everything they ever mentioned. Works for GitHub and Bitbucket, when "Move tickets to Done when the pull request merges" is on.
+- The Workload and Timeline grids scroll up and down again: they fit the window and scroll inside it, with their headers kept in view.
+- My work cards no longer pad their content twice, so it lines up with each card's title.
+
 ## [0.3.4] - 2026-12-26
 
 ### Changed

@@ -4,7 +4,7 @@ import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { CalendarDays } from "lucide-react";
 import { formatPlainDate, isOverdue } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
-import { PRIORITY_META, PriorityIcon } from "./item-meta";
+import { PriorityIcon, usePriorityName } from "./item-meta";
 import type { Enum } from "@/lib/client/types";
 
 /**
@@ -18,7 +18,7 @@ export type ChipTone = "default" | "danger" | "warning" | "success" | "primary" 
 const TONES: Record<ChipTone, string> = {
   default: "border-border/80 bg-muted/50 text-muted-foreground",
   danger: "tint [--tint:var(--destructive)]",
-  warning: "tint [--tint:var(--status-progress)]",
+  warning: "tint [--tint:var(--tone-yellow)]",
   success: "tint [--tint:var(--status-done)]",
   primary: "border-foreground/10 bg-foreground/[0.06] text-foreground",
   /** Caller sets --tint (e.g. a label colour) through style. */
@@ -31,7 +31,7 @@ export function Chip({ tone = "default", pill, className, children, ...rest }: {
     <span
       {...rest}
       className={cn(
-        "inline-flex h-5 min-w-0 shrink-0 items-center gap-1 border px-1.5 text-[11px] font-medium whitespace-nowrap tabular-nums [&_svg]:size-3 [&_svg]:shrink-0",
+        "inline-flex h-5 min-w-0 shrink-0 items-center gap-1 border px-1.5 text-2xs font-medium whitespace-nowrap tabular-nums [&_svg]:size-3 [&_svg]:shrink-0",
         pill ? "rounded-full" : "rounded-md",
         TONES[tone],
         className,
@@ -45,7 +45,7 @@ export function Chip({ tone = "default", pill, className, children, ...rest }: {
 /** Ticket key like APP-12, in the same mono style everywhere. */
 export function ItemKey({ children, done, className }: { children: ReactNode; done?: boolean; className?: string }) {
   return (
-    <span className={cn("shrink-0 font-mono text-[11px] tracking-tight text-muted-foreground tabular-nums", done && "line-through decoration-muted-foreground/50", className)}>
+    <span className={cn("shrink-0 font-mono text-2xs tracking-tight text-muted-foreground tabular-nums", done && "line-through decoration-muted-foreground/50", className)}>
       {children}
     </span>
   );
@@ -72,11 +72,12 @@ export function DueChip({ due, done, className }: { due: string | null | undefin
 }
 
 /** Priority as a square icon chip; nothing for "none". */
-export function PriorityChip({ priority, className }: { priority: Enum<"priority">; className?: string }) {
+export function PriorityChip({ priority, id, className }: { priority: Enum<"priority">; id?: string | null; className?: string }) {
+  const name = usePriorityName(priority, id);
   if (priority === "none") return null;
   return (
-    <Chip className={cn("size-5 justify-center border-transparent bg-transparent p-0", className)} title={`Priority: ${PRIORITY_META[priority]?.label ?? priority}`}>
-      <PriorityIcon priority={priority} className="size-3.5!" />
+    <Chip className={cn("size-5 justify-center border-transparent bg-transparent p-0", className)} title={`Priority: ${name}`}>
+      <PriorityIcon priority={priority} id={id} className="size-3.5!" />
     </Chip>
   );
 }
@@ -117,12 +118,12 @@ export function LabelChipList({ labels, max = 3, className }: { labels: LabelLik
       {labels.slice(0, max).map((l) => (
         <LabelChip key={l.id} label={l} />
       ))}
-      {labels.length > max ? <span className="text-[11px] text-muted-foreground tabular-nums">+{labels.length - max}</span> : null}
+      {labels.length > max ? <span className="text-2xs text-muted-foreground tabular-nums">+{labels.length - max}</span> : null}
     </span>
   );
 }
 
 /** Uppercase count badge used next to section titles (e.g. "Backlog 15"). */
 export function CountBadge({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground tabular-nums", className)}>{children}</span>;
+  return <span className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-2xs font-medium text-muted-foreground tabular-nums", className)}>{children}</span>;
 }

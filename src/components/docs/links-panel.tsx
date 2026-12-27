@@ -75,7 +75,7 @@ export function LinksPanel({ detail, canEdit }: { detail: DocDetail; canEdit: bo
         <Button variant="ghost" size="sm" className="h-8 gap-1.5" aria-label={`Linked tickets (${links.length})`}>
           <Ticket className="size-4" />
           <span className="hidden sm:inline">Tickets</span>
-          {links.length ? <span className="rounded bg-muted px-1 text-[11px] font-medium tabular-nums">{links.length}</span> : null}
+          {links.length ? <span className="rounded bg-muted px-1 text-2xs font-medium tabular-nums">{links.length}</span> : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[22rem] max-w-[calc(100vw-1rem)] p-0">

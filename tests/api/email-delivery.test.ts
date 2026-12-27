@@ -75,3 +75,45 @@ describe("notification emails", () => {
     await admin.from("email_connection").delete().eq("id", true);
   });
 });
+
+describe("weekly summary (WL-22)", () => {
+  // Due from Monday 07:00 UTC; before that in the week nothing is picked.
+  const weekStart = () => {
+    const d = new Date();
+    const day = (d.getUTCDay() + 6) % 7;
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day, 7);
+  };
+
+  it("goes once a week to people who see others' numbers and haven't turned it off", async () => {
+    const { addItem, makeProject } = await import("./integrations-fixtures");
+    const lead = await user("owner", "weekly-lead");
+    const off = await user("owner", "weekly-off");
+    const plain = await user("member", "weekly-member");
+    const P = await makeProject(lead.id, [], "WK");
+    await addItem(P, lead.id, { assignee_id: lead.id });
+    expect((await off.api.patch("/notifications/prefs", { weekly: false })).body.prefs.weekly).toBe(false);
+
+    const claim = async () => {
+      const { data, error } = await admin.rpc("weekly_email_claim", { p_limit: 100 });
+      expect(error).toBeNull();
+      return (data ?? []) as { user_id: string; week: string; highlights: { totals: { open: number } } }[];
+    };
+    const first = await claim();
+    if (Date.now() < weekStart()) {
+      expect(first.find((r) => r.user_id === lead.id)).toBeUndefined();
+      return;
+    }
+    const mine = first.find((r) => r.user_id === lead.id);
+    expect(mine).toBeDefined();
+    expect(mine!.highlights.totals.open).toBeGreaterThan(0);
+    expect(first.find((r) => r.user_id === off.id)).toBeUndefined();
+    expect(first.find((r) => r.user_id === plain.id)).toBeUndefined();
+
+    // Claimed: not picked again while it's being sent; once sent, done for the week.
+    expect((await claim()).find((r) => r.user_id === lead.id)).toBeUndefined();
+    await admin.rpc("weekly_email_result", { p_user: lead.id, p_week: mine!.week, p_ok: true });
+    const row = await admin.from("weekly_emails").select("status,sent_at").eq("user_id", lead.id).single();
+    expect(row.data).toMatchObject({ status: "sent" });
+    expect(row.data!.sent_at).not.toBeNull();
+  });
+});

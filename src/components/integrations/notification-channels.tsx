@@ -90,7 +90,7 @@ export function NotificationChannels({ scope, kind, startAdding = false }: {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-medium">{list.length} {list.length === 1 ? what : `${what}s`}</p>
+        <p className="text-ui font-medium">{list.length} {list.length === 1 ? what : `${what}s`}</p>
         <Button size="sm" variant="outline" onClick={() => setView("add")}><Plus /> Add another</Button>
       </div>
       <ul className="divide-y rounded-lg border">
@@ -165,7 +165,7 @@ function ChannelRow({ c, scope, events, onView }: { c: Channel; scope: Scope; ev
       </div>
       </div>
       {confirm ? (
-        <div role="alert" className="mt-3 flex flex-col gap-3 rounded-lg border border-dashed p-3 text-[13px] sm:flex-row sm:items-center">
+        <div role="alert" className="mt-3 flex flex-col gap-3 rounded-lg border border-dashed p-3 text-ui sm:flex-row sm:items-center">
           <p className="min-w-0 flex-1">
             <b>Remove {c.name}?</b>{" "}
             <span className="text-muted-foreground">Workloop stops posting there and deletes the saved address and delivery log. The webhook itself stays in {KIND_NAME[c.kind]} until you delete it there.</span>
@@ -203,14 +203,14 @@ function SetupSteps({ kind }: { kind: ChannelKind }) {
     ],
     webhook: [
       <>Workloop sends a JSON <b>POST</b> to your https address for each event you pick.</>,
-      <>Each request is signed. After you save, you get a signing secret to check the <code className="rounded bg-muted px-1 font-mono text-[11px]">X-Workloop-Signature</code> header.</>,
+      <>Each request is signed. After you save, you get a signing secret to check the <code className="rounded bg-muted px-1 font-mono text-2xs">X-Workloop-Signature</code> header.</>,
     ],
   };
   return (
-    <ol className="space-y-1.5 rounded-lg bg-muted/50 p-3 text-[13px]">
+    <ol className="space-y-1.5 rounded-lg bg-muted/50 p-3 text-ui">
       {steps[kind].map((s, i) => (
         <li key={i} className="flex gap-2">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-background text-[11px] font-medium ring-1 ring-border">{i + 1}</span>
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-background text-2xs font-medium ring-1 ring-border">{i + 1}</span>
           <span className="min-w-0">{s}</span>
         </li>
       ))}
@@ -226,7 +226,7 @@ function EventPicker({ events, value, onChange }: { events: EventDef[]; value: s
         {events.map((e) => {
           const id = `ev-${e.key}`;
           return (
-            <label key={e.key} htmlFor={id} className="flex items-center gap-2 text-[13px]">
+            <label key={e.key} htmlFor={id} className="flex items-center gap-2 text-ui">
               <Checkbox
                 id={id}
                 checked={value.includes(e.key)}
@@ -246,7 +246,7 @@ function InPlace({ title, text, label, children }: { title: string; text?: React
   return (
     <section aria-label={label ?? title} className="space-y-4 rounded-lg border p-4">
       <div>
-        <p className="text-[13px] font-semibold">{title}</p>
+        <p className="text-ui font-semibold">{title}</p>
         {text ? <p className="text-xs text-muted-foreground">{text}</p> : null}
       </div>
       {children}
@@ -288,7 +288,7 @@ function AddForm({ scope, events, kind: fixed, onCancel, onDone }: {
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
                 className={cn(
-                  "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent/50",
+                  "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-ui transition-colors hover:bg-accent/50",
                   kind === k && "border-foreground bg-accent/40 font-medium",
                 )}
               >
@@ -360,7 +360,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
   sent: { label: "Sent", className: "text-muted-foreground" },
   pending: { label: "Waiting", className: "text-muted-foreground" },
   sending: { label: "Sending", className: "text-muted-foreground" },
-  failed: { label: "Will retry", className: "text-amber-700 dark:text-amber-400" },
+  failed: { label: "Will retry", className: "text-warning" },
   dead: { label: "Stopped", className: "text-destructive" },
 };
 
@@ -377,7 +377,7 @@ function LogView({ channel, events, onDone }: { channel: Channel; events: EventD
       ) : (
         <ul className="divide-y rounded-lg border">
           {q.data.deliveries.map((d) => (
-            <li key={d.id} className="flex items-start gap-3 px-3 py-2.5 text-[13px]">
+            <li key={d.id} className="flex items-start gap-3 px-3 py-2.5 text-ui">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2">
                   <span className="font-medium">{label(d.event)}</span>
@@ -408,12 +408,12 @@ function LogView({ channel, events, onDone }: { channel: Channel; events: EventD
 function SecretView({ secret, onDone }: { secret: string; onDone: () => void }) {
   return (
     <InPlace title="Signing secret" text="Copy it now; it's shown only once. Use it to check that requests really come from Workloop.">
-      <div className="space-y-3 text-[13px]">
+      <div className="space-y-3 text-ui">
         <CopyField value={secret} label="Signing secret" secret />
         <p>
-          Each request has <code className="rounded bg-muted px-1 font-mono text-[12px]">X-Workloop-Timestamp</code> and{" "}
-          <code className="rounded bg-muted px-1 font-mono text-[12px]">X-Workloop-Signature: sha256=…</code>. The signature is HMAC-SHA256 of{" "}
-          <code className="rounded bg-muted px-1 font-mono text-[12px]">timestamp + &quot;.&quot; + raw body</code> with this secret, in hex. Reject requests older than 5 minutes.
+          Each request has <code className="rounded bg-muted px-1 font-mono text-xs">X-Workloop-Timestamp</code> and{" "}
+          <code className="rounded bg-muted px-1 font-mono text-xs">X-Workloop-Signature: sha256=…</code>. The signature is HMAC-SHA256 of{" "}
+          <code className="rounded bg-muted px-1 font-mono text-xs">timestamp + &quot;.&quot; + raw body</code> with this secret, in hex. Reject requests older than 5 minutes.
         </p>
       </div>
       <div className="flex justify-end"><Button onClick={onDone}>Done</Button></div>

@@ -12,7 +12,7 @@ export const GET = route({}, async ({ db, user }) => {
 
 const kinds = z.object(Object.fromEntries(NOTIFICATION_KINDS.map((k) => [k, z.boolean().optional()]))).strict();
 const body = z
-  .object({ sounds: z.boolean().optional(), kinds: kinds.optional(), email: z.boolean().optional(), email_kinds: kinds.optional() })
+  .object({ sounds: z.boolean().optional(), kinds: kinds.optional(), email: z.boolean().optional(), email_kinds: kinds.optional(), weekly: z.boolean().optional() })
   .strict()
   .refine((b) => Object.values(b).some((v) => v !== undefined), "Nothing to change");
 

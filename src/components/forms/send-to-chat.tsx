@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, Hash, Lock, MessagesSquare, Send } from "lucide-react";
+import { Hash, Lock, MessagesSquare, Send } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { PickerCheck, PickerTrigger } from "@/components/ui/picker-trigger";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -14,7 +16,6 @@ import { PendingButton } from "@/components/common/pending-button";
 import { BrandIcon } from "@/components/integrations/brand-icons";
 import { get, post } from "@/lib/client/api";
 import { errorText } from "@/lib/client/action-toast";
-import { cn } from "@/lib/utils";
 import type { Form } from "./types";
 
 type Provider = "slack" | "teams";
@@ -27,10 +28,10 @@ export function SendToChat({ form }: { form: Form }) {
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => setOpen("slack")} disabled={!form.accepting}>
+        <Button variant="outline" onClick={() => setOpen("slack")} disabled={!form.accepting || !form.published_at}>
           <BrandIcon brand="slack" /> Send to Slack
         </Button>
-        <Button variant="outline" onClick={() => setOpen("teams")} disabled={!form.accepting}>
+        <Button variant="outline" onClick={() => setOpen("teams")} disabled={!form.accepting || !form.published_at}>
           <BrandIcon brand="teams" /> Send to Teams
         </Button>
       </div>
@@ -39,8 +40,15 @@ export function SendToChat({ form }: { form: Form }) {
   );
 }
 
+/** Channel kind at a glance: a lock for private ones, a chat bubble for Teams chats, # otherwise. */
+function ChannelIcon({ provider, target }: { provider: Provider; target: Target }) {
+  const Icon = provider === "teams" && target.private ? MessagesSquare : target.private ? Lock : Hash;
+  return <Icon className="size-4 text-muted-foreground" />;
+}
+
 function SendDialog({ form, provider, onClose }: { form: Form; provider: Provider; onClose: () => void }) {
   const [channel, setChannel] = useState<Target | null>(null);
+  const [picking, setPicking] = useState(false);
   const [message, setMessage] = useState("");
   const targets = useQuery({
     queryKey: ["forms", form.id, "send-targets", provider],
@@ -82,25 +90,41 @@ function SendDialog({ form, provider, onClose }: { form: Form; provider: Provide
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label>Channel</Label>
-              <Command className="rounded-lg border" data-testid="send-targets">
-                <CommandInput placeholder={provider === "slack" ? "Search channels" : "Search channels and chats"} />
-                <CommandList className="max-h-52">
-                  <CommandEmpty>
-                    {list.length
-                      ? "No channel with that name."
-                      : provider === "teams"
-                        ? "Workloop isn't in any Teams channel yet. Add the Workloop app to a team, or mention @Workloop in a channel, then try again."
-                        : "No channels found."}
-                  </CommandEmpty>
-                  {list.map((t) => (
-                    <CommandItem key={t.id} value={`${t.name} ${t.id}`} onSelect={() => setChannel(t)} className="gap-2">
-                      {provider === "teams" && t.private ? <MessagesSquare className="text-muted-foreground" /> : t.private ? <Lock className="text-muted-foreground" /> : <Hash className="text-muted-foreground" />}
-                      <span className="truncate">{t.name}</span>
-                      <Check className={cn("ml-auto", channel?.id === t.id ? "opacity-100" : "opacity-0")} />
-                    </CommandItem>
-                  ))}
-                </CommandList>
-              </Command>
+              <Popover open={picking} onOpenChange={setPicking}>
+                <PopoverTrigger asChild>
+                  <PickerTrigger aria-expanded={picking} aria-label="Channel" placeholder={!channel}>
+                    {channel ? (
+                      <>
+                        <ChannelIcon provider={provider} target={channel} />
+                        <span className="truncate">{channel.name}</span>
+                      </>
+                    ) : (
+                      "Pick a channel"
+                    )}
+                  </PickerTrigger>
+                </PopoverTrigger>
+                <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+                  <Command data-testid="send-targets">
+                    <CommandInput placeholder={provider === "slack" ? "Search channels" : "Search channels and chats"} />
+                    <CommandList className="max-h-60">
+                      <CommandEmpty>
+                        {list.length
+                          ? "No channel with that name."
+                          : provider === "teams"
+                            ? "Workloop isn't in any Teams channel yet. Add the Workloop app to a team, or mention @Workloop in a channel, then try again."
+                            : "No channels found."}
+                      </CommandEmpty>
+                      {list.map((t) => (
+                        <CommandItem key={t.id} value={`${t.name} ${t.id}`} onSelect={() => { setChannel(t); setPicking(false); }} className="gap-2">
+                          <ChannelIcon provider={provider} target={t} />
+                          <span className="truncate">{t.name}</span>
+                          <PickerCheck on={channel?.id === t.id} />
+                        </CommandItem>
+                      ))}
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
               {provider === "slack" ? <p className="text-xs text-muted-foreground">Private channels show here once the Workloop app is added to them.</p> : null}
             </div>
             <div className="space-y-1.5">

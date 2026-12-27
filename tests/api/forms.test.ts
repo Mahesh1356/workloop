@@ -42,7 +42,9 @@ describe("forms", () => {
     expect(c.status).toBe(201);
     const r = await by.api.patch(`/forms/${c.body.form.id}`, { version: c.body.form.version, fields, ...patch });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
-    return r.body.form;
+    const p = await by.api.post(`/forms/${c.body.form.id}/publish`, { version: r.body.form.version });
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    return p.body.form;
   }
 
   it("members create forms; guests can't (forms.create)", async () => {
@@ -104,6 +106,29 @@ describe("forms", () => {
     expect((await member.api.get(`/public/forms/${form.slug}`)).status).toBe(200);
     expect((await outsider.api.get(`/public/forms/${form.slug}`)).status).toBe(404);
     expect((await outsider.api.post(`/public/forms/${form.slug}/submit`, { answers: { q1title: "hi" } })).status).toBe(404);
+  });
+
+  it("WL-30: a form can be for the members of several projects", async () => {
+    // The older single-project field still works, and fills the list.
+    const form = await newForm(owner, { access: "project", access_project_id: projectId });
+    expect(form.access_project_ids).toEqual([projectId]);
+    // A second private project that only the outsider is in (besides the owner).
+    const key2 = uniqueKey("FN");
+    const p2 = await owner.api.post("/projects", { key: key2, name: `Forms ${key2}`, visibility: "private", method: "kanban" });
+    expect((await owner.api.post(`/projects/${key2}/members`, { user_id: outsider.id, role: "member" })).status).toBe(201);
+    const both = await owner.api.patch(`/forms/${form.id}`, { version: form.version, access_project_ids: [projectId, p2.body.project.id] });
+    expect(both.status, JSON.stringify(both.body)).toBe(200);
+    expect(both.body.form.access_project_ids).toHaveLength(2);
+    expect(both.body.form.access_project_id).toBe(projectId);
+    expect((await member.api.get(`/public/forms/${form.slug}`)).status).toBe(200);
+    expect((await outsider.api.get(`/public/forms/${form.slug}`)).status).toBe(200);
+    expect((await guest.api.get(`/public/forms/${form.slug}`)).status).toBe(404);
+    // The list can't be empty while the form is for chosen projects.
+    expect((await owner.api.patch(`/forms/${form.id}`, { version: both.body.form.version, access_project_ids: [] })).status).toBe(400);
+    // Leaving project access clears the list.
+    const ws = await owner.api.patch(`/forms/${form.id}`, { version: both.body.form.version, access: "workspace" });
+    expect(ws.body.form.access_project_ids).toEqual([]);
+    expect(ws.body.form.access_project_id).toBeNull();
   });
 
   it("public forms: no sign-in, spam trap and a per-sender limit", async () => {
@@ -261,6 +286,68 @@ describe("forms", () => {
     const lists = await owner.api.get("/forms");
     expect(lists.body.managed.find((f: any) => f.id === form.id).deleted_at).toBeTruthy();
     expect((await owner.api.post(`/forms/${form.id}`, { restore: true })).status).toBe(200);
+  });
+
+  it("a new form is a draft until published; after that, edits wait for Publish changes", async () => {
+    const c = await owner.api.post("/forms", { title: "Lunch order" });
+    const form = c.body.form;
+    expect(form.published_at).toBeNull();
+    // Not published yet: nobody can fill it, but its manager gets a preview.
+    expect((await member.api.get(`/public/forms/${form.slug}`)).status).toBe(404);
+    expect((await member.api.post(`/public/forms/${form.slug}/submit`, { answers: {} })).status).toBe(404);
+    const pre = await owner.api.get(`/public/forms/${form.slug}`);
+    expect(pre.body.preview).toBe(true);
+    expect(pre.body.published).toBe(false);
+    // Before publishing, edits change the form itself.
+    const e1 = await owner.api.patch(`/forms/${form.id}`, { version: form.version, fields });
+    expect(e1.body.form.fields).toHaveLength(fields.length);
+    expect(e1.body.form.draft).toBeNull();
+    const pub = await owner.api.post(`/forms/${form.id}/publish`, { version: e1.body.form.version });
+    expect(pub.status).toBe(200);
+    expect(pub.body.form.published_at).toBeTruthy();
+    expect((await owner.api.post(`/forms/${form.id}/publish`, { version: pub.body.form.version })).status).toBe(409);
+    expect((await member.api.get(`/public/forms/${form.slug}`)).body.form.title).toBe("Lunch order");
+
+    // After publishing, edits are saved as a draft: fillers still see the live version.
+    const e2 = await owner.api.patch(`/forms/${form.id}`, { version: pub.body.form.version, title: "Team lunch", fields: fields.slice(1) });
+    expect(e2.status).toBe(200);
+    expect(e2.body.form.title).toBe("Lunch order");
+    expect(e2.body.form.draft.title).toBe("Team lunch");
+    expect(e2.body.form.fields).toHaveLength(fields.length);
+    const filled = await member.api.get(`/public/forms/${form.slug}`);
+    expect(filled.body.form.title).toBe("Lunch order");
+    expect(filled.body.preview).toBeUndefined();
+    const prev = await owner.api.get(`/public/forms/${form.slug}?preview=1`);
+    expect(prev.body.form.title).toBe("Team lunch");
+    expect(prev.body.form.accepting).toBe(false);
+    // Settings still apply straight away.
+    const s1 = await owner.api.patch(`/forms/${form.id}`, { version: e2.body.form.version, thank_you: "Thanks!" });
+    expect(s1.body.form.thank_you).toBe("Thanks!");
+    expect(s1.body.form.draft.title).toBe("Team lunch");
+
+    // Discard goes back to the live version.
+    const d = await owner.api.del(`/forms/${form.id}/draft`, { version: s1.body.form.version });
+    expect(d.status).toBe(200);
+    expect(d.body.form.draft).toBeNull();
+    expect((await owner.api.del(`/forms/${form.id}/draft`, { version: d.body.form.version })).status).toBe(409);
+
+    // Editing back to exactly the live version leaves nothing to publish.
+    const e3 = await owner.api.patch(`/forms/${form.id}`, { version: d.body.form.version, title: "Team lunch" });
+    const e4 = await owner.api.patch(`/forms/${form.id}`, { version: e3.body.form.version, title: "Lunch order" });
+    expect(e4.body.form.draft).toBeNull();
+
+    // Publish changes: the draft goes live, and a ticket field mapped to a removed question is unmapped.
+    const m = await owner.api.patch(`/forms/${form.id}`, { version: e4.body.form.version, ticket_map: { title_field: "q1title" } });
+    const e5 = await owner.api.patch(`/forms/${form.id}`, { version: m.body.form.version, title: "Team lunch", fields: fields.slice(1) });
+    expect(e5.body.form.ticket_map.title_field).toBe("q1title");
+    const live = await owner.api.post(`/forms/${form.id}/publish`, { version: e5.body.form.version });
+    expect(live.body.form.title).toBe("Team lunch");
+    expect(live.body.form.fields).toHaveLength(fields.length - 1);
+    expect(live.body.form.draft).toBeNull();
+    expect(live.body.form.ticket_map.title_field).toBeNull();
+    expect((await member.api.get(`/public/forms/${form.slug}`)).body.form.title).toBe("Team lunch");
+    // Only managers publish.
+    expect((await member.api.post(`/forms/${form.id}/publish`, { version: live.body.form.version })).status).toBe(404);
   });
 
   it("only managers see and change a form", async () => {

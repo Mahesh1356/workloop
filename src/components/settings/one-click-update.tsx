@@ -26,7 +26,7 @@ export function UpdateOptions() {
   return (
     <section className="divide-y rounded-xl border bg-card text-sm" data-testid="update-options">
       {data && !data.connected ? (
-        <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-3 px-5 py-3">
           <span aria-hidden className="size-1.5 rounded-full border border-muted-foreground/60" />
           <p className="min-w-0 flex-1 text-muted-foreground">
             Not connected to GitHub. Update asks for a token the first time, or connect now to turn on automatic updates.
@@ -35,10 +35,10 @@ export function UpdateOptions() {
         </div>
       ) : null}
       {data?.connected ? (
-        <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-          <span aria-hidden className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+        <div className="flex flex-wrap items-center gap-3 px-5 py-3">
+          <span aria-hidden className="size-1.5 rounded-full bg-(--tone-green)" />
           <p className="min-w-0 flex-1">
-            <span className="font-medium text-emerald-700 dark:text-emerald-400">Connected</span>
+            <span className="font-medium text-success">Connected</span>
             <span className="text-muted-foreground"> to GitHub · </span>
             <span className="font-mono">{data.repo}</span>
             {data.autoUpdate ? <span className="text-muted-foreground"> · installs new releases automatically</span> : null}
@@ -46,7 +46,7 @@ export function UpdateOptions() {
           <Button size="sm" variant="outline" onClick={() => setOpen(true)}>Manage</Button>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+      <div className="flex flex-wrap items-center gap-3 px-5 py-3">
         <p className="min-w-0 flex-1 text-muted-foreground">Not on GitHub and Vercel, or rather do it yourself?</p>
         <a href={MANUAL_UPDATE_DOCS_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
           Update by hand <ExternalLink className="size-3.5" />
@@ -57,7 +57,7 @@ export function UpdateOptions() {
           <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid="github-panel">
             <div className="border-b p-5 pr-12">
               <SheetTitle className="text-base">GitHub connection</SheetTitle>
-              <SheetDescription className="mt-1.5 text-[13px]">Update uses it to install new releases into your repository; Vercel then deploys them.</SheetDescription>
+              <SheetDescription className="mt-1.5 text-ui">Update uses it to install new releases into your repository; Vercel then deploys them.</SheetDescription>
             </div>
             <div className="p-5">
               {data.connected ? <Connected link={data} onDisconnected={() => setOpen(false)} /> : <ConnectForm link={data} version={null} />}
@@ -161,7 +161,7 @@ function Connected({ link, onDisconnected }: { link: UpdateLink; onDisconnected?
   return (
     <div className="space-y-4 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
+        <CheckCircle2 className="size-4 text-success" />
         <p className="min-w-0 flex-1">
           Connected to <a href={`https://github.com/${link.repo}`} target="_blank" rel="noreferrer" className="font-mono font-medium hover:underline">{link.repo}</a>
           {link.tokenHint ? <span className="text-muted-foreground"> · token {link.tokenHint}</span> : null}
@@ -212,7 +212,7 @@ export function UpdatePanel({ open, onOpenChange, version }: { open: boolean; on
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl" data-testid="update-panel">
         <div className="border-b p-5 pr-12">
           <SheetTitle className="text-base">Update Workloop{version ? ` to ${version}` : ""}</SheetTitle>
-          <SheetDescription className="mt-1.5 text-[13px]">
+          <SheetDescription className="mt-1.5 text-ui">
             {link.data && !link.data.connected
               ? "Connect your Workloop repository on GitHub once. Then this and every later update installs with one click."
               : "You can close this panel; the update carries on. Your team keeps working on the current version until the new one is live."}
@@ -322,7 +322,7 @@ function InstallProgress({ open, version, running, onClose }: { open: boolean; v
         <Step state={phase === "deploying" || phase === "slow" ? "now" : phase === "done" ? "done" : "todo"}>Build and deploy (database changes run here)</Step>
       </ol>
       {phase === "failed" ? (
-        <p className="rounded-lg bg-red-500/[0.07] p-3 text-sm text-red-800 dark:text-red-200">
+        <p className="rounded-lg bg-destructive/[0.07] p-3 text-sm text-destructive">
           {error ?? "The update workflow didn't finish. Nothing changed for your team. Open the run on GitHub to see why."}
         </p>
       ) : null}
@@ -368,9 +368,9 @@ function Step({ state, failed, children }: { state: "todo" | "now" | "done"; fai
   return (
     <li className="flex items-center gap-2.5">
       {failed ? (
-        <XCircle className="size-4 text-red-600" />
+        <XCircle className="size-4 text-destructive" />
       ) : state === "done" ? (
-        <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
+        <CheckCircle2 className="size-4 text-success" />
       ) : state === "now" ? (
         <Loader2 className="size-4 animate-spin text-muted-foreground" />
       ) : (

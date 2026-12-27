@@ -301,6 +301,7 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ViewHeader
+        contained
         icon={ListTodo}
         title="Backlog"
         meta={
@@ -320,7 +321,7 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
 
       <div className="flex-1 overflow-y-auto">
         <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={reset}>
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-3 py-4 pb-28 md:px-6">
+          <div className="page-width flex flex-col gap-4 px-3 py-4 pb-28 md:px-6">
             {data.sprints.map((s) => (
               <SprintBox key={s.id} projectKey={projectKey} sprint={s} ids={view[cid(s.id)] ?? []} itemsById={itemsById} editable={editable} sprintDays={project.sprint_days} rowProps={rowProps} />
             ))}
@@ -443,7 +444,7 @@ function SprintBox({
         title={
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="truncate">{sprint.name}</span>
-            {active ? <Badge className="tint h-5 border px-1.5 text-[11px] [--tint:var(--status-done)]">Active</Badge> : null}
+            {active ? <Badge className="tint h-5 border px-1.5 text-2xs [--tint:var(--status-done)]">Active</Badge> : null}
             <span className="inline-flex flex-wrap items-center gap-1 text-xs font-normal text-muted-foreground">
               <CalendarRange className="size-3.5" /> <span className="whitespace-nowrap">{sprintRange(sprint)}</span>
               {active ? <span className="ml-1 whitespace-nowrap text-foreground/70">· {sprintTimeLeft(sprint)}</span> : null}
@@ -637,7 +638,7 @@ function Row({
       onClick={(e) => onRowClick(e, card)}
       {...pendingProps(saving)}
       className={cn(
-        "group/row flex cursor-pointer items-center gap-2 bg-card px-2 py-2 text-[13px] transition-[background-color,opacity] select-none hover:bg-accent/50 sm:px-3",
+        "group/row flex cursor-pointer items-center gap-2 bg-card px-2 py-2 text-ui transition-[background-color,opacity] select-none hover:bg-accent/50 sm:px-3",
         saving && !dragging && "opacity-70",
         isSel && "bg-primary/[0.06] hover:bg-primary/[0.09]",
         dragging && "opacity-40",
@@ -670,7 +671,7 @@ function Row({
       <span className="hidden md:inline-flex"><LabelDots ids={card.labels} labels={lookups.labels} max={2} /></span>
       {showStatus && status ? <Chip className="hidden bg-transparent font-normal lg:inline-flex">{status.name}</Chip> : null}
       <span className="hidden sm:inline-flex"><DueChip due={card.due_date} done={done} /></span>
-      {card.priority !== "none" ? <PriorityIcon priority={card.priority} className="size-3.5" /> : null}
+      {card.priority !== "none" ? <PriorityIcon priority={card.priority} id={card.priority_id} className="size-3.5" /> : null}
       <PointsChip points={card.story_points} className={card.story_points == null ? "" : undefined} />
       <UserAvatar user={person ?? null} size="xs" />
     </div>

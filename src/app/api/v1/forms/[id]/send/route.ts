@@ -18,6 +18,7 @@ const body = z.object({
 export const POST = route({ params: formParams, body, limit: "invite" }, async ({ db, params, body, user, service }) => {
   const form = await loadManagedForm(db, params.id, user);
   if (form.deleted_at) throw badRequest("This form is in the trash.");
+  if (!form.published_at) throw conflict("Publish this form before sending it.");
   if (!form.accepting) throw conflict("Turn on \"Accepting responses\" before sending this form.");
   const link = await formLinkUrl(form.slug);
   const intro = body.message?.trim() || null;

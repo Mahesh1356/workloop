@@ -6,7 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
-import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
+import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon, usePriorityName } from "@/components/common/item-meta";
+import { useProjectPriorities } from "@/components/common/priorities";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { ItemKey, LabelChipList, type LabelLike } from "@/components/common/chips";
 import { usePeople } from "@/lib/client/hooks";
@@ -153,7 +154,7 @@ export function PropButton({
         variant === "property" && "h-8 w-full rounded-md px-2 hover:bg-accent disabled:hover:bg-transparent",
         variant === "chip" && "h-7 rounded-md border bg-card px-2 text-xs shadow-xs hover:bg-accent [&_svg:not([class*='size-'])]:size-3.5",
         variant === "icon" && "size-7 justify-center rounded-md hover:bg-accent",
-        variant === "cell" && "h-7 w-full rounded-md px-1.5 text-[13px] hover:bg-accent",
+        variant === "cell" && "h-7 w-full rounded-md px-1.5 text-ui hover:bg-accent",
         variant === "cell" && muted && "[&>svg]:opacity-70",
         pendingClass(pending),
         className,
@@ -197,18 +198,45 @@ export function StatusPicker({ meta, value, onChange, ...c }: Common & { meta: P
 
 const PRIORITY_ORDER: Priority[] = ["urgent", "high", "medium", "low", "none"];
 
-export function PriorityPicker({ value, onChange, ...c }: Common & { value: Priority | null | undefined; onChange: (p: Priority) => void }) {
+/** What a priority choice changes: always the level, and the project's own priority when known. */
+export type PriorityChoice = { priority: Priority; priority_id?: string };
+
+/**
+ * Pick a priority. With `projectId` it offers that project's own priorities (Project
+ * settings › Priorities); without it (tickets from several projects) the five standard levels.
+ */
+export function PriorityPicker({
+  value,
+  priorityId,
+  projectId,
+  onChange,
+  ...c
+}: Common & { value: Priority | null | undefined; priorityId?: string | null; projectId?: string | null; onChange: (v: PriorityChoice) => void }) {
   const p = value ?? "none";
+  const own = useProjectPriorities(projectId);
+  const name = usePriorityName(p, priorityId);
+  const useOwn = !!own?.length;
+  const current = useOwn ? (priorityId ?? own.find((o) => o.level === p)?.id ?? "") : p;
   return (
     <Picker
       placeholder="Set priority…"
-      value={p}
+      value={current}
       align={c.align}
       disabled={c.disabled}
-      onChange={(v) => v && onChange(v as Priority)}
-      options={PRIORITY_ORDER.map((k) => ({ value: k, label: PRIORITY_META[k].label, icon: <PriorityIcon priority={k} /> }))}
+      onChange={(v) => {
+        if (!v) return;
+        if (useOwn) {
+          const o = own.find((x) => x.id === v);
+          if (o) onChange({ priority: o.level, priority_id: o.id });
+        } else onChange({ priority: v as Priority });
+      }}
+      options={
+        useOwn
+          ? own.map((o) => ({ value: o.id, label: o.name, icon: <PriorityIcon priority={o.level} id={o.id} /> }))
+          : PRIORITY_ORDER.map((k) => ({ value: k, label: PRIORITY_META[k].label, icon: <PriorityIcon priority={k} /> }))
+      }
       trigger={
-        <PropButton variant={c.variant} pending={c.pending} className={c.className} title={PRIORITY_META[p].label} icon={<PriorityIcon priority={p} />} label={PRIORITY_META[p].label} muted={p === "none"} />
+        <PropButton variant={c.variant} pending={c.pending} className={c.className} title={name} icon={<PriorityIcon priority={p} id={priorityId} />} label={name} muted={p === "none"} />
       }
     />
   );
@@ -315,8 +343,8 @@ export function LabelsPicker({ meta, value, onChange, projectKey, ...c }: Common
           variant={c.variant} pending={c.pending}
           className={cn(c.className, value.length && c.variant === "property" && "h-auto min-h-8 py-1")}
           title="Labels"
-          icon={value.length && c.variant !== "chip" ? undefined : <Tag className="size-4 text-muted-foreground" />}
-          label={value.length ? <LabelChips meta={meta} ids={value} max={c.variant === "property" ? 6 : 2} className="flex-wrap" /> : "Labels"}
+          icon={value.length && c.variant !== "chip" ? undefined : c.variant === "cell" ? undefined : <Tag className="size-4 text-muted-foreground" />}
+          label={value.length ? <LabelChips meta={meta} ids={value} max={c.variant === "property" ? 6 : 2} className="flex-wrap" /> : c.variant === "cell" ? <span className="text-muted-foreground/60" aria-label="No labels">—</span> : "Labels"}
           muted={!value.length}
         />
       }
@@ -386,7 +414,7 @@ export function SprintPicker({ meta, value, onChange, ...c }: Common & { meta: P
   const cur = meta?.sprints.find((s) => s.id === value);
   const options = (meta?.sprints ?? [])
     .filter((s) => s.state !== "closed" || s.id === value)
-    .map((s) => ({ value: s.id, label: s.name, hint: s.state === "active" ? "Active" : s.state === "closed" ? "Closed" : undefined, icon: <Zap className={cn("size-4", s.state === "active" ? "text-amber-500" : "text-muted-foreground")} /> }));
+    .map((s) => ({ value: s.id, label: s.name, hint: s.state === "active" ? "Active" : s.state === "closed" ? "Closed" : undefined, icon: <Zap className={cn("size-4", s.state === "active" ? "text-(--tone-yellow)" : "text-muted-foreground")} /> }));
   return (
     <Picker
       placeholder="Move to sprint…"

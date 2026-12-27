@@ -44,10 +44,11 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <nav aria-label="Settings" className="hidden w-56 shrink-0 border-r px-3 py-5 md:block">
+      {/* The menu stays put while the page scrolls; it scrolls by itself only if it is taller than the screen. */}
+      <nav aria-label="Settings" className="hidden w-56 shrink-0 overflow-y-auto overscroll-contain px-3 py-5 md:sticky md:top-12 md:block md:max-h-[calc(100svh-4.25rem)] md:self-start">
         {groups.map((g, gi) => (
           <div key={g.id} className={cn("pb-4", gi > 0 && "border-t pt-4")}>
-            <p className="mb-1.5 px-2 text-[11px] font-bold tracking-wider text-foreground uppercase">{g.label}</p>
+            <p className="mb-1.5 px-2 text-2xs font-bold tracking-wider text-foreground uppercase">{g.label}</p>
             <ul className="grid gap-0.5">
               {g.items.map((i) => {
                 const active = isActive(pathname, i.href);
@@ -57,7 +58,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                       href={i.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex h-8 items-center gap-2 rounded-md px-2 text-[13px] font-normal text-foreground/70 transition-colors hover:bg-accent hover:text-foreground [&>svg]:text-muted-foreground",
+                        "flex h-8 items-center gap-2 rounded-md px-2 text-ui font-normal text-foreground/70 transition-colors hover:bg-accent hover:text-foreground [&>svg]:text-muted-foreground",
                         active && "bg-accent font-medium text-foreground [&>svg]:text-foreground",
                       )}
                     >
@@ -70,7 +71,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           </div>
         ))}
       </nav>
-      <nav aria-label="Settings" className="border-b md:hidden">
+      <nav aria-label="Settings" className="shrink-0 border-b md:hidden">
         <ul className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((i) => {
             const active = isActive(pathname, i.href);
@@ -80,7 +81,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                   href={i.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex h-10 items-center gap-1.5 px-2 text-[13px] whitespace-nowrap text-muted-foreground",
+                    "relative flex h-10 items-center gap-1.5 px-2 text-ui whitespace-nowrap text-muted-foreground",
                     active && "text-foreground after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary",
                   )}
                 >
@@ -91,7 +92,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col md:border-l" data-testid="settings-body">
         <NavOutlet scope="settings">{children}</NavOutlet>
       </div>
     </div>
@@ -101,11 +102,11 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
 /** Page wrapper inside settings: title, description, optional actions. */
 export function SettingsPage({ title, description, actions, children, wide }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
-    <div className={cn("mx-auto w-full px-4 py-6 md:px-8 md:py-8", wide ? "max-w-6xl" : "max-w-4xl")}>
+    <div className={cn("mx-auto w-full px-4 py-6 md:px-6 md:py-8", wide ? "max-w-6xl" : "max-w-4xl")}>
       <div className="mb-6 flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+          <h1 className="text-base font-semibold tracking-tight md:text-lg">{title}</h1>
+          {description ? <p className="mt-0.5 text-ui text-muted-foreground">{description}</p> : null}
         </div>
         {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
@@ -118,7 +119,7 @@ export function SettingsPage({ title, description, actions, children, wide }: { 
 export function Section({ id, title, description, children, footer, badge, className }: { id?: string; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; badge?: ReactNode; className?: string }) {
   return (
     <section id={id} className={cn("scroll-mt-20 rounded-xl border bg-card", className)}>
-      <header className="flex items-start justify-between gap-3 border-b px-4 py-3.5 md:px-5">
+      <header className="flex items-start justify-between gap-3 border-b px-4 py-3 md:px-5">
         <div className="min-w-0">
           <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">{title}{badge}</h2>
           {description ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p> : null}

@@ -46,7 +46,7 @@ function SpaceHeader({ detail, onSettings, inSheet }: { detail: SpaceDetail; onS
             <span className="truncate">{s.name}</span>
             {s.visibility === "private" ? <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="Private" /> : null}
           </span>
-          <span className="block truncate text-[11px] text-muted-foreground">
+          <span className="block truncate text-2xs text-muted-foreground">
             {detail.docs.length} {detail.docs.length === 1 ? "page" : "pages"} · {detail.my_role === "viewer" ? "Read only" : detail.my_role === "admin" ? "Admin" : "Editor"}
           </span>
         </span>
@@ -130,7 +130,7 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
         </Sheet>
         <div className="flex min-w-0 flex-1 flex-col">
           {data?.space.deleted_at || data?.space.archived_at ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-amber-500/10 px-4 py-2 text-sm text-amber-800 md:px-6 dark:text-amber-300">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-warning/10 px-4 py-2 text-sm text-warning md:px-6">
               {data.space.deleted_at ? <Trash2 className="size-4" /> : <Archive className="size-4" />}
               <span className="flex-1">
                 {data.space.deleted_at ? "This space is in the trash. Restore it to edit its pages again." : "This space is archived and hidden from the sidebar."}

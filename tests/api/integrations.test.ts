@@ -45,14 +45,14 @@ function pushPayload(branch: string, messages: string[]) {
   };
 }
 
-function prPayload(number: number, title: string, action: string, merged: boolean) {
+function prPayload(number: number, title: string, action: string, merged: boolean, head = "feature/x") {
   return {
     action,
     number,
     repository: repo,
     pull_request: {
       number, title, body: "Some details", html_url: `https://github.com/acme/web/pull/${number}`,
-      state: action === "closed" ? "closed" : "open", merged, user: { login: "octo" }, head: { ref: "feature/x" },
+      state: action === "closed" ? "closed" : "open", merged, user: { login: "octo" }, head: { ref: head },
     },
   };
 }
@@ -195,6 +195,25 @@ describe("webhook", () => {
     const moves = log.data!.filter((l) => l.entity_type === "work_items" && l.action === "update" && (l.summary ?? "").includes("status_id"));
     expect(moves.length).toBeGreaterThan(0);
     expect(moves.every((l) => l.actor_id === null && l.actor_label === "github")).toBe(true);
+  });
+
+  it("a merged PR also closes tickets named only in its branch's commits, once per merge", async () => {
+    const named = await addItem(A, member.id, { title: "Newest activity first" });
+    const key = `${A.key}-${named.number}`;
+    const branch = `tidy-${Date.now()}`;
+    // The PR's title, branch and description have no key; only a commit does.
+    await deliver(conn.id, "push", pushPayload(branch, [`${key}: newest activity first`]));
+    expect((await admin.from("work_items").select("status_id").eq("id", named.id).single()).data!.status_id).toBe(A.statuses.todo);
+    const merged = await deliver(conn.id, "pull_request", prPayload(77, "Tidy up", "closed", true, branch));
+    expect(merged.status).toBe(200);
+    expect(merged.body).toMatchObject({ moved: 1, status: "ok" });
+    expect((await admin.from("work_items").select("status_id").eq("id", named.id).single()).data!.status_id).toBe(A.statuses.done);
+
+    // Reopened later, then the branch merges again with no new commit naming it: stays open.
+    await admin.from("work_items").update({ status_id: A.statuses.todo, completed_at: null }).eq("id", named.id);
+    const again = await deliver(conn.id, "pull_request", prPayload(78, "Tidy up more", "closed", true, branch));
+    expect(again.body.moved).toBe(0);
+    expect((await admin.from("work_items").select("status_id").eq("id", named.id).single()).data!.status_id).toBe(A.statuses.todo);
   });
 
   it("does not move the ticket when the setting is off", async () => {

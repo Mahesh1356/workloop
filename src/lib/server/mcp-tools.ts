@@ -9,6 +9,7 @@ import * as docSaveRoute from "@/app/api/v1/docs/[id]/save/route";
 import { textToTiptap, tiptapToText } from "@/lib/shared/tiptap-text";
 import * as meRoute from "@/app/api/v1/me/route";
 import * as searchRoute from "@/app/api/v1/search/route";
+import * as wqlRoute from "@/app/api/v1/wql/route";
 import * as projectsRoute from "@/app/api/v1/projects/route";
 import * as itemsRoute from "@/app/api/v1/projects/[key]/items/route";
 import * as itemRoute from "@/app/api/v1/projects/[key]/items/[number]/route";
@@ -150,6 +151,33 @@ export const TOOLS: Tool[] = [
     run: async (ctx, a) => (await ctx.api.call(searchRoute.GET, "GET", `/api/v1/search?q=${encodeURIComponent(a.query)}&limit=${a.limit ?? 20}`)).results,
   },
   {
+    name: "query",
+    title: "Query with WQL",
+    description:
+      "Find tickets across every project with WQL (Workloop Query Language, like Jira's JQL). Examples: " +
+      '`assignee = me() AND statusCategory != Done ORDER BY priority DESC`, `project = WL AND created >= -7d`, ' +
+      '`labels in (bug) AND sprint in openSprints()`, `text ~ "login" OR comment ~ "login"`, `"Customer" = Acme` (a custom field). ' +
+      "Start with `kind = doc AND …` or `kind = form AND …` to find docs or forms. A mistake comes back with where it is and what to fix.",
+    scope: "read",
+    inputSchema: { type: "object", properties: { wql: str("The WQL query"), limit: { type: "integer", minimum: 1, maximum: 100 } }, required: ["wql"] },
+    run: async (ctx, a) => {
+      const r = await ctx.api.call(wqlRoute.GET, "GET", `/api/v1/wql?q=${encodeURIComponent(a.wql)}&limit=${a.limit ?? 30}`);
+      if (r.kind === "doc") return { kind: "doc", total: r.total, docs: r.items.map((d: any) => ({ id: d.id, title: d.title, space: d.space?.name, updated_at: d.updated_at })) };
+      if (r.kind === "form") return { kind: "form", total: r.total, forms: r.items.map((f: any) => ({ id: f.id, title: f.title, live: !!f.published_at, responses: f.response_count })) };
+      const status = new Map(r.statuses.map((x: any) => [x.id, x.name]));
+      return {
+        kind: "ticket",
+        total: r.total,
+        tickets: await Promise.all(
+          r.items.map(async (i: any) => ({
+            key: i.key, title: i.title, status: status.get(i.status_id), priority: i.priority, assignee: await ctx.personName(i.assignee_id),
+            due_date: i.due_date ?? undefined, updated_at: i.updated_at,
+          })),
+        ),
+      };
+    },
+  },
+  {
     name: "list_projects",
     title: "List projects",
     description: "Projects this person can see, with their keys.",
@@ -170,6 +198,7 @@ export const TOOLS: Tool[] = [
         status: str("Status name, or a group: todo, in_progress, done"),
         assignee: str('"me", "none", an email or a full name'),
         text: str("Words to look for in titles and descriptions"),
+        wql: str('A WQL filter on top, e.g. `priority >= High AND labels in (bug) ORDER BY due ASC` (see the query tool)'),
         include_done: { type: "boolean" },
         limit: { type: "integer", minimum: 1, maximum: 100 },
       },
@@ -186,6 +215,11 @@ export const TOOLS: Tool[] = [
       }
       if (a.assignee) qs.set("assignee", (await ctx.personId(a.assignee)) ?? "none");
       if (a.text) qs.set("q", a.text);
+      if (a.wql) {
+        qs.set("wql", a.wql);
+        // The query decides about done tickets and the order.
+        if (!a.include_done && /statusCategory|status\s|resolved/i.test(a.wql)) qs.set("include_done", "1");
+      }
       const r = await ctx.api.call(itemsRoute.GET, "GET", `/api/v1/projects/${key}/items?${qs}`, { key });
       return { total: r.total ?? r.items.length, tickets: await Promise.all(r.items.map((i: any) => summarize(ctx, i, meta))) };
     },

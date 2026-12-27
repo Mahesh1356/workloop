@@ -57,3 +57,9 @@ export type Overdue = { total: number; items: OverdueItem[] };
 export type MyDashboard = { workload: WorkloadRow | null; throughput: Throughput; overdue: Overdue };
 
 export type DashFilters = { project?: string; person?: string; from: string; to: string };
+
+/** Whose numbers the viewer may see: only their own, teams or projects they lead, or everyone. */
+export type DashPeople = {
+  scope: "me" | "some" | "everyone";
+  people: { user_id: string; display_name: string; avatar_path: string | null }[];
+};

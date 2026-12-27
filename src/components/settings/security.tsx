@@ -86,7 +86,7 @@ export function SecuritySettings() {
                   <span className="font-medium tabular-nums">{active.length - without.length} of {active.length}</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${active.length ? ((active.length - without.length) / active.length) * 100 : 0}%` }} />
+                  <div className="h-full rounded-full bg-(--tone-green) transition-all" style={{ width: `${active.length ? ((active.length - without.length) / active.length) * 100 : 0}%` }} />
                 </div>
                 {without.length && without.length <= 8 ? (
                   <p className="mt-2 text-xs text-muted-foreground">Not yet: {without.map((p) => p.display_name).join(", ")}</p>
@@ -106,7 +106,7 @@ export function SecuritySettings() {
             ["Every change is checked twice", "Permissions are enforced by the API and again by the database."],
           ].map(([t, d]) => (
             <li key={t} className="flex items-start gap-3 py-3">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
               <div><p className="font-medium">{t}</p><p className="text-xs text-muted-foreground">{d}</p></div>
             </li>
           ))}
@@ -117,7 +117,7 @@ export function SecuritySettings() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              {confirm ? <ShieldCheck className="size-5 text-emerald-600" /> : <AlertTriangle className="size-5 text-amber-600" />}
+              {confirm ? <ShieldCheck className="size-5 text-success" /> : <AlertTriangle className="size-5 text-warning" />}
               {confirm ? "Require two-step sign-in?" : "Make two-step sign-in optional?"}
             </AlertDialogTitle>
             <AlertDialogDescription>

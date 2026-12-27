@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { CalendarClock, ChevronDown, ChevronRight, Columns3, Flag, GanttChart, Layers, SearchX } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { progressColor } from "@/lib/shared/progress-tone";
+import { CalendarClock, ChevronDown, ChevronRight, Columns3, Flag, GanttChart, Layers, Palette, SearchX } from "lucide-react";
 import { ItemKey } from "@/components/common/chips";
 import { PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
-import { UserAvatar } from "@/components/common/user-avatar";
+import { UserAvatar, personColor } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
 import { TimelineBarsSkeleton } from "@/components/app/skeletons";
 import { Switch } from "@/components/ui/switch";
@@ -57,9 +58,35 @@ type Prefs = {
   milestones: boolean;
   /** Groups the person opened or closed (against each grouping's default). */
   toggled: string[];
+  /** What the bar colour shows. */
+  colorBy: ColorBy;
   viewId?: string | null;
 };
-const DEFAULTS: Prefs = { filters: {}, groupBy: "epic", zoom: "week", columns: DEFAULT_COLS, deps: true, sprints: true, milestones: true, toggled: [] };
+const DEFAULTS: Prefs = { filters: {}, groupBy: "epic", zoom: "week", columns: DEFAULT_COLS, deps: true, sprints: true, milestones: true, toggled: [], colorBy: "status" };
+
+type ColorBy = "status" | "person" | "priority";
+const COLOR_BY: { id: ColorBy; label: string }[] = [
+  { id: "status", label: "Status" },
+  { id: "person", label: "Person" },
+  { id: "priority", label: "Priority" },
+];
+const STATUS_LEGEND = [
+  { label: "To do", color: "var(--tone-blue)" },
+  { label: "In progress", color: "var(--status-progress)" },
+  { label: "Done", color: "var(--status-done)" },
+  { label: "Late", color: "var(--tone-red)" },
+];
+const PRIORITY_COLOR: Record<string, string> = {
+  urgent: "var(--priority-urgent)", high: "var(--priority-high)", medium: "var(--priority-medium)", low: "var(--priority-low)", none: "var(--muted-foreground)",
+};
+
+/** Bar colour for a ticket under the chosen "Colour by". Late wins in status mode. */
+function barColor(item: ItemRow, by: ColorBy, late: boolean): string {
+  if (by === "person") return item.assignee_id ? personColor(item.assignee_id) : "var(--muted-foreground)";
+  if (by === "priority") return PRIORITY_COLOR[item.priority] ?? "var(--muted-foreground)";
+  if (late) return "var(--tone-red)";
+  return item.status_category === "done" ? "var(--status-done)" : item.status_category === "in_progress" ? "var(--status-progress)" : "var(--tone-blue)";
+}
 const prefsKey = (k: string) => `workloop:timeline:${k}`;
 function loadPrefs(k: string): Prefs {
   try {
@@ -401,7 +428,9 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div ref={scroller} className="relative min-h-0 flex-1 overflow-auto overscroll-contain" data-testid="timeline">
+        <>
+        <Legend colorBy={prefs.colorBy ?? "status"} items={items} people={people} />
+        <div ref={scroller} className="relative max-h-[calc(100svh-2rem)] min-h-0 flex-1 overflow-auto overscroll-x-contain" data-testid="timeline">
           <div className="relative" style={{ width: leftW + width, minHeight: "100%" }}>
             {/* Header: months / days or weeks / sprints and milestones */}
             <div className="sticky top-0 z-30 flex border-b bg-background" style={{ height: HEAD_H }}>
@@ -414,7 +443,7 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
 
             {/* Background: weekends, sprints, milestones, today */}
             <div className="pointer-events-none absolute z-0" style={{ left: leftW, top: HEAD_H, width, height: bodyH }} aria-hidden>
-              {zoom === "day"
+              {zoom !== "month"
                 ? Array.from({ length: days }).map((_, i) => {
                     const wd = dayDate(range.start + i).getUTCDay();
                     return wd === 0 || wd === 6 ? <div key={i} className="absolute inset-y-0 bg-muted/40" style={{ left: i * ppd, width: ppd }} /> : null;
@@ -423,10 +452,10 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
               {sprints.map((s, i) => {
                 const a = toDay(s.start_at!);
                 const b = toDay(s.end_at!);
-                return <div key={s.id} className={cn("absolute inset-y-0 border-x border-dashed border-border/70", i % 2 ? "bg-muted/25" : "bg-muted/50", s.state === "active" && "bg-foreground/[0.04]")} style={{ left: xOf(a), width: (b - a + 1) * ppd }} />;
+                return <div key={s.id} className={cn("absolute inset-y-0 border-x border-dashed border-border/70", i % 2 ? "bg-muted/25" : "bg-muted/50", s.state === "active" && "bg-(--tone-blue)/[0.07]")} style={{ left: xOf(a), width: (b - a + 1) * ppd }} />;
               })}
               {milestones.map((ms) => <div key={ms.id} className="absolute inset-y-0 border-l border-dashed border-foreground/40" style={{ left: xOf(toDay(ms.target_date!)) + ppd / 2 }} />)}
-              <div className="absolute inset-y-0 w-px bg-red-500/70" style={{ left: xOf(today) + ppd / 2 }} />
+              <div className="absolute inset-y-0 w-px bg-foreground/45" style={{ left: xOf(today) + ppd / 2 }} />
             </div>
 
             {/* Dependency arrows */}
@@ -449,7 +478,7 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
                   const y2 = rb * ROW_H + ROW_H / 2;
                   const late = b[0] <= a[1];
                   const d = x2 - x1 >= 16 ? `M${x1},${y1} H${x1 + 8} V${y2} H${x2}` : `M${x1},${y1} H${x1 + 8} V${y2 + (y2 > y1 ? -ROW_H / 2 : ROW_H / 2)} H${x2 - 10} V${y2} H${x2}`;
-                  return <path key={l.id} d={d} fill="none" strokeWidth={1.5} className={late ? "stroke-red-500" : "stroke-current opacity-70"} markerEnd="url(#wl-arrow)" data-testid="dependency" />;
+                  return <path key={l.id} d={d} fill="none" strokeWidth={1.5} className={late ? "stroke-(--tone-red)" : "stroke-current opacity-70"} markerEnd="url(#wl-arrow)" data-testid="dependency" />;
                 })}
               </svg>
             ) : null}
@@ -491,6 +520,7 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
                     dragging={drag?.id === r.item.id ? drag : null}
                     hoverDay={hover?.id === r.item.id ? hover.day : null}
                     newLen={NEW_LEN[zoom]}
+                    colorBy={prefs.colorBy ?? "status"}
                     onOpen={() => sheet.open(r.item.project_key, r.item.number)}
                     onBegin={(e, mode, s, en) => begin(e, r.item, mode, s, en)}
                     onLaneDown={(e, lane) => {
@@ -510,7 +540,35 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
             </div>
           </div>
         </div>
+        </>
       )}
+    </div>
+  );
+}
+
+/** What the bar colours mean, for the chosen "Colour by". */
+function Legend({ colorBy, items, people }: { colorBy: ColorBy; items: ItemRow[]; people: Map<string, { display_name: string }> }) {
+  let entries: { label: string; color: string }[];
+  if (colorBy === "status") entries = STATUS_LEGEND;
+  else if (colorBy === "priority") entries = ["urgent", "high", "medium", "low", "none"].map((p) => ({ label: p === "none" ? "No priority" : p[0]!.toUpperCase() + p.slice(1), color: PRIORITY_COLOR[p]! }));
+  else {
+    const ids = [...new Set(items.map((i) => i.assignee_id))];
+    entries = ids
+      .map((id) => (id ? { label: people.get(id)?.display_name ?? "Someone", color: personColor(id) } : { label: "Unassigned", color: "var(--muted-foreground)" }))
+      .sort((a, b) => (a.label === "Unassigned" ? 1 : b.label === "Unassigned" ? -1 : a.label.localeCompare(b.label)));
+  }
+  const shown = entries.slice(0, 10);
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-1.5 text-2xs text-muted-foreground md:px-4" aria-label="Colour key">
+      <span className="font-medium">Colour: {COLOR_BY.find((c) => c.id === colorBy)?.label}</span>
+      {shown.map((e) => (
+        <span key={e.label} className="inline-flex items-center gap-1.5">
+          <span className="size-2.5 rounded-sm" style={{ backgroundColor: e.color }} aria-hidden />
+          {e.label}
+        </span>
+      ))}
+      {entries.length > shown.length ? <span>+{entries.length - shown.length} more</span> : null}
+      <span className="ml-auto hidden sm:inline">Done is faded and crossed out{colorBy === "status" ? "" : " · late has a red edge"}</span>
     </div>
   );
 }
@@ -568,7 +626,7 @@ function Scale({
           <div key={b.x} className={cn("absolute inset-y-0 truncate border-l border-border/60 text-muted-foreground", zoom === "day" ? "text-center leading-6" : "px-1.5 leading-6", b.weekend && "bg-muted/40")} style={{ left: b.x, width: b.w }}>
             {zoom === "day" ? (
               <>
-                <span className="mr-0.5 text-[10px] opacity-60">{b.sub}</span>
+                <span className="mr-0.5 text-3xs opacity-60">{b.sub}</span>
                 {b.label}
               </>
             ) : (
@@ -576,7 +634,7 @@ function Scale({
             )}
           </div>
         ))}
-        <div className="absolute top-0.5 z-10 -translate-x-1/2 rounded bg-red-500 px-1 text-[10px] leading-4 font-medium text-white" style={{ left: x(today) + ppd / 2 }}>Today</div>
+        <div className="absolute top-0.5 z-10 -translate-x-1/2 rounded-full bg-foreground px-1.5 text-3xs leading-4 font-medium text-background" style={{ left: x(today) + ppd / 2 }}>Today</div>
       </div>
       <div className="absolute inset-x-0 top-12 h-6">
         {sprints.map((s) => {
@@ -585,7 +643,7 @@ function Scale({
           return (
             <Tooltip key={s.id}>
               <TooltipTrigger asChild>
-                <div className={cn("absolute top-1 h-4 truncate rounded-sm border px-1.5 text-[10px] leading-[14px] text-muted-foreground", s.state === "active" ? "border-foreground/30 bg-foreground/10 font-medium text-foreground" : "bg-muted")} style={{ left: x(a) + 1, width: Math.max((b - a + 1) * ppd - 2, 6) }}>
+                <div className={cn("absolute top-1 h-4 truncate rounded-sm border px-1.5 text-3xs leading-[14px] text-muted-foreground", s.state === "active" ? "tint font-medium [--tint:var(--tone-blue)]" : "bg-muted")} style={{ left: x(a) + 1, width: Math.max((b - a + 1) * ppd - 2, 6) }}>
                   {s.name}
                 </div>
               </TooltipTrigger>
@@ -598,8 +656,8 @@ function Scale({
           return (
             <Tooltip key={ms.id}>
               <TooltipTrigger asChild>
-                <div className="absolute top-0.5 z-10 flex -translate-x-1/2 items-center gap-1 rounded-sm bg-background px-1 text-[10px] leading-5 font-medium whitespace-nowrap" style={{ left: x(d) + ppd / 2 }}>
-                  <Flag className={cn("size-3", ms.state === "done" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground")} />
+                <div className="absolute top-0.5 z-10 flex -translate-x-1/2 items-center gap-1 rounded-sm bg-background px-1 text-3xs leading-5 font-medium whitespace-nowrap" style={{ left: x(d) + ppd / 2 }}>
+                  <Flag className={cn("size-3", ms.state === "done" ? "text-success" : "text-foreground")} />
                   {ms.name}
                 </div>
               </TooltipTrigger>
@@ -634,7 +692,7 @@ function Cells({ item, visibleCols, people, meta }: ColsProps & { item: ItemRow 
               <span className="truncate">{st.name}</span>
             </span>
           ) : null}
-          {c.id === "priority" ? <PriorityIcon priority={item.priority} /> : null}
+          {c.id === "priority" ? <PriorityIcon priority={item.priority} id={item.priority_id} /> : null}
           {c.id === "dates" ? (s ? fmtRange(s[0], s[1]) : "No dates") : null}
         </span>
       ))}
@@ -673,6 +731,8 @@ function GroupRow({
   const pct = g.items.length ? done / g.items.length : epic?.status_category === "done" ? 1 : 0;
   const s = row.span;
   const late = epic && s && s[1] < today && epic.status_category !== "done";
+  // Epic bar colour: progress against time used between its dates (green on track, yellow/red behind).
+  const epicColor = s ? progressColor(Math.round(pct * 100), { late: !!late, timeUsedPct: Math.max(0, Math.min(100, Math.round(((today - s[0]) / (s[1] - s[0] + 1)) * 100))) }) : "var(--tone-blue)";
   return (
     <div role="listitem" className="group/row flex border-b bg-muted/30" style={{ height: ROW_H }} data-group={g.id}>
       <div className="sticky left-0 z-20 -mb-px flex shrink-0 items-center gap-1.5 border-r bg-muted px-2 text-sm shadow-[inset_0_-1px_0_var(--border)] dark:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))]" style={{ width: leftW, height: ROW_H }}>
@@ -688,7 +748,7 @@ function GroupRow({
         >
           {g.label}
         </button>
-        <span className={cn("mr-auto shrink-0 rounded bg-background/70 px-1 text-[11px] text-muted-foreground tabular-nums", phone && "hidden")}>{g.items.length}</span>
+        <span className={cn("mr-auto shrink-0 rounded bg-background/70 px-1 text-2xs text-muted-foreground tabular-nums", phone && "hidden")}>{g.items.length}</span>
         {epic && !phone ? <Cells item={epic} visibleCols={visibleCols} people={people} meta={meta} /> : null}
       </div>
       <div className="relative shrink-0" style={{ width }}>
@@ -700,18 +760,17 @@ function GroupRow({
                 onClick={epic ? () => onOpenEpic(epic) : onToggle}
                 className={cn(
                   "absolute text-left text-xs font-semibold",
-                  epic ? "top-[7px] flex h-[22px] items-center rounded-md border bg-background shadow-xs" : "top-[16px] h-1 rounded-full bg-foreground/25",
-                  epic && (late ? "border-red-500/70" : "border-foreground/40"),
+                  epic ? "top-[6px] flex h-6 items-center overflow-hidden rounded-full" : "top-[16px] h-1 rounded-full bg-(--chart-1)/40",
                 )}
-                style={{ left: xOf(s[0]), width: Math.max((s[1] - s[0] + 1) * ppd, 8) }}
+                style={{ left: xOf(s[0]), width: Math.max((s[1] - s[0] + 1) * ppd, 8), ...(epic ? { background: `color-mix(in oklab, ${epicColor} 18%, var(--background))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${epicColor} 45%, transparent)` } : null) }}
                 aria-label={`${g.label}: ${fmtRange(s[0], s[1])}`}
                 data-testid="group-bar"
               >
-                {epic ? <span className="absolute inset-y-0 left-0 rounded-l-[5px] bg-foreground/15" style={{ width: `${Math.round(pct * 100)}%` }} /> : null}
+                {epic ? <span className="absolute inset-y-0 left-0" style={{ width: `${Math.round(pct * 100)}%`, backgroundColor: `color-mix(in oklab, ${epicColor} 38%, transparent)` }} /> : null}
                 {epic && (s[1] - s[0] + 1) * ppd > 90 ? (
-                  <span className="sticky flex min-w-0 items-center gap-2 px-2" style={{ left: leftW }}>
-                    <span className="truncate">{g.label}</span>
-                    {g.items.length ? <span className="shrink-0 font-normal text-muted-foreground tabular-nums">{done}/{g.items.length}</span> : null}
+                  <span className="relative flex w-full min-w-0 items-center gap-2 px-2.5">
+                    <span className="sticky truncate" style={{ left: leftW + 10 }}>{g.label}</span>
+                    {g.items.length ? <span className="ml-auto shrink-0 font-semibold tabular-nums">{Math.round(pct * 100)}%</span> : null}
                   </span>
                 ) : null}
               </button>
@@ -752,7 +811,9 @@ function ItemRowView({
   onLaneLeave,
   onMove,
   onEnd,
+  colorBy,
 }: {
+  colorBy: ColorBy;
   item: ItemRow;
   span: [number, number] | null;
   leftW: number;
@@ -776,9 +837,11 @@ function ItemRowView({
   const type = meta?.types.find((t) => t.id === item.type_id);
   const done = item.status_category === "done";
   const late = s && s[1] < today && !done;
+  const st = meta?.statuses.find((x) => x.id === item.status_id);
   const lane = useRef<HTMLDivElement>(null);
   const barW = s ? Math.max((s[1] - s[0] + 1) * ppd, 8) : 0;
   const label = barW > 72;
+  const who = item.assignee_id ? people.get(item.assignee_id) : undefined;
   return (
     <div role="listitem" className="flex border-b border-border/60 hover:bg-muted/30" style={{ height: ROW_H }} data-item={item.key}>
       <div className={cn("sticky left-0 z-20 -mb-px flex shrink-0 items-center gap-2 border-r bg-background pr-2 text-sm", phone ? "pl-3" : "pl-9")} style={{ width: leftW, height: ROW_H, boxShadow: "inset 0 -1px 0 color-mix(in oklab, var(--border) 60%, transparent)" }}>
@@ -810,37 +873,45 @@ function ItemRowView({
             onPointerUp={dragging ? onEnd : undefined}
             onClick={canEdit ? undefined : onOpen}
             className={cn(
-              "group/bar absolute top-[7px] flex h-[22px] items-center rounded-md border text-xs font-medium shadow-xs outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              "group/bar absolute top-[6px] flex h-6 items-center rounded-full text-xs font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50",
               canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
-              done
-                ? "border-border bg-muted text-muted-foreground"
-                : item.status_category === "in_progress"
-                  ? "border-foreground/80 bg-foreground text-background"
-                  : "border-foreground/25 bg-background text-foreground",
-              late && "border-red-500/70",
+              // Colour from "Colour by"; done is faded and crossed out, late gets a red edge.
+              done && "opacity-70",
+              late && colorBy !== "status" && "ring-1 ring-(--tone-red)/70",
               dragging?.moved && "z-10 opacity-90 ring-2 ring-ring/40",
             )}
-            style={{ left: xOf(s[0]), width: barW }}
+            style={{
+              left: xOf(s[0]),
+              width: barW,
+              background: `color-mix(in oklab, ${barColor(item, colorBy, !!late)} 30%, var(--background))`,
+              boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${barColor(item, colorBy, !!late)} 55%, transparent)`,
+            } as CSSProperties}
             aria-label={`${item.key} ${item.title}: ${fmtRange(s[0], s[1])}`}
             data-testid="bar"
           >
-            {canEdit ? <span className="absolute inset-y-0 -left-1 w-2.5 cursor-ew-resize rounded-l-md group-hover/bar:bg-foreground/15" onPointerDown={(e) => onBegin(e, "start", s[0], s[1])} aria-hidden /> : null}
-            {label ? <span className="sticky truncate px-2" style={{ left: leftW }}>{item.title}</span> : null}
-            {canEdit ? <span className="absolute inset-y-0 -right-1 w-2.5 cursor-ew-resize rounded-r-md group-hover/bar:bg-foreground/15" onPointerDown={(e) => onBegin(e, "end", s[0], s[1])} aria-hidden /> : null}
+            {canEdit ? <span className="absolute inset-y-0 -left-1 w-2.5 cursor-ew-resize rounded-l-full group-hover/bar:bg-foreground/15" onPointerDown={(e) => onBegin(e, "start", s[0], s[1])} aria-hidden /> : null}
+            {barW >= 22 && st ? (
+              <span className="sticky ml-1.5 flex shrink-0" style={{ left: leftW }} title={st.name}>
+                <StatusIcon category={st.category} color={st.color} className="size-3.5" />
+              </span>
+            ) : null}
+            {label ? <span className={cn("sticky min-w-0 flex-1 truncate pr-2 pl-1.5", done && "line-through decoration-current/40")} style={{ left: leftW + 20 }}>{item.title}</span> : null}
+            {barW >= 96 && who ? <UserAvatar user={who} size="xs" className="mr-0.5 shrink-0 ring-2 ring-background" /> : null}
+            {canEdit ? <span className="absolute inset-y-0 -right-1 w-2.5 cursor-ew-resize rounded-r-full group-hover/bar:bg-foreground/15" onPointerDown={(e) => onBegin(e, "end", s[0], s[1])} aria-hidden /> : null}
           </div>
         ) : null}
         {s && !label && !phone ? <span className="pointer-events-none absolute top-0 truncate text-xs leading-9 text-muted-foreground" style={{ left: xOf(s[1]) + ppd + 6, maxWidth: 260 }}>{item.title}</span> : null}
         {s && dragging?.moved ? (
-          <span className="pointer-events-none absolute -top-0.5 z-20 rounded bg-popover px-1.5 text-[10px] leading-4 whitespace-nowrap text-popover-foreground shadow" style={{ left: xOf(s[0]) }}>
+          <span className="pointer-events-none absolute -top-0.5 z-20 rounded bg-popover px-1.5 text-3xs leading-4 whitespace-nowrap text-popover-foreground shadow" style={{ left: xOf(s[0]) }}>
             {fmtRange(s[0], s[1])}
           </span>
         ) : null}
         {!s && dragging?.mode === "new" ? (
-          <div className="pointer-events-none absolute top-[7px] h-[22px] rounded-md border border-dashed border-foreground/50 bg-foreground/10" style={{ left: xOf(dragging.s), width: (dragging.e - dragging.s + 1) * ppd }}>
-            <span className="absolute -top-4 left-0 text-[10px] whitespace-nowrap text-muted-foreground">{fmtRange(dragging.s, dragging.e)}</span>
+          <div className="pointer-events-none absolute top-[6px] h-6 rounded-full border border-dashed border-foreground/50 bg-foreground/10" style={{ left: xOf(dragging.s), width: (dragging.e - dragging.s + 1) * ppd }}>
+            <span className="absolute -top-4 left-0 text-3xs whitespace-nowrap text-muted-foreground">{fmtRange(dragging.s, dragging.e)}</span>
           </div>
         ) : !s && hoverDay !== null ? (
-          <div className="pointer-events-none absolute top-[7px] h-[22px] rounded-md border border-dashed border-foreground/30" style={{ left: xOf(hoverDay), width: newLen * ppd }} />
+          <div className="pointer-events-none absolute top-[6px] h-6 rounded-full border border-dashed border-foreground/30" style={{ left: xOf(hoverDay), width: newLen * ppd }} />
         ) : null}
       </div>
     </div>
@@ -873,6 +944,19 @@ function DisplayMenu({ prefs, set, scrum }: { prefs: Prefs; set: <K extends keyo
             </SelectContent>
           </Select>
         </div>
+        <div className="grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
+          <span className="flex items-center gap-2 text-muted-foreground">
+            <Palette className="size-4" /> Colour by
+          </span>
+          <Select value={prefs.colorBy ?? "status"} onValueChange={(v) => set("colorBy", v as ColorBy)}>
+            <SelectTrigger size="sm" className="w-32" aria-label="Colour by">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {COLOR_BY.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
         <div className="space-y-2.5 text-sm">
           <Toggle label="Dependencies" hint="Arrows between blocking tickets" checked={prefs.deps} onChange={(c) => set("deps", c)} />
           {scrum ? <Toggle label="Sprints" checked={prefs.sprints} onChange={(c) => set("sprints", c)} /> : null}
@@ -880,7 +964,7 @@ function DisplayMenu({ prefs, set, scrum }: { prefs: Prefs; set: <K extends keyo
           <Toggle label="Completed tickets" checked={prefs.filters.include_done !== false} onChange={(c) => set("filters", { ...prefs.filters, include_done: c ? undefined : false })} />
         </div>
         <div>
-          <div className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Columns</div>
+          <div className="mb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Columns</div>
           <div className="flex flex-wrap gap-1.5">
             <span className="h-7 rounded-md border border-primary/30 bg-primary/10 px-2 text-xs leading-[26px] font-medium text-primary opacity-70" title="Always shown">Title</span>
             {COLS.map((c) => {

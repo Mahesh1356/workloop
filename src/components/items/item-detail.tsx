@@ -9,12 +9,10 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  GitPullRequest,
   Link as LinkIcon,
   Maximize2,
   MoreHorizontal,
   OctagonAlert,
-  Pencil,
   Trash2,
   Undo2,
   X,
@@ -60,7 +58,8 @@ import { DocsSection, LinksSection, Section, SubtasksSection } from "./relations
 import { FileAttachments } from "@/components/files/file-attachments";
 import { FormBadge, FromFormBlock } from "@/components/forms/form-source";
 import { IntercomSection } from "@/components/integrations/intercom-section";
-import { DevelopmentSection } from "@/components/integrations/development-section";
+import { DevelopmentBlock } from "@/components/integrations/development-section";
+import { TimeTrackingBlock } from "@/components/time/time-tracking";
 import type { Activity, Comment, ItemDetail, ItemPatch, ProjectMeta } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
 
@@ -143,7 +142,6 @@ function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; m
             <LinksSection detail={detail} canEdit={canEdit} onOpen={onOpen} />
             <FileAttachments target={{ workItemId: item.id }} canEdit={canEdit} />
             <DocsSection docs={detail.docs} />
-            <DevelopmentSection itemId={item.id} itemKey={`${detail.project.key}-${item.number}`} title={item.title} prUrl={item.pr_url} canEdit={canEdit} />
             <IntercomSection itemId={item.id} canEdit={canEdit} />
             <Timeline detail={detail} meta={meta} canModerate={role === "admin"} canComment={!!role && !item.deleted_at} onOpen={onOpen} />
           </div>
@@ -172,7 +170,7 @@ function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDet
   const role = meta?.project.my_role ?? project.my_role;
   return (
     <div className="flex h-12 shrink-0 items-center gap-1 border-b px-3 @lg:px-4">
-      <nav className="flex min-w-0 flex-1 items-center gap-1 text-[13px] text-muted-foreground">
+      <nav className="flex min-w-0 flex-1 items-center gap-1 text-ui text-muted-foreground">
         <Link href={`/p/${project.key}`} className="flex shrink-0 items-center gap-1.5 rounded px-1 py-0.5 hover:bg-accent hover:text-foreground">
           <ProjectIcon project={project} className="size-4 text-[8px]" />
           <span className="hidden @md:inline">{project.name}</span>
@@ -202,7 +200,7 @@ function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: ItemDet
       <Tooltip>
         <TooltipTrigger asChild>
           <PendingButton variant="ghost" size="icon-sm" pending={watch.isPending} onClick={() => watch.mutate(!detail.watching)} aria-label={detail.watching ? "Stop watching" : "Watch"} aria-pressed={detail.watching}>
-            {detail.watching ? <Eye className="text-emerald-600 dark:text-emerald-400" /> : <EyeOff />}
+            {detail.watching ? <Eye className="text-success" /> : <EyeOff />}
           </PendingButton>
         </TooltipTrigger>
         <TooltipContent>{detail.watching ? "Watching: you get updates" : "Watch for updates"}</TooltipContent>
@@ -408,8 +406,7 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
                 return { src: up.url, fileId: up.id };
               }
         }
-        className="-mx-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-accent/25 focus-within:bg-transparent"
-        contentClassName="min-h-24"
+        className={cn("-mx-3 min-h-[5lh] rounded-lg border border-transparent px-3 py-2 transition-colors", !disabled && "hover:bg-accent/25 focus-within:border-input focus-within:bg-background focus-within:shadow-xs focus-within:hover:bg-background", "[&>[role=toolbar]]:-mx-3 [&>[role=toolbar]]:-mt-2 [&>[role=toolbar]]:rounded-t-lg [&>[role=toolbar]]:px-2")}
         onItemMentionClick={openByLabel}
         onChange={(json, _editor, changed) => setDraft(changed ? json : null)}
         onUploadingChange={setUploading}
@@ -434,7 +431,7 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-1" data-testid={`prop-${label.toLowerCase().replace(/\s+/g, "-")}`}>
-      <span className="truncate pl-2 text-[13px] text-muted-foreground">{label}</span>
+      <span className="truncate pl-2 text-ui text-muted-foreground">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -450,7 +447,7 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
   const pf = usePendingItem(item.id);
   return (
     <div className="space-y-0.5">
-      <div className="px-2 pt-1 pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Properties</div>
+      <div className="px-2 pt-1 pb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Properties</div>
       <Row label="Status">
         <StatusPicker meta={meta} value={item.status_id} onChange={(status_id) => set({ status_id })} disabled={d} pending={pf.has("status_id")} />
       </Row>
@@ -458,7 +455,7 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
         <AssigneePicker value={item.assignee_id} onChange={(assignee_id) => set({ assignee_id })} disabled={d} pending={pf.has("assignee_id")} />
       </Row>
       <Row label="Priority">
-        <PriorityPicker value={item.priority} onChange={(priority) => set({ priority })} disabled={d} pending={pf.has("priority")} />
+        <PriorityPicker value={item.priority} priorityId={item.priority_id} projectId={item.project_id} onChange={(v) => set(v)} disabled={d} pending={pf.has("priority") || pf.has("priority_id")} />
       </Row>
       <Row label="Type">
         <TypePicker meta={meta} value={item.type_id} onChange={(type_id) => set({ type_id })} disabled={d} pending={pf.has("type_id")} />
@@ -513,14 +510,16 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
           <PendingDot show={pf.has("is_blocked")} />
         </label>
       </Row>
-      <Row label="Pull request">
-        <div className="flex items-center gap-1">
-          <div className="min-w-0 flex-1">
-            <PrUrlField value={item.pr_url} disabled={d} onSave={(pr_url) => set({ pr_url })} />
-          </div>
-          <PendingDot show={pf.has("pr_url")} className="mr-2" />
-        </div>
-      </Row>
+      <DevelopmentBlock
+        itemId={item.id}
+        itemKey={`${detail.project.key}-${item.number}`}
+        title={item.title}
+        prUrl={item.pr_url}
+        canEdit={canEdit}
+        onSavePrUrl={(pr_url) => set({ pr_url })}
+        prUrlPending={pf.has("pr_url")}
+      />
+      <TimeTrackingBlock itemId={item.id} statusKey={`${item.status_id}:${item.assignee_id ?? ""}`} estimateHours={item.estimate_hours == null ? null : Number(item.estimate_hours)} />
       <div className="my-2 border-t" />
       <Row label="Watchers">
         <div className="flex h-8 items-center gap-1 px-2">
@@ -560,71 +559,6 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
         </span>
       </Row>
     </div>
-  );
-}
-
-function PrUrlField({ value, disabled, onSave }: { value: string | null; disabled: boolean; onSave: (v: string | null) => void }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value ?? "");
-  if (editing) {
-    return (
-      <form
-        className="px-1"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const v = draft.trim();
-          if (v && !/^https?:\/\/\S+$/i.test(v)) {
-            toast.error("Paste a full link starting with https://");
-            return;
-          }
-          setEditing(false);
-          if ((v || null) !== value) onSave(v || null);
-        }}
-      >
-        <input
-          autoFocus
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={(e) => e.currentTarget.form?.requestSubmit()}
-          onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
-          placeholder="https://github.com/…/pull/42"
-          className="h-8 w-full rounded-md border bg-background px-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
-        />
-      </form>
-    );
-  }
-  if (value) {
-    let label = value;
-    try {
-      const u = new URL(value);
-      const m = /\/pull\/(\d+)/.exec(u.pathname);
-      label = m ? `${u.pathname.split("/")[2] ?? u.host} #${m[1]}` : u.host + u.pathname;
-    } catch {
-      /* keep raw */
-    }
-    return (
-      <div className="group flex h-8 items-center gap-1 px-2">
-        <GitPullRequest className="size-4 shrink-0 text-emerald-600" />
-        <a href={value} target="_blank" rel="noopener noreferrer nofollow" className="truncate text-sm text-primary hover:underline">
-          {label}
-        </a>
-        {!disabled ? (
-          <Button variant="ghost" size="icon-xs" className="ml-auto opacity-0 group-hover:opacity-100 max-sm:opacity-60" aria-label="Edit pull request link" onClick={() => (setDraft(value), setEditing(true))}>
-            <Pencil />
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => (setDraft(""), setEditing(true))}
-      className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-muted-foreground hover:bg-accent disabled:hover:bg-transparent"
-    >
-      <GitPullRequest className="size-4" /> {disabled ? "None" : "Add link"}
-    </button>
   );
 }
 
@@ -736,7 +670,7 @@ function Timeline({ detail, meta, canModerate, canComment, onOpen }: { detail: I
       {canComment ? <CommentComposer m={m} onUploadImage={uploadImage} className="mb-3" /> : null}
       <div className="relative">
         <div className="absolute top-2 bottom-2 left-[11px] w-px bg-border" aria-hidden />
-        {entries.length === 0 ? <p className="relative bg-background py-2 pl-8 text-[13px] text-muted-foreground">No {filter === "all" ? "activity" : filter} yet.</p> : null}
+        {entries.length === 0 ? <p className="relative bg-background py-2 pl-8 text-ui text-muted-foreground">No {filter === "all" ? "activity" : filter} yet.</p> : null}
         {entries.map((e) =>
           e.kind === "comment" ? (
             <CommentThread

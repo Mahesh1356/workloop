@@ -15,7 +15,7 @@ import { errorText } from "@/lib/client/action-toast";
 import { usePeople, useProjects } from "@/lib/client/hooks";
 import { priorities } from "@/lib/shared/schemas";
 import { ticketMap, ticketFromResponse, type FormField, type TicketMap } from "@/lib/shared/forms";
-import { FIELD_ICON } from "./form-builder";
+import { FieldTypeGlyph } from "./field-type-icon";
 import { FormBadge } from "./fill-fields";
 import { useSaveForm } from "./hooks";
 import type { Form } from "./types";
@@ -95,7 +95,7 @@ export function FormTickets({ form }: { form: Form }) {
         <Checkbox checked={enabled} onCheckedChange={(c) => setEnabled(c === true)} className="mt-0.5" aria-label="Create a ticket for every response" />
         <span>
           <span className="block text-sm font-medium">Create a ticket for every response</span>
-          <span className="mt-0.5 block text-[13px] text-muted-foreground">
+          <span className="mt-0.5 block text-ui text-muted-foreground">
             Each new response becomes a ticket right away, with a Form badge and a link back to the response. Leave it off to use this as a normal form;
             you can still turn one response into a ticket from the Responses tab.
           </span>
@@ -168,21 +168,21 @@ export function FormTickets({ form }: { form: Form }) {
 
       {enabled ? (
         <div className="rounded-xl border bg-card p-4 md:p-5">
-          <div className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">What a new ticket looks like</div>
+          <div className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">What a new ticket looks like</div>
           <div className="rounded-lg border bg-background p-3 shadow-(--card-shadow)">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="font-mono">{project?.key ?? "KEY"}-?</span>
               <FormBadge />
               <span className="ml-auto inline-flex items-center gap-1"><PriorityIcon priority={preview.priority} /> {PRIORITY_META[preview.priority].label}</span>
             </div>
-            <p className="mt-2 text-[13px] font-medium">{preview.title}</p>
+            <p className="mt-2 text-ui font-medium">{preview.title}</p>
             {preview.due_date ? <p className="mt-1 text-xs text-muted-foreground">Due {preview.due_date}</p> : null}
           </div>
         </div>
       ) : null}
 
       <div className="flex items-center justify-end gap-2">
-        {!valid ? <span className="text-xs text-amber-600 dark:text-amber-400">Pick a project first</span> : null}
+        {!valid ? <span className="text-xs text-warning">Pick a project first</span> : null}
         <PendingButton disabled={!dirty || !valid} pending={save.isPending} onClick={onSave}>
           <Ticket /> Save ticket settings
         </PendingButton>
@@ -201,8 +201,7 @@ function MapRow({ label, value, onChange, fields, empty, disabled }: { label: st
         <SelectContent>
           <SelectItem value={NONE}>{empty}</SelectItem>
           {fields.map((f) => {
-            const I = FIELD_ICON[f.type];
-            return <SelectItem key={f.id} value={f.id}><I /> <span className="truncate">{f.label || "Untitled question"}</span></SelectItem>;
+            return <SelectItem key={f.id} value={f.id}><FieldTypeGlyph type={f.type} /> <span className="truncate">{f.label || "Untitled question"}</span></SelectItem>;
           })}
         </SelectContent>
       </Select>

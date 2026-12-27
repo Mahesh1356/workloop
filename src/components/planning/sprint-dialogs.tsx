@@ -17,6 +17,7 @@ import { ButtonSpinner } from "@/components/common/pending-button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { addDays, formatPlainDate } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
+import { progressColor } from "@/lib/shared/progress-tone";
 import { errorText, useCompleteSprint, useCreateSprint, useSprints, useStartSprint, useUpdateSprint } from "./hooks";
 import type { SprintRow, SprintWithTotals } from "./types";
 import { dateToPlain, dayDiff, localToday, pct, plainToDate, sprintDay, sprintRange } from "./utils";
@@ -215,7 +216,7 @@ function StartForm({ projectKey, sprint, sprintDays, onDone }: { projectKey: str
         <Stat label="Points" value={sprint.points_total} />
         <Stat label="Capacity" value={cap ?? "—"} tone={over ? "bad" : undefined} />
       </div>
-      {over ? <p className="-mt-2 text-xs text-amber-700 dark:text-amber-400">This sprint has {sprint.points_total - cap!} more points than its capacity.</p> : null}
+      {over ? <p className="-mt-2 text-xs text-warning">This sprint has {sprint.points_total - cap!} more points than its capacity.</p> : null}
       {sprint.count === 0 ? <p className="-mt-2 text-xs text-muted-foreground">This sprint has no tickets yet. You can still start it and add tickets later.</p> : null}
       <div className="grid gap-2">
         <Label htmlFor="start-dates">Dates</Label>
@@ -232,8 +233,8 @@ function StartForm({ projectKey, sprint, sprintDays, onDone }: { projectKey: str
 function Stat({ label, value, tone }: { label: string; value: number | string; tone?: "bad" }) {
   return (
     <div>
-      <div className={cn("text-lg font-semibold tabular-nums", tone === "bad" && "text-amber-700 dark:text-amber-400")}>{value}</div>
-      <div className="text-[11px] tracking-wide text-muted-foreground uppercase">{label}</div>
+      <div className={cn("text-lg font-semibold tabular-nums", tone === "bad" && "text-warning")}>{value}</div>
+      <div className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">{label}</div>
     </div>
   );
 }
@@ -292,7 +293,7 @@ function CompleteForm({ projectKey, sprint, onDone }: { projectKey: string; spri
           <span className="inline-flex items-center gap-2"><CheckCircle2 className="size-4 text-status-done" />{sprint.done_count} done</span>
           <span className="inline-flex items-center gap-2 text-muted-foreground"><CircleDashed className="size-4" />{unfinished} unfinished</span>
         </div>
-        <Progress value={pct(sprint.done_count, sprint.count)} className="h-1.5" />
+        <Progress value={pct(sprint.done_count, sprint.count)} className="h-1.5" color={progressColor(pct(sprint.done_count, sprint.count))} />
         <div className="text-xs text-muted-foreground tabular-nums">{sprint.points_done} of {sprint.points_total} points completed</div>
       </div>
       {unfinished > 0 ? (

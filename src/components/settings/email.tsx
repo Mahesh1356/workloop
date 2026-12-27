@@ -295,7 +295,7 @@ function EmailForm({ view, onDone }: { view: EmailView; onDone: () => void }) {
       <p className="-mt-2 text-xs text-muted-foreground">Most providers only send from your own address or a domain you&apos;ve verified with them.</p>
 
       {problem ? (
-        <p role="alert" className="flex gap-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-[13px] text-destructive">
+        <p role="alert" className="flex gap-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-ui text-destructive">
           <CircleAlert className="mt-0.5 size-4 shrink-0" />
           <span>{problem}</span>
         </p>
@@ -312,7 +312,7 @@ function EmailForm({ view, onDone }: { view: EmailView; onDone: () => void }) {
         ) : null}
         {saved ? (
           confirmOff ? (
-            <span className="ml-auto flex items-center gap-2 text-[13px]">
+            <span className="ml-auto flex items-center gap-2 text-ui">
               Disconnect email?
               <PendingButton type="button" size="sm" variant="destructive" pending={remove.isPending} onClick={() => remove.mutate()}>Disconnect</PendingButton>
               <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmOff(false)}>Keep</Button>

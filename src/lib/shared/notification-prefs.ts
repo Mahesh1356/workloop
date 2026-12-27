@@ -13,6 +13,8 @@ export type NotificationPrefs = {
   email: boolean;
   /** Which kinds come by email. */
   emailKinds: Record<NotificationKind, boolean>;
+  /** The Monday summary for people who see others' numbers (WL-22). */
+  weekly: boolean;
 };
 
 export const KIND_LABELS: Record<NotificationKind, { label: string; hint: string }> = {
@@ -33,7 +35,7 @@ function kindMap(v: unknown): Record<NotificationKind, boolean> {
  */
 export function normalizePrefs(raw: unknown): NotificationPrefs {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  return { sounds: o.sounds !== false, kinds: kindMap(o.kinds), email: o.email !== false, emailKinds: kindMap(o.email_kinds ?? o.emailKinds) };
+  return { sounds: o.sounds !== false, kinds: kindMap(o.kinds), email: o.email !== false, emailKinds: kindMap(o.email_kinds ?? o.emailKinds), weekly: o.weekly !== false };
 }
 
 /** Should this kind come by email for this person? Unknown kinds follow "on". */

@@ -20,12 +20,13 @@ import { STATUS_COLORS, TYPE_ICONS } from "../constants";
 import { ColorSwatches } from "../pickers";
 import { useInvalidateProject, useProjectMutation, type ProjectDetail, type ProjectType } from "../hooks";
 import { InlineText, ReadOnlyNote, SectionTitle, SortableList } from "./bits";
+import { CopyFromProject } from "./copy-from-project";
 
 const LEVELS = { epic: "Epic (parent of stories)", standard: "Standard", subtask: "Sub-task" } as const;
 
 function TypeIconPicker({ icon, color, onChange, disabled }: { icon: string; color: string | null; onChange: (v: { icon?: string; color?: string }) => void; disabled?: boolean }) {
   const tile = (
-    <span className="flex size-7 items-center justify-center rounded-md" style={{ background: `color-mix(in oklab, ${color ?? "#64748b"} 14%, transparent)` }}>
+    <span className="flex size-7 items-center justify-center rounded-md" style={{ background: `color-mix(in oklab, ${color ?? "#a1a1aa"} 14%, transparent)` }}>
       <DynamicIcon name={icon} color={color} />
     </span>
   );
@@ -71,7 +72,7 @@ export function TypesTab({ detail }: { detail: ProjectDetail }) {
     onSettled: async () => { await invalidate(p.key); setOrder(null); },
   });
   const update = useProjectMutation<{ t: ProjectType; patch: Record<string, unknown> }>(p.key, ({ t, patch }) => ({ method: "patch", path: `/types/${t.id}`, body: { version: t.version, ...patch } }));
-  const create = useProjectMutation<{ name: string }>(p.key, (b) => ({ method: "post", path: "/types", body: { ...b, icon: "square-check", color: "#64748b" } }), { success: (b) => `Added “${b.name}”` });
+  const create = useProjectMutation<{ name: string }>(p.key, (b) => ({ method: "post", path: "/types", body: { ...b, icon: "square-check", color: "#a1a1aa" } }), { success: (b) => `Added “${b.name}”` });
   const rowSaving = (id: string) => update.pendingVars.some((v) => v.t.id === id && !("name" in v.patch && Object.keys(v.patch).length === 1));
   const nameSaving = (id: string) => update.pendingVars.some((v) => v.t.id === id && "name" in v.patch);
   const hiding = (id: string) => update.pendingVars.some((v) => v.t.id === id && "hidden" in v.patch);
@@ -79,7 +80,7 @@ export function TypesTab({ detail }: { detail: ProjectDetail }) {
   return (
     <div className="space-y-4">
       {!admin ? <ReadOnlyNote /> : null}
-      <SectionTitle title="Ticket types" description="Hide a type to stop new tickets using it; existing tickets keep it. Epics can hold stories and tasks; sub-tasks sit under a ticket." />
+      <SectionTitle title="Ticket types" description="Hide a type to stop new tickets using it; existing tickets keep it. Epics can hold stories and tasks; sub-tasks sit under a ticket." action={admin ? <CopyFromProject projectKey={p.key} kind="types" /> : undefined} />
       <SortableList items={types} disabled={!admin || reorder.isPending} onReorder={(ids) => { setOrder(ids); reorder.mutate(ids); }} isPending={(t) => rowSaving(t.id)}>
         {(t, handle) => (
           <div className={cn("flex items-center gap-2 px-2 py-1.5 sm:px-3", t.hidden && "opacity-60")}>

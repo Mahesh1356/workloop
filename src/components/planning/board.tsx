@@ -24,6 +24,7 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
+import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
 import { CalendarRange, CheckCircle2, Kanban, ListTodo, Plus, Target, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PendingButton } from "@/components/common/pending-button";
@@ -40,6 +41,7 @@ import { signalItem } from "@/components/feedback/celebrate";
 import { ApiClientError } from "@/lib/client/api";
 import { rankBetween } from "@/lib/shared/rank";
 import { cn } from "@/lib/utils";
+import { progressColor, timeUsedPct } from "@/lib/shared/progress-tone";
 import { BoardCard, type CardLookups } from "./card";
 import { QuickFilters, activeFilterCount } from "./filters";
 import { errorText, moveItem, pk, useBoard, useQuickAdd, type MoveBody } from "./hooks";
@@ -282,7 +284,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
           <>
           {scrum ? (
             <Select value={sprint} onValueChange={setSprint}>
-              <SelectTrigger size="sm" className="h-8 w-auto min-w-40 max-w-64 text-[13px]" aria-label="Sprint">
+              <SelectTrigger size="sm" className="h-8 w-auto min-w-40 max-w-64 text-ui" aria-label="Sprint">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -311,7 +313,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
               {shownSprint.state === "active" ? <span className="font-medium text-foreground/80">{sprintTimeLeft(shownSprint)}</span> : null}
               {shownSprint.goal ? <span className="hidden max-w-80 items-center gap-1 truncate lg:inline-flex"><Target className="size-3.5 shrink-0" /><span className="truncate">{shownSprint.goal}</span></span> : null}
               <span className="inline-flex items-center gap-2">
-                <Progress value={pct(shownSprint.points_done, shownSprint.points_total)} className="h-1.5 w-20" />
+                <Progress value={pct(shownSprint.points_done, shownSprint.points_total)} className="h-1.5 w-20" color={progressColor(pct(shownSprint.points_done, shownSprint.points_total), { timeUsedPct: shownSprint.state === "active" ? timeUsedPct(shownSprint.start_at, shownSprint.end_at) : null })} />
                 <span className="tabular-nums">{shownSprint.points_done}/{shownSprint.points_total} pts</span>
               </span>
             </div>
@@ -415,6 +417,7 @@ function BoardColumn({
   isMoving: (id: string) => boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status.id });
+  const dialogs = useCreateDialogs();
   const over = status.wip_limit !== null && status.wip_limit !== undefined && count > status.wip_limit;
   const atLimit = status.wip_limit !== null && status.wip_limit !== undefined && count === status.wip_limit;
   return (
@@ -422,22 +425,34 @@ function BoardColumn({
       ref={setNodeRef}
       aria-label={status.name}
       className={cn(
-        "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-xl border border-transparent bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem]",
+        "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-2xl border border-border/70 bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem] 2xl:max-w-[380px] min-[1920px]:max-w-[420px]",
         (target || (isOver && !!activeId)) && "border-foreground/20 bg-foreground/[0.06]",
         over && "border-destructive/25",
       )}
     >
-      <header className="flex h-10 items-center gap-2 px-3 pt-1">
+      <header className="flex h-11 items-center gap-2 px-3.5 pt-0.5">
         <StatusIcon category={status.category} color={status.color} className="size-3.5" />
-        <h2 className="truncate text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{status.name}</h2>
-        <span className={cn("rounded-md px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground", over && "bg-foreground font-semibold text-background", atLimit && "bg-foreground/[0.08] text-foreground")}>
+        <h2 className="truncate text-sm font-medium text-foreground">{status.name}</h2>
+        <span className={cn("rounded-md px-1 py-px text-xs tabular-nums text-muted-foreground", over && "bg-foreground font-semibold text-background", atLimit && "bg-foreground/[0.08] text-foreground")}>
           {count}
           {status.wip_limit !== null && status.wip_limit !== undefined ? ` / ${status.wip_limit}` : ""}
         </span>
         {over ? (
-          <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-destructive" title="Work-in-progress limit exceeded">
+          <span className="ml-auto inline-flex items-center gap-1 text-2xs font-medium text-destructive" title="Work-in-progress limit exceeded">
             <TriangleAlert className="size-3.5" /> Over limit
           </span>
+        ) : null}
+        {quickAdd ? (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className={cn("text-muted-foreground hover:text-foreground", !over && "ml-auto")}
+            aria-label={`New ticket in ${status.name}`}
+            title={`New ticket in ${status.name}`}
+            onClick={() => dialogs.open("item", { projectKey: quickAdd.projectKey, status_id: quickAdd.statusId, ...(quickAdd.sprintId ? { sprint_id: quickAdd.sprintId } : {}) })}
+          >
+            <Plus />
+          </Button>
         ) : null}
       </header>
       <SortableContext id={status.id} items={ids} strategy={verticalListSortingStrategy}>
@@ -508,7 +523,7 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mx-2 mb-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        className="mx-2 mb-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-ui text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
       >
         <Plus className="size-3.5" /> Add ticket
       </button>
@@ -522,7 +537,7 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
         maxLength={500}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="What needs to be done?"
-        className="min-h-14 resize-none border-0 p-1 text-[13px] shadow-none focus-visible:ring-0"
+        className="min-h-14 resize-none border-0 p-1 text-ui shadow-none focus-visible:ring-0"
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
@@ -535,7 +550,7 @@ function QuickAdd({ cfg }: { cfg: NonNullable<QuickAddCfg> }) {
         }}
       />
       <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-[11px] text-muted-foreground">Enter to add · Esc to close</span>
+        <span className="text-2xs text-muted-foreground">Enter to add · Esc to close</span>
         <div className="flex gap-1">
           <Button size="xs" variant="ghost" onClick={() => { setOpen(false); setTitle(""); }}>Cancel</Button>
           <PendingButton size="xs" onClick={() => void submit()} disabled={!title.trim()} pending={add.isPending}>Add</PendingButton>

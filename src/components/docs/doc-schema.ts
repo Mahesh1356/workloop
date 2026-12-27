@@ -21,7 +21,7 @@ import { Twitch } from "@tiptap/extension-twitch";
 import { Audio } from "@tiptap/extension-audio";
 import { TableOfContents } from "@tiptap/extension-table-of-contents";
 import { common, createLowlight } from "lowlight";
-import { richTextExtensions } from "@/components/editor/schema";
+import { richTextExtensions, type WlImage } from "@/components/editor/schema";
 
 /** Yjs fragment name used by @tiptap/extension-collaboration (its default). */
 export const YDOC_FIELD = "default";
@@ -39,6 +39,8 @@ type SchemaOpts = {
   scrollParent?: () => HTMLElement | Window;
   /** Called when someone clicks a formula, to edit it. */
   onMathClick?: (node: PMNode, pos: number, kind: "inline" | "block") => void;
+  /** The image block to use in the browser editor (same stored format as WlImage). */
+  image?: typeof WlImage;
 };
 
 /**
@@ -47,9 +49,9 @@ type SchemaOpts = {
  * syntax colours, video and audio embeds and heading anchors for the table of
  * contents. When editing together, Yjs keeps its own undo history.
  */
-export function docSchemaExtensions({ readOnly = false, collaborative = false, suggestions, embedHost = "localhost", scrollParent, onMathClick }: SchemaOpts = {}): AnyExtension[] {
+export function docSchemaExtensions({ readOnly = false, collaborative = false, suggestions, embedHost = "localhost", scrollParent, onMathClick, image }: SchemaOpts = {}): AnyExtension[] {
   return [
-    ...richTextExtensions({ readOnly, undoRedo: !collaborative, suggestions, codeBlock: false }),
+    ...richTextExtensions({ readOnly, undoRedo: !collaborative, suggestions, codeBlock: false, image }),
     // Text styles
     TextStyle,
     Color,

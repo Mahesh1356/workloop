@@ -54,7 +54,7 @@ export function SiteAddressNotice() {
   };
   return (
     <div role="status" className="border-b bg-muted/60">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-[13px] md:px-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-ui md:px-4">
         <Globe className="size-4 shrink-0 text-muted-foreground" />
         <p className="min-w-0 flex-1">
           {site!.url ? (

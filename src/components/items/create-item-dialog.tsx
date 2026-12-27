@@ -26,6 +26,8 @@ type Fields = {
   type_id: string | null;
   status_id: string | null;
   priority: Priority;
+  /** The chosen project priority; cleared when the project changes. */
+  priority_id?: string;
   assignee_id: string | null;
   label_ids: string[];
   story_points: number | null;
@@ -92,7 +94,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
     if (k === key) return;
     setProjectKey(k);
     // statuses, types, labels, sprints and milestones belong to a project
-    setF((x) => ({ ...x, type_id: null, status_id: null, label_ids: [], sprint_id: null, milestone_id: null, parent_id: null }));
+    setF((x) => ({ ...x, type_id: null, status_id: null, priority_id: undefined, label_ids: [], sprint_id: null, milestone_id: null, parent_id: null }));
   };
 
   useEffect(() => {
@@ -119,6 +121,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
         type_id: typeId ?? undefined,
         status_id: statusId ?? undefined,
         priority: f.priority,
+        priority_id: f.priority_id,
         assignee_id: f.assignee_id,
         label_ids: f.label_ids.length ? f.label_ids : undefined,
         story_points: f.story_points,
@@ -231,13 +234,12 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
             onUploadingChange={setUploading}
             toolbar="fixed"
             placeholder="Add a description… Type / for tables and images, @ to mention, # to link a ticket"
-            className="mt-2 max-h-[45vh] overflow-y-auto rounded-md border px-2.5 pb-2"
-            contentClassName="min-h-24"
+            className="mt-2 max-h-[45vh] min-h-[5lh] overflow-y-auto rounded-md border px-2.5 pb-2"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3 pb-4">
           <StatusPicker meta={meta} value={statusId} onChange={(status_id) => setF({ ...f, status_id })} variant="chip" />
-          <PriorityPicker value={f.priority} onChange={(priority) => setF({ ...f, priority })} variant="chip" />
+          <PriorityPicker value={f.priority} priorityId={f.priority_id} projectId={project?.id} onChange={(v) => setF({ ...f, priority: v.priority, priority_id: v.priority_id })} variant="chip" />
           <AssigneePicker value={f.assignee_id} onChange={(assignee_id) => setF({ ...f, assignee_id })} variant="chip" />
           {key ? <LabelsPicker meta={meta} projectKey={key} value={f.label_ids} onChange={(label_ids) => setF({ ...f, label_ids })} variant="chip" /> : null}
           {points ? <PointsPicker meta={meta} value={f.story_points} onChange={(story_points) => setF({ ...f, story_points })} variant="chip" /> : null}
@@ -248,7 +250,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
           ) : null}
         </div>
         <div className="flex items-center gap-3 border-t bg-muted/30 px-4 py-3">
-          <label className="flex cursor-pointer items-center gap-2 text-[13px] whitespace-nowrap text-muted-foreground select-none">
+          <label className="flex cursor-pointer items-center gap-2 text-ui whitespace-nowrap text-muted-foreground select-none">
             <Switch checked={more} onCheckedChange={setMore} />
             Create more
           </label>

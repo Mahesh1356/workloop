@@ -19,6 +19,7 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
+import { SectionCount, SectionIcon } from "@/components/common/section-icon";
 import { toast } from "sonner";
 import { PendingDot, pendingClass, pendingProps } from "@/components/common/pending";
 import { Badge } from "@/components/ui/badge";
@@ -133,10 +134,11 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
       onDrop={onDrop}
     >
       <div className="mb-2 flex items-center gap-2">
-        <button type="button" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1.5 text-ui font-medium text-foreground">
           <ChevronDown className={cn("size-3.5 text-muted-foreground transition-transform", !open && "-rotate-90")} />
+          <SectionIcon title={title} />
           {title}
-          {count ? <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span> : null}
+          {count ? <SectionCount title={title} count={count} /> : null}
         </button>
         {canEdit ? <StorageHint kind="attachment" /> : null}
         {canEdit ? (
@@ -253,7 +255,7 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
                         <span className="truncate font-medium">{f.file_name}</span>
                         <PendingDot show={rowBusy(f)} />
                         {f.link_id ? (
-                          <Badge variant="secondary" className="h-4 shrink-0 gap-0.5 px-1 text-[10px]">
+                          <Badge variant="secondary" className="h-4 shrink-0 gap-0.5 px-1 text-3xs">
                             <Link2 className="size-2.5" /> Linked
                           </Badge>
                         ) : null}
@@ -321,7 +323,7 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
               <button
                 type="button"
                 onClick={() => input.current?.click()}
-                className="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-5 text-center text-[13px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-accent/30"
+                className="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-5 text-center text-ui text-muted-foreground transition-colors hover:border-primary/40 hover:bg-accent/30"
               >
                 <UploadCloud className="size-5" />
                 <span>
@@ -330,7 +332,7 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
                 <span className="text-xs">Images are compressed automatically · files up to 50 MB · no videos (paste a link)</span>
               </button>
             ) : (
-              <p className="text-[13px] text-muted-foreground">No files yet.</p>
+              <p className="text-ui text-muted-foreground">No files yet.</p>
             )
           ) : null}
         </div>

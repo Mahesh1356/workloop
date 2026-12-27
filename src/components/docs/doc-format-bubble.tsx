@@ -237,7 +237,7 @@ function Swatches({
 }) {
   return (
     <div>
-      <div className="px-1 pb-1 text-[11px] font-medium text-muted-foreground">{title}</div>
+      <div className="px-1 pb-1 text-2xs font-medium text-muted-foreground">{title}</div>
       <div className="flex items-center gap-1">
         <Swatch label={`No ${title.toLowerCase()} colour`} active={!current} onClick={() => onPick(null)}>
           <X className="size-3 text-muted-foreground" />

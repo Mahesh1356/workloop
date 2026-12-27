@@ -20,7 +20,7 @@ export function FromFormBlock({ itemId, formId }: { itemId: string; formId: stri
   if (isPending) return <Skeleton className="h-24 rounded-xl" />;
   if (!s) return null;
   return (
-    <section className={`tint rounded-xl border p-3.5 ${FORM_TINT} [background-color:color-mix(in_oklab,var(--tint)_6%,transparent)]`} data-testid="from-form">
+    <section className={`tint rounded-xl border p-3 ${FORM_TINT} [background-color:color-mix(in_oklab,var(--tint)_6%,transparent)]`} data-testid="from-form">
       <div className="flex items-center gap-2">
         <ClipboardList className="size-4" />
         <h3 className="text-sm font-medium text-foreground">From form</h3>
@@ -31,7 +31,7 @@ export function FromFormBlock({ itemId, formId }: { itemId: string; formId: stri
           </Link>
         ) : null}
       </div>
-      <dl className="mt-3 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px] text-foreground">
+      <dl className="mt-3 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-ui text-foreground">
         <dt className="text-muted-foreground">Form</dt>
         <dd className="truncate font-medium">{s.form_title}{s.response_number ? <span className="font-normal text-muted-foreground"> · response #{s.response_number}</span> : null}</dd>
         <dt className="text-muted-foreground">Sent by</dt>

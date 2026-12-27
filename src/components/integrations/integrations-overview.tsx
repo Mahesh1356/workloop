@@ -3,13 +3,15 @@
 import { useMemo, useState } from "react";
 import Link from "@/components/app/link";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Check } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { get } from "@/lib/client/api";
 import { useMe } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
-import { ConnectedAppsList, ONE_CLICK_LABEL, SetupGuide, brandForApp, useConnectedApps, useOneClick, type AiAppId } from "@/components/settings/ai-connection";
+import { AiProviderBody, AiSurfaceTags, providerBrand, providerShortcut, providerStatus, useAiCounts, useOneClick } from "@/components/settings/ai-connection";
+import { AI_PROVIDERS, type AiProvider } from "@/lib/shared/ai-apps";
 import { type Brand } from "./brand-logo";
 import { AppCard, AppPanel, PanelSection } from "./app-cards";
 import { useConnections } from "./hooks";
@@ -19,16 +21,12 @@ import { NotificationChannels } from "./notification-channels";
 
 type Group = "ai" | "code" | "chat" | "dev";
 type Way = { key: string; label: string };
-type App = { id: string; brand: Brand; name: string; group: Group; text: string; ways: Way[]; ai?: AiAppId; channel?: ChannelKind; chatApp?: "slack" | "teams" | "intercom"; email?: true };
+type App = { id: string; brand: Brand; name: string; group: Group; text: string; ways: Way[]; ai?: AiProvider; channel?: ChannelKind; chatApp?: "slack" | "teams" | "intercom"; email?: true };
 
 /** Every app Workloop connects to today. Only what really works is listed here. */
 export const INTEGRATIONS: App[] = [
-  { id: "claude", brand: "claude", name: "Claude", group: "ai", ai: "claude", text: "Ask Claude on the web, desktop or phone to find, create and update tickets and docs.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
-  { id: "chatgpt", brand: "chatgpt", name: "ChatGPT", group: "ai", ai: "chatgpt", text: "Look up and change tickets and docs from ChatGPT on the web.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
-  { id: "claude_code", brand: "claude_code", name: "Claude Code", group: "ai", ai: "claude-code", text: "Pick up tickets and update them from your terminal while you code.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
-  { id: "cursor", brand: "cursor", name: "Grok Build (Cursor)", group: "ai", ai: "cursor", text: "Read and update tickets from the agent in Grok Build, formerly Cursor.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
-  { id: "vscode", brand: "vscode", name: "VS Code", group: "ai", ai: "vscode", text: "Use Workloop from agent mode in VS Code.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
-  { id: "antigravity", brand: "antigravity", name: "Antigravity", group: "ai", ai: "antigravity", text: "Let Antigravity's agents read and update tickets and docs.", ways: [{ key: "oauth", label: "Sign in with Workloop" }] },
+  // AI apps: one card per maker, with each way to connect inside (src/lib/shared/ai-apps.ts).
+  ...AI_PROVIDERS.map((p): App => ({ id: p.id, brand: providerBrand(p), name: p.name, group: "ai", ai: p, text: p.text, ways: [] })),
   { id: "github", brand: "github", name: "GitHub", group: "code", text: "Link commits, branches and pull requests to tickets; merged PRs can close them.", ways: [{ key: "repo", label: "Repository webhook" }] },
   { id: "bitbucket", brand: "bitbucket", name: "Bitbucket Cloud", group: "code", text: "Link commits, branches and pull requests to tickets from Bitbucket Cloud.", ways: [{ key: "repo", label: "Repository webhook" }] },
   { id: "slack", brand: "slack", name: "Slack", group: "chat", channel: "slack", chatApp: "slack", text: "Post ticket and sprint updates to a channel, and create tickets from Slack.", ways: [{ key: "channel", label: "Channel updates" }, { key: "app", label: "Slack app" }] },
@@ -85,9 +83,10 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
     queryKey: ["profile", "tokens"],
     queryFn: ({ signal }) => get<{ tokens: { revoked_at: string | null; expires_at: string | null }[]; access: { enabled: boolean; allowed: boolean } }>("/profile/tokens", signal),
   });
-  const apps = useConnectedApps();
+  const ai = useAiCounts();
   const [group, setGroup] = useState<Group | "all">("all");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [query, setQuery] = useState("");
   // The side panel: which app, and whether to open its "add" window straight away (a card's shortcut).
   // `n` counts openings, so each one starts the panel fresh (on the form for a shortcut).
   const [open, setOpen] = useState<{ id: string; add: boolean; n: number } | null>(null);
@@ -95,14 +94,12 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
 
   const state = useMemo(() => {
     const out = new Map<string, State>();
-    const mine = (apps.data?.apps ?? []).map((a) => brandForApp(a.app_name));
     const access = tokens.data?.access;
     for (const a of INTEGRATIONS) {
       const done = new Set<string>();
-      if (a.group === "ai") {
-        const n = mine.filter((b) => b === a.brand).length;
-        if (n) done.add("oauth");
-        if (n) out.set(a.id, { label: "Connected", tone: "on", done, count: n > 1 ? plural(n, "connection", "connections") : undefined });
+      if (a.ai) {
+        const { n } = providerStatus(a.ai, ai.count);
+        if (n) out.set(a.id, { label: "Connected", tone: "on", done });
         else if (access && !access.enabled) out.set(a.id, { label: "Off in this workspace", tone: "muted", done });
         else if (access && !access.allowed) out.set(a.id, { label: "Off for you", tone: "muted", done });
         else out.set(a.id, { label: "Not connected", tone: "off", done });
@@ -134,14 +131,17 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
       out.set(a.id, { label, tone: done.size ? "on" : "off", done, count: counts.join(" · ") || undefined, warn });
     }
     return out;
-  }, [apps.data, tokens.data, repos.data, channels.data, chatApps.data, email.data]);
+  }, [ai.count, tokens.data, repos.data, channels.data, chatApps.data, email.data]);
 
   // Until every list that says what's connected has loaded, shimmer the counts and statuses
   // instead of showing everything as "Not connected" for a moment.
-  const loading = [repos, channels, chatApps, tokens, apps, email].some((q) => q.isLoading);
+  const loading = ai.loading || [repos, channels, chatApps, tokens, email].some((q) => q.isLoading);
   const isOn = (a: App) => state.get(a.id)?.tone === "on";
   const inGroup = INTEGRATIONS.filter((a) => group === "all" || a.group === group);
-  const shown = inGroup.filter((a) => status === "all" || (status === "connected" ? isOn(a) : !isOn(a)));
+  const q = query.trim().toLowerCase();
+  // Search looks at the name, the description and, for AI apps, each way to connect (so "codex" finds ChatGPT).
+  const matches = (a: App) => !q || [a.name, a.text, ...(a.ai?.surfaces.map((x) => x.name) ?? [])].some((t) => t.toLowerCase().includes(q));
+  const shown = inGroup.filter((a) => matches(a) && (status === "all" || (status === "connected" ? isOn(a) : !isOn(a))));
   const connected = INTEGRATIONS.filter(isOn).length;
   const openApp = open ? INTEGRATIONS.find((a) => a.id === open.id) ?? null : null;
   /** Open the app's side panel; a shortcut (`add`) opens it on the add form. */
@@ -150,18 +150,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   /** A card's shortcut button. The whole card opens the side panel too. */
   const action = (a: App) => {
     if (a.ai) {
-      const ai = a.ai;
-      // Once you've connected it, the card's button opens your connections and the steps for another device.
-      if (isOn(a)) return <Button size="sm" variant="outline" onClick={() => show(a)} data-testid={`manage-${ai}`}>Manage</Button>;
-      if (ai === "claude" || ai === "chatgpt") {
-        // Claude and ChatGPT need a few steps on their side, so Connect shows them first, with a button to open the app.
-        return <Button size="sm" variant="outline" onClick={() => show(a)} data-testid={`connect-${ai}`}>Connect</Button>;
-      }
-      return (
-        <Button size="sm" variant="outline" onClick={() => { void oneClick(ai); if (ai === "antigravity" || ai === "claude-code") show(a); }}>
-          {ONE_CLICK_LABEL[ai]}
-        </Button>
-      );
+      return providerShortcut(a.ai, isOn(a), () => show(a), oneClick);
     }
     if (a.group === "code") {
       if (!canManage) return <span className="text-xs text-muted-foreground">A project admin sets it up</span>;
@@ -179,59 +168,70 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
     return <span className="text-xs text-muted-foreground">An admin sets it up</span>;
   };
 
-  const chip = (on: boolean, label: string, n: number | null, onClick: () => void, key: string) => (
+  /** One option of a segmented filter, with its count (shimmering while it loads). */
+  const seg = (on: boolean, label: string, n: number | null, onClick: () => void, key: string) => (
     <button
       key={key}
       role="tab"
       aria-selected={on}
       onClick={onClick}
       className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors",
-        on ? "border-foreground bg-foreground text-background" : "bg-card text-muted-foreground hover:text-foreground",
+        "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs whitespace-nowrap transition-colors",
+        on ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
       )}
     >
       {label}
       {n === null ? (
         <span className="skeleton inline-block h-3 w-3 rounded-sm" aria-hidden="true" />
       ) : (
-        <span className={cn("tabular-nums", on ? "text-background/70" : "text-muted-foreground/70")}>{n}</span>
+        <span className={cn("tabular-nums", on ? "text-muted-foreground" : "text-muted-foreground/60")}>{n}</span>
       )}
     </button>
   );
+  const pct = INTEGRATIONS.length ? Math.round((connected / INTEGRATIONS.length) * 100) : 0;
 
   return (
     <section aria-labelledby="int-title" className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 id="int-title" className="text-lg font-semibold tracking-tight">Integrations</h1>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">Connect AI apps, code, chat and support tools to Workloop. Open a card to set it up or see its details.</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 id="int-title" className="text-base font-semibold tracking-tight md:text-lg">Integrations</h1>
+          <p className="mt-0.5 text-ui text-muted-foreground">Connect AI apps, code, chat and support tools to Workloop. Open a card to set it up or see its details.</p>
         </div>
-        <div className="flex gap-2" data-testid="integrations-count">
-          <div className="rounded-lg border bg-card px-3 py-1.5 text-right">
-            <p className="text-lg leading-tight font-semibold tabular-nums">{INTEGRATIONS.length}</p>
-            <p className="text-[11px] text-muted-foreground">apps supported</p>
-          </div>
-          <div className="rounded-lg border bg-card px-3 py-1.5 text-right">
-            <p className="text-lg leading-tight font-semibold tabular-nums">{loading ? <span className="skeleton my-1 ml-auto block h-5 w-5 rounded-md" aria-label="Loading" /> : connected}</p>
-            <p className="text-[11px] text-muted-foreground">connected</p>
+        <div className="w-full shrink-0 rounded-xl border bg-card px-3.5 py-2.5 sm:w-56" data-testid="integrations-count">
+          <p className="flex items-baseline gap-1.5 text-ui">
+            {loading ? (
+              <span className="skeleton inline-block h-4 w-4 rounded-sm" aria-label="Loading" />
+            ) : (
+              <span className={cn("text-lg leading-none font-semibold tabular-nums", connected ? "text-success" : "text-foreground")}>{connected}</span>
+            )}
+            <span className="text-muted-foreground">of <span className="font-medium text-foreground tabular-nums">{INTEGRATIONS.length}</span> apps connected</span>
+          </p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <div className="h-full rounded-full bg-(--tone-green) transition-[width]" style={{ width: `${loading ? 0 : pct}%` }} />
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div role="tablist" aria-label="Filter by kind" className="flex flex-wrap gap-1.5">
-          {GROUPS.map((g) => chip(group === g.id, g.label, g.id === "all" ? INTEGRATIONS.length : INTEGRATIONS.filter((a) => a.group === g.id).length, () => setGroup(g.id), g.id))}
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+        <div role="tablist" aria-label="Filter by kind" className="flex min-w-0 gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5">
+          {GROUPS.map((g) => seg(group === g.id, g.label, g.id === "all" ? INTEGRATIONS.length : INTEGRATIONS.filter((a) => a.group === g.id).length, () => setGroup(g.id), g.id))}
         </div>
-        <span aria-hidden className="hidden h-5 w-px bg-border sm:block" />
-        <div role="tablist" aria-label="Filter by status" className="flex flex-wrap gap-1.5">
-          {chip(status === "connected", "Connected", loading ? null : inGroup.filter(isOn).length, () => setStatus(status === "connected" ? "all" : "connected"), "connected")}
-          {chip(status === "not", "Not connected", loading ? null : inGroup.filter((a) => !isOn(a)).length, () => setStatus(status === "not" ? "all" : "not"), "not")}
+        <div className="flex items-center gap-2 lg:ml-auto">
+          <div role="tablist" aria-label="Filter by status" className="flex shrink-0 gap-0.5 rounded-lg bg-muted p-0.5">
+            {seg(status === "all", "Any", inGroup.length, () => setStatus("all"), "any")}
+            {seg(status === "connected", "Connected", loading ? null : inGroup.filter(isOn).length, () => setStatus("connected"), "connected")}
+            {seg(status === "not", "Not connected", loading ? null : inGroup.filter((a) => !isOn(a)).length, () => setStatus("not"), "not")}
+          </div>
+          <div className="relative min-w-0 flex-1 lg:w-52 lg:flex-none">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search apps" aria-label="Search apps" className="h-8 pl-8 text-xs" />
+          </div>
         </div>
       </div>
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-8 text-center text-[13px] text-muted-foreground">
-          {status === "connected" ? "Nothing connected here yet. Open a card to set one up." : "Everything here is connected."}
+        <p className="rounded-xl border border-dashed p-8 text-center text-ui text-muted-foreground">
+          {q ? `No app matches “${query.trim()}”.` : status === "connected" ? "Nothing connected here yet. Open a card to set one up." : "Everything here is connected."}
         </p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -251,12 +251,12 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
                   <>
                     {s.count ? <span className="text-foreground">{s.count}</span> : null}
                     {s.warn ? (
-                      <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"><AlertTriangle className="size-3" aria-hidden /> {s.warn}</span>
+                      <span className="inline-flex items-center gap-1 text-warning"><AlertTriangle className="size-3" aria-hidden /> {s.warn}</span>
                     ) : null}
                   </>
                 ) : null}
-                badges={a.ways.map((w) => (
-                  <Badge key={w.key} variant="outline" className="h-5 gap-1 px-1.5 text-[11px] font-normal">
+                badges={a.ai ? <AiSurfaceTags provider={a.ai} count={ai.count} loading={loading} /> : a.ways.map((w) => (
+                  <Badge key={w.key} variant="outline" className="h-5 gap-1 px-1.5 text-2xs font-normal">
                     {s.done.has(w.key) ? <Check className="size-3" aria-label="set up" /> : null}
                     {w.label}
                   </Badge>
@@ -312,7 +312,7 @@ function IntegrationPanel({ app, state, startAdding, opening, onClose, projectKe
       text={app.text}
       testId="integration-panel"
       note={state.warn ? (
-        <p className="mt-2 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"><AlertTriangle className="size-3.5" aria-hidden /> {state.warn}. Check the list below.</p>
+        <p className="mt-2 inline-flex items-center gap-1 text-xs text-warning"><AlertTriangle className="size-3.5" aria-hidden /> {state.warn}. Check the list below.</p>
       ) : null}
     >
       {app.ai ? <AiPanel app={app} state={state} /> : null}
@@ -340,34 +340,15 @@ function IntegrationPanel({ app, state, startAdding, opening, onClose, projectKe
 
 
 function AiPanel({ app, state }: { app: App; state: State }) {
-  const ai = app.ai!;
-  const guide = <SetupGuide app={ai} only />;
-  if (state.tone === "on") {
-    return (
-      <>
-        <PanelSection title="Your connections">
-          <p className="text-xs text-muted-foreground">These are yours and work in every project. Remove one and it stops at once.</p>
-          <ConnectedAppsList brand={app.brand} />
-        </PanelSection>
-        <details className="rounded-lg border px-3 py-2">
-          <summary className="cursor-pointer text-[13px] font-medium select-none">Connect {app.name} on another device</summary>
-          <div className="min-w-0">{guide}</div>
-        </details>
-      </>
-    );
-  }
-  return (
-    <PanelSection title={`Connect ${app.name} to Workloop`}>
-      <p className="text-xs text-muted-foreground">
-        {state.tone === "muted"
-          ? state.label === "Off for you"
-            ? "The AI connection is turned off for you in this workspace. Ask a workspace admin."
-            : "The AI connection is off in this workspace. An admin turns it on in Settings › AI connection."
-          : `${app.name} asks you to sign in with Workloop in your browser, and you choose what it may do. No token needed.`}
-      </p>
-      <div className="min-w-0">{guide}</div>
-    </PanelSection>
-  );
+  const { count } = useAiCounts();
+  const blocked = state.tone === "muted" ? (
+    <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+      {state.label === "Off for you"
+        ? "The AI connection is turned off for you in this workspace. Ask a workspace admin."
+        : "The AI connection is off in this workspace. An admin turns it on in Settings › AI connection."}
+    </p>
+  ) : undefined;
+  return <AiProviderBody key={app.id} provider={app.ai!} count={count} blocked={blocked} />;
 }
 
 const CHAT_APP_TEXT: Record<"slack" | "teams" | "intercom", string> = {
@@ -384,7 +365,7 @@ function ChatAppBlock({ app, state, isSettingsAdmin }: { app: App; state: State;
     <PanelSection title={name}>
       <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px]">{CHAT_APP_TEXT[kind]}</p>
+          <p className="text-ui">{CHAT_APP_TEXT[kind]}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {isSettingsAdmin ? (on ? "On for this workspace." : "Not set up yet.") : "Workspace admins manage it in Settings › Chat apps."}
           </p>
@@ -406,7 +387,7 @@ function EmailBlock({ state, isSettingsAdmin }: { state: State; isSettingsAdmin:
     <PanelSection title="Workspace email">
       <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px]">
+          <p className="text-ui">
             {on
               ? "Connected for the whole workspace. Every project sends its notification emails through it."
               : "Not set up yet. Once a workspace admin connects an email account, every project uses it."}
