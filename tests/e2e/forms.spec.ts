@@ -26,9 +26,12 @@ test("forms: build, share publicly, fill without signing in, ticket with Form ba
   await expect(page.getByTestId("save-state")).toHaveText("All changes saved · not published yet", { timeout: 10_000 });
   await expect(page.getByTestId("form-state")).toHaveText("Draft");
   // Questions can be dragged into a new order.
+  // Give the drag a moment to measure the cards after each key, as a person would.
   await page.getByRole("button", { name: "Drag to move question 2" }).focus();
   await page.keyboard.press("Space");
+  await page.waitForTimeout(250);
   await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(250);
   await page.keyboard.press("Space");
   await expect(page.getByLabel("Question 1", { exact: true })).toHaveValue("How urgent?");
   await page.getByRole("button", { name: "Move down" }).first().click();
