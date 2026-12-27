@@ -194,7 +194,7 @@ function HistorySection({ s }: { s: WorkspaceSettings }) {
     >
       <div className="flex items-start justify-between gap-4 py-4">
         <div className="flex min-w-0 gap-3">
-          <span className="mt-0.5 tint flex size-8 shrink-0 items-center justify-center rounded-lg border" style={{ "--tint": "var(--tone-blue)" } as React.CSSProperties}><History className="size-4" /></span>
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><History className="size-4" /></span>
           <div className="min-w-0">
             <label htmlFor="ws-history" className="text-sm font-medium">Record ticket and doc history</label>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">

@@ -366,7 +366,7 @@ function PhonesSection() {
         <ul className="divide-y" aria-label="Signed-in phones">
           {phones.map((p) => (
             <li key={p.id} className={cn("flex items-center gap-3 py-3", removing === p.id && "opacity-60")}>
-              <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border" style={{ "--tint": "var(--tone-blue)" } as React.CSSProperties}><Smartphone className="size-4" /></span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Smartphone className="size-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 truncate text-ui font-medium">
                   {p.device_name}
@@ -416,7 +416,7 @@ function SessionsSection() {
   return (
     <Section title="Sessions" description="Signed in on a shared or lost device? Sign out everywhere at once.">
       <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
-        <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border" style={{ "--tint": "var(--tone-cyan)" } as React.CSSProperties}><MonitorSmartphone className="size-4" /></span>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><MonitorSmartphone className="size-4" /></span>
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">This signs you out on every browser and phone, including this one.</p>
         <Button variant="outline" size="sm" onClick={() => setConfirm(true)} disabled={signOutAll.isPending}>{signOutAll.isPending ? <ButtonSpinner /> : <LogOut />} Sign out everywhere</Button>
       </div>

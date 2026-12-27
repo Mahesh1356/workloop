@@ -12,7 +12,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - One look across the app: every progress bar uses the same thin grey track with a coloured fill; notices, small boxes and icon squares share one style; option switches (List/Grid, Basic/WQL, filters) look the same everywhere; corners are a little rounder.
 - Storage and two-step sign-in show the same meter card.
 - Settings › AI connection: clearer Access section with an On/Off tag, and easier-to-read exceptions for teams and people.
-- Settings › Notifications: icons for each kind of notice; Profile: the device time zone hint sits under the picker; Email: the card is wider.
+- Settings › Notifications: a coloured icon for each kind of notice (other icons stay grey; colour marks status or kind only); Profile: the device time zone hint sits under the picker; Email: the card is wider.
 
 - Light is the default theme for new installs and new browsers. Anyone who already picked a theme keeps it.
 - A theme button (Light, Dark, System) sits next to the notification bell in the header.

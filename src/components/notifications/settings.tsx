@@ -256,7 +256,7 @@ function SoundSection() {
   return (
     <Section title="Sounds and motion" description="Short, soft sounds and small animations make Workloop feel live. Both stay subtle.">
       <div className="divide-y">
-        <Row icon={<Volume2 className="size-4" />} tone="cyan" title="Play sounds" hint="A soft chime for new notifications and a light tick when you mark a ticket done. Only plays while Workloop is on screen.">
+        <Row icon={<Volume2 className="size-4" />} title="Play sounds" hint="A soft chime for new notifications and a light tick when you mark a ticket done. Only plays while Workloop is on screen.">
           {prefs.isLoading ? (
             <Skeleton className="h-5 w-8 rounded-full" />
           ) : (
@@ -280,7 +280,7 @@ function SoundSection() {
             <Sparkles /> Done animation
           </Button>
         </div>
-        <Row icon={<Sparkles className="size-4" />} tone="pink" title="Animations" hint="Tickets slide in when created, pulse when edited, settle when moved and get a small check when done.">
+        <Row icon={<Sparkles className="size-4" />} title="Animations" hint="Tickets slide in when created, pulse when edited, settle when moved and get a small check when done.">
           <span className="text-xs text-muted-foreground">{reduced ? "Off: your system asks for reduced motion" : "On: follows your system's motion setting"}</span>
         </Row>
       </div>
@@ -288,10 +288,10 @@ function SoundSection() {
   );
 }
 
-function Row({ icon, tone, title, hint, children }: { icon: React.ReactNode; tone: string; title: string; hint: string; children: React.ReactNode }) {
+function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: string; hint: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 py-3">
-      <span className="tint mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4" style={{ "--tint": `var(--tone-${tone})` } as React.CSSProperties}>{icon}</span>
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">{icon}</span>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-medium">{title}</div>
         <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p>
@@ -392,7 +392,7 @@ function EmailSection() {
       ) : (
         <div className="divide-y">
           <label className="flex cursor-pointer items-center gap-3 py-3">
-            <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4" style={{ "--tint": "var(--tone-blue)" } as React.CSSProperties}><Mail /></span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4"><Mail /></span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium">Email me</div>
               <p className="mt-0.5 text-xs text-muted-foreground">

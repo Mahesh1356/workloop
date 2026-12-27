@@ -80,7 +80,7 @@ export function SecuritySettings() {
             <div className="rounded-xl border bg-background p-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 gap-3">
-                  <span className="mt-0.5 tint flex size-8 shrink-0 items-center justify-center rounded-lg border" style={{ "--tint": "var(--tone-violet)" } as React.CSSProperties}><Lock className="size-4" /></span>
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Lock className="size-4" /></span>
                   <div className="min-w-0">
                     <label htmlFor="sec-mfa" className="text-sm font-medium">Require two-step sign-in for everyone</label>
                     <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">

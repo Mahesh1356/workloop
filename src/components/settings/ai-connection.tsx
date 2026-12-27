@@ -965,7 +965,7 @@ function RulesSection({ data }: { data: AdminData }) {
               {r.person ? (
                 <UserAvatar user={r.person} size="md" />
               ) : (
-                <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border" style={{ "--tint": "var(--tone-blue)" } as React.CSSProperties}><UsersRound className="size-4" /></span>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><UsersRound className="size-4" /></span>
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{r.person?.display_name ?? r.team?.name}</span>
