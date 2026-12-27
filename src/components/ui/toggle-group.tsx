@@ -36,7 +36,10 @@ function ToggleGroup({
       data-spacing={spacing}
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
-        "group/toggle-group flex w-fit items-center gap-[--spacing(var(--gap))] rounded-md data-[spacing=default]:data-[variant=outline]:shadow-xs",
+        // "outline" is the app's one option switch: the same grey pill as .seg in globals.css.
+        variant === "outline"
+          ? "seg w-fit"
+          : "group/toggle-group flex w-fit items-center gap-[--spacing(var(--gap))] rounded-md",
         className
       )}
       {...props}
@@ -57,6 +60,13 @@ function ToggleGroupItem({
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Item> &
   VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext)
+  if ((context.variant || variant) === "outline") {
+    return (
+      <ToggleGroupPrimitive.Item data-slot="toggle-group-item" className={cn("seg-item", className)} {...props}>
+        {children}
+      </ToggleGroupPrimitive.Item>
+    )
+  }
 
   return (
     <ToggleGroupPrimitive.Item

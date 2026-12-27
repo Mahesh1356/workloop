@@ -40,12 +40,12 @@ export function ChoiceCards<T extends string>({
           key={o.value}
           value={o.value}
           className={cn(
-            "group relative flex items-start gap-3 rounded-lg border bg-card p-3 text-left transition-colors outline-none",
+            "group relative flex items-start gap-3 rounded-xl border bg-card p-3 text-left transition-colors outline-none",
             "hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60",
             "data-[state=checked]:border-primary data-[state=checked]:bg-primary/[0.04] data-[state=checked]:ring-1 data-[state=checked]:ring-primary",
           )}
         >
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground [&_svg]:size-4">
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground [&_svg]:size-4">
             {o.icon}
           </span>
           <span className="min-w-0 flex-1">

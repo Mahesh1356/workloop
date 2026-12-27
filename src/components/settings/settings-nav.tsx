@@ -2,7 +2,7 @@
 
 import Link from "@/components/app/link";
 import { NavOutlet, useNavPath } from "@/components/app/shell/nav-pending";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Mail, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
 import { useMe } from "@/lib/client/hooks";
 import { can } from "./roles-hooks";
@@ -118,6 +118,34 @@ export function SettingsPage({ title, description, actions, children, wide }: { 
 }
 
 /** A bordered card section with a header and optional footer. */
+type Tone = "green" | "yellow" | "red" | "blue" | "violet" | "cyan" | "pink" | "orange";
+const toneStyle = (tone?: Tone) => (tone ? ({ "--tint": `var(--tone-${tone})` } as CSSProperties) : undefined);
+
+/** A small status pill for a section header ("On", "Read-only", "Off"). No tone = grey. */
+export function StatusPill({ tone, children }: { tone?: Tone; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex h-5 items-center rounded-md border px-1.5 text-2xs font-medium", tone ? "tint" : "bg-muted text-muted-foreground")} style={toneStyle(tone)}>
+      {children}
+    </span>
+  );
+}
+
+/** One setting: an icon square, its name and what it does, and the control on the right. Used on every settings page. */
+export function SettingRow({ icon, tone, title, description, control, htmlFor, className }: {
+  icon: ReactNode; tone?: Tone; title: ReactNode; description?: ReactNode; control?: ReactNode; htmlFor?: string; className?: string;
+}) {
+  return (
+    <div className={cn("flex items-start gap-3 py-4", className)}>
+      <span className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4", tone ? "tint border" : "bg-muted text-muted-foreground")} style={toneStyle(tone)}>{icon}</span>
+      <div className="min-w-0 flex-1">
+        {htmlFor ? <label htmlFor={htmlFor} className="block text-ui font-medium">{title}</label> : <p className="text-ui font-medium">{title}</p>}
+        {description ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p> : null}
+      </div>
+      {control ? <div className="flex shrink-0 items-center gap-2 pt-0.5">{control}</div> : null}
+    </div>
+  );
+}
+
 export function Section({ id, title, description, children, footer, badge, className }: { id?: string; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; badge?: ReactNode; className?: string }) {
   return (
     <section id={id} className={cn("scroll-mt-20 rounded-xl border bg-card", className)}>

@@ -169,8 +169,8 @@ export function MediaLibrary() {
         actions={
           admin ? (
             <ToggleGroup type="single" variant="outline" size="sm" value={scope} onValueChange={(v) => v && setScope(v as "all" | "mine")}>
-              <ToggleGroupItem value="all" className="px-3 text-xs">All files</ToggleGroupItem>
-              <ToggleGroupItem value="mine" className="px-3 text-xs">My uploads</ToggleGroupItem>
+              <ToggleGroupItem value="all">All files</ToggleGroupItem>
+              <ToggleGroupItem value="mine">My uploads</ToggleGroupItem>
             </ToggleGroup>
           ) : null
         }

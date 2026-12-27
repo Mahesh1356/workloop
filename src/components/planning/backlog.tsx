@@ -75,6 +75,7 @@ import { errorText, moveItem, pk, useBacklog, useDeleteSprint, useMoveToSprint, 
 import { CompleteSprintDialog, SprintFormDialog, StartSprintDialog } from "./sprint-dialogs";
 import { canEdit, type BacklogData, type BacklogSprint, type Card } from "./types";
 import { byId, pct, sprintRange, sprintTimeLeft } from "./utils";
+import { Progress } from "@/components/ui/progress";
 
 const BACKLOG = "backlog";
 const cid = (sprintId: string | null) => (sprintId ? `s:${sprintId}` : BACKLOG);
@@ -457,9 +458,7 @@ function SprintBox({
           <div className="flex items-center gap-2">
             <div className="hidden items-center gap-2 sm:flex" title={cap ? `${sprint.points_total} of ${cap} points capacity` : `${sprint.points_total} points`}>
               {cap ? (
-                <span className="relative h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-                  <span className={cn("absolute inset-y-0 left-0 rounded-full", over ? "bg-destructive" : "bg-primary")} style={{ width: `${fill}%` }} />
-                </span>
+                <Progress className="w-24" value={fill} color={over ? "var(--destructive)" : undefined} />
               ) : null}
               <span className={cn("text-xs tabular-nums text-muted-foreground", over && "font-medium text-destructive")}>
                 {sprint.points_total}{cap ? ` / ${cap}` : ""} pts

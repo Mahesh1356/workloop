@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
-import { ArrowRight, BellOff, BellRing, CheckCircle2, Laptop, MailX, Monitor, Send, Smartphone, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { ArrowRight, AtSign, BellOff, BellRing, CheckCircle2, Eye, Laptop, Mail, MailX, MessageSquare, Monitor, Send, Smartphone, Sparkles, Trash2, UserRoundCheck, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,7 +16,7 @@ import Link from "@/components/app/link";
 import { useMe } from "@/lib/client/hooks";
 import { ApiClientError, del, get, post } from "@/lib/client/api";
 import { relativeTime } from "@/lib/shared/dates";
-import { KIND_LABELS, NOTIFICATION_KINDS } from "@/lib/shared/notification-prefs";
+import { KIND_LABELS, NOTIFICATION_KINDS, type NotificationKind } from "@/lib/shared/notification-prefs";
 import { cn } from "@/lib/utils";
 import { getLocalSoundSetting, previewSound, setLocalSoundSetting, soundsEnabled } from "@/components/feedback/sounds";
 import { prefersReducedMotion, signalItem } from "@/components/feedback/celebrate";
@@ -150,8 +150,8 @@ function BrowserSection() {
         ) : (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", thisOne ? "bg-success/10 text-success" : "bg-muted text-muted-foreground")}>
-                {thisOne ? <BellRing className="size-4.5" /> : <BellOff className="size-4.5" />}
+              <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", thisOne ? "tint border [--tint:var(--tone-green)]" : "bg-muted text-muted-foreground")}>
+                {thisOne ? <BellRing className="size-4" /> : <BellOff className="size-4" />}
               </span>
               <div className="min-w-0">
                 <div className="text-sm font-medium">{thisOne ? "This browser gets notifications" : "Off for this browser"}</div>
@@ -216,7 +216,7 @@ function BrowserSection() {
 
 function Notice({ icon, title, children, action }: { icon: React.ReactNode; title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed bg-muted/30 p-3">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed bg-muted/30 p-3">
       <div className="flex min-w-0 flex-1 basis-64 gap-3">
         <span className="mt-0.5 text-muted-foreground">{icon}</span>
         <div className="min-w-0">
@@ -256,7 +256,7 @@ function SoundSection() {
   return (
     <Section title="Sounds and motion" description="Short, soft sounds and small animations make Workloop feel live. Both stay subtle.">
       <div className="divide-y">
-        <Row icon={<Volume2 className="size-4" />} title="Play sounds" hint="A soft chime for new notifications and a light tick when you mark a ticket done. Only plays while Workloop is on screen.">
+        <Row icon={<Volume2 className="size-4" />} tone="cyan" title="Play sounds" hint="A soft chime for new notifications and a light tick when you mark a ticket done. Only plays while Workloop is on screen.">
           {prefs.isLoading ? (
             <Skeleton className="h-5 w-8 rounded-full" />
           ) : (
@@ -280,7 +280,7 @@ function SoundSection() {
             <Sparkles /> Done animation
           </Button>
         </div>
-        <Row icon={<Sparkles className="size-4" />} title="Animations" hint="Tickets slide in when created, pulse when edited, settle when moved and get a small check when done.">
+        <Row icon={<Sparkles className="size-4" />} tone="pink" title="Animations" hint="Tickets slide in when created, pulse when edited, settle when moved and get a small check when done.">
           <span className="text-xs text-muted-foreground">{reduced ? "Off: your system asks for reduced motion" : "On: follows your system's motion setting"}</span>
         </Row>
       </div>
@@ -288,10 +288,10 @@ function SoundSection() {
   );
 }
 
-function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: string; hint: string; children: React.ReactNode }) {
+function Row({ icon, tone, title, hint, children }: { icon: React.ReactNode; tone: string; title: string; hint: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 py-3">
-      <span className="mt-0.5 text-muted-foreground">{icon}</span>
+      <span className="tint mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4" style={{ "--tint": `var(--tone-${tone})` } as React.CSSProperties}>{icon}</span>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-medium">{title}</div>
         <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p>
@@ -303,6 +303,23 @@ function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: st
 
 /* ------------------------------------------------------------------ kinds */
 
+/** One icon and colour per kind, so the list is easy to scan. */
+const KIND_ICONS: Record<NotificationKind, { icon: React.ReactNode; tone: string }> = {
+  assigned: { icon: <UserRoundCheck />, tone: "var(--tone-blue)" },
+  mentioned: { icon: <AtSign />, tone: "var(--tone-violet)" },
+  commented: { icon: <MessageSquare />, tone: "var(--tone-green)" },
+  watched_changed: { icon: <Eye />, tone: "var(--tone-yellow)" },
+};
+
+function KindIcon({ kind }: { kind: NotificationKind }) {
+  const k = KIND_ICONS[kind];
+  return (
+    <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4" style={{ "--tint": k.tone } as React.CSSProperties}>
+      {k.icon}
+    </span>
+  );
+}
+
 function KindsSection() {
   const prefs = useNotificationPrefs();
   const save = useSaveNotificationPrefs();
@@ -311,6 +328,7 @@ function KindsSection() {
       <div className="divide-y">
         {NOTIFICATION_KINDS.map((k) => (
           <label key={k} className="flex cursor-pointer items-center gap-3 py-3">
+            <KindIcon kind={k} />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium">{KIND_LABELS[k].label}</div>
               <p className="mt-0.5 text-xs text-muted-foreground">{KIND_LABELS[k].hint}</p>
@@ -374,6 +392,7 @@ function EmailSection() {
       ) : (
         <div className="divide-y">
           <label className="flex cursor-pointer items-center gap-3 py-3">
+            <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4" style={{ "--tint": "var(--tone-blue)" } as React.CSSProperties}><Mail /></span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium">Email me</div>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -387,7 +406,7 @@ function EmailSection() {
           </label>
           {on
             ? NOTIFICATION_KINDS.map((k) => (
-                <label key={k} className="flex cursor-pointer items-center gap-3 py-3 pl-4">
+                <label key={k} className="flex cursor-pointer items-center gap-3 py-3 pl-11">
                   <div className="min-w-0 flex-1">
                     <div className="text-sm">{KIND_LABELS[k].label}</div>
                     <p className="mt-0.5 text-xs text-muted-foreground">{KIND_LABELS[k].hint}</p>
@@ -404,7 +423,7 @@ function EmailSection() {
               ))
             : null}
           {on && getsWeekly ? (
-            <label className="flex cursor-pointer items-center gap-3 py-3 pl-4">
+            <label className="flex cursor-pointer items-center gap-3 py-3 pl-11">
               <div className="min-w-0 flex-1">
                 <div className="text-sm">Weekly summary</div>
                 <p className="mt-0.5 text-xs text-muted-foreground">On Mondays: last week’s numbers from your dashboard, projects that are slipping and the oldest overdue tickets</p>

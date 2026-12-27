@@ -211,7 +211,7 @@ function StartForm({ projectKey, sprint, sprintDays, onDone }: { projectKey: str
         <DialogTitle>Start {sprint.name}</DialogTitle>
         <DialogDescription>{sprint.goal || "Confirm the dates. Tickets in this sprint move to the board."}</DialogDescription>
       </DialogHeader>
-      <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center">
+      <div className="grid grid-cols-3 gap-2 rounded-xl border bg-muted/30 p-3 text-center">
         <Stat label="Tickets" value={sprint.count} />
         <Stat label="Points" value={sprint.points_total} />
         <Stat label="Capacity" value={cap ?? "—"} tone={over ? "bad" : undefined} />
@@ -288,7 +288,7 @@ function CompleteForm({ projectKey, sprint, onDone }: { projectKey: string; spri
         <DialogTitle>Complete {sprint.name}</DialogTitle>
         <DialogDescription>{sprintRange(sprint)}</DialogDescription>
       </DialogHeader>
-      <div className="grid gap-3 rounded-lg border bg-muted/30 p-3">
+      <div className="grid gap-3 rounded-xl border bg-muted/30 p-3">
         <div className="flex items-center justify-between text-sm">
           <span className="inline-flex items-center gap-2"><CheckCircle2 className="size-4 text-status-done" />{sprint.done_count} done</span>
           <span className="inline-flex items-center gap-2 text-muted-foreground"><CircleDashed className="size-4" />{unfinished} unfinished</span>

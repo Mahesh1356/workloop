@@ -309,7 +309,7 @@ export function AttachmentsSection({ attachments, canEdit, onAttach }: { attachm
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={fileUrl(a.id, true)} alt="" className="size-10 shrink-0 rounded-md border object-cover" loading="lazy" />
                 ) : (
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                     {isImage ? <ImageIcon className="size-4" /> : <FileIcon className="size-4" />}
                   </span>
                 )}

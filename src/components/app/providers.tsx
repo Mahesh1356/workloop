@@ -18,7 +18,7 @@ if (typeof window !== "undefined" && !(window as { __wlAbortGuard?: boolean })._
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
       <QueryProvider>
         <TooltipProvider delayDuration={250}>
           {children}

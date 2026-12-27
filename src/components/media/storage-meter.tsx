@@ -8,6 +8,8 @@ import { prettyBytes } from "@/lib/shared/file-rules";
 import { cn } from "@/lib/utils";
 import { useStorageStats } from "./hooks";
 import type { StorageStats } from "./types";
+import { Progress } from "@/components/ui/progress";
+import { MeterCard } from "@/components/common/meter-card";
 
 export { StorageHint, STORAGE_HINTS, type StorageHintKind } from "./storage-hint";
 
@@ -24,9 +26,9 @@ const TABLE_LABELS: Record<string, string> = {
 };
 
 function tone(pct: number, base: string) {
-  if (pct >= 90) return { bar: "var(--destructive)", text: "text-destructive", pill: "bg-destructive/10 text-destructive" };
-  if (pct >= 70) return { bar: "var(--tone-yellow)", text: "text-warning", pill: "bg-warning/10 text-warning" };
-  return { bar: base, text: "text-muted-foreground", pill: "bg-muted text-muted-foreground" };
+  if (pct >= 90) return { bar: "var(--destructive)", pill: "bad" as const };
+  if (pct >= 70) return { bar: "var(--tone-yellow)", pill: "warn" as const };
+  return { bar: base, pill: "muted" as const };
 }
 
 /** One limit as a tile: the amount big, the limit small, a bar and the share used. */
@@ -34,21 +36,19 @@ function Meter({ icon, label, used, limit, detail, color }: { icon: React.ReactN
   const pct = limit ? Math.min(100, (used / limit) * 100) : 0;
   const t = tone(pct, color);
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-xl border bg-background p-4">
-      <div className="flex items-center gap-2 text-ui">
-        <span className="tint flex size-7 items-center justify-center rounded-lg [&_svg]:size-3.5" style={{ "--tint": t.bar } as React.CSSProperties}>{icon}</span>
-        <span className="font-medium">{label}</span>
-        <span className={cn("ml-auto rounded-md px-1.5 py-0.5 text-2xs font-medium tabular-nums", t.pill)}>{pct < 1 && used > 0 ? "<1" : Math.round(pct)}% used</span>
-      </div>
-      <p className="tabular-nums">
-        <span className="text-2xl font-semibold tracking-tight">{prettyBytes(used)}</span>
-        <span className="ml-1 text-sm text-muted-foreground">of {prettyBytes(limit)}</span>
-      </p>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
-        <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(pct, used > 0 ? 1 : 0)}%`, background: t.bar }} />
-      </div>
+    <MeterCard
+      icon={icon}
+      label={label}
+      pill={`${pct < 1 && used > 0 ? "<1" : Math.round(pct)}% used`}
+      pillTone={t.pill}
+      value={prettyBytes(used)}
+      of={`of ${prettyBytes(limit)}`}
+      pct={Math.max(pct, used > 0 ? 1 : 0)}
+      color={t.bar}
+      barLabel={label}
+    >
       {detail ? <p className="text-xs text-muted-foreground">{detail}</p> : null}
-    </div>
+    </MeterCard>
   );
 }
 
@@ -138,9 +138,7 @@ function StorageBody({ s, compact }: { s: StorageStats; compact: boolean }) {
                     <span className="truncate" title={t.name}>{TABLE_LABELS[t.name] ?? t.name.replaceAll("_", " ")}</span>
                     <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{prettyBytes(t.bytes)}</span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-(--brand)/60" style={{ width: `${(t.bytes / maxTable) * 100}%` }} />
-                  </div>
+                  <Progress className="mt-1.5" aria-label={`${t.name}: ${Math.round((t.bytes / maxTable) * 100)}% of the largest`} value={(t.bytes / maxTable) * 100} color="color-mix(in oklab, var(--brand) 60%, transparent)" />
                 </li>
               ))}
             </ul>

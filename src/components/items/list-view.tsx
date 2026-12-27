@@ -45,6 +45,7 @@ function problemFrom(e: ApiClientError): WqlProblem {
 }
 import { ExportListButton } from "./export-tickets";
 import type { TicketCsvColumn } from "@/lib/shared/tickets-csv";
+import { Progress } from "@/components/ui/progress";
 
 const features = tableFeatures({ rowSelectionFeature, columnVisibilityFeature });
 const col = createColumnHelper<typeof features, ItemRow>();
@@ -189,9 +190,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
         cell: ({ row }) =>
           row.original.children ? (
             <span className="flex items-center gap-2 px-1.5 text-xs text-muted-foreground tabular-nums">
-              <span className="h-1.5 w-12 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full bg-status-done" style={{ width: `${(row.original.children_done / row.original.children) * 100}%` }} />
-              </span>
+              <Progress className="w-12" value={(row.original.children_done / row.original.children) * 100} color="var(--status-done)" />
               {row.original.children_done}/{row.original.children}
             </span>
           ) : (

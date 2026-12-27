@@ -114,7 +114,7 @@ function Consent() {
     <Card className="shadow-sm" data-testid="oauth-consent">
       <CardHeader>
         <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-          <span className="flex size-9 items-center justify-center rounded-lg border bg-background text-sm font-semibold text-foreground" aria-hidden>
+          <span className="flex size-8 items-center justify-center rounded-lg border bg-background text-sm font-semibold text-foreground" aria-hidden>
             {data.app.name.slice(0, 1).toUpperCase()}
           </span>
           <ArrowLeftRight className="size-4" aria-hidden />
@@ -142,7 +142,7 @@ function Consent() {
               const on = s.id === "read" || chosen.has(s.id);
               const disabled = s.id === "read" || readOnly;
               return (
-                <label key={s.id} htmlFor={`scope-${s.id}`} className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-[:disabled]:cursor-default has-[:disabled]:opacity-80">
+                <label key={s.id} htmlFor={`scope-${s.id}`} className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 has-[:disabled]:cursor-default has-[:disabled]:opacity-80">
                   <Checkbox
                     id={`scope-${s.id}`}
                     checked={on && !(readOnly && s.id !== "read")}

@@ -83,8 +83,8 @@ function RemoveBody({ files, onOpenChange, onDone }: { files: RemovableFile[]; o
         </DialogHeader>
 
         {!single || places.length ? (
-          <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-ui">
-            <p className="flex items-center gap-1.5 font-medium text-warning">
+          <div className="tint [--tint:var(--tone-yellow)] rounded-xl border p-3 text-ui">
+            <p className="flex items-center gap-1.5 font-medium">
               <AlertTriangle className="size-3.5" />
               {single ? `${prettyBytes(total)} will be freed` : `${files.length} files · ${prettyBytes(total)} will be freed`}
             </p>

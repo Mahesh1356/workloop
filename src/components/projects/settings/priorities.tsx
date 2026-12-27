@@ -29,7 +29,7 @@ const LEVELS: Level[] = ["urgent", "high", "medium", "low", "none"];
 /** Icon tile that opens the icon and colour choices. */
 function PriorityLookPicker({ icon, color, onChange, disabled }: { icon: string; color: string; onChange: (v: { icon?: string; color?: string }) => void; disabled?: boolean }) {
   const tile = (
-    <span className="flex size-7 items-center justify-center rounded-md" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)` }}>
+    <span className="flex size-7 items-center justify-center rounded-lg" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)` }}>
       <DynamicIcon name={icon} color={color} />
     </span>
   );

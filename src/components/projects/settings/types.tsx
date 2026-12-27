@@ -26,7 +26,7 @@ const LEVELS = { epic: "Epic (parent of stories)", standard: "Standard", subtask
 
 function TypeIconPicker({ icon, color, onChange, disabled }: { icon: string; color: string | null; onChange: (v: { icon?: string; color?: string }) => void; disabled?: boolean }) {
   const tile = (
-    <span className="flex size-7 items-center justify-center rounded-md" style={{ background: `color-mix(in oklab, ${color ?? "#a1a1aa"} 14%, transparent)` }}>
+    <span className="flex size-7 items-center justify-center rounded-lg" style={{ background: `color-mix(in oklab, ${color ?? "#a1a1aa"} 14%, transparent)` }}>
       <DynamicIcon name={icon} color={color} />
     </span>
   );

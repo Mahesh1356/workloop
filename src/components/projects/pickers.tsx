@@ -103,7 +103,7 @@ export function ColorDot({ value, onChange, disabled, colors = STATUS_COLORS }: 
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-accent" aria-label="Change color">
+        <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-accent" aria-label="Change color">
           {dot}
         </button>
       </PopoverTrigger>

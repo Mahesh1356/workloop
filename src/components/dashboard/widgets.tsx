@@ -18,6 +18,7 @@ import { formatPlainDate } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import type { Health, Overdue, ProjectHealth, Throughput, WorkloadRow } from "./types";
 import { TONE } from "@/lib/shared/tones";
+import { Progress } from "@/components/ui/progress";
 
 /* ------------------------------------------------------------------ frame */
 
@@ -282,7 +283,7 @@ export function WorkloadTable({ rows, loading }: { rows: WorkloadRow[] | undefin
               <TableCell>
                 <span className="flex items-center gap-2">
                   <span className="w-6 text-right tabular-nums">{r.open}</span>
-                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-(--chart-1)" style={{ width: `${(r.open / max) * 100}%` }} /></span>
+                  <Progress className="flex-1" aria-label={`${r.open} open`} value={(r.open / max) * 100} color="var(--chart-1)" />
                   {r.open_points ? <span className="w-10 text-right text-2xs text-muted-foreground tabular-nums">{r.open_points} pt</span> : <span className="w-10" />}
                 </span>
               </TableCell>

@@ -88,7 +88,7 @@ function EmailCard({ view }: { view: EmailView }) {
   ) : null;
   return (
     <>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-3 lg:grid-cols-2">
         <AppCard
           {...(view.connected ? { brand: presetBrand(view.preset) } : { icon: <Mail className="size-5" /> })}
           name="Email (SMTP)"
@@ -299,7 +299,7 @@ function EmailForm({ view, onDone }: { view: EmailView; onDone: () => void }) {
       <p className="-mt-2 text-xs text-muted-foreground">Most providers only send from your own address or a domain you&apos;ve verified with them.</p>
 
       {problem ? (
-        <p role="alert" className="flex gap-1.5 rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-ui text-destructive">
+        <p role="alert" className="flex gap-2 tint [--tint:var(--tone-red)] rounded-xl border p-3 text-ui">
           <CircleAlert className="mt-0.5 size-4 shrink-0" />
           <span>{problem}</span>
         </p>

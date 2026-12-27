@@ -289,7 +289,7 @@ function IconBtn({ label, children, ...rest }: { label: string; children: React.
       type="button"
       aria-label={label}
       title={label}
-      className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-4"
+      className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-4"
       {...rest}
     >
       {children}

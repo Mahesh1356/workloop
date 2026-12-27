@@ -165,7 +165,7 @@ function ChannelRow({ c, scope, events, onView }: { c: Channel; scope: Scope; ev
       </div>
       </div>
       {confirm ? (
-        <div role="alert" className="mt-3 flex flex-col gap-3 rounded-lg border border-dashed p-3 text-ui sm:flex-row sm:items-center">
+        <div role="alert" className="mt-3 flex flex-col gap-3 rounded-xl border border-dashed p-3 text-ui sm:flex-row sm:items-center">
           <p className="min-w-0 flex-1">
             <b>Remove {c.name}?</b>{" "}
             <span className="text-muted-foreground">Workloop stops posting there and deletes the saved address and delivery log. The webhook itself stays in {KIND_NAME[c.kind]} until you delete it there.</span>
@@ -244,7 +244,7 @@ function EventPicker({ events, value, onChange }: { events: EventDef[]; value: s
 /** A shared frame for the forms and views that replace the list: a title, a line, the content and its buttons. */
 function InPlace({ title, text, label, children }: { title: string; text?: React.ReactNode; label?: string; children: React.ReactNode }) {
   return (
-    <section aria-label={label ?? title} className="space-y-4 rounded-lg border p-4">
+    <section aria-label={label ?? title} className="space-y-4 rounded-xl border p-4">
       <div>
         <p className="text-ui font-semibold">{title}</p>
         {text ? <p className="text-xs text-muted-foreground">{text}</p> : null}
@@ -288,7 +288,7 @@ function AddForm({ scope, events, kind: fixed, onCancel, onDone }: {
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
                 className={cn(
-                  "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-ui transition-colors hover:bg-accent/50",
+                  "flex items-start gap-2.5 rounded-xl border px-3 py-2 text-left text-ui transition-colors hover:bg-accent/50",
                   kind === k && "border-foreground bg-accent/40 font-medium",
                 )}
               >

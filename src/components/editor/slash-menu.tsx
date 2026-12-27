@@ -118,7 +118,7 @@ export const SlashList = forwardRef<ListHandle, { items: SlashItem[]; command: (
               }}
               className={cn("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left", i === active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60")}
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground [&_svg]:size-4">{it.icon}</span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-background text-muted-foreground [&_svg]:size-4">{it.icon}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{it.title}</span>
                 <span className="block truncate text-xs text-muted-foreground">{it.hint}</span>

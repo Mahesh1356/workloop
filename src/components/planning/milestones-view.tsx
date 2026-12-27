@@ -40,6 +40,7 @@ import { PointsChip } from "./card";
 import { errorText, useDeleteMilestone, useMilestone, useMilestones, useSaveMilestone } from "./hooks";
 import { canEdit, type Card, type MilestoneRow } from "./types";
 import { dateToPlain, dayDiff, localToday, pct, plainToDate } from "./utils";
+import { Progress } from "@/components/ui/progress";
 
 const STATE_META: Record<MilestoneRow["state"], { label: string; className: string }> = {
   open: { label: "Open", className: "tint [--tint:var(--tone-blue)]" },
@@ -73,9 +74,7 @@ function ProgressCell({ m }: { m: Pick<MilestoneRow, "done" | "total" | "points_
         <span className="font-medium">{p}%</span>
         <span className="text-muted-foreground">{m.done}/{m.total} · {m.points_done}/{m.points_total} pts</span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full transition-all" style={{ width: `${p}%`, backgroundColor: progressColor(p, { late }) }} />
-      </div>
+      <Progress value={p} color={progressColor(p, { late })} />
     </div>
   );
 }
@@ -362,12 +361,12 @@ function MilestoneSheet({ projectKey, id, onClose, onEdit, editable }: { project
                 <ul className="flex flex-col gap-1.5">
                   {m.epic_rollups.map((e) => (
                     <li key={e.id}>
-                      <button type="button" onClick={() => item.open(projectKey, e.number)} className="flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-ui transition-colors hover:bg-accent/50">
+                      <button type="button" onClick={() => item.open(projectKey, e.number)} className="flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-ui transition-colors hover:bg-accent/50">
                         <Zap className="size-3.5 shrink-0 text-status-review" />
                         <span className="font-mono text-2xs text-muted-foreground">{e.key}</span>
                         <span className="min-w-0 flex-1 truncate font-medium">{e.title}</span>
                         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{e.children_done}/{e.children}</span>
-                        <span className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-status-review" style={{ width: `${pct(e.children_done, e.children)}%` }} /></span>
+                        <Progress className="w-12 shrink-0" value={pct(e.children_done, e.children)} color="var(--status-review)" />
                       </button>
                     </li>
                   ))}
@@ -377,7 +376,7 @@ function MilestoneSheet({ projectKey, id, onClose, onEdit, editable }: { project
             {GROUPS.map((g) => (
               <TicketGroup key={g.key} label={g.label} cards={m.tickets[g.key]} onOpen={(c) => item.open(projectKey, c.number)} />
             ))}
-            {!m.total ? <p className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground">No tickets yet. Set a ticket&apos;s Milestone field to link it here.</p> : null}
+            {!m.total ? <p className="rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">No tickets yet. Set a ticket&apos;s Milestone field to link it here.</p> : null}
           </div>
         )}
       </SheetContent>

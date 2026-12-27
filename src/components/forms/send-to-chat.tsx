@@ -81,7 +81,7 @@ function SendDialog({ form, provider, onClose }: { form: Form; provider: Provide
             <Skeleton className="h-32" />
           </div>
         ) : targets.isError ? (
-          <p className="rounded-lg border px-3 py-2 text-sm text-destructive">{errorText(targets.error, `Couldn't load ${NAME[provider]} channels`)}</p>
+          <p className="rounded-xl border px-3 py-2 text-sm text-destructive">{errorText(targets.error, `Couldn't load ${NAME[provider]} channels`)}</p>
         ) : !targets.data?.connected ? (
           <p className="rounded-lg border px-3 py-3 text-sm text-muted-foreground">
             {NAME[provider]} isn&apos;t connected yet. A workspace admin can connect it in <b>Settings › Chat apps</b>.

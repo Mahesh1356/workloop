@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "@/components/app/link";
-import { useState } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, KeyRound, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { PendingDot } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
+import { PendingDot } from "@/components/common/pending";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { MeterCard } from "@/components/common/meter-card";
+import { UserAvatar } from "@/components/common/user-avatar";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -28,6 +29,8 @@ export function SecuritySettings() {
   const aal2 = me?.user.aal === "aal2";
   const active = (people ?? []).filter((p) => !p.deactivated_at);
   const without = active.filter((p) => !p.mfa_enabled);
+  const covered = active.length - without.length;
+  const pct = active.length ? Math.round((covered / active.length) * 100) : 0;
 
   const apply = (on: boolean) =>
     s &&
@@ -40,59 +43,64 @@ export function SecuritySettings() {
     <SettingsPage title="Security" description="How people sign in to your workspace.">
       <Section title="Two-step sign-in" description="A 6-digit code from an authenticator app, on top of the password.">
         {!s || !me ? (
-          <div className="py-4"><Skeleton className="h-12 w-full" /></div>
+          <div className="space-y-3 py-4"><Skeleton className="h-24 w-full" /><Skeleton className="h-16 w-full" /></div>
         ) : (
-          <div className="divide-y">
-            <div className="flex items-start justify-between gap-4 py-4">
-              <div className="flex min-w-0 gap-3">
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><Lock className="size-4" /></span>
-                <div className="min-w-0">
-                  <label htmlFor="sec-mfa" className="text-sm font-medium">Require two-step sign-in for everyone</label>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    People who haven&apos;t set it up are asked to do so before they can continue. Only the owner can change this, right after confirming their own code.
-                  </p>
+          <div className="space-y-3 py-4">
+            {/* Who uses it today: the same tile as Storage. */}
+            <MeterCard
+              testId="mfa-coverage"
+              icon={s.require_mfa ? <ShieldCheck /> : <ShieldAlert />}
+              label="People using two-step sign-in"
+              pill={s.require_mfa ? "Required" : "Optional"}
+              pillTone={s.require_mfa ? "good" : "warn"}
+              value={people ? covered : "–"}
+              of={people ? `of ${active.length} ${active.length === 1 ? "person" : "people"}` : undefined}
+              pct={pct}
+              color={`var(--tone-${pct === 100 ? "green" : pct >= 50 ? "yellow" : "red"})`}
+              barLabel="People using two-step sign-in"
+            >
+              {!people ? null : without.length ? (
+                <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                  <span className="flex shrink-0 -space-x-1.5">
+                    {without.slice(0, 5).map((p) => (
+                      <span key={p.user_id} title={p.display_name}><UserAvatar user={p} size="xs" className="ring-2 ring-background" /></span>
+                    ))}
+                  </span>
+                  <span className="truncate">
+                    Not set up yet: {without.slice(0, 3).map((p) => p.display_name).join(", ")}
+                    {without.length > 3 ? ` and ${without.length - 3} more` : ""}
+                  </span>
                 </div>
+              ) : (
+                <p className="text-xs text-success">Everyone has it set up.</p>
+              )}
+            </MeterCard>
+
+            {/* The rule */}
+            <div className="rounded-xl border bg-background p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex min-w-0 gap-3">
+                  <span className="mt-0.5 tint flex size-8 shrink-0 items-center justify-center rounded-lg border" style={{ "--tint": "var(--tone-violet)" } as React.CSSProperties}><Lock className="size-4" /></span>
+                  <div className="min-w-0">
+                    <label htmlFor="sec-mfa" className="text-sm font-medium">Require two-step sign-in for everyone</label>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                      People who haven&apos;t set it up are asked to do so before they can continue. Only the owner can change this, right after confirming their own code.
+                    </p>
+                  </div>
+                </div>
+                <span className="flex shrink-0 items-center gap-2">
+                  <PendingDot show={save.isPending} />
+                  <Switch id="sec-mfa" checked={s.require_mfa} disabled={!owner || !aal2 || save.isPending} aria-busy={save.isPending || undefined} onCheckedChange={(v) => setConfirm(v)} />
+                </span>
               </div>
-              <span className="flex shrink-0 items-center gap-2">
-                <PendingDot show={save.isPending} />
-                <Switch id="sec-mfa" checked={s.require_mfa} disabled={!owner || !aal2 || save.isPending} aria-busy={save.isPending || undefined} onCheckedChange={(v) => setConfirm(v)} />
-              </span>
+              {owner && !hasMfa ? (
+                <Blocker icon={<KeyRound />} title="Set up two-step sign-in for yourself first" text="You can only require it for others once your own account uses it." href="/settings/profile#two-step" action="Set up" />
+              ) : owner && !aal2 ? (
+                <Blocker icon={<ShieldCheck />} title="Confirm it's you" text="Enter a code from your authenticator app to change this setting." href="/sign-in/two-step?next=/settings/security" action="Enter code" />
+              ) : !owner ? (
+                <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">Only the workspace owner can change this rule.</p>
+              ) : null}
             </div>
-            {owner && !hasMfa ? (
-              <Alert className="my-4">
-                <KeyRound />
-                <AlertTitle>Set up two-step sign-in for yourself first</AlertTitle>
-                <AlertDescription>
-                  <p>You can only require it for others once your own account uses it.</p>
-                  <Button asChild size="sm" variant="outline" className="mt-2"><Link href="/settings/profile#two-step">Set up two-step sign-in</Link></Button>
-                </AlertDescription>
-              </Alert>
-            ) : owner && !aal2 ? (
-              <Alert className="my-4">
-                <ShieldCheck />
-                <AlertTitle>Confirm it&apos;s you</AlertTitle>
-                <AlertDescription>
-                  <p>Enter a code from your authenticator app to change this setting.</p>
-                  <Button asChild size="sm" variant="outline" className="mt-2"><Link href="/sign-in/two-step?next=/settings/security">Enter code</Link></Button>
-                </AlertDescription>
-              </Alert>
-            ) : !owner ? (
-              <p className="py-3 text-xs text-muted-foreground">Only the workspace owner can change this rule.</p>
-            ) : null}
-            {people ? (
-              <div className="py-4">
-                <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">People using two-step sign-in</span>
-                  <span className="font-medium tabular-nums">{active.length - without.length} of {active.length}</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-(--tone-green) transition-all" style={{ width: `${active.length ? ((active.length - without.length) / active.length) * 100 : 0}%` }} />
-                </div>
-                {without.length && without.length <= 8 ? (
-                  <p className="mt-2 text-xs text-muted-foreground">Not yet: {without.map((p) => p.display_name).join(", ")}</p>
-                ) : null}
-              </div>
-            ) : null}
           </div>
         )}
       </Section>
@@ -133,5 +141,23 @@ export function SecuritySettings() {
         </AlertDialogContent>
       </AlertDialog>
     </SettingsPage>
+  );
+}
+
+function tone(name: string): CSSProperties {
+  return { "--tint": `var(--tone-${name})` } as CSSProperties;
+}
+
+/** Why the switch is locked, with the one step that unlocks it. */
+function Blocker({ icon, title, text, href, action }: { icon: ReactNode; title: string; text: string; href: string; action: string }) {
+  return (
+    <div className="tint mt-3 flex flex-wrap items-center gap-3 rounded-xl border p-3 sm:flex-nowrap" style={tone("yellow")}>
+      <span className="shrink-0 [&_svg]:size-4">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-medium">{title}</p>
+        <p className="text-xs opacity-80">{text}</p>
+      </div>
+      <Button asChild size="sm" variant="tinted" className="shrink-0" style={tone("yellow")}><Link href={href}>{action}</Link></Button>
+    </div>
   );
 }

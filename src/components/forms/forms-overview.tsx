@@ -108,7 +108,7 @@ function FormRow({ f, projectName, starred }: { f: FormSummaryRow; projectName: 
   const restore = useRestoreForm();
   const body = (
     <>
-      <span className="tint flex size-9 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4.5" style={{ "--tint": hueColor(f.id) } as CSSProperties} aria-hidden>
+      <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4.5" style={{ "--tint": hueColor(f.id) } as CSSProperties} aria-hidden>
         <ClipboardList />
       </span>
       <div className="min-w-0 flex-1">
@@ -246,7 +246,7 @@ export function FormsOverview() {
             <div className="divide-y overflow-hidden rounded-xl border bg-card">
               {shared.map((f) => (
                 <div key={f.id} className="flex items-center gap-3 px-4 py-3 hover:bg-accent/40">
-                  <span className="tint flex size-8 shrink-0 items-center justify-center rounded-md border [&_svg]:size-4" style={{ "--tint": hueColor(f.id) } as CSSProperties} aria-hidden><ClipboardList /></span>
+                  <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4" style={{ "--tint": hueColor(f.id) } as CSSProperties} aria-hidden><ClipboardList /></span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{f.title}</div>
                     <AccessBadge form={f} projectName={projectsLabel(f, projectName)} />

@@ -135,7 +135,7 @@ export function CustomDashboard() {
       </Header>
       <div className="page-width space-y-4 px-4 py-4 md:px-6 md:py-6">
         {base.mine ? null : (
-          <p className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          <p className="flex items-center gap-2 rounded-xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
             <Eye className="size-3.5 shrink-0" />
             Only {base.owner?.display_name ?? "the owner"} can change this dashboard. Filters you pick here aren’t saved; make a copy to keep your own version. Numbers follow your own permissions.
           </p>

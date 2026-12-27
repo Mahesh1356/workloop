@@ -164,7 +164,7 @@ function TimeZonePicker({ value, onChange }: { value: string; onChange: (v: stri
   }, []);
   const browser = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col items-start gap-1.5">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <PickerTrigger aria-expanded={open} aria-label="Time zone" className="sm:w-72">
@@ -190,7 +190,10 @@ function TimeZonePicker({ value, onChange }: { value: string; onChange: (v: stri
         </PopoverContent>
       </Popover>
       {browser && browser !== value ? (
-        <Button type="button" variant="link" size="sm" className="h-auto px-0 text-xs" onClick={() => onChange(browser)}>Use {browser.replace(/_/g, " ")}</Button>
+        <p className="text-xs text-muted-foreground">
+          This device is on {browser.replace(/_/g, " ")}.{" "}
+          <button type="button" className="font-medium text-foreground underline-offset-4 hover:underline" onClick={() => onChange(browser)}>Use it</button>
+        </p>
       ) : null}
     </div>
   );
@@ -259,7 +262,7 @@ function TwoStepSection() {
         <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
           {factors.isLoading ? <Skeleton className="h-9 w-full" /> : verified.length ? (
             <>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success"><ShieldCheck className="size-4" /></span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg tint [--tint:var(--tone-green)]"><ShieldCheck className="size-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">On</p>
                 <p className="text-xs text-muted-foreground">Set up {new Date(verified[0]!.createdAt).toLocaleDateString()}{requireMfa ? " · required by your workspace" : ""}</p>
@@ -268,7 +271,7 @@ function TwoStepSection() {
             </>
           ) : (
             <>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><ShieldOff className="size-4" /></span>
+              <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border" style={{ "--tint": "var(--tone-yellow)" } as React.CSSProperties}><ShieldOff className="size-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">Off</p>
                 <p className="text-xs text-muted-foreground">Protect your account even if your password leaks.</p>
@@ -361,7 +364,7 @@ function PhonesSection() {
         <ul className="divide-y" aria-label="Signed-in phones">
           {phones.map((p) => (
             <li key={p.id} className={cn("flex items-center gap-3 py-3", removing === p.id && "opacity-60")}>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Smartphone className="size-4" /></span>
+              <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border" style={{ "--tint": "var(--tone-blue)" } as React.CSSProperties}><Smartphone className="size-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 truncate text-ui font-medium">
                   {p.device_name}
@@ -411,7 +414,7 @@ function SessionsSection() {
   return (
     <Section title="Sessions" description="Signed in on a shared or lost device? Sign out everywhere at once.">
       <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><MonitorSmartphone className="size-4" /></span>
+        <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border" style={{ "--tint": "var(--tone-cyan)" } as React.CSSProperties}><MonitorSmartphone className="size-4" /></span>
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">This signs you out on every browser and phone, including this one.</p>
         <Button variant="outline" size="sm" onClick={() => setConfirm(true)} disabled={signOutAll.isPending}>{signOutAll.isPending ? <ButtonSpinner /> : <LogOut />} Sign out everywhere</Button>
       </div>

@@ -72,7 +72,7 @@ function RangeToggle({ value, onChange }: { value: RangeValue; onChange: (v: Ran
   return (
     <ToggleGroup type="single" variant="outline" size="sm" value={value} onValueChange={(v) => v && onChange(v as RangeValue)} aria-label="Date range">
       {RANGES.map((r) => (
-        <ToggleGroupItem key={r.value} value={r.value} className="px-2.5 text-xs" aria-label={r.label}>{r.value}</ToggleGroupItem>
+        <ToggleGroupItem key={r.value} value={r.value}  aria-label={r.label}>{r.value}</ToggleGroupItem>
       ))}
     </ToggleGroup>
   );

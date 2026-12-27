@@ -18,6 +18,7 @@ import { useConnections } from "./hooks";
 import { useChannels, type ChannelKind } from "./channel-hooks";
 import { GithubConnections } from "./github-connections";
 import { NotificationChannels } from "./notification-channels";
+import { Progress } from "@/components/ui/progress";
 
 type Group = "ai" | "code" | "chat" | "dev";
 type Way = { key: string; label: string };
@@ -175,10 +176,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className={cn(
-        "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs whitespace-nowrap transition-colors",
-        on ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-      )}
+      className="seg-item"
     >
       {label}
       {n === null ? (
@@ -206,18 +204,16 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
             )}
             <span className="text-muted-foreground">of <span className="font-medium text-foreground tabular-nums">{INTEGRATIONS.length}</span> apps connected</span>
           </p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <div className="h-full rounded-full bg-(--tone-green) transition-[width]" style={{ width: `${loading ? 0 : pct}%` }} />
-          </div>
+          <Progress className="mt-2" aria-hidden value={loading ? 0 : pct} color="var(--tone-green)" />
         </div>
       </div>
 
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <div role="tablist" aria-label="Filter by kind" className="flex min-w-0 gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5">
+        <div role="tablist" aria-label="Filter by kind" className="seg min-w-0">
           {GROUPS.map((g) => seg(group === g.id, g.label, g.id === "all" ? INTEGRATIONS.length : INTEGRATIONS.filter((a) => a.group === g.id).length, () => setGroup(g.id), g.id))}
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:ml-auto lg:flex-nowrap">
-          <div role="tablist" aria-label="Filter by status" className="flex shrink-0 gap-0.5 rounded-lg bg-muted p-0.5">
+          <div role="tablist" aria-label="Filter by status" className="seg">
             {seg(status === "all", "Any", inGroup.length, () => setStatus("all"), "any")}
             {seg(status === "connected", "Connected", loading ? null : inGroup.filter(isOn).length, () => setStatus("connected"), "connected")}
             {seg(status === "not", "Not connected", loading ? null : inGroup.filter((a) => !isOn(a)).length, () => setStatus("not"), "not")}
@@ -342,7 +338,7 @@ function IntegrationPanel({ app, state, startAdding, opening, onClose, projectKe
 function AiPanel({ app, state }: { app: App; state: State }) {
   const { count } = useAiCounts();
   const blocked = state.tone === "muted" ? (
-    <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+    <p className="rounded-xl border border-dashed px-3 py-2 text-xs text-muted-foreground">
       {state.label === "Off for you"
         ? "The AI connection is turned off for you in this workspace. Ask a workspace admin."
         : "The AI connection is off in this workspace. An admin turns it on in Settings › AI connection."}
@@ -363,7 +359,7 @@ function ChatAppBlock({ app, state, isSettingsAdmin }: { app: App; state: State;
   const name = kind === "intercom" ? "Intercom app" : kind === "slack" ? "Slack app" : "Teams app";
   return (
     <PanelSection title={name}>
-      <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="text-ui">{CHAT_APP_TEXT[kind]}</p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -385,7 +381,7 @@ function EmailBlock({ state, isSettingsAdmin }: { state: State; isSettingsAdmin:
   const on = state.done.has("workspace");
   return (
     <PanelSection title="Workspace email">
-      <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="text-ui">
             {on

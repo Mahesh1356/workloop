@@ -260,7 +260,7 @@ export function BoardSkeleton() {
           <div key={i} className="w-[85vw] max-w-[320px] shrink-0 space-y-2 rounded-xl bg-column p-3 sm:w-72 lg:w-auto lg:flex-[1_0_16rem]">
             <Skeleton className="h-5 w-24" />
             {Array.from({ length: 3 - (i % 2) }, (__, j) => (
-              <div key={j} className="space-y-2.5 rounded-lg border bg-card p-3">
+              <div key={j} className="space-y-2.5 rounded-xl border bg-card p-3">
                 <Skeleton className="h-3.5 w-11/12" />
                 <Skeleton className="h-3.5 w-2/3" />
                 <div className="flex items-center gap-2 pt-1">

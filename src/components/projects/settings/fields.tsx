@@ -80,7 +80,7 @@ export function FieldsTab({ detail }: { detail: ProjectDetail }) {
             <div className="px-2 py-2 sm:px-3">
               <div className="flex items-center gap-2">
                 {handle}
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><DynamicIcon name={kindMeta(f.kind).icon} /></span>
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><DynamicIcon name={kindMeta(f.kind).icon} /></span>
                 <div className="flex min-w-0 flex-1 items-center gap-1.5">
                   <InlineText value={f.name} disabled={!admin} ariaLabel={f.name} pending={nameSaving(f.id)} onSave={(name) => update.mutate({ f, patch: { name } })} />
                   <PendingDot show={rowSaving(f.id) || (reorder.isPending && order?.includes(f.id))} />

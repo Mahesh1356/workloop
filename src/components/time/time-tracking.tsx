@@ -6,7 +6,7 @@ import { get } from "@/lib/client/api";
 import { formatPlainDate } from "@/lib/shared/dates";
 import { TONE_COLOR } from "@/lib/shared/progress-tone";
 import { formatWorkMinutes, workTimeSummary } from "@/lib/shared/work-time";
-import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 
 export type WorkTime = { minutes: number; started_at: string | null; done_at: string | null; in_progress: boolean; time_zone: string; estimate_hours: number | null };
 
@@ -48,9 +48,11 @@ export function TimeTrackingBlock({ itemId, statusKey, estimateHours }: { itemId
         <p className="px-2 text-xs text-muted-foreground">Starts counting when the ticket moves to In progress.</p>
       ) : (
         <div className="space-y-1.5 px-2">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Working time against the estimate" aria-valuenow={s.pct ?? undefined} aria-valuemin={0} aria-valuemax={100}>
-            <div className={cn("h-full rounded-full", s.pct == null && "opacity-40")} style={{ width: `${s.pct ?? (minutes ? 100 : 0)}%`, background: color }} />
-          </div>
+          <Progress
+            aria-label="Working time against the estimate"
+            value={Math.min(100, s.pct ?? (minutes ? 100 : 0))}
+            color={s.pct == null ? `color-mix(in oklab, ${color} 40%, transparent)` : color}
+          />
           <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums" data-testid="time-summary">
             <span><span className="font-medium text-foreground">{formatWorkMinutes(minutes)}</span> in progress</span>
             {s.estimate ? (s.over ? <span className="text-destructive">{formatWorkMinutes(s.over)} over</span> : <span>{formatWorkMinutes(s.left ?? 0)} left</span>) : null}

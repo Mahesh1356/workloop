@@ -65,7 +65,7 @@ export function MembersTab({ detail }: { detail: ProjectDetail }) {
   return (
     <div className="space-y-6">
       {!admin ? <ReadOnlyNote /> : null}
-      <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
+      <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-3 text-sm">
         {p.visibility === "workspace" ? <Globe className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> : <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
         <p className="text-muted-foreground">
           {p.visibility === "workspace"

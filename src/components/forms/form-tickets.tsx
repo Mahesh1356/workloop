@@ -169,7 +169,7 @@ export function FormTickets({ form }: { form: Form }) {
       {enabled ? (
         <div className="rounded-xl border bg-card p-4 md:p-5">
           <div className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">What a new ticket looks like</div>
-          <div className="rounded-lg border bg-background p-3 shadow-(--card-shadow)">
+          <div className="rounded-xl border bg-background p-3 shadow-(--card-shadow)">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="font-mono">{project?.key ?? "KEY"}-?</span>
               <FormBadge />

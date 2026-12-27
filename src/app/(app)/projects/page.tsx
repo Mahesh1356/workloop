@@ -25,6 +25,7 @@ import { useMe } from "@/lib/client/hooks";
 import { can } from "@/components/settings/roles-hooks";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 
 export default function ProjectsPage() {
   useCrumbs([{ label: "Projects" }]);
@@ -199,9 +200,7 @@ function ProjectCard({ p, starred }: { p: ProjectOverviewRow; starred: boolean }
           </span>
           <span className="text-muted-foreground tabular-nums">{pct}% done</span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: p.color ?? "var(--primary)" }} />
-        </div>
+        <Progress value={pct} color={p.color ?? "var(--primary)"} />
       </div>
       <div className="relative flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-1.5">

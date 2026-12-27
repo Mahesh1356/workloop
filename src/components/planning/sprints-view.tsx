@@ -29,6 +29,7 @@ import { errorText, useBurndown, useDeleteSprint, useSprints } from "./hooks";
 import { CompleteSprintDialog, SprintFormDialog, StartSprintDialog } from "./sprint-dialogs";
 import { canEdit, type SprintWithTotals, type Velocity } from "./types";
 import { dayDiff, localToday, pct, sprintDay, sprintRange, sprintTimeLeft } from "./utils";
+import { Progress } from "@/components/ui/progress";
 
 type DialogState = { kind: "edit" | "start" | "complete" | "delete"; sprint: SprintWithTotals } | { kind: "create" } | null;
 
@@ -81,7 +82,7 @@ export function SprintsView({ projectKey }: { projectKey: string }) {
       />
 
       {data.project.method === "kanban" ? (
-        <p className="mx-4 mt-4 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground md:mx-6">This is a Kanban project. Sprints are optional; the board shows all open work.</p>
+        <p className="mx-4 mt-4 rounded-xl border bg-muted/30 px-3 py-2 text-xs text-muted-foreground md:mx-6">This is a Kanban project. Sprints are optional; the board shows all open work.</p>
       ) : null}
 
       {!sprints.length ? (
@@ -241,9 +242,7 @@ function SprintRowItem({
           {sprintRange(sprint)}
           {when ? <span className={cn(sprint.state === "active" && "font-medium text-foreground/80")}> · {when}</span> : null}
         </div>
-        <div className="ml-5.5 h-1.5 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full" style={{ width: `${p}%`, backgroundColor: color }} />
-        </div>
+        <Progress className="ml-5.5 w-auto" value={p} color={color} />
         {/* What's done, in words. */}
         <div className="flex items-center gap-2 pl-5.5 text-2xs text-muted-foreground tabular-nums">
           <span>{sprint.count ? `${sprint.done_count} of ${sprint.count} tickets` : "No tickets yet"}</span>

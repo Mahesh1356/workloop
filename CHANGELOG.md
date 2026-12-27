@@ -5,6 +5,21 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Changed
+- One look across the app: every progress bar uses the same thin grey track with a coloured fill; notices, small boxes and icon squares share one style; option switches (List/Grid, Basic/WQL, filters) look the same everywhere; corners are a little rounder.
+- Storage and two-step sign-in show the same meter card.
+- Settings › AI connection: clearer Access section with an On/Off tag, and easier-to-read exceptions for teams and people.
+- Settings › Notifications: icons for each kind of notice; Profile: the device time zone hint sits under the picker; Email: the card is wider.
+
+- Light is the default theme for new installs and new browsers. Anyone who already picked a theme keeps it.
+- A theme button (Light, Dark, System) sits next to the notification bell in the header.
+- Board columns are 1200px tall on tablets and larger, so more tickets show at once.
+- Settings › People: People and Invites are now two tabs, each with a count.
+- Settings › Teams: each card shows 5 people (leads first, then A–Z); See all opens a side panel with search and Add people.
+- Settings › Roles: roles are listed by level, highest first.
+- Settings › Security: two-step sign-in shows a status card (on or off, how many people use it, who hasn't set it up) and the rule below it, with the one step to unlock the switch shown inline.
+- Settings › Roles: each access level has its own colour (Owner amber, Admin violet, Member blue, Guest and Viewer grey), so custom roles show which level they're built on.
+
 ### Fixed (QA on 0.3.5, WL-34 to WL-54)
 
 - The browser tab names the page you're on, then the project, then the workspace (e.g. "List · Customer Portal · Acme"); a ticket shows its key and title. It updates as you move around, not only on reload. The icon is always Workloop's (WL-48).

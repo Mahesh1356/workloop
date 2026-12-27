@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { PAGE_SIZE, useDeleteResponse, useFormSummary, useResponses, useResponseTicket } from "./hooks";
 import { FormIcon } from "./form-icon";
 import type { FieldSummary, Form, FormResponse } from "./types";
+import { Progress } from "@/components/ui/progress";
 
 /** Responses tab: a summary like Google Forms, or a table of every response with its ticket. */
 export function FormResponses({ form }: { form: Form }) {
@@ -404,9 +405,7 @@ function FieldCard({ f, n, total }: { f: FieldSummary; n: number; total: number 
           {f.counts.map((c) => (
             <div key={c.value} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_2rem] items-center gap-2 text-xs">
               <span className="truncate" title={c.value}>{f.type === "rating" ? `${c.value} ★` : c.value}</span>
-              <span className="h-2 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full bg-foreground/70" style={{ width: `${(c.count / max) * 100}%` }} />
-              </span>
+              <Progress aria-label={`${c.count} answers`} value={(c.count / max) * 100} color="color-mix(in oklab, var(--foreground) 70%, transparent)" />
               <span className="text-right text-muted-foreground tabular-nums">{c.count}</span>
             </div>
           ))}

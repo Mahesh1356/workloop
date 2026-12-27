@@ -24,6 +24,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 import { ItemSheetProvider } from "@/components/items/item-sheet";
 import { NotificationsLive } from "@/components/notifications/live";
 import { NotificationsBell } from "@/components/notifications/bell";
+import { ThemeToggle } from "./theme-toggle";
 import { InboxPanel } from "@/components/notifications/inbox-panel";
 import { AppFrameSkeleton } from "@/components/app/skeletons";
 import { NavOutlet, NavPendingProvider, usePendingPath } from "./nav-pending";
@@ -190,6 +191,7 @@ function Topbar() {
         </Badge>
       ) : null}
       {actions}
+      <ThemeToggle />
       <NotificationsBell />
       <InboxPanel />
       {me?.user.workspace_role !== "guest" ? (

@@ -104,7 +104,7 @@ function SpaceRow({ s, starred }: { s: SpaceOverviewRow; starred: boolean }) {
   });
   const body = (
     <>
-      <span className="tint flex size-9 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4.5" style={{ "--tint": hueColor(s.id) } as CSSProperties} aria-hidden>
+      <span className="tint flex size-8 shrink-0 items-center justify-center rounded-lg border [&_svg]:size-4.5" style={{ "--tint": hueColor(s.id) } as CSSProperties} aria-hidden>
         <DynamicIcon name={s.icon || "book-open"} />
       </span>
       <div className="min-w-0 flex-1">
@@ -194,11 +194,11 @@ export function SpacesOverview() {
                   key={d.id}
                   href={`/docs/${d.space_id}/${d.id}`}
                   className={cn(
-                    "flex min-w-0 items-center gap-3 rounded-lg border bg-card px-3 py-2.5 transition-colors hover:border-foreground/20 hover:bg-accent/40",
+                    "flex min-w-0 items-center gap-3 rounded-xl border bg-card px-3 py-2.5 transition-colors hover:border-foreground/20 hover:bg-accent/40",
                     i >= 4 && "hidden lg:flex",
                   )}
                 >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-base"><DocIcon icon={d.icon} className="size-4" /></span>
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-base"><DocIcon icon={d.icon} className="size-4" /></span>
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{d.title || "Untitled"}</span>
                     <span className="block truncate text-xs text-muted-foreground">

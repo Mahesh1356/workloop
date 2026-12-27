@@ -397,9 +397,9 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
           right={
             <>
               <ToggleGroup type="single" size="sm" variant="outline" value={zoom} onValueChange={(v) => v && set("zoom", v as TimelineZoom)} aria-label="Zoom">
-                <ToggleGroupItem value="day" className="px-2.5 text-xs">Days</ToggleGroupItem>
-                <ToggleGroupItem value="week" className="px-2.5 text-xs">Weeks</ToggleGroupItem>
-                <ToggleGroupItem value="month" className="px-2.5 text-xs">Months</ToggleGroupItem>
+                <ToggleGroupItem value="day">Days</ToggleGroupItem>
+                <ToggleGroupItem value="week">Weeks</ToggleGroupItem>
+                <ToggleGroupItem value="month">Months</ToggleGroupItem>
               </ToggleGroup>
               <Button variant="outline" size="sm" className="h-8" onClick={scrollToToday}>Today</Button>
               <SavedViewsMenu
