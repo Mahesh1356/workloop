@@ -169,21 +169,46 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
     return <span className="text-xs text-muted-foreground">An admin sets it up</span>;
   };
 
-  /** One option of a segmented filter, with its count (shimmering while it loads). */
-  const seg = (on: boolean, label: string, n: number | null, onClick: () => void, key: string) => (
+  const count = (n: number | null, on: boolean) =>
+    n === null ? (
+      <span className="skeleton inline-block h-3 w-3 rounded-sm" aria-hidden="true" />
+    ) : (
+      <span className={cn("rounded-md px-1.5 text-2xs leading-5 font-medium tabular-nums", on ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{n}</span>
+    );
+
+  /** One kind of app: an underlined tab with its count. */
+  const kindTab = (on: boolean, label: string, n: number, onClick: () => void, key: string) => (
     <button
       key={key}
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className="seg-item"
+      className={cn(
+        "relative inline-flex h-10 shrink-0 items-center gap-1.5 px-2.5 text-ui transition-colors outline-none focus-visible:text-foreground",
+        "after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:rounded-full",
+        on ? "font-medium text-foreground after:bg-primary" : "text-muted-foreground hover:text-foreground",
+      )}
     >
       {label}
-      {n === null ? (
-        <span className="skeleton inline-block h-3 w-3 rounded-sm" aria-hidden="true" />
-      ) : (
-        <span className={cn("tabular-nums", on ? "text-muted-foreground" : "text-muted-foreground/60")}>{n}</span>
+      {count(n, on)}
+    </button>
+  );
+
+  /** One status: a small chip with a coloured dot. */
+  const statusChip = (on: boolean, label: string, dot: string | null, n: number | null, onClick: () => void, key: string) => (
+    <button
+      key={key}
+      role="tab"
+      aria-selected={on}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        on ? "border-foreground/20 bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
+    >
+      {dot ? <span aria-hidden className="size-1.5 rounded-full" style={{ background: dot }} /> : null}
+      {label}
+      {n === null ? <span className="skeleton inline-block h-3 w-3 rounded-sm" aria-hidden="true" /> : <span className={cn("tabular-nums", on ? "opacity-70" : "opacity-60")}>{n}</span>}
     </button>
   );
   const pct = INTEGRATIONS.length ? Math.round((connected / INTEGRATIONS.length) * 100) : 0;
@@ -208,20 +233,19 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <div role="tablist" aria-label="Filter by kind" className="seg min-w-0">
-          {GROUPS.map((g) => seg(group === g.id, g.label, g.id === "all" ? INTEGRATIONS.length : INTEGRATIONS.filter((a) => a.group === g.id).length, () => setGroup(g.id), g.id))}
+      <div role="tablist" aria-label="Filter by kind" className="-mx-1 flex overflow-x-auto border-b px-1 [scrollbar-width:none]">
+        {GROUPS.map((g) => kindTab(group === g.id, g.label, g.id === "all" ? INTEGRATIONS.length : INTEGRATIONS.filter((a) => a.group === g.id).length, () => setGroup(g.id), g.id))}
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div role="tablist" aria-label="Filter by status" className="flex flex-wrap items-center gap-1.5">
+          {statusChip(status === "all", "Any", null, inGroup.length, () => setStatus("all"), "any")}
+          {statusChip(status === "connected", "Connected", "var(--tone-green)", loading ? null : inGroup.filter(isOn).length, () => setStatus("connected"), "connected")}
+          {statusChip(status === "not", "Not connected", "var(--muted-foreground)", loading ? null : inGroup.filter((a) => !isOn(a)).length, () => setStatus("not"), "not")}
         </div>
-        <div className="flex flex-wrap items-center gap-2 lg:ml-auto lg:flex-nowrap">
-          <div role="tablist" aria-label="Filter by status" className="seg">
-            {seg(status === "all", "Any", inGroup.length, () => setStatus("all"), "any")}
-            {seg(status === "connected", "Connected", loading ? null : inGroup.filter(isOn).length, () => setStatus("connected"), "connected")}
-            {seg(status === "not", "Not connected", loading ? null : inGroup.filter((a) => !isOn(a)).length, () => setStatus("not"), "not")}
-          </div>
-          <div className="relative min-w-40 flex-1 lg:w-52 lg:flex-none">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search apps" aria-label="Search apps" className="h-8 pl-8 text-xs" />
-          </div>
+        <div className="relative w-full sm:w-60">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search apps" aria-label="Search apps" className="h-8 rounded-full pl-8 text-xs" />
         </div>
       </div>
 

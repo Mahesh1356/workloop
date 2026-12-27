@@ -6,6 +6,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [Unreleased]
 
 ### Changed
+- The client portal switch moved from a project's Integrations tab to Project settings › Client portal. Integrations now shows only apps, with tabs for each kind and status chips.
 - One look across the app: every progress bar uses the same thin grey track with a coloured fill; notices, small boxes and icon squares share one style; option switches (List/Grid, Basic/WQL, filters) look the same everywhere; corners are a little rounder.
 - Storage and two-step sign-in show the same meter card.
 - Settings › AI connection: clearer Access section with an On/Off tag, and easier-to-read exceptions for teams and people.

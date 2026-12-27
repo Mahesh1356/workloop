@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import { GitBranch, Settings2, Shapes, SignalHigh, SlidersHorizontal, Tag, Users } from "lucide-react";
+import { GitBranch, Presentation, Settings2, Shapes, SignalHigh, SlidersHorizontal, Tag, Users } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProjectSettingsSkeleton } from "@/components/app/skeletons";
 import { useProject } from "@/components/projects/hooks";
@@ -13,6 +13,7 @@ import { TypesTab } from "@/components/projects/settings/types";
 import { LabelsTab } from "@/components/projects/settings/labels";
 import { PrioritiesTab } from "@/components/projects/settings/priorities";
 import { FieldsTab } from "@/components/projects/settings/fields";
+import { PortalSettings } from "@/components/integrations/portal-settings";
 
 const TABS = [
   { value: "general", label: "General", icon: Settings2 },
@@ -22,6 +23,7 @@ const TABS = [
   { value: "priorities", label: "Priorities", icon: SignalHigh },
   { value: "labels", label: "Labels", icon: Tag },
   { value: "fields", label: "Custom fields", icon: SlidersHorizontal },
+  { value: "portal", label: "Client portal", icon: Presentation },
 ] as const;
 
 export default function ProjectSettingsPage() {
@@ -72,6 +74,7 @@ function SettingsInner() {
         <TabsContent value="priorities"><PrioritiesTab detail={detail} /></TabsContent>
         <TabsContent value="labels"><LabelsTab detail={detail} /></TabsContent>
         <TabsContent value="fields"><FieldsTab detail={detail} /></TabsContent>
+        <TabsContent value="portal"><PortalSettings projectKey={detail.project.key} canManage={detail.my_role === "admin"} /></TabsContent>
       </Tabs>
     </div>
   );
