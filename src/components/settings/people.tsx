@@ -49,7 +49,6 @@ export function PeopleSettings() {
   const pending = invites?.filter((i) => i.status === "pending").length;
   return (
     <SettingsPage
-      wide
       title="People"
       description="Everyone in your workspace, their role and how they sign in."
       actions={<Button size="sm" onClick={() => setInviteOpen(true)}><UserPlus /> Invite people</Button>}

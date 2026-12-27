@@ -31,7 +31,7 @@ export function SpaceHome({ spaceId }: { spaceId: string }) {
 
   if (isPending || !data) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-5 py-10 md:px-10">
+      <div className="w-full space-y-4 px-5 py-10 md:px-10">
         <Skeleton className="size-12 rounded-xl" />
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-96 max-w-full" />
@@ -48,7 +48,7 @@ export function SpaceHome({ spaceId }: { spaceId: string }) {
         <TreeButton />
         <span className="truncate text-sm font-medium">{s.name}</span>
       </div>
-      <div className="mx-auto w-full max-w-4xl px-5 py-8 md:px-10 md:py-12">
+      <div className="w-full px-5 py-8 md:px-10 md:py-12">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <SpaceIcon id={s.id} icon={s.icon} size="lg" className="mb-4 size-12 rounded-xl [&_svg]:size-6" />

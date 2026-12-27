@@ -163,7 +163,6 @@ export function MediaLibrary() {
   return (
     <>
     <SettingsPage
-        wide
         title="Media library"
         description={admin ? "Every uploaded file, where it is used, and how much space it takes." : "Files you uploaded, and where they are used."}
         actions={

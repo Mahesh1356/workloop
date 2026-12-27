@@ -45,7 +45,7 @@ function SettingsInner() {
   if (!detail) return <ProjectSettingsSkeleton />;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-4 md:px-6 md:py-6">
+    <div className="w-full px-4 py-4 md:px-6 md:py-6">
       <div className="mb-5">
         <h1 className="text-base font-semibold tracking-tight md:text-lg">Project settings</h1>
         <p className="mt-0.5 text-ui text-muted-foreground">

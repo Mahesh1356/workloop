@@ -43,7 +43,7 @@ export function FormResponses({ form }: { form: Form }) {
 
   if (form.response_count === 0) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div>
         <Empty className="border bg-card">
           <EmptyHeader>
             <EmptyMedia variant="icon"><Inbox /></EmptyMedia>
@@ -56,7 +56,7 @@ export function FormResponses({ form }: { form: Form }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4" data-testid="form-responses">
+    <div className="space-y-4" data-testid="form-responses">
       <div className="flex flex-wrap items-center gap-2">
         <ToggleGroup type="single" value={view} onValueChange={(v) => v && setView(v as typeof view)} variant="outline" size="sm">
           <ToggleGroupItem value="table" aria-label="Table"><Table2 /> Table</ToggleGroupItem>

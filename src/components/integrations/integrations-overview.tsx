@@ -254,7 +254,7 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
           {q ? `No app matches “${query.trim()}”.` : status === "connected" ? "Nothing connected here yet. Open a card to set one up." : "Everything here is connected."}
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3">
           {shown.map((a) => {
             const s = state.get(a.id)!;
             return (

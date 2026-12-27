@@ -58,7 +58,7 @@ export function ActivitySettings() {
   const hasFilters = Object.values(f).some(Boolean);
 
   return (
-    <SettingsPage wide title="Activity" description="Who changed which ticket, doc, setting or permission, and when. Entries can't be edited or deleted.">
+    <SettingsPage title="Activity" description="Who changed which ticket, doc, setting or permission, and when. Entries can't be edited or deleted.">
       <div className="@container">
       <div className="grid grid-cols-1 gap-2 @lg:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
         <Select value={f.actor ?? "all"} onValueChange={(v) => set("actor", v)}>

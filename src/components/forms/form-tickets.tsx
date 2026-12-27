@@ -90,7 +90,7 @@ export function FormTickets({ form }: { form: Form }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6" data-testid="form-tickets">
+    <div className="space-y-6" data-testid="form-tickets">
       <label className="flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 md:p-5">
         <Checkbox checked={enabled} onCheckedChange={(c) => setEnabled(c === true)} className="mt-0.5" aria-label="Create a ticket for every response" />
         <span>

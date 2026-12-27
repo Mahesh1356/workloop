@@ -356,6 +356,8 @@ function PhonesSection() {
     onSettled: () => { setRemoving(null); void qc.invalidateQueries({ queryKey: phonesKey }); },
   });
   const phones = q.data?.devices ?? [];
+  // The phone app isn't out yet: show this only to people who have signed in on a phone.
+  if (q.isPending || phones.length === 0) return null;
   return (
     <Section title="Signed-in phones" description="Phones where you're signed in to the Workloop app. Remove one you no longer use, or one that was lost.">
       {q.isPending ? (

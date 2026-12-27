@@ -6,6 +6,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [Unreleased]
 
 ### Changed
+- Profile: "Signed-in phones" shows only once you've signed in on a phone, since the phone app isn't out yet.
+- Pages no longer sit in a narrow centred column: Integrations, Settings, Project settings, Inbox, forms and doc space homes use the full width (app cards add columns as the screen grows). Doc pages and the client portal stay centred for reading.
 - The client portal switch moved from a project's Integrations tab to Project settings › Client portal. Integrations now shows only apps, with tabs for each kind and status chips.
 - One look across the app: every progress bar uses the same thin grey track with a coloured fill; notices, small boxes and icon squares share one style; option switches (List/Grid, Basic/WQL, filters) look the same everywhere; corners are a little rounder.
 - Storage and two-step sign-in show the same meter card.

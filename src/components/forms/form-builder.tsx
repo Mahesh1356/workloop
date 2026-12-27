@@ -86,7 +86,7 @@ export function FormBuilder({ form, onDirtyChange }: { form: Form; onDirtyChange
   const add = (type: FieldType) => setDraft((d) => ({ ...d, fields: [...d.fields, emptyField(type)] }));
 
   return (
-    <div className="mx-auto max-w-3xl space-y-3" data-testid="form-builder">
+    <div className="space-y-3" data-testid="form-builder">
       <div className="flex h-5 items-center justify-end text-xs text-muted-foreground" aria-live="polite" data-testid="save-state">
         {pending ? "Saving…" : dirty && !valid ? <span className="text-warning">{invalidText}</span> : saveError ? <span className="text-destructive">{saveError}</span> : dirty ? "Saving…" : savedText}
       </div>

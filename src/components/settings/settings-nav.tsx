@@ -102,9 +102,9 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
 }
 
 /** Page wrapper inside settings: title, description, optional actions. */
-export function SettingsPage({ title, description, actions, children, wide }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
+export function SettingsPage({ title, description, actions, children }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className={cn("mx-auto w-full px-4 py-6 md:px-6 md:py-8", wide ? "max-w-6xl" : "max-w-4xl")}>
+    <div className={"w-full px-4 py-6 md:px-6 md:py-8"}>
       <div className="mb-6 flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-base font-semibold tracking-tight md:text-lg">{title}</h1>
