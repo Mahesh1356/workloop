@@ -281,6 +281,8 @@ test("description and comments: Save is greyed out until something changes, Canc
   await box.click();
   await expect(page.getByRole("toolbar", { name: "Formatting" })).toBeVisible();
   await expect(save).toBeDisabled();
+  // Type only once the editor has the cursor (it failed once when typing started too early, WL-50).
+  await expect(box).toBeFocused();
   await page.keyboard.type("First draft");
   await expect(save).toBeEnabled();
   await expect(page.getByText("Unsaved changes")).toBeVisible();
@@ -294,6 +296,7 @@ test("description and comments: Save is greyed out until something changes, Canc
   await expect(save).toBeHidden();
 
   await box.click();
+  await expect(box).toBeFocused();
   await page.keyboard.type("Kept text");
   await save.click();
   await expect(save).toBeHidden();
@@ -413,9 +416,12 @@ test("WL-13 and WL-15: newest activity first, replies under a comment, double-cl
   // Double-click your own comment to edit it.
   await newer.getByText("Newer comment").dblclick();
   await expect(newer.getByRole("textbox")).toBeFocused();
-  await page.keyboard.press("End");
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End");
   await page.keyboard.type(", edited");
+  // Wait for the server to save it: the edited text shows in the edit box before that (WL-50).
+  const saved = page.waitForResponse((r) => /\/comments\//.test(r.url()) && r.request().method() === "PATCH" && r.ok());
   await newer.getByRole("button", { name: "Save", exact: true }).click();
+  await saved;
   await expect(page.getByText("Newer comment, edited")).toBeVisible();
 
   // Both survive a reload.

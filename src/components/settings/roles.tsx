@@ -42,7 +42,7 @@ export function RolesSettings() {
     <SettingsPage
       title="Roles"
       description="Default roles match how most teams work. Edit them, or make your own with exactly the permissions you want."
-      actions={<Button size="sm" onClick={() => setEditing({ role: null, scope })}><Plus /> New {scope} role</Button>}
+      actions={<Button size="sm" disabled={!data} onClick={() => setEditing({ role: null, scope })}><Plus /> New {scope} role</Button>}
     >
       <div className="flex w-fit items-center gap-1 rounded-md bg-muted p-0.5 text-sm" role="tablist">
         {SCOPES.map((s) => (
@@ -84,8 +84,8 @@ export function RolesSettings() {
         {scope === "project" ? " Workspace members on a project open to everyone get the Developer role unless you add them with another one." : ""}
       </p>
 
-      {editing ? <RoleDialog key={editing.role?.id ?? editing.copyOf?.id ?? "new"} {...editing} data={data!} onClose={() => setEditing(null)} /> : null}
-      {deleting ? <DeleteRoleDialog role={deleting} data={data!} onClose={() => setDeleting(null)} /> : null}
+      {editing && data ? <RoleDialog key={editing.role?.id ?? editing.copyOf?.id ?? "new"} {...editing} data={data} onClose={() => setEditing(null)} /> : null}
+      {deleting && data ? <DeleteRoleDialog role={deleting} data={data} onClose={() => setDeleting(null)} /> : null}
     </SettingsPage>
   );
 }

@@ -9,6 +9,7 @@ import { useNavPath } from "@/components/app/shell/nav-pending";
 import { Flag, GanttChart, Kanban, LayoutDashboard, ListTodo, Plug, Rows3, Settings, UsersRound, Zap, type LucideIcon } from "lucide-react";
 import { orderSlugs } from "@/lib/shared/tab-order";
 import { cn } from "@/lib/utils";
+import { useActiveTabInView } from "@/lib/client/use-active-tab-in-view";
 import { useSaveUiLayout, useUiLayout } from "./layout-hooks";
 
 export type ProjectView = { slug: string; label: string; icon: LucideIcon; scrumOnly?: boolean };
@@ -44,6 +45,7 @@ const slugOf = (id: string) => (id === "overview" ? "" : id);
  */
 export function ProjectTabs({ projectKey, method }: { projectKey: string; method: "scrum" | "kanban" }) {
   const pathname = useNavPath();
+  const tabRow = useActiveTabInView<HTMLElement>(pathname);
   const base = `/p/${projectKey}`;
   const current = viewFromPath(pathname, projectKey);
   const layout = useUiLayout();
@@ -69,7 +71,7 @@ export function ProjectTabs({ projectKey, method }: { projectKey: string; method
   };
 
   return (
-    <nav aria-label="Project views" className="-mb-px flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)] [scrollbar-width:none] md:[mask-image:none] [&::-webkit-scrollbar]:hidden">
+    <nav ref={tabRow} aria-label="Project views" className="-mb-px flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)] [scrollbar-width:none] md:[mask-image:none] [&::-webkit-scrollbar]:hidden">
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={() => { justDragged.current = true; }} onDragEnd={onDragEnd} onDragCancel={() => { justDragged.current = false; }}>
         <SortableContext items={tabs.map((t) => idOf(t.slug))} strategy={horizontalListSortingStrategy}>
           {tabs.map((t) => (

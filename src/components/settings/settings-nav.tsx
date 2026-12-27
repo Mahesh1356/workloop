@@ -7,6 +7,7 @@ import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Mail
 import { useMe } from "@/lib/client/hooks";
 import { can } from "./roles-hooks";
 import { cn } from "@/lib/utils";
+import { useActiveTabInView } from "@/lib/client/use-active-tab-in-view";
 
 /** `perm`: the workspace permission that shows the item (see src/lib/shared/permissions.ts). */
 type NavItem = { href: string; label: string; icon: typeof Settings2; perm?: string; group: "workspace" | "account" };
@@ -35,6 +36,7 @@ function isActive(pathname: string, href: string) {
 /** Settings frame: a left nav on desktop, a scrollable tab row on phones. */
 export function SettingsFrame({ children }: { children: ReactNode }) {
   const pathname = useNavPath();
+  const tabRow = useActiveTabInView<HTMLUListElement>(pathname);
   const { data: me } = useMe();
   const items = SETTINGS_NAV.filter((i) => !i.perm || can(me, i.perm));
   const groups = [
@@ -43,9 +45,9 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
   ].filter((g) => g.items.length);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {/* The menu stays put while the page scrolls; it scrolls by itself only if it is taller than the screen. */}
-      <nav aria-label="Settings" className="hidden w-56 shrink-0 overflow-y-auto overscroll-contain px-3 py-5 md:sticky md:top-12 md:block md:max-h-[calc(100svh-4.25rem)] md:self-start">
+      <nav aria-label="Settings" className="hidden w-56 shrink-0 overflow-y-auto overscroll-contain px-3 py-5 lg:sticky lg:top-12 lg:block lg:max-h-[calc(100svh-4.25rem)] lg:self-start">
         {groups.map((g, gi) => (
           <div key={g.id} className={cn("pb-4", gi > 0 && "border-t pt-4")}>
             <p className="mb-1.5 px-2 text-2xs font-bold tracking-wider text-foreground uppercase">{g.label}</p>
@@ -71,8 +73,8 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           </div>
         ))}
       </nav>
-      <nav aria-label="Settings" className="shrink-0 border-b md:hidden">
-        <ul className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Settings" className="shrink-0 border-b lg:hidden">
+        <ul ref={tabRow} className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((i) => {
             const active = isActive(pathname, i.href);
             return (
@@ -92,7 +94,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
-      <div className="flex min-w-0 flex-1 flex-col md:border-l" data-testid="settings-body">
+      <div className="flex min-w-0 flex-1 flex-col lg:border-l" data-testid="settings-body">
         <NavOutlet scope="settings">{children}</NavOutlet>
       </div>
     </div>

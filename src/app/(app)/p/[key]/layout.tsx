@@ -83,7 +83,12 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
         </div>
       ) : null}
       <div className="flex min-h-0 flex-1 flex-col">
-        <NavOutlet scope="project">{children}</NavOutlet>
+        {/* A trashed project's views can't load its tickets; the notice above says why and offers Restore. */}
+        {project?.deleted_at ? (
+          <p className="px-4 py-16 text-center text-sm text-muted-foreground md:px-6">Restore this project to see its tickets again.</p>
+        ) : (
+          <NavOutlet scope="project">{children}</NavOutlet>
+        )}
       </div>
     </div>
   );

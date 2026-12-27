@@ -265,6 +265,7 @@ function TreeRow({
         style={{ paddingLeft: 4 + node.depth * INDENT }}
         {...drag.attributes}
         {...drag.listeners}
+        role="group"
         tabIndex={-1}
       >
         <button

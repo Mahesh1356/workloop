@@ -93,7 +93,7 @@ function ProfileForm({ p }: { p: Profile }) {
         </FieldRow>
         <FieldRow label="Date format">
           <Select value={fmt} onValueChange={setFmt}>
-            <SelectTrigger className="w-full sm:w-64"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-64" aria-label="Date format"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="default">Workspace default</SelectItem>
               {DATE_FORMATS.map((f) => <SelectItem key={f} value={f}>{formatSample(f)} <span className="text-muted-foreground">· {f}</span></SelectItem>)}
@@ -130,7 +130,7 @@ function AvatarPicker({ p }: { p: Profile }) {
       <span {...pendingProps(upload.isPending || remove.isPending)} className={pendingClass(upload.isPending || remove.isPending)}>
         <UserAvatar user={p} size="lg" />
       </span>
-      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload.mutate(f); }} />
+      <input ref={input} type="file" aria-label="Upload a profile picture" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload.mutate(f); }} />
       <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={upload.isPending}>
         {upload.isPending ? <ButtonSpinner /> : <ImagePlus />} {p.avatar_path ? "Replace" : "Upload"}
       </Button>

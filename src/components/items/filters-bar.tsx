@@ -245,7 +245,7 @@ export function FiltersBar({
           </DropdownMenuContent>
         </DropdownMenu>
         {display ?? <DisplayMenu filters={filters} onChange={onChange} groupBy={groupBy} onGroupBy={onGroupBy} columns={columns} onColumns={onColumns} scrum={scrum} />}
-        <div className="ml-auto flex items-center gap-2">{right}</div>
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">{right}</div>
       </div>
       {active.length || due ? (
         <div className="flex flex-wrap items-center gap-1.5">

@@ -149,7 +149,7 @@ export function HealthPill({ health }: { health: Health }) {
 export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[] | undefined; loading: boolean; limit?: number }) {
   const [all, setAll] = useState(false);
   if (loading && !rows) {
-    return <div className="@container"><div className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-lg" />)}</div></div>;
+    return <div className="@container"><div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-lg" />)}</div></div>;
   }
   if (!rows?.length) return <p className="py-6 text-center text-sm text-muted-foreground">No active projects in this view.</p>;
   const counts = rows.reduce((a, r) => ({ ...a, [r.health]: (a[r.health] ?? 0) + 1 }), {} as Record<Health, number>);
@@ -160,7 +160,7 @@ export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[]
           <span key={h} className="inline-flex items-center gap-1.5"><span className={cn("size-2 rounded-full", HEALTH[h].dot)} />{HEALTH[h].label} <b className="font-semibold text-foreground tabular-nums">{counts[h] ?? 0}</b></span>
         ))}
       </div>
-      <ul className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">
         {(all ? rows : rows.slice(0, limit)).map((r) => <HealthCard key={r.project.id} r={r} />)}
       </ul>
       {rows.length > limit ? (

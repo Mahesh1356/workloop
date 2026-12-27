@@ -385,7 +385,7 @@ function UpcomingCard() {
               const list = byDay.get(d) ?? [];
               const weekday = new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
               return (
-                <li key={d} className={cn("min-h-20 rounded-lg border p-1.5 text-2xs", d === today && "border-primary/40 bg-primary/5", !list.length && "opacity-60")}>
+                <li key={d} className={cn("min-h-20 rounded-lg border p-1.5 text-2xs", d === today && "border-primary/40 bg-primary/5", !list.length && d !== today && "border-dashed bg-muted/30")}>
                   <div className="flex items-baseline justify-between gap-1 text-muted-foreground">
                     <span>{weekday}</span><span className="tabular-nums">{d.slice(8)}</span>
                   </div>

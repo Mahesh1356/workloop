@@ -132,12 +132,15 @@ export function TeamAvatar({ className }: { className?: string }) {
 /** Labelled form row: label + hint on the left (desktop), control on the right. */
 export function FieldRow({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
-    <div className="grid gap-2 py-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-8">
-      <div>
-        <label htmlFor={htmlFor} className="text-sm font-medium">{label}</label>
-        {hint ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+    <div className="@container">
+      {/* Two columns only when this row itself is wide enough, not the window (tablets with the menus open). */}
+      <div className="grid gap-2 py-4 @2xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] @2xl:gap-8">
+        <div>
+          <label htmlFor={htmlFor} className="text-sm font-medium">{label}</label>
+          {hint ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+        </div>
+        <div className="min-w-0">{children}</div>
       </div>
-      <div className="min-w-0">{children}</div>
     </div>
   );
 }

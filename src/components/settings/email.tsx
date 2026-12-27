@@ -164,6 +164,10 @@ function EmailForm({ view, onDone }: { view: EmailView; onDone: () => void }) {
     if (next.id !== "other") {
       setHost(next.host);
       setPort(next.port);
+    } else if (EMAIL_PRESETS.some((p) => p.host && p.host === host)) {
+      // Leaving a provider: clear its server and use the usual port, but keep a server typed by hand.
+      setHost("");
+      setPort(next.port);
     }
     setProblem(null);
   };

@@ -21,6 +21,15 @@ import { ToolButton, ToolDivider } from "./tool-button";
  * Typography for Tiptap content (editor and read-only view). Exported so other
  * editors (docs) can share the same look.
  */
+type PlaceholderStore = { storage: unknown };
+/** The current placeholder, kept on the editor so the Placeholder extension sees changes. */
+function storePlaceholder(editor: PlaceholderStore, value: string | undefined) {
+  (editor.storage as { wlPlaceholder?: string }).wlPlaceholder = value;
+}
+function storedPlaceholder(editor: PlaceholderStore): string | undefined {
+  return (editor.storage as { wlPlaceholder?: string }).wlPlaceholder;
+}
+
 export const RICH_TEXT_CLASS = cn(
   "text-sm leading-relaxed text-foreground break-words",
   "[&_img]:my-2 [&_img]:max-h-[480px] [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-ring/40",
@@ -227,7 +236,9 @@ export function RichTextEditor({
   // does nothing while read-only and works as soon as the editor becomes editable.
   const [extensions] = useState(() => {
     const blocks = slashItems(() => document.dispatchEvent(new CustomEvent(PICK_IMAGE, { detail: pickerId })));
-    return [...richTextExtensions({ readOnly, suggestions: mentionSuggestions("wl"), image: EditorImage }), Placeholder.configure({ placeholder }), SlashCommand(() => blocks)];
+    return [...richTextExtensions({ readOnly, suggestions: mentionSuggestions("wl"), image: EditorImage }), // The placeholder can change after the editor is built (edit rights load late), so it's read
+      // from the editor's storage, which the effect below keeps current.
+      Placeholder.configure({ placeholder: ({ editor: ed }) => storedPlaceholder(ed) ?? placeholder }), SlashCommand(() => blocks)];
   });
 
   const editor = useEditor({
@@ -276,6 +287,14 @@ export function RichTextEditor({
     },
     onBlur: ({ editor }) => blurRef.current?.(editor.getJSON(), editor),
   });
+
+  // Redraw the placeholder (and the screen-reader name) when it changes.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    storePlaceholder(editor, placeholder);
+    if (!ariaLabel) editor.view.dom.setAttribute("aria-label", readOnly ? "Content" : (placeholder ?? "Text editor"));
+    editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
+  }, [editor, placeholder, ariaLabel, readOnly]);
 
   // Expose the instance (e.g. to clear a comment box after sending).
   useImperativeHandle<Editor | null, Editor | null>(editorRef, () => editor, [editor]);

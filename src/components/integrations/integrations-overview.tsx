@@ -216,13 +216,13 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
         <div role="tablist" aria-label="Filter by kind" className="flex min-w-0 gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5">
           {GROUPS.map((g) => seg(group === g.id, g.label, g.id === "all" ? INTEGRATIONS.length : INTEGRATIONS.filter((a) => a.group === g.id).length, () => setGroup(g.id), g.id))}
         </div>
-        <div className="flex items-center gap-2 lg:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 lg:ml-auto lg:flex-nowrap">
           <div role="tablist" aria-label="Filter by status" className="flex shrink-0 gap-0.5 rounded-lg bg-muted p-0.5">
             {seg(status === "all", "Any", inGroup.length, () => setStatus("all"), "any")}
             {seg(status === "connected", "Connected", loading ? null : inGroup.filter(isOn).length, () => setStatus("connected"), "connected")}
             {seg(status === "not", "Not connected", loading ? null : inGroup.filter((a) => !isOn(a)).length, () => setStatus("not"), "not")}
           </div>
-          <div className="relative min-w-0 flex-1 lg:w-52 lg:flex-none">
+          <div className="relative min-w-40 flex-1 lg:w-52 lg:flex-none">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search apps" aria-label="Search apps" className="h-8 pl-8 text-xs" />
           </div>

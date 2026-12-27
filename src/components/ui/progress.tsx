@@ -18,6 +18,8 @@ function Progress({
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
+      // A progress bar needs a name for screen readers; callers can pass a better one.
+      aria-label={props["aria-label"] ?? (props["aria-labelledby"] ? undefined : `${Math.round(value ?? 0)}% done`)}
       className={cn(
         "bg-primary/20 relative h-2 w-full overflow-hidden rounded-full",
         className

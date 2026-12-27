@@ -317,7 +317,7 @@ function InviteStep({ onBack, onFinish, finishing }: { onBack: () => void; onFin
           </ul>
         ) : (
           <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-            Workloop doesn&apos;t send emails yet. Copy each link and share it in your team chat or email.
+            Invites aren&apos;t emailed. Copy each link and share it in your team chat or email. Settings › Email is for notifications.
           </p>
         )}
       </div>

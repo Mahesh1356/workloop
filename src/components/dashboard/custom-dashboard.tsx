@@ -146,7 +146,8 @@ export function CustomDashboard() {
           showSaved
         />
         <WidgetGrid dash={dash} editing={editing && base.mine} onWidgets={(widgets) => change(dash.id, { widgets })} onEdit={() => setEditing(true)} canEdit={base.mine} />
-        <StorageMeter compact />
+        {/* Only for people the storage API allows (WL-49: members got a 403 on every visit). */}
+        {isAdmin(me) && can(me, "media.manage") ? <StorageMeter compact /> : null}
       </div>
     </>
   );

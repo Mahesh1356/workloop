@@ -22,6 +22,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useMe } from "@/lib/client/hooks";
+import { can } from "@/components/settings/roles-hooks";
 import { relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ export default function ProjectsPage() {
   const create = useCreateDialogs();
   const [q, setQ] = useState("");
   const [view, setView] = useViewPref("projects");
-  const canCreate = me?.user.workspace_role !== "guest";
+  const canCreate = can(me, "projects.create");
   const { data: shortcuts } = useShortcuts();
 
   const { active, archived, trashed } = useMemo(() => {

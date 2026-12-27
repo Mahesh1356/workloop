@@ -369,7 +369,7 @@ function LogView({ channel, events, onDone }: { channel: Channel; events: EventD
   const retry = useRetryDelivery(channel.id);
   const label = (k: string) => events.find((e) => e.key === k)?.label ?? k;
   return (
-    <InPlace title={`Delivery log: ${channel.name}`} text="The last 50 deliveries. Failed ones retry after 1, 5 and 30 minutes, then 2 and 12 hours.">
+    <InPlace title={`Delivery log: ${channel.name}`} text="The last 50 deliveries. Failed ones retry after 1, 5 and 30 minutes, then after 2 hours, and then stop.">
       {q.isPending ? (
         <Skeleton className="h-24 w-full" />
       ) : !q.data?.deliveries.length ? (

@@ -520,14 +520,16 @@ function BulkBar({ projectKey, meta, ids, scrum, onClear }: { projectKey: string
   const n = ids.length;
   const run = (body: Parameters<typeof bulk.mutate>[0], msg: string) => {
     const t = startActionToast(`Updating ${n} ticket${n === 1 ? "" : "s"}…`);
-    bulk.mutate(body, {
-      onSuccess: (r) => {
+    // A promise, not mutate() callbacks: after a delete the tickets leave the list and this bar
+    // unmounts, and React Query skips the callbacks of an unmounted caller (the message got stuck).
+    bulk.mutateAsync(body).then(
+      (r) => {
         t.success(`${msg} (${r.updated})`);
         if (body.trash) onClear();
       },
       // The hook rolls back and shows the error; just drop the loading toast.
-      onError: () => t.dismiss(),
-    });
+      () => t.dismiss(),
+    );
   };
   const busy = bulk.isPending;
   const statusName = (id: string) => meta.statuses.find((s) => s.id === id)?.name;

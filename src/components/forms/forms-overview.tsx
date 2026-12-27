@@ -82,7 +82,7 @@ function FormCard({ f, projectName, starred }: { f: FormSummaryRow; projectName:
   );
   const cls = cn(
     "group relative flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition-all focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-    f.deleted_at ? "opacity-70" : "hover:-translate-y-px hover:border-foreground/15 hover:shadow-md",
+    f.deleted_at ? "border-dashed bg-muted/40" : "hover:-translate-y-px hover:border-foreground/15 hover:shadow-md",
   );
   if (f.deleted_at) {
     return (
@@ -140,7 +140,7 @@ function FormRow({ f, projectName, starred }: { f: FormSummaryRow; projectName: 
   const cls = "group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:outline-none";
   if (f.deleted_at) {
     return (
-      <li className={cn(cls, "opacity-70")}>
+      <li className={cn(cls, "bg-muted/40")}>
         {body}
         <PendingButton
           variant="outline"

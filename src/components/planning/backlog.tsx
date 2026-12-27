@@ -605,6 +605,9 @@ function SortableRow({ card, ...p }: RowProps & { card: Card }) {
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...attributes}
       {...listeners}
+      // dnd-kit makes the row a "button", but the row holds its own buttons (checkbox, pickers):
+      // a group keeps it draggable by keyboard without nesting controls (WL-42).
+      role="group"
       onKeyDown={onKeyDown}
       aria-roledescription="Draggable ticket"
       aria-label={`${card.key} ${card.title}`}

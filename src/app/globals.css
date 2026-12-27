@@ -112,7 +112,7 @@
   --muted-foreground: #66666e;
   --accent: #f0f0ee;
   --accent-foreground: #18181b;
-  --destructive: #d93f3f;
+  --destructive: #c93434; /* 5.2:1 on white (WCAG AA for small text) */
   --destructive-foreground: #ffffff;
 
   --border: #e8e8e5;
@@ -162,7 +162,7 @@
   --brand-foreground: #ffffff;
   --brand-soft: #efecfe;
   /* Readable text versions (>= 4.5:1 on page and card). */
-  --success: #1f8f5f;
+  --success: #1a8257; /* 4.8:1 on white */
   --warning: #a86500;
   --info: #3a6fd8;
   --success-foreground: #ffffff;

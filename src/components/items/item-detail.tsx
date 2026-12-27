@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { usePageTitle } from "@/components/app/shell/page-title";
+import { useProject } from "@/components/projects/hooks";
 import Link from "@/components/app/link";
 import type { JSONContent } from "@tiptap/react";
 import {
@@ -79,6 +81,9 @@ export function ItemDetailView({ projectKey, number, mode, onClose, onOpen, onAt
   const q = useItem(projectKey, number);
   const meta = useProjectMeta(projectKey);
   const detail = q.data;
+  const projectName = useProject(projectKey).data?.project?.name;
+  // WL-48: the tab names the ticket while it's open, as a page or in the side panel.
+  usePageTitle(detail ? [`${detail.item.key} ${detail.item.title}`, projectName] : null);
 
   if (q.isLoading || (!detail && !q.error))
     return (
@@ -505,7 +510,7 @@ function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemD
       </Row>
       <Row label="Blocked">
         <label className={cn("flex h-8 items-center gap-2 px-2 text-sm", !d && "cursor-pointer")}>
-          <Switch checked={item.is_blocked} onCheckedChange={(is_blocked) => set({ is_blocked })} disabled={d} />
+          <Switch checked={item.is_blocked} onCheckedChange={(is_blocked) => set({ is_blocked })} disabled={d} aria-label="Blocked" />
           <span className={item.is_blocked ? "font-medium text-destructive" : "text-muted-foreground"}>{item.is_blocked ? "Blocked" : "Not blocked"}</span>
           <PendingDot show={pf.has("is_blocked")} />
         </label>
