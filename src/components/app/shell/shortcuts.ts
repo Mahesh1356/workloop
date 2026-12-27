@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { get, post, put } from "@/lib/client/api";
 
-export type ShortcutKind = "project" | "space" | "form";
+export type ShortcutKind = "project" | "space" | "form" | "board";
 type Mark = { kind: ShortcutKind; id: string; at: string };
 export type Shortcuts = { starred: Mark[]; recent: Mark[] };
 
@@ -50,6 +50,8 @@ export function targetOf(pathname: string, projectIdByKey: (key: string) => stri
   if (d) return { kind: "space", id: d[1].toLowerCase() };
   const f = new RegExp(`^/forms/(${uuid})(?:/|$)`, "i").exec(pathname);
   if (f) return { kind: "form", id: f[1].toLowerCase() };
+  const b = new RegExp(`^/boards/(${uuid})(?:/|$)`, "i").exec(pathname);
+  if (b) return { kind: "board", id: b[1].toLowerCase() };
   return null;
 }
 

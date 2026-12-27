@@ -43,6 +43,7 @@ export const BoardCard = memo(function BoardCard({
   overlay,
   showStatus,
   pending,
+  meta,
 }: {
   card: Card;
   lookups: CardLookups;
@@ -51,6 +52,8 @@ export const BoardCard = memo(function BoardCard({
   showStatus?: boolean;
   /** Its move/change is still being saved. */
   pending?: boolean;
+  /** An extra row under the key (combined boards: project and the ticket's own status). */
+  meta?: ReactNode;
 }) {
   const type = lookups.types.get(card.type_id);
   const person = card.assignee_id ? lookups.people.get(card.assignee_id) : undefined;
@@ -86,6 +89,7 @@ export const BoardCard = memo(function BoardCard({
           <PriorityChip priority={card.priority} id={card.priority_id} />
         </span>
       </div>
+      {meta}
       {card.parent ? (
         <Tip label={`Parent: ${card.parent.key} ${card.parent.title}`}>
           <p className="-mb-1 flex min-w-0 items-center gap-1 text-2xs text-muted-foreground">

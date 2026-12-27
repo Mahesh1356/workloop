@@ -36,7 +36,13 @@ test("an admin turns on the AI connection, a person makes a token and sees setup
   await expect(mp.getByText("Copy your new token now")).toBeVisible();
   const secret = (await mp.locator("code", { hasText: "wl_pat_" }).first().textContent())!.trim();
   expect(secret).toMatch(/^wl_pat_/);
-  await expect(mp.locator("pre", { hasText: secret })).toBeVisible();
+  // Profile shows the AI apps as cards; the Claude Code steps carry the new token.
+  await mp.getByTestId("ai-app-claude").click();
+  const setup = mp.getByTestId("ai-app-panel");
+  await setup.getByTestId("ai-surface-claude-code").click();
+  await expect(setup.locator("pre", { hasText: secret })).toBeVisible();
+  await mp.keyboard.press("Escape");
+  await expect(setup).toHaveCount(0);
 
   // The token works against the MCP endpoint.
   const res = await mp.request.post("/api/mcp", {

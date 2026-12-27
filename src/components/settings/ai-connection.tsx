@@ -504,7 +504,7 @@ export function AiSurfaceTags({ provider, count, loading }: { provider: AiProvid
 }
 
 /** One way to connect, inside a maker's side panel: your connections when you have some, otherwise its steps. */
-function AiSurfaceBody({ surface, n, blocked }: { surface: AiSurface; n: number; blocked?: React.ReactNode }) {
+function AiSurfaceBody({ surface, n, blocked, token }: { surface: AiSurface; n: number; blocked?: React.ReactNode; token?: string | null }) {
   const brand = brandOfApp(surface.app);
   const KindIcon = KIND_ICON[surface.kind];
   const facts = (
@@ -514,7 +514,7 @@ function AiSurfaceBody({ surface, n, blocked }: { surface: AiSurface; n: number;
       <span>{surface.where}</span>
     </div>
   );
-  const guide = <SetupGuide app={surface.app} only />;
+  const guide = <SetupGuide app={surface.app} token={token} only />;
   if (n) {
     return (
       <div className="min-w-0 space-y-4">
@@ -550,12 +550,12 @@ function AiSurfaceBody({ surface, n, blocked }: { surface: AiSurface; n: number;
  * away; Claude, with its chat apps and Claude Code, gets a tab for each,
  * opening on the one you connected (or the first).
  */
-export function AiProviderBody({ provider, count, blocked }: { provider: AiProvider; count: (app: AiAppId) => number; blocked?: React.ReactNode }) {
+export function AiProviderBody({ provider, count, blocked, token }: { provider: AiProvider; count: (app: AiAppId) => number; blocked?: React.ReactNode; token?: string | null }) {
   const first = provider.surfaces.find((s) => count(s.app))?.app ?? provider.surfaces[0].app;
   const [tab, setTab] = useState<string>(first);
   if (provider.surfaces.length === 1) {
     const s = provider.surfaces[0];
-    return <AiSurfaceBody surface={s} n={count(s.app)} blocked={blocked} />;
+    return <AiSurfaceBody surface={s} n={count(s.app)} blocked={blocked} token={token} />;
   }
   return (
     <Tabs value={tab} onValueChange={setTab} className="min-w-0">
@@ -572,7 +572,7 @@ export function AiProviderBody({ provider, count, blocked }: { provider: AiProvi
       </TabsList>
       {provider.surfaces.map((s) => (
         <TabsContent key={s.app} value={s.app} className="mt-4 min-w-0">
-          <AiSurfaceBody surface={s} n={count(s.app)} blocked={blocked} />
+          <AiSurfaceBody surface={s} n={count(s.app)} blocked={blocked} token={token} />
         </TabsContent>
       ))}
     </Tabs>
@@ -601,8 +601,11 @@ export function providerShortcut(p: AiProvider, connected: boolean, open: () => 
   );
 }
 
-/** Settings › AI connection: one card per AI maker with its apps inside; a click opens the setup in a side panel. */
-export function AiAppCards({ off = false }: { off?: boolean }) {
+/**
+ * One card per AI maker with its apps inside; a click opens the setup in a side panel.
+ * Used in Settings › AI connection and in Profile, where a token you just made fills in the steps.
+ */
+export function AiAppCards({ off = false, token, plain = false }: { off?: boolean; token?: string | null; plain?: boolean }) {
   const { count, loading } = useAiCounts();
   const go = useOneClick();
   const [open, setOpen] = useState<string | null>(null);
@@ -615,7 +618,7 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
   };
   const current = providers.find((p) => p.id === open);
   return (
-    <div className="py-4">
+    <div className={plain ? "pb-4" : "py-4"}>
       <div className="mb-4 space-y-1.5">
         <Label>Server address</Label>
         <CopyField value={serverUrl()} label="server address" />
@@ -653,6 +656,7 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
             key={current.id}
             provider={current}
             count={count}
+            token={token}
             blocked={off ? <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">The AI connection is off. Turn on <b>Allow the AI connection</b> above first; until then these steps won&apos;t work.</p> : undefined}
           />
         ) : null}
@@ -734,10 +738,10 @@ export function AiTokensSection() {
             ))}
             {!active.length ? <li className="py-4 text-ui text-muted-foreground">No tokens yet.</li> : null}
           </ul>
-          <details className="group border-t" open={!!secret || !active.length}>
-            <summary className="cursor-pointer py-3 text-ui font-medium select-none">How to connect an AI app</summary>
-            <SetupGuide key={secret ? "with-token" : "no-token"} token={secret} app={secret ? "claude-code" : "claude"} />
-          </details>
+          <div className="border-t">
+            <h3 className="pt-4 pb-3 text-ui font-medium">Connect an AI app</h3>
+            <AiAppCards token={secret} plain />
+          </div>
         </>
       )}
       <NewTokenDialog open={open} onOpenChange={setOpen} onMade={(s) => { setSecret(s); void qc.invalidateQueries({ queryKey: tk }); }} />

@@ -6,7 +6,7 @@ import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mar
 import { can } from "@/components/settings/roles-hooks";
 import { useTheme } from "next-themes";
 import {
-  BookOpen, ChevronRight, ClipboardList, ListFilter, ChevronsUpDown, CircleUser, FolderKanban, LayoutDashboard, LogOut, Monitor, Moon,
+  BookOpen, ChevronRight, ClipboardList, Columns3, ListFilter, ChevronsUpDown, CircleUser, FolderKanban, LayoutDashboard, LogOut, Monitor, Moon,
   Plus, Search, Settings, Sun, Target, ListTodo, Rows3, GanttChart, UsersRound, Kanban, Zap, Flag, Lightbulb, Gauge, Star, MoreHorizontal,
 } from "lucide-react";
 import {
@@ -32,6 +32,9 @@ import { useCreateDialogs } from "./create-dialogs";
 import { useCreateForm, useForms } from "@/components/forms/hooks";
 import { useRouter } from "next/navigation";
 import { orderByShortcuts, targetOf, useShortcuts, useToggleStar, useTrackRecent, type ShortcutKind } from "./shortcuts";
+import { useState } from "react";
+import { useBoards } from "@/components/boards/hooks";
+import { NewBoardDialog } from "@/components/boards/new-board-dialog";
 import { cn } from "@/lib/utils";
 
 /** How many projects, doc spaces and forms the sidebar shows before "Show more". */
@@ -64,6 +67,9 @@ export function AppSidebar() {
   const liveProjects = (projects ?? []).filter((p) => !p.archived_at);
   const sortedProjects = orderByShortcuts(liveProjects, "project", (p) => p.id, shortcuts, (p) => p.name);
   const sortedSpaces = orderByShortcuts(spaces ?? [], "space", (x) => x.id, shortcuts, (x) => x.name);
+  const { data: boards } = useBoards();
+  const sortedBoards = orderByShortcuts(boards ?? [], "board", (b) => b.id, shortcuts, (b) => b.name);
+  const [newBoard, setNewBoard] = useState(false);
 
   return (
     <Sidebar collapsible="icon" variant="inset">
@@ -171,6 +177,42 @@ export function AppSidebar() {
               ) : null}
             </SidebarMenu>
           </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarSeparator className="mx-3 w-auto" />
+
+        <SidebarGroup data-testid="sidebar-boards">
+          <SidebarGroupLabel asChild>
+            <Link href="/boards" onClick={close}>Boards</Link>
+          </SidebarGroupLabel>
+          <SidebarGroupAction title="New board" onClick={() => setNewBoard(true)}>
+            <Plus /><span className="sr-only">New board</span>
+          </SidebarGroupAction>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {sortedBoards.list.slice(0, SIDEBAR_LIMIT).map((b) => (
+                <SidebarMenuItem key={b.id}>
+                  <SidebarMenuButton asChild isActive={pathname === `/boards/${b.id}`} tooltip={b.name}>
+                    <Link href={`/boards/${b.id}`} onClick={close} className="pr-8">
+                      <Columns3 />
+                      <span className="truncate">{b.name}</span>
+                      <BoardTags keys={b.project_keys ?? []} projects={liveProjects} />
+                    </Link>
+                  </SidebarMenuButton>
+                  <StarAction kind="board" id={b.id} name={b.name} starred={sortedBoards.starred.has(b.id)} />
+                </SidebarMenuItem>
+              ))}
+              <ShowMore href="/boards" hidden={(boards?.length ?? 0) - SIDEBAR_LIMIT} close={close} label="boards" />
+              {boards && boards.length === 0 ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton className="text-muted-foreground" onClick={() => setNewBoard(true)}>
+                    <Columns3 /><span>No boards yet</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
+            </SidebarMenu>
+          </SidebarGroupContent>
+          <NewBoardDialog open={newBoard} onOpenChange={setNewBoard} homeProjectId={null} wql="" />
         </SidebarGroup>
 
         <SidebarSeparator className="mx-3 w-auto" />
@@ -294,6 +336,21 @@ function StarAction({ kind, id, name, starred, className }: { kind: ShortcutKind
     >
       <Star className={cn(starred && "fill-current")} />
     </SidebarMenuAction>
+  );
+}
+
+/** A board's projects as small overlapping project icons after its name (first three, then "+N"). */
+function BoardTags({ keys, projects }: { keys: string[]; projects: { key: string; name: string; icon?: string | null; color?: string | null }[] }) {
+  const known = keys.map((k) => projects.find((p) => p.key === k)).filter((p): p is NonNullable<typeof p> => !!p);
+  if (!known.length) return null;
+  const shown = known.slice(0, 3);
+  return (
+    <span className="ml-auto flex shrink-0 items-center" title={known.map((p) => `${p.key} · ${p.name}`).join("\n")} aria-hidden>
+      <span className="flex -space-x-1.5">
+        {shown.map((p) => <ProjectIcon key={p.key} project={p} className="size-5 rounded-[5px] text-[8px] ring-2 ring-sidebar" />)}
+      </span>
+      {known.length > 3 ? <span className="ml-1 text-3xs text-sidebar-foreground/60 tabular-nums">+{known.length - 3}</span> : null}
+    </span>
   );
 }
 

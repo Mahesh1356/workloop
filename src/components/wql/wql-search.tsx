@@ -4,13 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { FileText, ListFilter, ClipboardList, RotateCw, Search, SearchX } from "lucide-react";
+import { Columns3, FileText, ListFilter, ClipboardList, RotateCw, Search, SearchX } from "lucide-react";
 import { PageHeader, PageIcon } from "@/components/common/page";
 import { ItemKey, PriorityChip } from "@/components/common/chips";
 import { ProjectIcon, StatusIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
+import { NewBoardDialog } from "@/components/boards/new-board-dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableRowsSkeleton } from "@/components/app/skeletons";
@@ -89,6 +90,7 @@ export function WqlSearch() {
   const data = problem ? undefined : res.data;
   const shownKind = data?.kind ?? kindOf(query);
   useCrumbs([{ label: "Advanced search" }]);
+  const [saveBoard, setSaveBoard] = useState(false);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -98,6 +100,11 @@ export function WqlSearch() {
           shownKind === "doc" ? "Showing docs from every space you can open." : shownKind === "form" ? "Showing forms you can see." : "Showing tickets from every project you can see. Start with kind = doc or kind = form for docs or forms."
         }
         icon={<PageIcon icon={ListFilter} />}
+        actions={
+          shownKind === "ticket" && !problem ? (
+            <Button variant="outline" size="sm" onClick={() => setSaveBoard(true)}><Columns3 /> Save as board</Button>
+          ) : null
+        }
       >
         <div className="flex flex-wrap items-start gap-2" data-testid="wql-bar">
           <WqlModeToggle mode={mode} onChange={(m) => setParams({ mode: m })} />
@@ -112,6 +119,7 @@ export function WqlSearch() {
         </div>
       </PageHeader>
 
+      <NewBoardDialog open={saveBoard} onOpenChange={setSaveBoard} wql={query.replace(/\s+ORDER\s+BY\s+[\s\S]*$/i, "")} />
       <div className="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-6">
         {loading ? (
           <ResultsSkeleton kind={kindOf(query)} />
