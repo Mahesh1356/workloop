@@ -1431,6 +1431,30 @@ isOneToOne: false
                     "kind"?: string,"target_id"?: string,"user_id"?: string,"visited_at"?: string
                   }
                   Relationships: []
+                },"boards": {
+                  Row: {
+                    "columns": Json | null,"created_at": string,"id": string,"name": string,"owner_id": string,"project_id": string | null,"swimlane": string,"updated_at": string,"version": number,"wql": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "columns"?: Json | null,"created_at"?: string,"id"?: string,"name": string,"owner_id"?: string,"project_id"?: string | null,"swimlane"?: string,"updated_at"?: string,"version"?: number,"wql"?: string
+                  }
+                  Update: {
+                    "columns"?: Json | null,"created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"project_id"?: string | null,"swimlane"?: string,"updated_at"?: string,"version"?: number,"wql"?: string
+                  }
+                  Relationships: []
+                },"board_shares": {
+                  Row: {
+                    "board_id": string,"created_at": string,"target": string,"target_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "board_id": string,"created_at"?: string,"target": string,"target_id"?: string | null
+                  }
+                  Update: {
+                    "board_id"?: string,"created_at"?: string,"target"?: string,"target_id"?: string | null
+                  }
+                  Relationships: []
                 },"dashboard_shares": {
                   Row: {
                     "created_at": string,"dashboard_id": string,"target": string,"target_id": string | null
@@ -2287,6 +2311,9 @@ isOneToOne: false
                            },
 "dashboard_set_default":
 { Args: { "p_id": string | null }; Returns: undefined
+                           },
+"board_set_shares":
+{ Args: { "p_everyone": boolean,"p_id": string,"p_teams": string[],"p_users": string[] }; Returns: Json
                            },
 "dashboard_set_shares":
 { Args: { "p_everyone": boolean,"p_id": string,"p_teams": string[],"p_users": string[] }; Returns: Json

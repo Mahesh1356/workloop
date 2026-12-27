@@ -25,7 +25,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
-import { CalendarRange, CheckCircle2, Kanban, ListTodo, Plus, Target, TriangleAlert } from "lucide-react";
+import { CalendarRange, CheckCircle2, Columns3, Kanban, ListTodo, Plus, Target, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PendingButton } from "@/components/common/pending-button";
 import { usePendingSet } from "@/components/common/pending";
@@ -47,6 +47,7 @@ import { BoardCard, type CardLookups } from "./card";
 import { QuickFilters, activeFilterCount } from "./filters";
 import { errorText, moveItem, pk, useBoard, useQuickAdd, type MoveBody } from "./hooks";
 import { CompleteSprintDialog } from "./sprint-dialogs";
+import { NewBoardDialog } from "@/components/boards/new-board-dialog";
 import { canEdit, emptyFilters, type BoardData, type BoardFilters, type Card, type StatusMeta } from "./types";
 import { byId, pct, sprintRange, sprintTimeLeft } from "./utils";
 
@@ -74,6 +75,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
   const moving = usePendingSet<string>();
   const trackMove = moving.run;
   const [completeOpen, setCompleteOpen] = useState(false);
+  const [newBoard, setNewBoard] = useState(false);
   const startCol = useRef<string | null>(null);
   // The column the card started in, for highlighting where it's going.
   const [originCol, setOriginCol] = useState<string | null>(null);
@@ -331,11 +333,16 @@ export function BoardView({ projectKey }: { projectKey: string }) {
           </>
         }
         actions={
-          shownSprint?.state === "active" && editable ? (
-            <Button size="sm" variant="outline" className="h-8" onClick={() => setCompleteOpen(true)}>
-              <CheckCircle2 className="size-3.5" /> Complete sprint
+          <>
+            <Button size="sm" variant="ghost" className="h-8" onClick={() => setNewBoard(true)}>
+              <Columns3 className="size-3.5" /> Combined board
             </Button>
-          ) : null
+            {shownSprint?.state === "active" && editable ? (
+              <Button size="sm" variant="outline" className="h-8" onClick={() => setCompleteOpen(true)}>
+                <CheckCircle2 className="size-3.5" /> Complete sprint
+              </Button>
+            ) : null}
+          </>
         }
       >
         <QuickFilters value={filters} onChange={setFilters} people={data.people} types={data.types} labels={data.labels} />
@@ -391,6 +398,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
       {shownSprint?.state === "active" ? (
         <CompleteSprintDialog projectKey={project.key} sprint={shownSprint} open={completeOpen} onOpenChange={setCompleteOpen} />
       ) : null}
+      <NewBoardDialog open={newBoard} onOpenChange={setNewBoard} homeProjectId={project.id} />
     </div>
   );
 }

@@ -5,6 +5,14 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Added
+
+- Combined boards (WL-26): one board for tickets from several projects. Make one from a project's board, from Advanced search (**Save as board**) or from **Boards**. Columns are To do / In progress / Done, or your own columns grouping status names. Each card shows its project and its own status; dropping a card sets the first matching status in the ticket's own project, and clicking the status lets you pick any. Rows by project or assignee, quick filters, stars, and sharing with people, teams or everyone. Boards have their own section in the left menu, and the Boards page has list and card views. See [docs/combined-boards.md](docs/combined-boards.md).
+
+### Changed
+
+- Settings › Profile: AI apps are cards that open their setup in a side panel, the same as in Settings › AI connection. A token you just made fills in the steps.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added
