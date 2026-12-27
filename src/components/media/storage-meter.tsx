@@ -105,8 +105,9 @@ function StorageBody({ s, compact }: { s: StorageStats; compact: boolean }) {
   const top = s.tables.slice(0, compact ? 0 : 6);
   const maxTable = Math.max(1, ...top.map((t) => t.bytes));
   return (
-    <div className="space-y-4">
-      <div className={cn("grid gap-3", !compact && "sm:grid-cols-2")}>
+    <div className="@container space-y-4">
+      {/* Side by side when there's room: by screen on the Media library, by card width on a dashboard. */}
+      <div className={cn("grid gap-3", compact ? "@lg:grid-cols-2" : "sm:grid-cols-2")}>
         <Meter icon={<Database />} label="Database" color="var(--brand)" used={s.database_bytes} limit={s.limits.database_bytes} detail="Tickets, docs, history and settings" />
         <Meter
           icon={<HardDrive />}
