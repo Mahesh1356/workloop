@@ -85,7 +85,7 @@ function fieldName(k: string) {
 
 /** A short readable sentence for one activity row (actor is rendered separately). */
 export function describeActivity(e: ActivityEntry): { verb: string; target: string | null } {
-  const target = e.item && e.project ? `${e.project.key}-${e.item.number} ${e.item.title}` : e.label;
+  const target = e.item ? (e.project ? `${e.project.key}-${e.item.number} ${e.item.title}` : e.item.title) : e.label;
   const after = e.after ?? {};
   const fields = (e.summary ?? "").split(",").filter(Boolean);
   const noun = entityNoun(e.entity_type);

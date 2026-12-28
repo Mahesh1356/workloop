@@ -173,7 +173,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="top-[8%] translate-y-0 gap-0 overflow-visible p-0 sm:top-[12%] sm:max-w-2xl"
+        className="top-[8%] translate-y-0 grid-cols-[minmax(0,1fr)] gap-0 overflow-visible p-0 sm:top-[12%] sm:max-w-2xl"
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
@@ -249,12 +249,12 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
             <MilestonePicker meta={meta} value={f.milestone_id} onChange={(milestone_id) => setF({ ...f, milestone_id })} variant="chip" />
           ) : null}
         </div>
-        <div className="flex items-center gap-3 border-t bg-muted/30 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t bg-muted/30 px-4 py-3">
           <label className="flex cursor-pointer items-center gap-2 text-ui whitespace-nowrap text-muted-foreground select-none">
             <Switch checked={more} onCheckedChange={setMore} />
             Create more
           </label>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1">
             <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>

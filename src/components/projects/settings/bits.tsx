@@ -143,7 +143,7 @@ export function SectionTitle({ title, description, action }: { title: string; de
 
 export function ReadOnlyNote() {
   return (
-    <div className="mb-4 rounded-lg border border-dashed bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+    <div className="mb-4 rounded-xl border border-dashed bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
       Only project admins can change these settings. You can view them.
     </div>
   );

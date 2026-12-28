@@ -29,7 +29,7 @@ export const useSpaceShell = () => useContext(SpaceShellContext);
 export function TreeButton() {
   const { openTree } = useSpaceShell();
   return (
-    <Button variant="ghost" size="icon" className="size-8 md:hidden" onClick={openTree} aria-label="Show pages">
+    <Button variant="ghost" size="icon" className="size-8 lg:hidden" onClick={openTree} aria-label="Show pages">
       <PanelLeft />
     </Button>
   );
@@ -117,7 +117,7 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
   return (
     <SpaceShellContext.Provider value={{ openTree: () => setTreeOpen(true), openSettings: (tab = "general") => setSettings({ open: true, tab }) }}>
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r bg-muted/50 md:flex lg:w-72" aria-label="Pages in this space">
+        <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r bg-muted/50 lg:flex xl:w-72" aria-label="Pages in this space">
           {isPending && !data ? <TreeSkeleton /> : tree(false)}
         </aside>
         <Sheet open={treeOpen} onOpenChange={setTreeOpen}>

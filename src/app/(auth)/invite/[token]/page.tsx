@@ -51,7 +51,7 @@ function AcceptInvite() {
     return (
       <Card className="shadow-sm">
         <CardHeader>
-          <span className="mb-1 flex size-9 items-center justify-center rounded-lg bg-destructive/10 text-destructive"><AlertCircle className="size-4" /></span>
+          <span className="mb-1 flex size-8 items-center justify-center rounded-lg tint [--tint:var(--tone-red)]"><AlertCircle className="size-4" /></span>
           <CardTitle className="text-xl">This invite can&apos;t be used</CardTitle>
           <CardDescription>{msg}</CardDescription>
         </CardHeader>

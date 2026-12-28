@@ -11,17 +11,13 @@ import { formatPlainDate, relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { usePortal, usePortalList } from "./hooks";
 import type { PortalData, PortalTicket } from "./types";
+import { Progress } from "@/components/ui/progress";
 
 const pct = (done: number, total: number) => (total ? Math.round((done / total) * 100) : 0);
 
 function Bar({ value, className, tone = "primary" }: { value: number; className?: string; tone?: "primary" | "done" | "late" }) {
   return (
-    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-muted", className)} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-      <div
-        className={cn("h-full rounded-full transition-[width]", tone === "done" ? "bg-(--tone-green)" : tone === "late" ? "bg-(--tone-yellow)" : "bg-primary")}
-        style={{ width: `${Math.max(value, value > 0 ? 2 : 0)}%` }}
-      />
-    </div>
+    <Progress className={className} value={Math.max(value, value > 0 ? 2 : 0)} color={tone === "done" ? "var(--tone-green)" : tone === "late" ? "var(--tone-yellow)" : undefined} />
   );
 }
 

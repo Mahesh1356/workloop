@@ -84,7 +84,7 @@ export function AppSidebar() {
             <SidebarMenuButton onClick={() => cmd.setOpen(true)} tooltip="Search" className="text-muted-foreground">
               <Search />
               <span>Search</span>
-              <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">⌘K</Kbd>
+              <Kbd className="ml-auto bg-sidebar-accent text-sidebar-foreground group-data-[collapsible=icon]:hidden">⌘K</Kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

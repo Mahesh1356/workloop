@@ -62,7 +62,7 @@ function Unsubscribe() {
     return (
       <Card>
         <CardHeader>
-          <span className="mb-1 flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <span className="mb-1 flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <MailX className="size-4.5" />
           </span>
           <CardTitle>You&apos;re unsubscribed</CardTitle>

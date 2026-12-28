@@ -51,7 +51,7 @@ export function UserAvatar({
 }) {
   const s = { xs: "size-5 text-[9px]", sm: "size-6 text-3xs", md: "size-8 text-xs", lg: "size-12 text-base" }[size];
   if (!user) {
-    return <span className={cn("inline-flex shrink-0 rounded-full border border-dashed border-muted-foreground/40", s, className)} aria-label="Unassigned" />;
+    return <span className={cn("inline-flex shrink-0 rounded-full border border-dashed border-muted-foreground/40", s, className)} role="img" aria-label="Unassigned" />;
   }
   return (
     <Avatar className={cn(s, className)}>

@@ -2,11 +2,12 @@
 
 import Link from "@/components/app/link";
 import { NavOutlet, useNavPath } from "@/components/app/shell/nav-pending";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Mail, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
 import { useMe } from "@/lib/client/hooks";
 import { can } from "./roles-hooks";
 import { cn } from "@/lib/utils";
+import { useActiveTabInView } from "@/lib/client/use-active-tab-in-view";
 
 /** `perm`: the workspace permission that shows the item (see src/lib/shared/permissions.ts). */
 type NavItem = { href: string; label: string; icon: typeof Settings2; perm?: string; group: "workspace" | "account" };
@@ -35,6 +36,7 @@ function isActive(pathname: string, href: string) {
 /** Settings frame: a left nav on desktop, a scrollable tab row on phones. */
 export function SettingsFrame({ children }: { children: ReactNode }) {
   const pathname = useNavPath();
+  const tabRow = useActiveTabInView<HTMLUListElement>(pathname);
   const { data: me } = useMe();
   const items = SETTINGS_NAV.filter((i) => !i.perm || can(me, i.perm));
   const groups = [
@@ -43,9 +45,9 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
   ].filter((g) => g.items.length);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {/* The menu stays put while the page scrolls; it scrolls by itself only if it is taller than the screen. */}
-      <nav aria-label="Settings" className="hidden w-56 shrink-0 overflow-y-auto overscroll-contain px-3 py-5 md:sticky md:top-12 md:block md:max-h-[calc(100svh-4.25rem)] md:self-start">
+      <nav aria-label="Settings" className="hidden w-56 shrink-0 overflow-y-auto overscroll-contain px-3 py-5 lg:sticky lg:top-12 lg:block lg:max-h-[calc(100svh-4.25rem)] lg:self-start">
         {groups.map((g, gi) => (
           <div key={g.id} className={cn("pb-4", gi > 0 && "border-t pt-4")}>
             <p className="mb-1.5 px-2 text-2xs font-bold tracking-wider text-foreground uppercase">{g.label}</p>
@@ -71,8 +73,8 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           </div>
         ))}
       </nav>
-      <nav aria-label="Settings" className="shrink-0 border-b md:hidden">
-        <ul className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Settings" className="shrink-0 border-b lg:hidden">
+        <ul ref={tabRow} className="flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((i) => {
             const active = isActive(pathname, i.href);
             return (
@@ -92,7 +94,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
-      <div className="flex min-w-0 flex-1 flex-col md:border-l" data-testid="settings-body">
+      <div className="flex min-w-0 flex-1 flex-col lg:border-l" data-testid="settings-body">
         <NavOutlet scope="settings">{children}</NavOutlet>
       </div>
     </div>
@@ -100,9 +102,9 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
 }
 
 /** Page wrapper inside settings: title, description, optional actions. */
-export function SettingsPage({ title, description, actions, children, wide }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
+export function SettingsPage({ title, description, actions, children }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className={cn("mx-auto w-full px-4 py-6 md:px-6 md:py-8", wide ? "max-w-6xl" : "max-w-4xl")}>
+    <div className={"w-full px-4 py-6 md:px-6 md:py-8"}>
       <div className="mb-6 flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-base font-semibold tracking-tight md:text-lg">{title}</h1>
@@ -116,6 +118,34 @@ export function SettingsPage({ title, description, actions, children, wide }: { 
 }
 
 /** A bordered card section with a header and optional footer. */
+type Tone = "green" | "yellow" | "red" | "blue" | "violet" | "cyan" | "pink" | "orange";
+const toneStyle = (tone?: Tone) => (tone ? ({ "--tint": `var(--tone-${tone})` } as CSSProperties) : undefined);
+
+/** A small status pill for a section header ("On", "Read-only", "Off"). No tone = grey. */
+export function StatusPill({ tone, children }: { tone?: Tone; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex h-5 items-center rounded-md border px-1.5 text-2xs font-medium", tone ? "tint" : "bg-muted text-muted-foreground")} style={toneStyle(tone)}>
+      {children}
+    </span>
+  );
+}
+
+/** One setting: an icon square, its name and what it does, and the control on the right. Used on every settings page. */
+export function SettingRow({ icon, tone, title, description, control, htmlFor, className }: {
+  icon: ReactNode; tone?: Tone; title: ReactNode; description?: ReactNode; control?: ReactNode; htmlFor?: string; className?: string;
+}) {
+  return (
+    <div className={cn("flex items-start gap-3 py-4", className)}>
+      <span className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4", tone ? "tint border" : "bg-muted text-muted-foreground")} style={toneStyle(tone)}>{icon}</span>
+      <div className="min-w-0 flex-1">
+        {htmlFor ? <label htmlFor={htmlFor} className="block text-ui font-medium">{title}</label> : <p className="text-ui font-medium">{title}</p>}
+        {description ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p> : null}
+      </div>
+      {control ? <div className="flex shrink-0 items-center gap-2 pt-0.5">{control}</div> : null}
+    </div>
+  );
+}
+
 export function Section({ id, title, description, children, footer, badge, className }: { id?: string; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; badge?: ReactNode; className?: string }) {
   return (
     <section id={id} className={cn("scroll-mt-20 rounded-xl border bg-card", className)}>

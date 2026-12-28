@@ -133,7 +133,7 @@ function FullScreen({ children }: { children: ReactNode }) {
 function StepHeader({ icon: Icon, title, description }: { icon: typeof Building2; title: string; description: string }) {
   return (
     <div className="border-b px-5 py-5 sm:px-7">
-      <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="size-4" /></span>
+      <span className="mb-3 flex size-8 items-center justify-center rounded-lg tint [--tint:var(--tone-violet)]"><Icon className="size-4" /></span>
       <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{description}</p>
     </div>
@@ -230,7 +230,7 @@ function ProjectStep({
       <StepHeader icon={FolderKanban} title="Create your first project" description="A project holds the tickets, board and sprints for one product or team." />
       <div className="space-y-5 px-5 py-6 sm:px-7">
         {created ? (
-          <div className="flex items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+          <div className="flex items-center gap-3 rounded-xl border bg-muted/40 px-4 py-3 text-sm">
             <Check className="size-4 text-success" />
             <span><span className="font-medium">{created.name}</span> was created with key <span className="font-mono font-medium">{created.key}</span>.</span>
           </div>
@@ -253,7 +253,7 @@ function ProjectStep({
               <Label>How does this team work?</Label>
               <ChoiceCards name="Method" value={method} onChange={setMethod} options={METHOD_OPTIONS} />
             </div>
-            <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2">
+            <div className="grid gap-4 rounded-xl border bg-muted/30 p-4 sm:grid-cols-2">
               {method === "scrum" ? (
                 <div className="space-y-1.5">
                   <Label htmlFor="ob-days">Sprint length</Label>
@@ -309,7 +309,7 @@ function InviteStep({ onBack, onFinish, finishing }: { onBack: () => void; onFin
         {links.length ? (
           <ul className="space-y-3">
             {links.map((l) => (
-              <li key={l.link} className="space-y-1.5 rounded-lg border bg-muted/30 p-3">
+              <li key={l.link} className="space-y-1.5 rounded-xl border bg-muted/30 p-3">
                 <p className="text-xs text-muted-foreground">Invite as <span className="font-medium text-foreground capitalize">{l.role}</span></p>
                 <CopyLink link={l.link} />
               </li>
@@ -317,7 +317,7 @@ function InviteStep({ onBack, onFinish, finishing }: { onBack: () => void; onFin
           </ul>
         ) : (
           <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-            Workloop doesn&apos;t send emails yet. Copy each link and share it in your team chat or email.
+            Invites aren&apos;t emailed. Copy each link and share it in your team chat or email. Settings › Email is for notifications.
           </p>
         )}
       </div>

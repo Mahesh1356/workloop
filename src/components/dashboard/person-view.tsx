@@ -78,7 +78,7 @@ export function PersonView({ id }: { id: string }) {
               </Select>
             ) : null}
             <ToggleGroup type="single" variant="outline" size="sm" value={group} onValueChange={(v) => v && setGroup(v as PersonGroup)} aria-label="Group by">
-              {GROUPS.map((g) => <ToggleGroupItem key={g.value} value={g.value} className="px-2.5 text-xs">{g.label}</ToggleGroupItem>)}
+              {GROUPS.map((g) => <ToggleGroupItem key={g.value} value={g.value}>{g.label}</ToggleGroupItem>)}
             </ToggleGroup>
           </>
         }
@@ -96,7 +96,7 @@ export function PersonView({ id }: { id: string }) {
         ) : (
           <>
             <FilterBar value={filter} onChange={setFilter} showSaved />
-            <p className="rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <p className="rounded-xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               These counts show what happened, not how well someone works. Use them to start a conversation, never to compare or rank people.
             </p>
             <Summary r={r} loading={q.isPending} />

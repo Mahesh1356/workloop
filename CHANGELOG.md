@@ -5,6 +5,45 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Changed
+- Profile: "Signed-in phones" shows only once you've signed in on a phone, since the phone app isn't out yet.
+- Pages no longer sit in a narrow centred column: Integrations, Settings, Project settings, Inbox, forms and doc space homes use the full width (app cards add columns as the screen grows). Doc pages and the client portal stay centred for reading.
+- The client portal switch moved from a project's Integrations tab to Project settings › Client portal. Integrations now shows only apps, with tabs for each kind and status chips.
+- One look across the app: every progress bar uses the same thin grey track with a coloured fill; notices, small boxes and icon squares share one style; option switches (List/Grid, Basic/WQL, filters) look the same everywhere; corners are a little rounder.
+- Storage and two-step sign-in show the same meter card.
+- Settings › AI connection: clearer Access section with an On/Off tag, and easier-to-read exceptions for teams and people.
+- Settings › Notifications: a coloured icon for each kind of notice (other icons stay grey; colour marks status or kind only); Profile: the device time zone hint sits under the picker; Email: the card is wider.
+
+- Light is the default theme for new installs and new browsers. Anyone who already picked a theme keeps it.
+- A theme button (Light, Dark, System) sits next to the notification bell in the header.
+- Board columns are 1200px tall on tablets and larger, so more tickets show at once.
+- Settings › People: People and Invites are now two tabs, each with a count.
+- Settings › Teams: each card shows 5 people (leads first, then A–Z); See all opens a side panel with search and Add people.
+- Settings › Roles: roles are listed by level, highest first.
+- Settings › Security: two-step sign-in shows a status card (on or off, how many people use it, who hasn't set it up) and the rule below it, with the one step to unlock the switch shown inline.
+- Settings › Roles: each access level has its own colour (Owner amber, Admin violet, Member blue, Guest and Viewer grey), so custom roles show which level they're built on.
+
+### Fixed (QA on 0.3.5, WL-34 to WL-54)
+
+- The browser tab names the page you're on, then the project, then the workspace (e.g. "List · Customer Portal · Acme"); a ticket shows its key and title. It updates as you move around, not only on reload. The icon is always Workloop's (WL-48).
+- Dashboard: the storage meter shows only for admins who manage media. Onboarding says invites are links you share, not emails. Archiving a project shows an Undo button (WL-49).
+- Browser tests: Mac keyboard shortcuts for Home/End, wait for comment saves, focus before typing, slower placeholder check (WL-50).
+- Accessibility: labels on the Blocked switch, date format and profile picture upload; stronger red and green text in light mode; clearer menu labels and ⌘K hint; progress bars read out their percent.
+- New ticket fits on phones: Create ticket and the toolbar no longer run off the screen (WL-34).
+- Settings › Roles no longer crashes when New role is pressed before the list loads (WL-35).
+- Settings on tablets: fields stack until there's room, and the settings menu is a tab row below 1024px (WL-36).
+- Doc header fits at any width: extra buttons move into More, and the pages tree opens as a panel below 1024px (WL-37).
+- No more hydration error (React #418) when a saved session loads before the page (WL-38).
+- Dashboard project cards and Settings › Activity filters fit on phones and at 1024px (WL-39, WL-40).
+- The activity log names the ticket for comment entries (WL-41).
+- Accessibility: named controls, no nested controls in backlog rows and the docs tree, better contrast (WL-42).
+- The description box says "Add a description…" to people who can edit, even if their rights load late (WL-43).
+- Tab rows scroll to the current tab on phones (WL-44); the timeline Views button and Integrations search fit (WL-45).
+- Settings › General: Discard works with an invalid value, and the sprint length limit is shown (WL-46).
+- A trashed project shows only its trash notice, not "Couldn't load the board" (WL-47).
+- The delivery log states the real retry times (WL-51); email provider "Other" clears Gmail's server (WL-52).
+- The message after a bulk delete finishes (WL-53); New project only shows for roles that can create projects (WL-54).
+
 ## [0.3.5] - 2026-12-28
 
 ### Added

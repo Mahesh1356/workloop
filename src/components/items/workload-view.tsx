@@ -23,6 +23,7 @@ import { FiltersBar } from "./filters-bar";
 import { useItems, useProjectMeta, useUpdateItem, useWorkload, useWorkloadMutations, type CapacityRow, type TimeOff } from "./hooks";
 import { useItemSheet } from "./item-sheet";
 import type { ItemFilters, ItemRow, ProjectMeta } from "./types";
+import { Progress } from "@/components/ui/progress";
 
 export type WorkloadUnit = "points" | "hours" | "tickets";
 type Prefs = { filters: ItemFilters; unit: WorkloadUnit | null; weekOffset: number; showDone: boolean };
@@ -254,9 +255,9 @@ export function WorkloadView({ projectKey }: { projectKey: string }) {
           right={
             <>
               <ToggleGroup type="single" size="sm" variant="outline" value={unit} onValueChange={(v) => v && setPrefs((p) => ({ ...p, unit: v as WorkloadUnit }))} aria-label="Count by">
-                <ToggleGroupItem value="points" className="px-2.5 text-xs">Points</ToggleGroupItem>
-                <ToggleGroupItem value="hours" className="px-2.5 text-xs">Hours</ToggleGroupItem>
-                <ToggleGroupItem value="tickets" className="px-2.5 text-xs">Tickets</ToggleGroupItem>
+                <ToggleGroupItem value="points">Points</ToggleGroupItem>
+                <ToggleGroupItem value="hours">Hours</ToggleGroupItem>
+                <ToggleGroupItem value="tickets">Tickets</ToggleGroupItem>
               </ToggleGroup>
               {!sprintMode ? (
                 <div className="flex items-center">
@@ -431,9 +432,7 @@ function CellHeader({
   );
   const meter =
     cap?.cap != null ? (
-      <div className="h-1 overflow-hidden rounded-full bg-muted">
-        <div className={cn("h-full rounded-full", tone === "over" ? "bg-(--tone-red)" : tone === "near" ? "bg-(--tone-yellow)" : "bg-(--tone-green)")} style={{ width: `${Math.round(pct * 100)}%` }} />
-      </div>
+      <Progress value={Math.min(100, Math.round(pct * 100))} color={tone === "over" ? "var(--tone-red)" : tone === "near" ? "var(--tone-yellow)" : "var(--tone-green)"} />
     ) : null;
   const status = tone === "over" ? <span className="font-medium text-destructive">Over by {fmtNum(load - (cap?.cap ?? 0))}</span> : tone === "near" ? <span className="font-medium text-warning">Nearly full</span> : null;
   if (column.kind === "backlog" || column.kind === "nodate") return <div className="text-xs text-muted-foreground">{text}</div>;

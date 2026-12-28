@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, Check, Code2, Copy, ExternalLink, Info, KeyRound, MessagesSquare, Plug, Plus, ShieldCheck, Terminal, Trash2, TriangleAlert, User, X, type LucideIcon } from "lucide-react";
+import { Check, Code2, Copy, ExternalLink, Eye, Info, KeyRound, MessagesSquare, Plug, Plus, ShieldCheck, Terminal, Trash2, TriangleAlert, User, UsersRound, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,7 +25,7 @@ import { AI_KIND_LABEL, AI_PROVIDERS, AI_SCOPE_LABEL, CODEX_LOGIN, CONNECTOR_PAG
 import { BrandLogo, BrandTile, type Brand } from "@/components/integrations/brand-logo";
 import { AppCard, AppPanel, PanelSection, type CardStatus } from "@/components/integrations/app-cards";
 import { useAdminPeople, useTeams } from "./hooks";
-import { Section, SettingsPage } from "./settings-nav";
+import { Section, SettingRow, SettingsPage, StatusPill } from "./settings-nav";
 import { ACCENT, TONE } from "@/lib/shared/tones";
 
 /* ----------------------------------------------------------------------------
@@ -71,7 +71,7 @@ function CodeBlock({ code, label }: { code: string; label: string }) {
   const { copied, copy } = useCopy();
   return (
     <div className="relative">
-      <pre className="rounded-lg border bg-muted/40 p-3 pr-24 text-xs leading-relaxed whitespace-pre-wrap break-all">{code}</pre>
+      <pre className="rounded-xl border bg-muted/40 p-3 pr-24 text-xs leading-relaxed whitespace-pre-wrap break-all">{code}</pre>
       <Button type="button" size="sm" variant="outline" className="absolute top-2 right-2 h-7" onClick={() => copy("c", code)} aria-label={`Copy ${label}`}>
         {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
       </Button>
@@ -192,7 +192,7 @@ function OneClick({ app }: { app: AiAppId }) {
 /** A token instead of signing in, for apps or networks where the browser sign-in doesn't work. */
 function TokenFallback({ token, children }: { token?: string | null; children: React.ReactNode }) {
   return (
-    <details className="rounded-lg border px-3 py-2" open={!!token}>
+    <details className="rounded-xl border px-3 py-2" open={!!token}>
       <summary className="cursor-pointer text-ui font-medium select-none">Use an access token instead</summary>
       <div className="space-y-2 pt-2">
         {!token ? <p className="text-muted-foreground">Make a token in <B>Settings › Profile › AI connection</B>, then replace {TOKEN_PLACEHOLDER} below with it.</p> : null}
@@ -523,7 +523,7 @@ function AiSurfaceBody({ surface, n, blocked }: { surface: AiSurface; n: number;
           <p className="text-xs text-muted-foreground">These are yours and work in every project. Remove one and it stops at once.</p>
           <ConnectedAppsList brand={brand} />
         </PanelSection>
-        <details className="rounded-lg border px-3 py-2">
+        <details className="rounded-xl border px-3 py-2">
           <summary className="cursor-pointer text-ui font-medium select-none">Connect {surface.name} on another device</summary>
           <div className="min-w-0">{guide}</div>
         </details>
@@ -653,7 +653,7 @@ export function AiAppCards({ off = false }: { off?: boolean }) {
             key={current.id}
             provider={current}
             count={count}
-            blocked={off ? <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">The AI connection is off. Turn on <b>Allow the AI connection</b> above first; until then these steps won&apos;t work.</p> : undefined}
+            blocked={off ? <p className="rounded-xl border border-dashed px-3 py-2 text-xs text-muted-foreground">The AI connection is off. Turn on <b>Allow the AI connection</b> above first; until then these steps won&apos;t work.</p> : undefined}
           />
         ) : null}
       </AppPanel>
@@ -687,7 +687,7 @@ export function AiTokensSection() {
   return (
     <Section
       title="AI connection"
-      badge={access ? <Badge variant="outline" className="font-normal">{!access.allowed ? "Off for you" : access.read_only ? "Read-only" : "On"}</Badge> : null}
+      badge={access ? <StatusPill tone={!access.allowed ? "red" : access.read_only ? "blue" : "green"}>{!access.allowed ? "Off for you" : access.read_only ? "Read-only" : "On"}</StatusPill> : null}
       description="Code editors such as Claude Code, Cursor and Antigravity connect with a token. Claude and ChatGPT sign in with Workloop instead (see Connected apps). Tokens are personal: don't share them."
       footer={
         access?.allowed ? (
@@ -851,28 +851,34 @@ export function AiConnectionAdmin() {
         </>
       ) : (
         <>
-          <Section title="Switches" badge={<Badge variant="outline" className="font-normal">{s.mcp_enabled ? (s.mcp_read_only ? "On, read-only" : "On") : "Off"}</Badge>}>
+          <Section
+            title="Access"
+            description="Whether AI apps can reach this workspace at all, and what they may do."
+            badge={<StatusPill tone={s.mcp_enabled ? (s.mcp_read_only ? "blue" : "green") : undefined}>{s.mcp_enabled ? (s.mcp_read_only ? "On, read-only" : "On") : "Off"}</StatusPill>}
+          >
             <div className="divide-y">
-              <label className="flex items-start justify-between gap-4 py-4">
-                <span>
-                  <span className="block text-ui font-medium">Allow the AI connection</span>
-                  <span className="block text-xs text-muted-foreground">People can connect AI apps: Claude and ChatGPT sign in with Workloop, editors use a token from the person&apos;s profile. Turning this off stops every app and token at once.</span>
-                </span>
-                <span className="flex items-center gap-2">
+              <SettingRow
+                icon={<Plug />}
+                tone={s.mcp_enabled ? "green" : undefined}
+                htmlFor="ai-allow"
+                title="Allow the AI connection"
+                description={<>People can connect AI apps: Claude and ChatGPT sign in with Workloop, editors use a token from the person&apos;s profile. Turning this off stops every app and token at once.</>}
+                control={<>
                   {busy === "mcp_enabled" ? <ButtonSpinner className="size-3.5" /> : null}
-                  <Switch checked={s.mcp_enabled} disabled={!!busy} onCheckedChange={(v) => save.mutate({ mcp_enabled: v })} aria-label="Allow the AI connection" />
-                </span>
-              </label>
-              <label className="flex items-start justify-between gap-4 py-4">
-                <span>
-                  <span className="block text-ui font-medium">Read-only</span>
-                  <span className="block text-xs text-muted-foreground">AI apps can look things up but can&apos;t create, change or comment.</span>
-                </span>
-                <span className="flex items-center gap-2">
+                  <Switch id="ai-allow" checked={s.mcp_enabled} disabled={!!busy} onCheckedChange={(v) => save.mutate({ mcp_enabled: v })} aria-label="Allow the AI connection" />
+                </>}
+              />
+              <SettingRow
+                icon={<Eye />}
+                tone={s.mcp_enabled && s.mcp_read_only ? "blue" : undefined}
+                htmlFor="ai-readonly"
+                title="Read-only"
+                description="AI apps can look things up but can't create, change or comment."
+                control={<>
                   {busy === "mcp_read_only" ? <ButtonSpinner className="size-3.5" /> : null}
-                  <Switch checked={s.mcp_read_only} disabled={!!busy || !s.mcp_enabled} onCheckedChange={(v) => save.mutate({ mcp_read_only: v })} aria-label="Read-only" />
-                </span>
-              </label>
+                  <Switch id="ai-readonly" checked={s.mcp_read_only} disabled={!!busy || !s.mcp_enabled} onCheckedChange={(v) => save.mutate({ mcp_read_only: v })} aria-label="Read-only" />
+                </>}
+              />
             </div>
           </Section>
 
@@ -926,45 +932,58 @@ function RulesSection({ data }: { data: AdminData }) {
 
   return (
     <Section title="Teams and people" description="Turn the connection off for a team, or on or off for one person. A person's own setting wins over their team's.">
-      <div className="flex flex-col gap-2 py-4 sm:flex-row">
-        <Select value={kind} onValueChange={(v) => { setKind(v as "person" | "team"); setTarget(""); }}>
-          <SelectTrigger className="sm:w-28" aria-label="Team or person"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="person">Person</SelectItem>
-            <SelectItem value="team">Team</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={target} onValueChange={setTarget}>
-          <SelectTrigger className="min-w-0 flex-1" aria-label={kind === "team" ? "Team" : "Person"}><SelectValue placeholder={kind === "team" ? "Pick a team" : "Pick a person"} /></SelectTrigger>
-          <SelectContent>
-            {options.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={allowed} onValueChange={setAllowed}>
-          <SelectTrigger className="sm:w-28" aria-label="On or off"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="false">Off</SelectItem>
-            {kind === "person" ? <SelectItem value="true">On</SelectItem> : null}
-          </SelectContent>
-        </Select>
-        <Button variant="outline" disabled={!target || add.isPending} onClick={() => add.mutate()}>{add.isPending ? <ButtonSpinner /> : <Plus />} Add</Button>
+      <div className="my-4 rounded-xl border bg-muted/30 p-3">
+        <p className="mb-2 text-xs font-medium text-muted-foreground">Add an exception</p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Select value={kind} onValueChange={(v) => { setKind(v as "person" | "team"); setTarget(""); }}>
+            <SelectTrigger className="bg-background sm:w-28" aria-label="Team or person"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="person">Person</SelectItem>
+              <SelectItem value="team">Team</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={target} onValueChange={setTarget}>
+            <SelectTrigger className="min-w-0 flex-1 bg-background" aria-label={kind === "team" ? "Team" : "Person"}><SelectValue placeholder={kind === "team" ? "Pick a team" : "Pick a person"} /></SelectTrigger>
+            <SelectContent>
+              {options.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={allowed} onValueChange={setAllowed}>
+            <SelectTrigger className="bg-background sm:w-28" aria-label="On or off"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="false">Off</SelectItem>
+              {kind === "person" ? <SelectItem value="true">On</SelectItem> : null}
+            </SelectContent>
+          </Select>
+          <Button disabled={!target || add.isPending} onClick={() => add.mutate()}>{add.isPending ? <ButtonSpinner /> : <Plus />} Add</Button>
+        </div>
       </div>
-      <ul className="divide-y border-t">
-        {data.rules.map((r) => (
-          <li key={r.id} className={cn("flex items-center gap-3 py-3 text-ui", removing === r.id && "opacity-60")}>
-            {r.person ? <UserAvatar user={r.person} size="sm" /> : <Bot className="size-4 text-muted-foreground" />}
-            <span className="min-w-0 flex-1 truncate">
-              <span className="font-medium">{r.person?.display_name ?? r.team?.name}</span>
-              <span className="text-muted-foreground"> · {r.team ? "team" : "person"}</span>
-            </span>
-            <Badge variant="outline" className="font-normal">{r.allowed ? "On" : "Off"}</Badge>
-            <Button size="icon" variant="ghost" className="size-7" disabled={removing === r.id} onClick={() => remove.mutate(r.id)} aria-label="Remove exception">
-              {removing === r.id ? <ButtonSpinner /> : <X />}
-            </Button>
-          </li>
-        ))}
-        {!data.rules.length ? <li className="py-4 text-ui text-muted-foreground">No exceptions: everyone can connect while the switch is on.</li> : null}
-      </ul>
+      {data.rules.length ? (
+        <ul className="divide-y border-t">
+          {data.rules.map((r) => (
+            <li key={r.id} className={cn("flex items-center gap-3 py-3 text-ui", removing === r.id && "opacity-60")}>
+              {r.person ? (
+                <UserAvatar user={r.person} size="md" />
+              ) : (
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><UsersRound className="size-4" /></span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{r.person?.display_name ?? r.team?.name}</span>
+                <span className="block text-xs text-muted-foreground">{r.team ? "Team" : "Person"}</span>
+              </span>
+              <StatusPill tone={r.allowed ? "green" : "red"}>{r.allowed ? "On" : "Off"}</StatusPill>
+              <Button size="icon-xs" variant="ghost" className="text-muted-foreground" disabled={removing === r.id} onClick={() => remove.mutate(r.id)} aria-label="Remove exception">
+                {removing === r.id ? <ButtonSpinner /> : <X />}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="flex items-center gap-3 border-t py-4 text-ui text-muted-foreground">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted"><UsersRound className="size-4" /></span>
+          No exceptions: everyone can connect while the switch is on.
+        </div>
+      )}
     </Section>
   );
 }

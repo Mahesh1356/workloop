@@ -232,6 +232,11 @@ function DocScreen({ detail }: { detail: DocDetail }) {
   /** The same editor as state, for the header tools that follow it. */
   const [editor, setEditor] = useState<import("@tiptap/react").Editor | null>(null);
   const [findOpen, setFindOpen] = useState(false);
+  // The header decides what fits by its own width, not the window's: the left menu and the page
+  // tree can leave it narrow on a wide screen (WL-37). Narrow: Find and Insert image move to More.
+  const [headerRef, headerWidth] = useElementWidth<HTMLDivElement>();
+  const compact = headerWidth > 0 && headerWidth < 760;
+  const roomy = headerWidth >= 900;
   const [view, setView] = useState<ViewPrefs>({ focus: false, hidden: false });
   const patchTree = usePatchTree();
   const rename = useRenameDoc(spaceId);
@@ -297,7 +302,7 @@ function DocScreen({ detail }: { detail: DocDetail }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:px-4">
+      <div ref={headerRef} className="sticky top-0 z-20 flex h-12 min-w-0 shrink-0 items-center gap-1 overflow-x-auto border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:px-4">
         <TreeButton />
         {editor && findOpen ? (
           // Find sits in the header row, on the left, while it's open.
@@ -313,17 +318,17 @@ function DocScreen({ detail }: { detail: DocDetail }) {
         <SaveBadge save={trashed ? "readonly" : live.saveState} live={live.live} lastSavedAt={live.lastSavedAt} />
         <Presence users={presence} />
         <LinksPanel detail={detail} canEdit={canEdit} />
-        {editable && hasYjs ? <InsertImageButton docId={docId} /> : null}
-        {editable && hasYjs ? <DocShortcutsButton /> : null}
+        {editable && hasYjs && !compact ? <InsertImageButton docId={docId} /> : null}
+        {editable && hasYjs && !compact ? <DocShortcutsButton /> : null}
         {editor ? <OutlineButton editor={editor} /> : null}
-        {editor && !findOpen ? (
+        {editor && !findOpen && !compact ? (
           <Button variant="ghost" size="icon" className="size-8 max-md:hidden" aria-label="Find in page" title="Find in page (Ctrl/⌘ F)" onClick={() => setFindOpen(true)}>
             <Search />
           </Button>
         ) : null}
         {editor ? <ViewMenu editor={editor} prefs={view} onChange={setView} /> : null}
         <Button variant="ghost" size="sm" className="h-8 gap-1.5" onClick={() => setHistoryOpen(true)} aria-label="Version history">
-          <History className="size-4" /> <span className="hidden lg:inline">History</span>
+          <History className="size-4" /> {roomy ? <span>History</span> : null}
         </Button>
         <ShareMenu detail={detail} />
         <DropdownMenu>
@@ -339,13 +344,13 @@ function DocScreen({ detail }: { detail: DocDetail }) {
             >
               <Copy /> Copy link
             </DropdownMenuItem>
-            {editor ? (
-              <DropdownMenuItem className="md:hidden" onSelect={() => setFindOpen(true)}>
+            {editor && compact ? (
+              <DropdownMenuItem onSelect={() => setFindOpen(true)}>
                 <Search /> Find in page
               </DropdownMenuItem>
             ) : null}
-            {editable && hasYjs ? (
-              <DropdownMenuItem className="md:hidden" onSelect={() => pickDocImage(docId)}>
+            {editable && hasYjs && compact ? (
+              <DropdownMenuItem onSelect={() => pickDocImage(docId)}>
                 <ImagePlus /> Insert image
               </DropdownMenuItem>
             ) : null}
@@ -475,4 +480,17 @@ function DocScreen({ detail }: { detail: DocDetail }) {
       />
     </div>
   );
+}
+
+/** An element's width, kept current with a ResizeObserver (0 until measured). */
+function useElementWidth<T extends HTMLElement>(): [(el: T | null) => void, number] {
+  const [width, setWidth] = useState(0);
+  const observer = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: T | null) => {
+    observer.current?.disconnect();
+    if (!el) return;
+    observer.current = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    observer.current.observe(el);
+  }, []);
+  return [ref, width];
 }

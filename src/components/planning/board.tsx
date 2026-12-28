@@ -276,7 +276,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
   const defaultType = data.types.find((t) => t.level === "standard" && !t.hidden && t.name.toLowerCase() === "task") ?? data.types.find((t) => t.level === "standard" && !t.hidden);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col md:overflow-y-auto">
       <ViewHeader
         icon={Kanban}
         title="Board"
@@ -353,7 +353,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
           collisionDetection={findDrop}
           measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
           onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={reset}>
-          <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 py-4 md:snap-none md:px-6">
+          <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 py-4 md:min-h-[1232px] md:snap-none md:px-6">
             {data.statuses.map((s) => (
               <BoardColumn
                 key={s.id}

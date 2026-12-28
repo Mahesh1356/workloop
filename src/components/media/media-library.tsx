@@ -163,14 +163,13 @@ export function MediaLibrary() {
   return (
     <>
     <SettingsPage
-        wide
         title="Media library"
         description={admin ? "Every uploaded file, where it is used, and how much space it takes." : "Files you uploaded, and where they are used."}
         actions={
           admin ? (
             <ToggleGroup type="single" variant="outline" size="sm" value={scope} onValueChange={(v) => v && setScope(v as "all" | "mine")}>
-              <ToggleGroupItem value="all" className="px-3 text-xs">All files</ToggleGroupItem>
-              <ToggleGroupItem value="mine" className="px-3 text-xs">My uploads</ToggleGroupItem>
+              <ToggleGroupItem value="all">All files</ToggleGroupItem>
+              <ToggleGroupItem value="mine">My uploads</ToggleGroupItem>
             </ToggleGroup>
           ) : null
         }

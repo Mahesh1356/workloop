@@ -41,6 +41,7 @@ import {
 import { cn } from "@/lib/utils";
 import { progressColor } from "@/lib/shared/progress-tone";
 import { TONE } from "@/lib/shared/tones";
+import { Progress } from "@/components/ui/progress";
 
 // Red late, yellow today, blue this week, violet later, grey none, green done.
 const BUCKET_LOOK: Record<DueBucket | "done", { icon: typeof Sun; tone: string; color: string }> = {
@@ -385,7 +386,7 @@ function UpcomingCard() {
               const list = byDay.get(d) ?? [];
               const weekday = new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
               return (
-                <li key={d} className={cn("min-h-20 rounded-lg border p-1.5 text-2xs", d === today && "border-primary/40 bg-primary/5", !list.length && "opacity-60")}>
+                <li key={d} className={cn("min-h-20 rounded-lg border p-1.5 text-2xs", d === today && "border-primary/40 bg-primary/5", !list.length && d !== today && "border-dashed bg-muted/30")}>
                   <div className="flex items-baseline justify-between gap-1 text-muted-foreground">
                     <span>{weekday}</span><span className="tabular-nums">{d.slice(8)}</span>
                   </div>
@@ -429,9 +430,7 @@ function SprintsCard() {
                 {key ? <Link href={`/p/${key}/backlog`} className="min-w-0 flex-1 truncate font-medium hover:underline">{s.name}</Link> : <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>}
                 <span className="shrink-0 text-xs text-muted-foreground">{left == null ? "" : left < 0 ? "Ended" : `${left}d left`}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full" style={{ width: `${p}%`, backgroundColor: progressColor(p, { late: left != null && left < 0 }) }} />
-              </div>
+              <Progress value={p} color={progressColor(p, { late: left != null && left < 0 })} />
               <p className="text-xs text-muted-foreground">{done} of your {mine.length} done</p>
             </div>
           );

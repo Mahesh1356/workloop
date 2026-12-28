@@ -58,8 +58,9 @@ export function ActivitySettings() {
   const hasFilters = Object.values(f).some(Boolean);
 
   return (
-    <SettingsPage wide title="Activity" description="Who changed which ticket, doc, setting or permission, and when. Entries can't be edited or deleted.">
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
+    <SettingsPage title="Activity" description="Who changed which ticket, doc, setting or permission, and when. Entries can't be edited or deleted.">
+      <div className="@container">
+      <div className="grid grid-cols-1 gap-2 @lg:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
         <Select value={f.actor ?? "all"} onValueChange={(v) => set("actor", v)}>
           <SelectTrigger className="w-full" aria-label="Person"><SelectValue placeholder="Anyone" /></SelectTrigger>
           <SelectContent>
@@ -81,14 +82,15 @@ export function ActivitySettings() {
             {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <div className="flex items-center gap-1.5 sm:col-span-2 lg:col-span-1">
-          <Input type="date" value={f.from ?? ""} max={f.to} onChange={(e) => set("from", e.target.value)} className="min-w-0" aria-label="From date" />
+        <div className="flex min-w-0 items-center gap-1.5 @lg:col-span-2 @5xl:col-span-1">
+          <Input type="date" value={f.from ?? ""} max={f.to} onChange={(e) => set("from", e.target.value)} className="w-full min-w-0 @5xl:w-36" aria-label="From date" />
           <span className="text-xs text-muted-foreground">to</span>
-          <Input type="date" value={f.to ?? ""} min={f.from} onChange={(e) => set("to", e.target.value)} className="min-w-0" aria-label="To date" />
+          <Input type="date" value={f.to ?? ""} min={f.from} onChange={(e) => set("to", e.target.value)} className="w-full min-w-0 @5xl:w-36" aria-label="To date" />
         </div>
         {hasFilters ? (
           <Button variant="ghost" size="sm" className="h-9 text-muted-foreground" onClick={() => setF({})}><FilterX /> Clear</Button>
-        ) : <span className="hidden lg:block" />}
+        ) : <span className="hidden @5xl:block" />}
+      </div>
       </div>
 
       <div className="rounded-xl border bg-card">

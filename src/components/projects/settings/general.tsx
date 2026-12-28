@@ -161,7 +161,22 @@ function DangerZone({ detail }: { detail: ProjectDetail }) {
 
   const archive = useMutation({
     mutationFn: () => post(`/projects/${p.key}/${p.archived_at ? "restore" : "archive"}`),
-    onSuccess: () => toast.success(p.archived_at ? "Project unarchived" : "Project archived"),
+    // Archiving hides the project for everyone, so the message offers Undo (WL-49).
+    onSuccess: () =>
+      p.archived_at
+        ? toast.success("Project unarchived")
+        : toast.success("Project archived", {
+            description: "It's hidden from the sidebar and project lists for everyone.",
+            action: {
+              label: "Undo",
+              onClick: () =>
+                post(`/projects/${p.key}/restore`)
+                  .then(() => toast.success("Project unarchived"))
+                  .catch((e) => toast.error(conflictOr(e, "Couldn't unarchive the project")))
+                  .finally(() => invalidate(p.key)),
+            },
+            duration: 10_000,
+          }),
     onError: (e) => toast.error(conflictOr(e, p.archived_at ? "Couldn't unarchive the project" : "Couldn't archive the project")),
     onSettled: () => invalidate(p.key),
   });

@@ -79,6 +79,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
 }
 
 /*
@@ -88,7 +89,7 @@
  * Contrast (WCAG): muted-foreground is >= 4.5:1 on page, column, muted and accent surfaces.
  */
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 
   /*
    * Workloop's palette, light mode (docs/ui-rules.md, Colour).
@@ -112,7 +113,7 @@
   --muted-foreground: #66666e;
   --accent: #f0f0ee;
   --accent-foreground: #18181b;
-  --destructive: #d93f3f;
+  --destructive: #c93434; /* 5.2:1 on white (WCAG AA for small text) */
   --destructive-foreground: #ffffff;
 
   --border: #e8e8e5;
@@ -162,7 +163,7 @@
   --brand-foreground: #ffffff;
   --brand-soft: #efecfe;
   /* Readable text versions (>= 4.5:1 on page and card). */
-  --success: #1f8f5f;
+  --success: #1a8257; /* 4.8:1 on white */
   --warning: #a86500;
   --info: #3a6fd8;
   --success-foreground: #ffffff;
@@ -385,6 +386,17 @@
     border-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 22%, transparent);
     color: oklch(from var(--tint, var(--muted-foreground)) 0.85 min(c, 0.09) h);
   }
+  /* Solid button in a tone: deep tone background, pale text of the same hue (light and dark alike). */
+  .tint-solid {
+    background-color: oklch(from var(--tint, var(--muted-foreground)) 0.47 min(c, 0.1) h);
+    color: oklch(from var(--tint, var(--muted-foreground)) 0.96 min(c, 0.04) h);
+  }
+  .tint-solid:hover { background-color: oklch(from var(--tint, var(--muted-foreground)) 0.42 min(c, 0.1) h); }
+  .dark .tint-solid {
+    background-color: oklch(from var(--tint, var(--muted-foreground)) 0.42 min(c, 0.08) h);
+    color: oklch(from var(--tint, var(--muted-foreground)) 0.92 min(c, 0.06) h);
+  }
+  .dark .tint-solid:hover { background-color: oklch(from var(--tint, var(--muted-foreground)) 0.48 min(c, 0.08) h); }
   /* Small rounded square holding a ticket-type icon. */
   .tint-square {
     background-color: color-mix(in oklab, var(--tint, var(--muted-foreground)) 14%, transparent);
@@ -473,4 +485,13 @@
   @media (min-width: 1920px) {
     max-width: 1680px;
   }
+}
+
+/* One small option switch for the whole app (Active | Deactivated, Basic | WQL, Workspace | Project roles, filters).
+   Put .seg on the group and .seg-item on each button; the chosen one has aria-selected, aria-checked or aria-pressed. */
+@layer components {
+  .seg { @apply inline-flex h-8 max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5; scrollbar-width: none; }
+  .seg-item { @apply inline-flex h-full shrink-0 items-center gap-1.5 rounded-md px-2.5 text-ui font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring; }
+  .seg-item[aria-selected="true"], .seg-item[aria-checked="true"], .seg-item[aria-pressed="true"] { @apply bg-background text-foreground shadow-xs; }
+  .dark .seg-item[aria-selected="true"], .dark .seg-item[aria-checked="true"], .dark .seg-item[aria-pressed="true"] { @apply bg-card; }
 }

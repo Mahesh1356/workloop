@@ -19,7 +19,7 @@ export function PortalSettings({ projectKey, canManage }: { projectKey: string; 
   return (
     <section className="rounded-xl border bg-card">
       <header className="flex items-start gap-3 border-b p-4 md:p-5">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg tint [--tint:var(--tone-violet)]">
           <Presentation className="size-5" />
         </span>
         <div className="min-w-0 flex-1">

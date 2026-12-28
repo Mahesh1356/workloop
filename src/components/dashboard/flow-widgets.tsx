@@ -295,7 +295,7 @@ export function BreakdownWidget({ filter, label, group, groupName, description }
                 <span className="min-w-0 flex-1 truncate">{r.label}</span>
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.open} open · {r.done} done</span>
               </div>
-              <div className="flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${r.label}: ${r.open} open, ${r.done} done`}>
+              <div className="flex h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${r.label}: ${r.open} open, ${r.done} done`}>
                 <span className="h-full" style={{ width: `${(r.open / max) * 100}%`, background: BLUE }} />
                 <span className="h-full bg-[var(--chart-1)]" style={{ width: `${(r.done / max) * 100}%` }} />
               </div>

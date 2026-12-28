@@ -185,7 +185,7 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={j.previewUrl} alt="" className="size-10 shrink-0 rounded-md border object-cover opacity-70" />
                   ) : (
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                       <UploadCloud className="size-4" />
                     </span>
                   )}
@@ -194,7 +194,7 @@ export function FileAttachments({ target, canEdit, title = "Attachments", classN
                       <span className="truncate font-medium">{j.name}</span>
                       <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">{j.error ? "Failed" : `${j.pct}%`}</span>
                     </div>
-                    {j.error ? <p className="truncate text-xs text-destructive">{j.error}</p> : <Progress value={j.pct} className="mt-1.5 h-1" />}
+                    {j.error ? <p className="truncate text-xs text-destructive">{j.error}</p> : <Progress value={j.pct} className="mt-1.5" />}
                   </div>
                   <Button variant="ghost" size="icon-xs" className="text-muted-foreground" onClick={() => cancel(j.key)} aria-label={j.error ? "Dismiss" : "Cancel upload"}>
                     <X />

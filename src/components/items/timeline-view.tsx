@@ -397,9 +397,9 @@ export function TimelineView({ projectKey }: { projectKey: string }) {
           right={
             <>
               <ToggleGroup type="single" size="sm" variant="outline" value={zoom} onValueChange={(v) => v && set("zoom", v as TimelineZoom)} aria-label="Zoom">
-                <ToggleGroupItem value="day" className="px-2.5 text-xs">Days</ToggleGroupItem>
-                <ToggleGroupItem value="week" className="px-2.5 text-xs">Weeks</ToggleGroupItem>
-                <ToggleGroupItem value="month" className="px-2.5 text-xs">Months</ToggleGroupItem>
+                <ToggleGroupItem value="day">Days</ToggleGroupItem>
+                <ToggleGroupItem value="week">Weeks</ToggleGroupItem>
+                <ToggleGroupItem value="month">Months</ToggleGroupItem>
               </ToggleGroup>
               <Button variant="outline" size="sm" className="h-8" onClick={scrollToToday}>Today</Button>
               <SavedViewsMenu
@@ -685,7 +685,7 @@ function Cells({ item, visibleCols, people, meta }: ColsProps & { item: ItemRow 
       {visibleCols.map((c) => (
         <span key={c.id} className="flex shrink-0 items-center truncate text-xs text-muted-foreground" style={{ width: c.width }}>
           {c.id === "key" ? <ItemKey done={item.status_category === "done"}>{item.key}</ItemKey> : null}
-          {c.id === "assignee" ? p ? <UserAvatar user={p} size="xs" /> : <span className="size-5 rounded-full border border-dashed" aria-label="Unassigned" /> : null}
+          {c.id === "assignee" ? p ? <UserAvatar user={p} size="xs" /> : <span className="size-5 rounded-full border border-dashed" role="img" aria-label="Unassigned" /> : null}
           {c.id === "status" && st ? (
             <span className="flex min-w-0 items-center gap-1.5">
               <StatusIcon category={st.category} color={st.color} className="size-3.5 shrink-0" />

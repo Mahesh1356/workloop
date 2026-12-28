@@ -58,7 +58,7 @@ export function FormSharing({ form }: { form: Form }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6" data-testid="form-sharing">
+    <div className="space-y-6" data-testid="form-sharing">
       <div className="rounded-xl border bg-card">
         <div className="divide-y px-4 md:px-6">
           <FieldRow label="Who can fill it" hint="You and workspace admins always see the responses, whoever fills the form.">

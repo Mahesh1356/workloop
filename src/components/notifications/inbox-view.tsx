@@ -110,7 +110,7 @@ export function InboxView({ inPanel = false, onNavigate }: { inPanel?: boolean; 
         />
       )}
       <div className="flex-1 overflow-y-auto">
-        <div className={inPanel ? "px-4 py-4" : "mx-auto max-w-3xl px-4 py-4 md:px-6 md:py-6"}>
+        <div className={inPanel ? "px-4 py-4" : "px-4 py-4 md:px-6 md:py-6"}>
           {q.isLoading ? (
             <InboxRowsSkeleton />
           ) : !all.length ? (

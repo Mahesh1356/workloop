@@ -229,7 +229,7 @@ export function ActiveSprintCard({ sprint, projectKey, estimates }: { sprint: Pr
           </div>
         </div>
         <div className="space-y-1.5">
-          <Progress value={pct} className="h-2" color={progressColor(pct, { timeUsedPct: elapsedPct })} />
+          <Progress value={pct} color={progressColor(pct, { timeUsedPct: elapsedPct })} />
           {elapsedPct != null ? (
             <div className="relative h-1">
               <span className="absolute -top-3.5 h-3 w-px bg-foreground/40" style={{ left: `${elapsedPct}%` }} title="Time elapsed" />
@@ -264,7 +264,7 @@ export function MilestonesCard({ milestones, projectKey }: { milestones: Project
       </CardHeader>
       <CardContent className="px-4 md:px-5">
         {milestones.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+          <div className="flex items-center gap-3 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
             <Target className="size-5 shrink-0" />
             <span>No milestones yet. Group epics and tickets into releases with target dates.</span>
           </div>
@@ -381,7 +381,7 @@ export function EmptyProject({ detail }: { detail: ProjectDetail }) {
         ) : null}
         <div className="mt-4 grid w-full gap-3 text-left sm:grid-cols-3">
           {steps.map((s, i) => (
-            <div key={s.title} className="rounded-lg border bg-card p-3">
+            <div key={s.title} className="rounded-xl border bg-card p-3">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-2xs text-primary">{i + 1}</span>
                 {s.title}

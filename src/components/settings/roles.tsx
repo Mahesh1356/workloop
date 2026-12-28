@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Copy, Lock, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -36,22 +36,22 @@ export function RolesSettings() {
   const [deleting, setDeleting] = useState<Role | null>(null);
   if (me && !can(me, "people.manage")) return <AdminOnly />;
   const current = SCOPES.find((s) => s.id === scope)!;
-  const roles = rolesOf(data, scope);
+  const roles = byLevel(rolesOf(data, scope));
 
   return (
     <SettingsPage
       title="Roles"
       description="Default roles match how most teams work. Edit them, or make your own with exactly the permissions you want."
-      actions={<Button size="sm" onClick={() => setEditing({ role: null, scope })}><Plus /> New {scope} role</Button>}
+      actions={<Button size="sm" disabled={!data} onClick={() => setEditing({ role: null, scope })}><Plus /> New {scope} role</Button>}
     >
-      <div className="flex w-fit items-center gap-1 rounded-md bg-muted p-0.5 text-sm" role="tablist">
+      <div className="seg w-fit" role="tablist">
         {SCOPES.map((s) => (
           <button
             key={s.id}
             role="tab"
             aria-selected={scope === s.id}
             onClick={() => setScope(s.id)}
-            className={cn("rounded px-3 py-1 text-muted-foreground transition-colors", scope === s.id && "bg-background font-medium text-foreground shadow-sm")}
+            className="seg-item"
           >
             {s.label}
           </button>
@@ -84,10 +84,24 @@ export function RolesSettings() {
         {scope === "project" ? " Workspace members on a project open to everyone get the Developer role unless you add them with another one." : ""}
       </p>
 
-      {editing ? <RoleDialog key={editing.role?.id ?? editing.copyOf?.id ?? "new"} {...editing} data={data!} onClose={() => setEditing(null)} /> : null}
-      {deleting ? <DeleteRoleDialog role={deleting} data={data!} onClose={() => setDeleting(null)} /> : null}
+      {editing && data ? <RoleDialog key={editing.role?.id ?? editing.copyOf?.id ?? "new"} {...editing} data={data} onClose={() => setEditing(null)} /> : null}
+      {deleting && data ? <DeleteRoleDialog role={deleting} data={data} onClose={() => setDeleting(null)} /> : null}
     </SettingsPage>
   );
+}
+
+const LEVEL_RANK: Record<string, number> = { owner: 0, admin: 1, member: 2, guest: 3, viewer: 3 };
+/** Highest level first; within a level the default role first, then A–Z. */
+function byLevel<T extends { base: string; is_system: boolean; name: string }>(roles: T[]): T[] {
+  return [...roles].sort((a, b) =>
+    (LEVEL_RANK[a.base] ?? 9) - (LEVEL_RANK[b.base] ?? 9) || Number(b.is_system) - Number(a.is_system) || a.name.localeCompare(b.name));
+}
+
+/** One colour per access level, so roles of the same level read as a family. Guest and Viewer stay grey. */
+const LEVEL_TONE: Record<string, string> = { owner: "var(--tone-yellow)", admin: "var(--tone-violet)", member: "var(--tone-blue)" };
+function levelTint(base: string): CSSProperties | undefined {
+  const tone = LEVEL_TONE[base];
+  return tone ? ({ "--tint": tone } as CSSProperties) : undefined;
 }
 
 function RoleRow({ role, usage, catalog, onEdit, onDuplicate, onDelete }: {
@@ -103,13 +117,13 @@ function RoleRow({ role, usage, catalog, onEdit, onDuplicate, onDelete }: {
   const labels = catalog.filter((p) => role.permissions.includes(p.key)).map((p) => p.label);
   return (
     <li className="flex items-start gap-3 py-3">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/40 text-muted-foreground">
+      <span className="tint mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border" style={levelTint(role.base)}>
         {locked ? <Lock className="size-4" /> : <ShieldCheck className="size-4" />}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium">{role.name}</span>
-          <Badge variant="outline" className="font-normal text-muted-foreground">{BASE_LABEL[role.base]} level</Badge>
+          <Badge variant="outline" className="tint font-normal" style={levelTint(role.base)}>{BASE_LABEL[role.base]} level</Badge>
           {role.is_system ? <Badge variant="secondary" className="font-normal">Default</Badge> : null}
         </div>
         {role.description ? <p className="mt-0.5 text-ui text-muted-foreground">{role.description}</p> : null}

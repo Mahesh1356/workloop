@@ -70,7 +70,10 @@ function GeneralForm({ s }: { s: WorkspaceSettings }) {
   if (dateFormat !== s.date_format) changes.date_format = dateFormat;
   if (daysOk && daysNum !== s.default_sprint_days) changes.default_sprint_days = daysNum;
   if (scale && scale.join(",") !== s.default_point_scale.join(",")) changes.default_point_scale = scale;
-  const dirty = Object.keys(changes).length > 0;
+  // Edited fields count as changes even while invalid, so Discard and the notice still work.
+  const edited = days !== String(s.default_sprint_days) || scaleText.trim() !== s.default_point_scale.join(", ");
+  const hasChanges = Object.keys(changes).length > 0;
+  const dirty = hasChanges || edited;
   const valid = name.trim().length > 0 && daysOk && !!scale;
 
   const reset = () => {
@@ -82,7 +85,7 @@ function GeneralForm({ s }: { s: WorkspaceSettings }) {
       className="rounded-xl border bg-card"
       onSubmit={(e) => {
         e.preventDefault();
-        if (dirty && valid) save.mutate({ version: s.version, ...changes }, { onSuccess: () => toast.success("Settings saved") });
+        if (hasChanges && valid) save.mutate({ version: s.version, ...changes }, { onSuccess: () => toast.success("Settings saved") });
       }}
     >
       <div className="divide-y px-4 md:px-5">
@@ -117,6 +120,7 @@ function GeneralForm({ s }: { s: WorkspaceSettings }) {
             <Input id="ws-days" inputMode="numeric" className="w-24" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} aria-invalid={!daysOk} />
             <span className="text-sm text-muted-foreground">days</span>
           </div>
+          {!daysOk ? <p className="mt-1 text-xs text-destructive">Between 1 and 60 days</p> : null}
         </FieldRow>
         <FieldRow label="Default point scale" hint="Story point choices for new projects." htmlFor="ws-scale">
           <Input id="ws-scale" value={scaleText} onChange={(e) => setScaleText(e.target.value)} aria-invalid={!scale} className="sm:max-w-sm" />
@@ -126,7 +130,7 @@ function GeneralForm({ s }: { s: WorkspaceSettings }) {
       <div className="flex items-center justify-end gap-2 rounded-b-xl border-t bg-muted/30 px-4 py-3 md:px-5">
         {dirty ? <span className="mr-auto text-xs text-muted-foreground">You have unsaved changes</span> : null}
         <Button type="button" variant="ghost" size="sm" disabled={!dirty || save.isPending} onClick={reset}>Discard</Button>
-        <Button type="submit" size="sm" disabled={!dirty || !valid || save.isPending}>
+        <Button type="submit" size="sm" disabled={!hasChanges || !valid || save.isPending}>
           {save.isPending ? <ButtonSpinner /> : null} Save changes
         </Button>
       </div>
@@ -190,7 +194,7 @@ function HistorySection({ s }: { s: WorkspaceSettings }) {
     >
       <div className="flex items-start justify-between gap-4 py-4">
         <div className="flex min-w-0 gap-3">
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><History className="size-4" /></span>
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><History className="size-4" /></span>
           <div className="min-w-0">
             <label htmlFor="ws-history" className="text-sm font-medium">Record ticket and doc history</label>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
@@ -223,9 +227,9 @@ function HistorySection({ s }: { s: WorkspaceSettings }) {
 
 function FormSkeleton() {
   return (
-    <div className="space-y-4 rounded-xl border p-5">
+    <div className="@container space-y-4 rounded-xl border p-5">
       {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="grid gap-2 md:grid-cols-[15rem_1fr] md:gap-8">
+        <div key={i} className="grid gap-2 @2xl:grid-cols-[15rem_1fr] @2xl:gap-8">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-9 w-full max-w-sm" />
         </div>

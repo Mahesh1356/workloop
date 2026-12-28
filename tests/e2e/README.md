@@ -78,9 +78,6 @@ Other settings: `WORKLOOP_TEST_URL` (default `http://localhost:3000`). Supabase 
   description" (`before {}` → `after {}`) and bumps the version (`DescriptionEditor`, `item-detail.tsx`).
 - **Nested `<button>` in the list table header**: the Select-all checkbox sits inside the sort button
   (`src/components/items/list-view.tsx`); React logs a DOM nesting error.
-- **Accessibility (axe, serious/critical)** on main screens: breadcrumb items wrapped in `<span class="contents">`
-  inside `<ol>` (`app-shell.tsx` Topbar → `list`/`listitem`); white initials on coloured avatar fallbacks fail
-  contrast (`user-avatar.tsx`); nested interactive controls in backlog rows, the docs page tree and the list title
-  cell; Tiptap editors without an accessible name (description and comment boxes, `rich-text-editor.tsx`); on
-  Settings › Profile an icon-only select trigger without a name and the avatar file input without a label; muted
-  "Labels" text in list cells fails contrast.
+- **Accessibility (axe, serious/critical)**: fixed in WL-42 and the 0.3.5 QA round. A local axe scan of My work, Board,
+  List, Backlog, a ticket, a doc, Settings › Profile, Dashboard, Forms and Advanced search finds nothing serious in light
+  or dark. The smoke test stays parked (`E2E_A11Y=1`) until it has passed once in CI.

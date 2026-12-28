@@ -163,7 +163,7 @@ export function PublicForm() {
                 <input tabIndex={-1} autoComplete="off" name={HONEYPOT} value={trap} onChange={(e) => setTrap(e.target.value)} />
               </label>
             </div>
-            {sendError ? <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">{sendError}</p> : null}
+            {sendError ? <p className="tint [--tint:var(--tone-red)] rounded-xl border p-3 text-sm" role="alert">{sendError}</p> : null}
             <div className="flex items-center justify-between gap-3 pt-2">
               <Button type="submit" disabled={sending || !form.accepting} className="min-w-28">
                 {sending ? <ButtonSpinner /> : <Send />} Send

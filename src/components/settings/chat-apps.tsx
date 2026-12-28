@@ -64,8 +64,8 @@ export function ChatAppsAdmin() {
       ) : (
         <>
           {!q.data.apps[0]?.public_https ? (
-            <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-ui">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
+            <div className="flex gap-2 tint [--tint:var(--tone-yellow)] rounded-xl border p-3 text-ui">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
               <p>Slack, Teams and Intercom can only reach Workloop on a public https address. Set <code className="font-mono text-xs">APP_URL</code> to your site&apos;s address, then come back here.</p>
             </div>
           ) : null}
@@ -184,7 +184,7 @@ function changes(app: AppView, f: Record<string, string>, secretKeys: string[]) 
 }
 
 function UpgradeNote({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border border-dashed px-3 py-2 text-xs leading-relaxed text-muted-foreground">{children}</p>;
+  return <p className="rounded-xl border border-dashed px-3 py-2 text-xs leading-relaxed text-muted-foreground">{children}</p>;
 }
 
 function SlackCard({ app }: { app: AppView }) {

@@ -256,7 +256,7 @@ function ByRepo({ refs, render }: { refs: GitRef[]; render: (r: GitRef) => React
 
 function EmptyNote({ itemKey, what }: { itemKey: string; what: string }) {
   return (
-    <p className="rounded-lg border border-dashed px-3 py-4 text-center text-ui text-muted-foreground">
+    <p className="rounded-xl border border-dashed px-3 py-4 text-center text-ui text-muted-foreground">
       Nothing yet. Put <code className="rounded bg-muted px-1 font-mono text-xs">{itemKey}</code> in {what} and it shows up here.
     </p>
   );

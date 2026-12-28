@@ -45,6 +45,7 @@ function problemFrom(e: ApiClientError): WqlProblem {
 }
 import { ExportListButton } from "./export-tickets";
 import type { TicketCsvColumn } from "@/lib/shared/tickets-csv";
+import { Progress } from "@/components/ui/progress";
 
 const features = tableFeatures({ rowSelectionFeature, columnVisibilityFeature });
 const col = createColumnHelper<typeof features, ItemRow>();
@@ -189,9 +190,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
         cell: ({ row }) =>
           row.original.children ? (
             <span className="flex items-center gap-2 px-1.5 text-xs text-muted-foreground tabular-nums">
-              <span className="h-1.5 w-12 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full bg-status-done" style={{ width: `${(row.original.children_done / row.original.children) * 100}%` }} />
-              </span>
+              <Progress className="w-12" value={(row.original.children_done / row.original.children) * 100} color="var(--status-done)" />
               {row.original.children_done}/{row.original.children}
             </span>
           ) : (
@@ -520,14 +519,16 @@ function BulkBar({ projectKey, meta, ids, scrum, onClear }: { projectKey: string
   const n = ids.length;
   const run = (body: Parameters<typeof bulk.mutate>[0], msg: string) => {
     const t = startActionToast(`Updating ${n} ticket${n === 1 ? "" : "s"}…`);
-    bulk.mutate(body, {
-      onSuccess: (r) => {
+    // A promise, not mutate() callbacks: after a delete the tickets leave the list and this bar
+    // unmounts, and React Query skips the callbacks of an unmounted caller (the message got stuck).
+    bulk.mutateAsync(body).then(
+      (r) => {
         t.success(`${msg} (${r.updated})`);
         if (body.trash) onClear();
       },
       // The hook rolls back and shows the error; just drop the loading toast.
-      onError: () => t.dismiss(),
-    });
+      () => t.dismiss(),
+    );
   };
   const busy = bulk.isPending;
   const statusName = (id: string) => meta.statuses.find((s) => s.id === id)?.name;

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Crown, FolderKanban, Link2, MoreHorizontal, Search, ShieldCheck, ShieldOff, UserMinus, UserPlus, UserCheck, X } from "lucide-react";
+import { Crown, FolderKanban, Link2, MoreHorizontal, Search, ShieldCheck, ShieldOff, UserMinus, UserPlus, UserCheck, UsersRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { errorText, startActionToast } from "@/lib/client/action-toast";
 import { PendingButton } from "@/components/common/pending-button";
@@ -32,17 +33,40 @@ import { timeAgo } from "./format";
 
 type Role = AdminPerson["workspace_role"];
 
+const TAB_CLASS =
+  "relative h-10 flex-none gap-1.5 rounded-none border-0 bg-transparent px-2.5 text-ui text-muted-foreground shadow-none after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:rounded-full data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-primary dark:data-[state=active]:bg-transparent";
+
+function TabCount({ n }: { n: number | undefined }) {
+  return n === undefined ? null : <span className="rounded-full bg-muted px-1.5 text-2xs tabular-nums text-muted-foreground">{n}</span>;
+}
+
 export function PeopleSettings() {
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [tab, setTab] = useState("people");
+  const { data: people } = useAdminPeople();
+  const { data: invites } = useInvites();
+  const active = people?.filter((p) => !p.deactivated_at).length;
+  const pending = invites?.filter((i) => i.status === "pending").length;
   return (
     <SettingsPage
-      wide
       title="People"
       description="Everyone in your workspace, their role and how they sign in."
       actions={<Button size="sm" onClick={() => setInviteOpen(true)}><UserPlus /> Invite people</Button>}
     >
-      <PeopleList />
-      <InvitesList onInvite={() => setInviteOpen(true)} />
+      <Tabs value={tab} onValueChange={setTab}>
+        <div className="-mx-4 mb-4 overflow-x-auto border-b px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
+          <TabsList className="h-10 gap-1 rounded-none bg-transparent p-0">
+            <TabsTrigger value="people" className={TAB_CLASS}>
+              <UsersRound className="size-4" /> People <TabCount n={active} />
+            </TabsTrigger>
+            <TabsTrigger value="invites" className={TAB_CLASS}>
+              <Link2 className="size-4" /> Invites <TabCount n={pending} />
+            </TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="people"><PeopleList /></TabsContent>
+        <TabsContent value="invites"><InvitesList onInvite={() => setInviteOpen(true)} /></TabsContent>
+      </Tabs>
       <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} />
     </SettingsPage>
   );
@@ -104,13 +128,14 @@ function PeopleList() {
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" className="h-8 pl-8 sm:max-w-xs" aria-label="Search people" />
         </div>
-        <div className="flex w-fit items-center gap-1 rounded-md bg-muted p-0.5 text-xs">
+        <div className="seg w-fit">
           {(["active", "deactivated"] as const).map((f) => (
             <button
               key={f}
               type="button"
+              aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={cn("h-7 rounded px-2.5 capitalize text-muted-foreground transition-colors", filter === f && "bg-background font-medium text-foreground shadow-sm")}
+              className="seg-item capitalize"
             >
               {f}{f === "deactivated" && deactivatedCount ? ` (${deactivatedCount})` : ""}
             </button>
@@ -275,7 +300,7 @@ function InvitesList({ onInvite }: { onInvite: () => void }) {
   const past = (invites ?? []).filter((i) => i.status !== "pending").slice(0, 10);
 
   return (
-    <Section title="Invites" description="Invite links work once and expire after 7 days. We don't email them; copy and send the link yourself.">
+    <Section title="Invite links" description="Invite links work once and expire after 7 days. We don't email them; copy and send the link yourself.">
       {isLoading ? (
         <div className="space-y-2 py-4"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
       ) : pending.length === 0 && past.length === 0 ? (

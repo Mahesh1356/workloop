@@ -1,10 +1,11 @@
 "use client";
 
 import { useAccountSync } from "@/lib/client/account-sync";
-import { Fragment, useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "@/components/app/link";
 import { Plus, WifiOff } from "lucide-react";
+import { PageTitleProvider } from "./page-title";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 import { ItemSheetProvider } from "@/components/items/item-sheet";
 import { NotificationsLive } from "@/components/notifications/live";
 import { NotificationsBell } from "@/components/notifications/bell";
+import { ThemeToggle } from "./theme-toggle";
 import { InboxPanel } from "@/components/notifications/inbox-panel";
 import { AppFrameSkeleton } from "@/components/app/skeletons";
 import { NavOutlet, NavPendingProvider, usePendingPath } from "./nav-pending";
@@ -47,10 +49,17 @@ export function AppShellLoading({ message }: { message?: string | null }) {
 }
 
 /** Signed-in layout: auth gate, sidebar, top bar, global dialogs. Rendered in the browser. */
+const noopSubscribe = () => () => {};
+/** False while hydrating (matches the server), true from the next render on. */
+function useHydrated() {
+  return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const me = useMe();
+  const hydrated = useHydrated();
   useAccountSync(me.data?.user.user_id);
 
   // The main panel scrolls by itself (not the window), so start each page at the top.
@@ -99,13 +108,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [me.data, pathname, router]);
 
-  if (!me.data) {
+  // The server always sends the loading frame. The saved session can be restored from the
+  // browser before React hydrates, so wait one render before showing the app (WL-38: React
+  // otherwise throws the server HTML away with error #418).
+  if (!me.data || !hydrated) {
     const msg = me.error && !(me.error instanceof ApiClientError && me.error.status === 401) ? me.error.message : null;
     return <AppShellLoading message={msg} />;
   }
 
   return (
     <TopbarProvider>
+      <TabTitle workspace={me.data.workspace.name}>
       <NavPendingProvider>
       <CreateDialogsProvider>
         <CommandMenuProvider>
@@ -127,8 +140,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </CommandMenuProvider>
       </CreateDialogsProvider>
       </NavPendingProvider>
+      </TabTitle>
     </TopbarProvider>
   );
+}
+
+/** The browser tab title from the page's breadcrumb (WL-48). */
+function TabTitle({ workspace, children }: { workspace: string; children: ReactNode }) {
+  const { crumbs } = useTopbar();
+  return <PageTitleProvider crumbs={crumbs} workspace={workspace}>{children}</PageTitleProvider>;
 }
 
 function Topbar() {
@@ -171,6 +191,7 @@ function Topbar() {
         </Badge>
       ) : null}
       {actions}
+      <ThemeToggle />
       <NotificationsBell />
       <InboxPanel />
       {me?.user.workspace_role !== "guest" ? (

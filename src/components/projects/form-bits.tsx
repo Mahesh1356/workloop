@@ -40,12 +40,12 @@ export function ChoiceCards<T extends string>({
           key={o.value}
           value={o.value}
           className={cn(
-            "group relative flex items-start gap-3 rounded-lg border bg-card p-3 text-left transition-colors outline-none",
+            "group relative flex items-start gap-3 rounded-xl border bg-card p-3 text-left transition-colors outline-none",
             "hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60",
             "data-[state=checked]:border-primary data-[state=checked]:bg-primary/[0.04] data-[state=checked]:ring-1 data-[state=checked]:ring-primary",
           )}
         >
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground [&_svg]:size-4">
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground [&_svg]:size-4">
             {o.icon}
           </span>
           <span className="min-w-0 flex-1">
@@ -132,12 +132,15 @@ export function TeamAvatar({ className }: { className?: string }) {
 /** Labelled form row: label + hint on the left (desktop), control on the right. */
 export function FieldRow({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
-    <div className="grid gap-2 py-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-8">
-      <div>
-        <label htmlFor={htmlFor} className="text-sm font-medium">{label}</label>
-        {hint ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+    <div className="@container">
+      {/* Two columns only when this row itself is wide enough, not the window (tablets with the menus open). */}
+      <div className="grid gap-2 py-4 @2xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] @2xl:gap-8">
+        <div>
+          <label htmlFor={htmlFor} className="text-sm font-medium">{label}</label>
+          {hint ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+        </div>
+        <div className="min-w-0">{children}</div>
       </div>
-      <div className="min-w-0">{children}</div>
     </div>
   );
 }

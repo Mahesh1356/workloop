@@ -139,7 +139,7 @@ function GeneralTab({ detail, disabled, onDone }: { detail: SpaceDetail; disable
         </div>
       ) : null}
       {!disabled ? (
-        <div className="space-y-2 rounded-lg border p-3">
+        <div className="space-y-2 rounded-xl border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-sm font-medium">{s.archived_at ? "Unarchive space" : "Archive space"}</div>

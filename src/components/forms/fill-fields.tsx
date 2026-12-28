@@ -156,7 +156,7 @@ function FilePick({ id, files, onChange, disabled }: { id: string; files: File[]
           type="button"
           disabled={disabled}
           onClick={() => ref.current?.click()}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-accent/40 hover:text-foreground sm:w-auto sm:px-6"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed px-3 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-accent/40 hover:text-foreground sm:w-auto sm:px-6"
         >
           <Paperclip className="size-4" /> Add a file
         </button>

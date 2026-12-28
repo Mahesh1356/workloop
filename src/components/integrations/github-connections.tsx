@@ -85,7 +85,7 @@ function AddForm({ provider, pending, onCreate, onCancel }: {
   return (
     <form
       aria-label="Connect a repository"
-      className="space-y-4 rounded-lg border p-4"
+      className="space-y-4 rounded-xl border p-4"
       onSubmit={(e) => {
         e.preventDefault();
         void onCreate({ name: name.trim() || null, move_to_done_on_merge: move, done_on_fixes_commit: fixes, provider });
@@ -124,7 +124,7 @@ function ToggleRow({ id, checked, onChange, title, hint, disabled }: { id: strin
 
 function RevealView({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) {
   return (
-    <section aria-label={reveal.title} className="space-y-4 rounded-lg border p-4">
+    <section aria-label={reveal.title} className="space-y-4 rounded-xl border p-4">
       <div>
         <p className="text-ui font-semibold">{reveal.title}</p>
         <p className="text-xs text-muted-foreground">Add this webhook to your repository on {PROVIDER_NAME[reveal.provider]}. The secret is shown only once.</p>
@@ -160,7 +160,7 @@ function RevealView({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) 
               <Step n={5}>Choose <b>Let me select individual events</b>, tick <b>Pull requests</b> and <b>Pushes</b>, keep <b>Active</b> ticked, then <b>Add webhook</b>. GitHub sends a ping, which shows below as connected.</Step>
             </ol>
             )}
-            <div className="flex gap-2 rounded-md border border-warning/30 bg-warning/10 p-2.5 text-xs text-warning">
+            <div className="flex gap-2 tint [--tint:var(--tone-yellow)] rounded-xl border p-3 text-xs">
               <KeyRound className="mt-px size-3.5 shrink-0" />
               Copy the secret now. You won&apos;t see it again; if you lose it, generate a new one from the connection&apos;s menu.
             </div>
@@ -232,7 +232,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
             <p className="mb-1 text-xs font-medium text-muted-foreground">Payload URL</p>
             <CopyField value={c.payload_url} label="Payload URL" />
           </div>
-          <div className="space-y-3 rounded-lg border p-3">
+          <div className="space-y-3 rounded-xl border p-3">
             <ToggleRow
               id={`move-${c.id}`}
               checked={c.move_to_done_on_merge}
@@ -253,7 +253,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
         <div className="min-w-0">
           <p className="mb-1 text-xs font-medium text-muted-foreground">Recent deliveries</p>
           {c.deliveries.length === 0 ? (
-            <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+            <div className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
               {c.provider === "bitbucket"
                 ? "Nothing yet. Push a commit or open a pull request with a ticket key and it shows up here. Deliveries with a wrong secret are rejected and only appear in Bitbucket's “View requests” for the webhook."
                 : "Nothing yet. After you add the webhook, GitHub sends a ping that shows up here. Deliveries with a wrong secret are rejected and only appear in GitHub's own “Recent Deliveries” tab."}
@@ -274,7 +274,7 @@ function ConnectionRow({ c, projectKey, onReveal }: { c: Connection; projectKey:
       </div>
 
       {confirm ? (
-        <div role="alert" className="mt-3 flex flex-col gap-3 rounded-lg border border-dashed p-3 text-ui @lg:flex-row @lg:items-center">
+        <div role="alert" className="mt-3 flex flex-col gap-3 rounded-xl border border-dashed p-3 text-ui @lg:flex-row @lg:items-center">
           <p className="min-w-0 flex-1">
             <b>{confirm === "delete" ? `Remove ${title}?` : "Generate a new secret?"}</b>{" "}
             <span className="text-muted-foreground">

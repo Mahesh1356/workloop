@@ -9,6 +9,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Button } from "@/components/ui/button";
 import { ProjectBadge } from "@/components/projects/pickers";
 import { usePortalList } from "./hooks";
+import { Progress } from "@/components/ui/progress";
 
 /** /portal: the client's portal projects. A client with exactly one goes straight to it. */
 export function PortalList() {
@@ -57,7 +58,7 @@ export function PortalList() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{p.name}</p>
                   <div className="mt-2 flex items-center gap-2">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} /></div>
+                    <Progress className="flex-1" value={pct} />
                     <span className="text-xs text-muted-foreground tabular-nums">{pct}%</span>
                   </div>
                 </div>

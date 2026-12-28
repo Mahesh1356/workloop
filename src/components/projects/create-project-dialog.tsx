@@ -177,7 +177,7 @@ export function CreateProjectDialog({ open, onOpenChange, defaults }: CreateDial
                 <ChevronRight className="size-4 transition-transform group-data-[state=open]:rotate-90" />
                 Lead, estimates and sprint length
               </CollapsibleTrigger>
-              <CollapsibleContent className="mt-3 grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2">
+              <CollapsibleContent className="mt-3 grid gap-4 rounded-xl border bg-muted/30 p-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Project lead</Label>
                   <PersonPicker people={assignable} value={lead} onChange={setLeadId} />
