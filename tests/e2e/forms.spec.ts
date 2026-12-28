@@ -1,4 +1,4 @@
-import { test, expect, createUser, signIn, api, createProjectViaApi, type E2EUser } from "./fixtures";
+import { test, expect, createUser, signIn, api, createProjectViaApi, createItemViaApi, type E2EUser } from "./fixtures";
 
 let owner: E2EUser;
 test.beforeAll(async () => {
@@ -82,13 +82,18 @@ test("forms: build, share publicly, fill without signing in, ticket with Form ba
   await expect(vp.getByTestId("form-thank-you")).toBeVisible();
   await visitor.close();
 
+  await createItemViaApi(page, project.key, { title: "Ticket filed without a form" });
+
   // The ticket shows the Form badge and where it came from.
   await page.goto(`/p/${project.key}/list`);
-  const row = page.getByText("Checkout button missing");
+  const row = page.getByRole("row").filter({ hasText: "Checkout button missing" });
+  const manualRow = page.getByRole("row").filter({ hasText: "Ticket filed without a form" });
   await expect(row).toBeVisible();
-  await expect(page.getByTestId("form-badge").first()).toBeVisible();
-  await row.click();
-  const block = page.getByTestId("from-form");
+  await expect(manualRow).toBeVisible();
+  await expect(row.getByTestId("form-badge")).toBeVisible();
+  await row.getByText("Checkout button missing", { exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  const block = sheet.getByTestId("from-form");
   await expect(block).toContainText("Bug report");
   await expect(block).toContainText("Public visitor");
   await expect(block).toContainText("Web form");
@@ -96,11 +101,15 @@ test("forms: build, share publicly, fill without signing in, ticket with Form ba
 
   // Form filter.
   await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
   await page.getByRole("button", { name: /Filter/ }).click();
-  await page.getByRole("menuitem", { name: "Form" }).click();
-  await page.getByRole("menuitemcheckbox", { name: "Not from a form" }).click();
+  await page.getByRole("menuitem", { name: "Form", exact: true }).press("ArrowRight");
+  const notFromForm = page.getByRole("menuitemcheckbox", { name: "Not from a form", exact: true });
+  await notFromForm.press("Space");
+  await expect(notFromForm).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Checkout button missing")).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  await expect(manualRow).toBeVisible();
 
   // Turn the ticket checkbox off, send another one, and make its ticket by hand.
   const form = await api(page).get<{ form: { version: number; slug: string } }>(`/forms/${formId}`);
