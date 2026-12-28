@@ -5,6 +5,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-28
+
 ### Changed
 - Profile: "Signed-in phones" shows only once you've signed in on a phone, since the phone app isn't out yet.
 - Pages no longer sit in a narrow centred column: Integrations, Settings, Project settings, Inbox, forms and doc space homes use the full width (app cards add columns as the screen grows). Doc pages and the client portal stay centred for reading.
@@ -27,7 +29,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 - The browser tab names the page you're on, then the project, then the workspace (e.g. "List · Customer Portal · Acme"); a ticket shows its key and title. It updates as you move around, not only on reload. The icon is always Workloop's (WL-48).
 - Dashboard: the storage meter shows only for admins who manage media. Onboarding says invites are links you share, not emails. Archiving a project shows an Undo button (WL-49).
-- Browser tests: Mac keyboard shortcuts for Home/End, wait for comment saves, focus before typing, slower placeholder check (WL-50).
+- Browser tests: Mac keyboard shortcuts for Home/End, wait for comment saves, focus before typing, slower placeholder check (WL-50). The forms journey verifies that the List filter hides form-created tickets and keeps manually filed tickets visible.
 - Accessibility: labels on the Blocked switch, date format and profile picture upload; stronger red and green text in light mode; clearer menu labels and ⌘K hint; progress bars read out their percent.
 - New ticket fits on phones: Create ticket and the toolbar no longer run off the screen (WL-34).
 - Settings › Roles no longer crashes when New role is pressed before the list loads (WL-35).
