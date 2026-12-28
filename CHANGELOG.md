@@ -18,9 +18,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 - Light is the default theme for new installs and new browsers. Anyone who already picked a theme keeps it.
 - A theme button (Light, Dark, System) sits next to the notification bell in the header.
-- Board columns are 1200px tall on tablets and larger, so more tickets show at once.
+- Board columns have more room for tickets on tablets and larger screens.
 - Settings › People: People and Invites are now two tabs, each with a count.
-- Settings › Teams: each card shows 5 people (leads first, then A–Z); See all opens a side panel with search and Add people.
+- Settings › Teams shows up to five people on each card, with leads first and names in alphabetical order within each group. **See all** opens a side panel with search and **Add people**.
 - Settings › Roles: roles are listed by level, highest first.
 - Settings › Security: two-step sign-in shows a status card (on or off, how many people use it, who hasn't set it up) and the rule below it, with the one step to unlock the switch shown inline.
 - Settings › Roles: each access level has its own colour (Owner amber, Admin violet, Member blue, Guest and Viewer grey), so custom roles show which level they're built on.
@@ -37,7 +37,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Doc header fits at any width: extra buttons move into More, and the pages tree opens as a panel below 1024px (WL-37).
 - No more hydration error (React #418) when a saved session loads before the page (WL-38).
 - Dashboard project cards and Settings › Activity filters fit on phones and at 1024px (WL-39, WL-40).
-- The activity log names the ticket for comment entries (WL-41).
+- Activity log entries for ticket comments show the ticket and appear under its project filter (WL-41).
 - Accessibility: named controls, no nested controls in backlog rows and the docs tree, better contrast (WL-42).
 - The description box says "Add a description…" to people who can edit, even if their rights load late (WL-43).
 - Tab rows scroll to the current tab on phones (WL-44); the timeline Views button and Integrations search fit (WL-45).
