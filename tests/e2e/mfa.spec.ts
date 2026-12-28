@@ -38,6 +38,8 @@ test("journey 11: turn on two-step sign-in, sign out, sign in again with a code"
   await expect(page).toHaveURL(/\/sign-in\/two-step/);
   await page.goto("/my-work");
   await expect(page).toHaveURL(/\/sign-in\/two-step/);
+  await page.goto("/sign-in");
+  await expect(page).toHaveURL(/\/sign-in\/two-step/);
 
   // A wrong code is refused
   const otp = page.locator("input[data-input-otp]");

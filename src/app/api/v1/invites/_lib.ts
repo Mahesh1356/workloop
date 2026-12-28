@@ -1,7 +1,44 @@
 import "server-only";
-import { ApiError } from "@/lib/api/errors";
+import { z } from "zod";
+import { ApiError, badRequest } from "@/lib/api/errors";
 import type { Db } from "@/lib/server/supabase";
 import { hashToken } from "@/lib/server/tokens";
+
+export const inviteAccess = z.object({
+  role: z.enum(["member", "admin", "guest"]).default("member"),
+  role_id: z.uuid().optional(),
+  project_ids: z.array(z.uuid()).max(50).default([]),
+  project_role: z.enum(["viewer", "member"]).default("viewer"),
+  project_role_id: z.uuid().optional(),
+  project_access: z.enum(["all", "selected"]).default("all"),
+});
+
+export async function resolveInviteAccess(db: Db, body: z.output<typeof inviteAccess>) {
+  let role = body.role;
+  if (body.role_id) {
+    const { data } = await db.from("roles").select("scope,base").eq("id", body.role_id).maybeSingle();
+    if (!data || data.scope !== "workspace" || data.base === "owner") throw badRequest("Pick a workspace role");
+    role = data.base as typeof role;
+  }
+
+  const project_access = role === "member" ? body.project_access : "all";
+  const project_ids = [...new Set(body.project_ids)];
+  const carriesProjects = role === "guest" || project_access === "selected";
+  if (!carriesProjects && project_ids.length) throw badRequest("Only guests and members with selected projects get chosen projects");
+  if (project_access === "selected" && !project_ids.length) throw badRequest("Pick at least one project");
+  if (carriesProjects && project_ids.length) {
+    const { count } = await db.from("projects").select("id", { head: true, count: "exact" }).in("id", project_ids).is("deleted_at", null);
+    if ((count ?? 0) !== project_ids.length) throw badRequest("One of the chosen projects doesn't exist");
+  }
+  return {
+    role,
+    role_id: body.role_id ?? null,
+    project_ids,
+    project_role: body.project_role,
+    project_role_id: body.project_role_id ?? null,
+    project_access,
+  };
+}
 
 export type InviteRow = {
   id: string;

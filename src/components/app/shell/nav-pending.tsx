@@ -124,7 +124,7 @@ function placeholderFor(scope: Scope, current: string, target: string): ReactNod
   const inProject = (f: typeof c) => f && (f.kind === "project" || f.kind === "item") ? f.key : null;
   const sameProject = !!inProject(c) && inProject(c) === inProject(t);
   const sameSettings = c?.kind === "settings" && t?.kind === "settings";
-  const sameSpace = c?.kind === "space" && t?.kind === "space" && c.spaceId === t.spaceId;
+  const betweenSpaces = c?.kind === "space" && t?.kind === "space";
 
   switch (scope) {
     case "project":
@@ -133,9 +133,9 @@ function placeholderFor(scope: Scope, current: string, target: string): ReactNod
     case "settings":
       return sameSettings ? <SettingsPageSkeleton /> : null;
     case "space":
-      return sameSpace && t?.kind === "space" ? (t.docId ? <DocSkeleton /> : <SpaceHomeSkeleton />) : null;
+      return betweenSpaces ? (t.docId ? <DocSkeleton /> : <SpaceHomeSkeleton />) : null;
     case "app":
-      return sameProject || sameSettings || sameSpace ? null : routeSkeleton(target);
+      return sameProject || sameSettings || betweenSpaces ? null : routeSkeleton(target);
   }
 }
 

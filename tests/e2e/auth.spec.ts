@@ -20,6 +20,12 @@ test("journey 1: wrong password shows an error, right password lands on My work,
   await expect(page.locator("h1").first()).toBeVisible();
   await expect(page.getByText(user.email)).toBeVisible();
 
+  await page.goto("/sign-in?next=%2Fprojects");
+  await expect(page).toHaveURL(/\/projects$/);
+  await page.goto("/setup");
+  await expect(page).toHaveURL(/\/my-work$/);
+  await expect(page.getByText(user.email)).toBeVisible();
+
   // Sign out from the user menu in the sidebar footer.
   await page.getByRole("button", { name: new RegExp(user.name) }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();

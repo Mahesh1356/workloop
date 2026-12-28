@@ -38,6 +38,68 @@ async function createSpaceAndPage(page: Page, name: string, title: string, body?
   return { spaceId: space.id, docId: doc.id };
 }
 
+test("WL-139: open Docs tabs switch pages, preserve edits, and close to a neighbour", async ({ page }) => {
+  await signIn(page, alice);
+  const first = await createSpaceAndPage(page, `Tabs ${Date.now().toString(36)}`, "First tab");
+  const { doc: second } = await api(page).post<{ doc: { id: string } }>("/docs", { space_id: first.spaceId, title: "Second tab" });
+  const otherSpaceName = `Other tabs ${Date.now().toString(36)}`;
+  const third = await createSpaceAndPage(page, otherSpaceName, "Third tab");
+  const firstUrl = `/docs/${first.spaceId}/${first.docId}`;
+  const secondUrl = `/docs/${first.spaceId}/${second.id}`;
+  const tabs = page.getByRole("navigation", { name: "Open documents" });
+  const firstTab = tabs.getByRole("link", { name: "First tab", exact: true });
+  const secondTab = tabs.getByRole("link", { name: "Second tab", exact: true });
+  const thirdTab = tabs.getByRole("link", { name: "Third tab", exact: true });
+
+  await page.goto(firstUrl);
+  await expect(firstTab).toHaveAttribute("aria-current", "page");
+  const tree = page.getByRole("complementary", { name: "Pages in this space" });
+  let release!: () => void;
+  const loading = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(`**/api/v1/docs/${second.id}`, async (route) => {
+    await loading;
+    await route.continue();
+  });
+  try {
+    await tree.getByText("Second tab", { exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${secondUrl}$`));
+    await expect(secondTab).toHaveAttribute("aria-current", "page");
+    await expect(firstTab).toBeVisible();
+    await expect(tree).toBeVisible();
+    await expect(editor(page)).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await editor(page).click();
+  await page.keyboard.insertText("An edit before switching tabs");
+  await firstTab.click();
+  await expect(firstTab).toHaveAttribute("aria-current", "page");
+  await secondTab.click();
+  await expect(editor(page)).toContainText("An edit before switching tabs");
+  await expect(tabs.getByRole("link")).toHaveCount(2);
+
+  await page.goto(`/docs/${third.spaceId}`);
+  await expect(firstTab).toBeVisible();
+  await expect(secondTab).toBeVisible();
+  await expect(tabs.locator('[aria-current="page"]')).toHaveCount(0);
+  await tree.getByText("Third tab", { exact: true }).click();
+  await expect(thirdTab).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link")).toHaveCount(3);
+  await secondTab.click();
+  await expect(secondTab).toHaveAttribute("aria-current", "page");
+  await page.reload();
+  await expect(secondTab).toHaveAttribute("aria-current", "page");
+  await expect(thirdTab).toBeVisible();
+  await tabs.getByRole("button", { name: "Close Third tab" }).click();
+  await expect(tabs.getByRole("link")).toHaveCount(2);
+  await tabs.getByRole("button", { name: "Close Second tab" }).click();
+  await expect(page).toHaveURL(new RegExp(`${firstUrl}$`));
+  await expect(firstTab).toHaveAttribute("aria-current", "page");
+  await expect(secondTab).toHaveCount(0);
+  await tabs.getByRole("button", { name: "Close First tab" }).click();
+  await expect(page).toHaveURL(/\/docs$/);
+});
+
 test("journey 7: space, nested pages, editing that survives a reload, version history restore", async ({ page }) => {
   test.setTimeout(150_000);
   await signIn(page, alice);
@@ -274,4 +336,92 @@ test("a picture pasted into a page shows in place with Uploading… while you ke
   await expect(editor(page).locator('img[src^="/api/v1/files/"]')).toHaveCount(1, { timeout: 20_000 });
   await expect(editor(page).locator('img[src^="/api/v1/files/"]')).toHaveAttribute("alt", "A dark rectangle");
   await expect(editor(page)).toContainText("Typed during the upload");
+});
+
+test("WL-138: Markdown paste and files stay editable in one block and render on a shared page", async ({ page, newContext }) => {
+  await signIn(page, alice);
+  const { spaceId, docId } = await createSpaceAndPage(page, `Markdown ${Date.now().toString(36)}`, "Markdown notes");
+  await page.goto(`/docs/${spaceId}/${docId}`);
+  const content = editor(page);
+  await content.click();
+  await content.evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "## Pasted heading\n\n- [x] Editable task\n\n| Column |\n| --- |\n| Value |");
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(content.getByRole("heading", { name: "Pasted heading" })).toBeVisible();
+  await expect(content.getByRole("checkbox")).toBeChecked();
+  await expect(content.getByRole("cell", { name: "Value" })).toBeVisible();
+
+  await content.evaluate((el) => {
+    const data = new DataTransfer();
+    data.items.add(new File(["# Attached heading\n\n**Preview text**"], "notes.md", { type: "text/plain" }));
+    data.setData("text/plain", "notes.md");
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(content.getByRole("textbox", { name: "Markdown editor" }).getByRole("heading", { name: "Attached heading" })).toBeVisible({ timeout: 20_000 });
+  await expect(content.getByRole("link", { name: "Download notes.md" })).toBeVisible();
+
+  const attached = content.locator('[data-type="markdownFile"]').filter({ hasText: "notes.md" });
+  const attachedEditor = attached.getByRole("textbox", { name: "Markdown editor" });
+  const heading = attachedEditor.getByRole("heading", { name: "Attached heading" });
+  await heading.click();
+  await heading.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+  });
+  await page.keyboard.insertText("Edited file heading");
+  await expect(attachedEditor.getByRole("heading", { name: "Edited file heading" })).toBeVisible();
+  await expect(attached.getByRole("link", { name: "Download notes.md" })).toBeVisible();
+
+  await content.locator(":scope > p").last().click();
+  await page.keyboard.type("/markdown");
+  await page.getByRole("option", { name: /^Markdown / }).click();
+  const draft = content.getByRole("textbox", { name: "Markdown editor" }).last();
+  await draft.locator("p").click();
+  await page.keyboard.type("**Typed bold** and *typed italic*");
+  await expect(draft.locator("strong")).toHaveText("Typed bold");
+  await expect(draft.locator("em")).toHaveText("typed italic");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("[Typed link](https://example.com)");
+  await expect(draft.getByRole("link", { name: "Typed link" })).toHaveAttribute("href", "https://example.com");
+  await page.keyboard.press("Enter");
+  await content.evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "## Pasted block\n\n**Bold** and *italic*");
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(draft.getByRole("heading", { name: "Pasted block" })).toBeVisible();
+  await expect(draft.locator("strong").last()).toHaveText("Bold");
+  await expect(draft.locator("em").last()).toHaveText("italic");
+  await expect(draft).not.toContainText("**");
+  await expect(saveBadge(page)).toHaveText(/Saved/, { timeout: 20_000 });
+  await page.reload();
+  await expect(attachedEditor.getByRole("heading", { name: "Edited file heading" })).toBeVisible({ timeout: 20_000 });
+  await expect(draft.getByRole("heading", { name: "Pasted block" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Share" }).click();
+  const toggle = page.getByRole("switch", { name: "Public link" });
+  await toggle.click();
+  const linkBox = page.getByRole("textbox", { name: "Public link" });
+  await expect(linkBox).toHaveValue(/\/share\/.+/);
+  const reader = await newContext();
+  try {
+    const anon = await reader.newPage();
+    await anon.goto(await linkBox.inputValue());
+    await expect(anon.getByRole("heading", { name: "Edited file heading" })).toBeVisible();
+    await expect(anon.getByRole("heading", { name: "Pasted block" })).toBeVisible();
+    const download = anon.getByRole("link", { name: "notes.md" });
+    await expect(download).toHaveAttribute("href", /\/api\/v1\/public\/docs\/.+\/files\//);
+    const downloadUrl = await download.getAttribute("href");
+    const previewUrl = new URL(downloadUrl!, anon.url());
+    previewUrl.search = "?preview=markdown";
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("data-state", "unchecked");
+    await expect.poll(async () => (await reader.request.get(previewUrl.href)).status()).toBe(404);
+  } finally {
+    await reader.close();
+  }
 });

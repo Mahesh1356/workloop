@@ -300,7 +300,7 @@ function InvitesList({ onInvite }: { onInvite: () => void }) {
   const past = (invites ?? []).filter((i) => i.status !== "pending").slice(0, 10);
 
   return (
-    <Section title="Invite links" description="Invite links work once and expire after 7 days. We don't email them; copy and send the link yourself.">
+    <Section title="Invite links" description="Invite links work once and expire after 7 days. Share a link privately or send invitations through the workspace email connection.">
       {isLoading ? (
         <div className="space-y-2 py-4"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
       ) : pending.length === 0 && past.length === 0 ? (

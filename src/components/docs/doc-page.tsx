@@ -35,10 +35,17 @@ import { TreeButton } from "./space-layout";
 import { DocShortcutsButton, InsertImageButton, pickDocImage } from "./doc-help";
 import { FindBar, OutlineButton, ViewMenu, type ViewPrefs } from "./doc-tools";
 import type { DocDetail } from "./types";
+import { forgetOpenDoc, useRegisterOpenDoc } from "./open-doc-tabs";
 
 export function DocPage({ spaceId, docId }: { spaceId: string; docId: string }) {
   const { data, error, isPending } = useDoc(docId);
   const space = useSpace(spaceId);
+  const userId = useMe().data?.user.user_id;
+  const unavailable = error instanceof ApiClientError && (error.status === 404 || error.status === 403);
+
+  useEffect(() => {
+    if (userId && (unavailable || data?.doc.deleted_at)) forgetOpenDoc(userId, docId);
+  }, [userId, unavailable, data?.doc.deleted_at, docId]);
 
   useCrumbs([
     { label: "Docs", href: "/docs" },
@@ -47,14 +54,13 @@ export function DocPage({ spaceId, docId }: { spaceId: string; docId: string }) 
     { label: data?.doc.title || "Untitled" },
   ]);
 
-  if (error && !data) {
-    const nf = error instanceof ApiClientError && (error.status === 404 || error.status === 403);
+  if (error && (!data || unavailable)) {
     return (
       <Empty className="m-4 border md:m-6">
         <EmptyHeader>
           <EmptyMedia variant="icon"><FileX /></EmptyMedia>
-          <EmptyTitle>{nf ? "Page not found" : "Couldn't load this page"}</EmptyTitle>
-          <EmptyDescription>{nf ? "It may have been deleted, or you don't have access to it." : error.message}</EmptyDescription>
+          <EmptyTitle>{unavailable ? "Page not found" : "Couldn't load this page"}</EmptyTitle>
+          <EmptyDescription>{unavailable ? "It may have been deleted, or you don't have access to it." : error.message}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button asChild variant="outline"><Link href={`/docs/${spaceId}`}>Back to the space</Link></Button>
@@ -227,6 +233,7 @@ function DocScreen({ detail }: { detail: DocDetail }) {
   const canEdit = detail.my_role !== "viewer" && !trashed;
   const [historyOpen, setHistoryOpen] = useState(false);
   const [title, setTitleState] = useState(detail.doc.title === "Untitled" ? "" : detail.doc.title);
+  useRegisterOpenDoc(trashed ? undefined : me?.user.user_id, docId, spaceId, title);
   const [readOnlyNow, setReadOnlyNow] = useState(false);
   const editorRef = useRef<import("@tiptap/react").Editor | null>(null);
   /** The same editor as state, for the header tools that follow it. */
@@ -373,6 +380,7 @@ function DocScreen({ detail }: { detail: DocDetail }) {
                     const t = startActionToast("Moving to the trash…");
                     trashDoc.mutate(docId, {
                       onSuccess: ({ trashed: n }) => {
+                        if (me) forgetOpenDoc(me.user.user_id, docId);
                         t.success(n > 1 ? `Moved ${n} pages to the trash` : "Moved to the trash");
                         router.push(`/docs/${spaceId}`);
                       },

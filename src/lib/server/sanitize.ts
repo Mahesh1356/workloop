@@ -28,7 +28,7 @@ export function cleanHtml(html: string): string {
       h3: ["style", "id"],
       li: ["data-type", "data-checked"],
       ul: ["data-type"],
-      div: ["data-type", "class"],
+      div: ["data-type", "class", "data-markdown-file-id", "data-markdown-preview", "data-markdown-source", "data-markdown-loaded", "data-markdown-input"],
       details: ["open", "class"],
       input: ["type", "checked", "disabled"],
       td: ["colspan", "rowspan"],
