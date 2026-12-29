@@ -29,6 +29,28 @@ const column = (page: Page, name: string) => page.locator(`section[aria-label="$
 const cardsIn = (col: Locator) => col.locator('[aria-roledescription="Draggable ticket"]');
 const titlesIn = (col: Locator) => cardsIn(col).evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? "").replace(/^\S+ /, "")));
 
+test("assign and unassign a ticket from its Board card", async ({ page }) => {
+  await signIn(page, user);
+  const project = await createProjectViaApi(page, { method: "kanban" });
+  await createItemViaApi(page, project.key, { title: "Assign from the board" });
+  await page.goto(`/p/${project.key}/board`);
+
+  const card = page.locator('[aria-roledescription="Draggable ticket"]').filter({ hasText: "Assign from the board" });
+  const unassigned = card.getByRole("button", { name: "Assignee: Unassigned" });
+  const assigned = card.getByRole("button", { name: `Assignee: ${user.name}` });
+  await unassigned.press("Enter");
+  await page.getByRole("option").getByText(user.name, { exact: true }).click();
+  await expect(assigned).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.reload();
+  await expect(assigned).toBeVisible();
+  await assigned.click();
+  await page.getByRole("option", { name: "No assignee", exact: true }).click();
+  await expect(unassigned).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("journey 4: drag a card across columns and reorder within a column; both survive a reload", async ({ page }) => {
   await signIn(page, user);
   const project = await createProjectViaApi(page, { method: "kanban" });

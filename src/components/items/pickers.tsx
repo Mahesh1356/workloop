@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { CalendarDays, Check, CircleDashed, Flag, Hash, Milestone as MilestoneIcon, Plus, Tag, Timer, UserRound, X, Zap, Clock } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, CircleDashed, Flag, Hash, Milestone as MilestoneIcon, Plus, Tag, Timer, UserRound, X, Zap, Clock } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
 import { Calendar } from "@/components/ui/calendar";
@@ -141,8 +141,9 @@ export function PropButton({
   className,
   title,
   pending,
+  trailing,
   ...rest
-}: { variant?: TriggerVariant; icon?: ReactNode; label?: ReactNode; muted?: boolean; title?: string; pending?: boolean } & React.ComponentProps<"button">) {
+}: { variant?: TriggerVariant; icon?: ReactNode; label?: ReactNode; muted?: boolean; title?: string; pending?: boolean; trailing?: ReactNode } & React.ComponentProps<"button">) {
   return (
     <button
       type="button"
@@ -162,6 +163,7 @@ export function PropButton({
     >
       {icon}
       {variant !== "icon" && label !== undefined ? <span className={cn("truncate", muted && "text-muted-foreground")}>{label}</span> : null}
+      {!pending ? trailing : null}
       <PendingDot show={pending && variant !== "icon"} className="ml-auto" />
     </button>
   );
@@ -173,6 +175,7 @@ type Common = { variant?: TriggerVariant; disabled?: boolean; className?: string
 
 export function StatusPicker({ meta, value, onChange, ...c }: Common & { meta: ProjectMeta | undefined; value: string | null | undefined; onChange: (id: string) => void }) {
   const cur = meta?.statuses.find((s) => s.id === value);
+  const editableCell = c.variant === "cell" && !c.disabled;
   return (
     <Picker
       placeholder="Change status…"
@@ -186,8 +189,10 @@ export function StatusPicker({ meta, value, onChange, ...c }: Common & { meta: P
           variant={c.variant} pending={c.pending}
           className={c.className}
           title={cur?.name ?? "Status"}
+          aria-label={editableCell ? `Change status: ${cur?.name ?? "No status"}` : undefined}
           icon={cur ? <StatusIcon category={cur.category} color={cur.color} /> : <CircleDashed className="size-4 text-muted-foreground" />}
           label={cur?.name ?? "Status"}
+          trailing={editableCell ? <ChevronDown aria-hidden="true" className="ml-auto size-3.5 text-muted-foreground" /> : null}
         />
       }
     />
@@ -249,7 +254,7 @@ export function personName(people: PersonLite[] | undefined, id: string | null |
   return people?.find((p) => p.user_id === id) ?? null;
 }
 
-export function AssigneePicker({ value, onChange, label = "Assignee", ...c }: Common & { value: string | null | undefined; onChange: (id: string | null) => void; label?: string }) {
+export function AssigneePicker({ value, onChange, label = "Assignee", ariaLabel, ...c }: Common & { value: string | null | undefined; onChange: (id: string | null) => void; label?: string; ariaLabel?: string }) {
   const { data: people } = usePeople();
   const cur = personName(people, value);
   return (
@@ -270,6 +275,7 @@ export function AssigneePicker({ value, onChange, label = "Assignee", ...c }: Co
         <PropButton
           variant={c.variant} pending={c.pending}
           className={c.className}
+          aria-label={ariaLabel}
           title={cur?.display_name ?? `No ${label.toLowerCase()}`}
           icon={cur ? <UserAvatar user={cur} size="xs" /> : <UserRound className="size-4 text-muted-foreground" />}
           label={cur?.display_name ?? (c.variant === "chip" ? label : "Unassigned")}
