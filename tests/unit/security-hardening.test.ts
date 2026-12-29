@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { readJsonBody } from "@/lib/api/body";
 import { clientIp } from "@/lib/api/rate-limit";
 
-function req(headers: Record<string, string>): any {
-  return { headers: new Headers(headers) };
+function req(headers: Record<string, string>) {
+  return { headers: new Headers(headers) } as Parameters<typeof clientIp>[0];
 }
 
 describe("readJsonBody (WL-65)", () => {
@@ -15,7 +15,7 @@ describe("readJsonBody (WL-65)", () => {
     const stream = new ReadableStream({
       start(c) { c.enqueue(new TextEncoder().encode('{"a":"' + "x".repeat(5000) + '"}')); c.close(); },
     });
-    const r = new Request("http://x/", { method: "POST", body: stream, duplex: "half" } as any);
+    const r = new Request("http://x/", { method: "POST", body: stream, duplex: "half" } as RequestInit & { duplex: "half" });
     await expect(readJsonBody(r, 1000)).rejects.toMatchObject({ code: "payload_too_large" });
   });
 });
