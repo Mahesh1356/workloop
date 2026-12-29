@@ -8,6 +8,7 @@ import { bearerToken, createBearerClient, looksLikeAppToken } from "@/lib/server
 import { env, missingEnv } from "@/lib/server/env";
 import { ApiError, fromDbError, forbidden, unauthorized } from "./errors";
 import { checkRateLimit, clientIp, type LimitName } from "./rate-limit";
+import { readJsonBody } from "./body";
 import type { Database } from "@/lib/db/types";
 
 export type WorkspaceRole = Database["public"]["Enums"]["workspace_role"];
@@ -159,14 +160,7 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
         : ({} as Q);
       let body = undefined as B;
       if (opts.body) {
-        const len = Number(req.headers.get("content-length") ?? "0");
-        if (len > (opts.maxBody ?? 1_000_000)) throw new ApiError("payload_too_large", "Request is too large");
-        let json: unknown;
-        try {
-          json = await req.json();
-        } catch {
-          throw new ApiError("bad_request", "Body must be JSON");
-        }
+        const json = await readJsonBody(req, opts.maxBody ?? 1_000_000);
         body = parse(opts.body, json, "body");
       }
 
