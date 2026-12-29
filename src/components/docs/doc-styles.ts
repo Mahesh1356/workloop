@@ -1,4 +1,4 @@
-import { RICH_TEXT_CLASS } from "@/components/editor/rich-text-editor";
+import { RICH_TEXT_CLASS } from "@/components/editor/rich-text-styles";
 import { cn } from "@/lib/utils";
 import "katex/dist/katex.min.css";
 import "./doc-blocks.css";

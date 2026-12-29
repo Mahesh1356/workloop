@@ -130,7 +130,9 @@ curl -s https://YOUR-SITE/api/mcp \
 | `delete_ticket`, `delete_doc` | Move a ticket or page to the trash (Delete) |
 | `api_reference`, `api_request` | Every other action in the app: projects, sprints, milestones, labels, statuses, types, custom fields, members, invites, teams, docs spaces, media, settings, notifications and dashboards. `api_reference` lists them with their inputs; `api_request` runs one as the person |
 
-Sign-in, passwords, access tokens, connected apps, the AI connection's own settings, uploads and transferring ownership are never reachable through it. If your AI app says a tool is missing, reconnect Workloop in the app so it reloads the tool list.
+Sign-in, passwords, access tokens, connected apps, the AI connection's own settings, standalone upload endpoints and transferring ownership are unavailable through `api_request`. If your AI app says a tool is missing, reconnect Workloop in the app so it reloads the tool list.
+
+`create_doc` and `create_ticket` accept an optional `images` array when the AI client can supply file bytes. Each entry takes `file_name`, `mime_type`, `base64` (the image bytes as standard base64) and optional `alt_text`. Each call can send up to four PNG, JPEG, WebP or GIF files totalling 2 MB. Workloop attaches successful uploads and places them inline after the text. If an upload fails after creation, the result includes the created doc or ticket and the error for that image.
 
 ## How the sign-in works (for developers)
 

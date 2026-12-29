@@ -77,6 +77,14 @@ export async function removeObjects(db: Db, paths: (string | null | undefined)[]
   return true;
 }
 
+export async function cancelPendingUpload(db: Db, userId: string, id: string) {
+  const row = await db.from("attachments").select("file_path,thumb_path,status,uploaded_by").eq("id", id).maybeSingle();
+  if (row.error || !row.data || row.data.uploaded_by !== userId) throw notFound("Upload not found");
+  if (row.data.status !== "pending") throw new ApiError("conflict", "This upload is already finished");
+  await removeObjects(db, [row.data.file_path, row.data.thumb_path]);
+  await db.rpc("attachments_discard", { p_ids: [id] });
+}
+
 /** Lazily drop the caller's uploads that never finished (older than a day). One indexed query when there are none. */
 export async function cleanupStale(db: Db, userId: string) {
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { admin, createRoleSet, uniqueKey } from "../helpers/users";
+import { PNG_1x1 } from "./files-helpers";
 
 type Roles = Awaited<ReturnType<typeof createRoleSet>>;
 const BASE = process.env.WORKLOOP_TEST_URL ?? "http://localhost:3000";
@@ -139,6 +140,33 @@ describe("AI connection (MCP)", () => {
     expect(inList.data.tickets.map((t: any) => t.key)).toContain(k);
     const bad = await tool(token, "query", { wql: "statuz = Done" });
     expect(bad.isError).toBe(true);
+  });
+
+  it("attaches an image inline to a ticket and a doc with the same write token", async () => {
+    const p = await r.member.api.post("/projects", { key: uniqueKey("I"), name: "AI images" });
+    const space = (await r.member.api.post("/spaces", { name: "AI images" })).body.space;
+    const images = [{ file_name: "example.png", mime_type: "image/png", base64: PNG_1x1.toString("base64"), alt_text: "Example screenshot" }];
+    const ticket = await tool(token, "create_ticket", { project: p.body.project.key, title: "AI screenshot ticket", description: "Ticket text", images });
+    const doc = await tool(token, "create_doc", { space_id: space.id, title: "AI screenshot doc", text: "Doc text", images });
+    expect(ticket.isError).toBe(false);
+    expect(doc.isError).toBe(false);
+
+    for (const created of [ticket, doc]) {
+      expect(created.data.images.failed).toEqual([]);
+      expect(created.data.images.inline_error).toBeUndefined();
+      expect(created.data.content_error).toBeUndefined();
+      const [file] = created.data.images.attached;
+      expect(file.url).toBe(`/api/v1/files/${file.id}`);
+      const { data: stored } = await admin.from("attachments").select("status,uploaded_by,doc_id,work_item_id").eq("id", file.id).single();
+      expect(stored).toMatchObject({ status: "ready", uploaded_by: r.member.id });
+      if (created === doc) expect(stored?.doc_id).toBe(doc.data.created.id);
+      else expect(stored?.work_item_id).toBeTruthy();
+    }
+
+    const readTicket = await tool(token, "get_ticket", { key: ticket.data.created.key });
+    const readDoc = await tool(token, "get_doc", { doc_id: doc.data.created.id });
+    expect(readTicket.data.description).toContain(`![Example screenshot](${ticket.data.images.attached[0].url})`);
+    expect(readDoc.data.text).toContain(`![Example screenshot](${doc.data.images.attached[0].url})`);
   });
 
   it("only sees what the person can see", async () => {

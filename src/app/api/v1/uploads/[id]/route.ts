@@ -2,7 +2,7 @@ import { z } from "zod";
 import { route } from "@/lib/api/route";
 import { ApiError, badRequest, notFound } from "@/lib/api/errors";
 import { MAX_API_BODY, storageContentType } from "@/lib/shared/file-rules";
-import { BUCKET, removeObjects } from "../_lib/files";
+import { BUCKET, cancelPendingUpload } from "../_lib/files";
 
 const params = z.object({ id: z.uuid() });
 const query = z.object({ part: z.enum(["file", "thumb"]).default("file") });
@@ -39,10 +39,6 @@ export const PUT = route({ params, query }, async ({ db, user, params: p, query:
 
 /** Cancel an unfinished upload (the browser calls this on abort or error). */
 export const DELETE = route({ params }, async ({ db, user, params: p }) => {
-  const row = await db.from("attachments").select("id,file_path,thumb_path,status,uploaded_by").eq("id", p.id).maybeSingle();
-  if (row.error || !row.data || row.data.uploaded_by !== user.id) throw notFound("Upload not found");
-  if (row.data.status !== "pending") throw new ApiError("conflict", "This upload is already finished");
-  await removeObjects(db, [row.data.file_path, row.data.thumb_path]);
-  await db.rpc("attachments_discard", { p_ids: [p.id] });
+  await cancelPendingUpload(db, user.id, p.id);
   return { ok: true };
 });

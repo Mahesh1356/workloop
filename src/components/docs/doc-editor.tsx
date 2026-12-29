@@ -18,6 +18,7 @@ import { TableMenu } from "@/components/editor/table-menu";
 import { EditorImage } from "@/components/editor/image-view";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { cn } from "@/lib/utils";
+import { useFileLinkPreview } from "@/components/files/linked-file-preview";
 import { isMarkdownFile, MARKDOWN_FILE_NODE, readMarkdownSource } from "@/lib/shared/markdown-file";
 import { markdownContent, markdownFromClipboard } from "@/components/editor/markdown";
 import { docSchemaExtensions, YDOC_FIELD } from "./doc-schema";
@@ -56,6 +57,7 @@ export type DocEditorProps = {
 /** The full docs editor: collaborative Tiptap with slash menu, mentions, emoji, maths, embeds, tables, images and a bubble toolbar. */
 export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, focusMode = false, showHidden = false, className }: DocEditorProps) {
   useMentionPeople();
+  const { onLinkClick, dialog } = useFileLinkPreview();
   const sheet = useItemSheet();
   const fileInput = useRef<HTMLInputElement>(null);
   const anyFileInput = useRef<HTMLInputElement>(null);
@@ -284,6 +286,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
   return (
     <div
       className={cn(DOC_CLASS, "relative", focusMode && "wl-focus-mode", className)}
+      onClickCapture={onLinkClick}
       onKeyDownCapture={(e) => {
         // Cmd/Ctrl+K with text selected adds a link (otherwise it stays the app's search).
         if (editable && e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && editor && !editor.state.selection.empty && openLinkRef.current) {
@@ -308,6 +311,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
       {editor && editable ? <BlockHandle editor={editor} /> : null}
       {editor && editable ? <TableMenu editor={editor} pluginKey="wlDocTable" /> : null}
       <EditorContent editor={editor} />
+      {dialog}
       <input
         ref={fileInput}
         type="file"
