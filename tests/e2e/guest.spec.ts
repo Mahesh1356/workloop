@@ -18,7 +18,10 @@ test("journey 10: guest invite link, guest sees only the one project", async ({ 
   await page.goto("/settings/people");
   await page.getByRole("button", { name: "Invite people" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Invite people" });
-  await dialog.getByRole("radio", { name: /Guest/ }).click();
+  const role = dialog.getByRole("combobox", { name: "Role", exact: true });
+  await expect(role).toHaveText("Member");
+  await role.click();
+  await page.getByRole("option", { name: "Guest", exact: true }).click();
   await dialog.locator("label", { hasText: shared.key }).getByRole("checkbox").check();
   await dialog.getByRole("button", { name: "Create invite link" }).click();
   const ready = page.getByRole("dialog", { name: "Invite link ready" });

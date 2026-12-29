@@ -6,7 +6,7 @@ import { rolesOf, useRoles } from "./roles-hooks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorText } from "@/lib/client/action-toast";
-import { Check, Copy, Link2, Mail, ShieldCheck, User, UserRound } from "lucide-react";
+import { Check, Copy, Link2, Mail } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChoiceCards } from "@/components/projects/form-bits";
 import { ProjectIcon } from "@/components/common/item-meta";
 import { post } from "@/lib/client/api";
 import { useProjects } from "@/lib/client/hooks";
@@ -25,14 +24,6 @@ import { ProjectAccessFields, type ProjectAccess } from "./project-access";
 
 type Role = "member" | "admin" | "guest";
 type InviteAccess = { role: Role; role_id?: string; project_ids?: string[]; project_role?: "viewer" | "member"; project_role_id?: string; project_access?: ProjectAccess };
-
-const ROLE_ICON: Record<string, React.ReactNode> = { member: <User />, admin: <ShieldCheck />, guest: <UserRound /> };
-
-export const INVITE_ROLE_OPTIONS = [
-  { value: "member" as const, title: "Member", description: "Creates projects and works in all workspace projects, or only the ones you pick.", icon: <User /> },
-  { value: "admin" as const, title: "Admin", description: "Also manages people, teams and settings.", icon: <ShieldCheck /> },
-  { value: "guest" as const, title: "Guest", description: "Sees only the projects you pick. Good for clients.", icon: <UserRound /> },
-];
 
 /** Copyable link box. */
 export function CopyLink({ link }: { link: string }) {
@@ -226,18 +217,18 @@ function InviteForm({ send, onDone }: { send: ReturnType<typeof useEmailInvites>
       </DialogHeader>
       <div className="space-y-5 px-5 py-5">
         <div className="space-y-2">
-          <Label>Role</Label>
-          {wsRoles.length ? (
-            <ChoiceCards
-              name="Role"
-              value={picked?.id ?? ""}
-              onChange={setRoleId}
-              options={wsRoles.map((r) => ({ value: r.id, title: r.name, description: r.description || BASE_HINT.workspace[r.base] || "", icon: ROLE_ICON[r.base] ?? <User /> }))}
-              className="sm:grid-cols-1"
-            />
-          ) : (
-            <ChoiceCards name="Role" value={role} onChange={() => {}} options={INVITE_ROLE_OPTIONS} className="sm:grid-cols-1" disabled />
-          )}
+          <Label htmlFor="invite-role">Role</Label>
+          <Select value={picked?.id ?? ""} onValueChange={setRoleId} disabled={pending || !wsRoles.length}>
+            <SelectTrigger id="invite-role" aria-describedby="invite-role-description" className="w-full">
+              <SelectValue placeholder="Member" />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              {wsRoles.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <p id="invite-role-description" className="text-xs text-muted-foreground">
+            {picked?.description || BASE_HINT.workspace[role]}
+          </p>
         </div>
         <label className="flex items-center gap-2 text-sm font-medium">
           <Checkbox checked={byEmail} disabled={pending} onCheckedChange={(checked) => { setByEmail(checked === true); send.reset(); }} />
