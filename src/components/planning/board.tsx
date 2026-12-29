@@ -357,7 +357,6 @@ export function BoardView({ projectKey }: { projectKey: string }) {
             {data.statuses.map((s) => (
               <BoardColumn
                 key={s.id}
-                projectKey={project.key}
                 status={s}
                 ids={columns[s.id] ?? []}
                 itemsById={itemsById}
@@ -392,7 +391,6 @@ export function BoardView({ projectKey }: { projectKey: string }) {
 type QuickAddCfg = { projectKey: string; statusId: string; typeId: string; sprintId: string | null } | null;
 
 function BoardColumn({
-  projectKey,
   status,
   ids,
   itemsById,
@@ -405,7 +403,6 @@ function BoardColumn({
   quickAdd,
   isMoving,
 }: {
-  projectKey: string;
   status: StatusMeta;
   ids: string[];
   itemsById: Map<string, Card>;
@@ -462,7 +459,7 @@ function BoardColumn({
         <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
           {ids.map((id) => {
             const c = itemsById.get(id);
-            return c ? <SortableCard key={id} card={c} lookups={lookups} isActive={activeId === id} disabled={!editable} pending={isMoving(id)} onOpen={onOpen} projectKey={projectKey} /> : null;
+            return c ? <SortableCard key={id} card={c} lookups={lookups} isActive={activeId === id} disabled={!editable} pending={isMoving(id)} onOpen={onOpen} /> : null;
           })}
           {!ids.length ? (
             <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-foreground/12 py-6 text-xs text-muted-foreground">
@@ -476,7 +473,7 @@ function BoardColumn({
   );
 }
 
-function SortableCard({ card, lookups, isActive, disabled, pending, onOpen, projectKey }: { card: Card; lookups: CardLookups; isActive: boolean; disabled: boolean; pending: boolean; onOpen: (c: Card) => void; projectKey: string }) {
+function SortableCard({ card, lookups, isActive, disabled, pending, onOpen }: { card: Card; lookups: CardLookups; isActive: boolean; disabled: boolean; pending: boolean; onOpen: (c: Card) => void }) {
   // A card whose move is still saving can't be dragged again until the server confirms it.
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: card.id, disabled: disabled || pending });
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -493,14 +490,13 @@ function SortableCard({ card, lookups, isActive, disabled, pending, onOpen, proj
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...attributes}
       {...listeners}
-      role={disabled ? attributes.role : "group"}
       onKeyDown={onKeyDown}
       aria-roledescription="Draggable ticket"
       aria-label={`${card.key} ${card.title}`}
       onClick={() => onOpen(card)}
       className="cursor-pointer touch-manipulation rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/60 data-[disabled=true]:cursor-pointer"
     >
-      <BoardCard card={card} lookups={lookups} dragging={isActive} pending={pending} assigneeProjectKey={disabled ? undefined : projectKey} />
+      <BoardCard card={card} lookups={lookups} dragging={isActive} pending={pending} />
     </div>
   );
 }

@@ -10,8 +10,6 @@ import { cn } from "@/lib/utils";
 import { FormBadge } from "@/components/forms/fill-fields";
 import { PendingDot, pendingProps } from "@/components/common/pending";
 import { fxRef } from "@/components/feedback/celebrate";
-import { useUpdateItem } from "@/components/items/hooks";
-import { AssigneePicker } from "@/components/items/pickers";
 import type { Card, LabelMeta, PersonMini, StatusMeta, TypeMeta } from "./types";
 
 export type CardLookups = {
@@ -45,7 +43,6 @@ export const BoardCard = memo(function BoardCard({
   overlay,
   showStatus,
   pending,
-  assigneeProjectKey,
 }: {
   card: Card;
   lookups: CardLookups;
@@ -54,7 +51,6 @@ export const BoardCard = memo(function BoardCard({
   showStatus?: boolean;
   /** Its move/change is still being saved. */
   pending?: boolean;
-  assigneeProjectKey?: string;
 }) {
   const type = lookups.types.get(card.type_id);
   const person = card.assignee_id ? lookups.people.get(card.assignee_id) : undefined;
@@ -111,14 +107,7 @@ export const BoardCard = memo(function BoardCard({
         <PointsChip points={card.story_points} />
         <SubtaskRing done={card.children_done} total={card.children} />
         <span className="ml-auto">
-          {assigneeProjectKey ? (
-            <CardAssignee
-              card={card}
-              projectKey={assigneeProjectKey}
-              disabled={pending || dragging}
-              name={person?.display_name ?? "Unassigned"}
-            />
-          ) : person ? (
+          {person ? (
             <Tip label={person.display_name}>
               <span><UserAvatar user={person} size="xs" /></span>
             </Tip>
@@ -130,30 +119,3 @@ export const BoardCard = memo(function BoardCard({
     </div>
   );
 });
-
-function CardAssignee({ card, projectKey, disabled, name }: { card: Card; projectKey: string; disabled?: boolean; name: string }) {
-  const update = useUpdateItem();
-  return (
-    <span
-      className="inline-flex"
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
-      onMouseDown={(event) => event.stopPropagation()}
-      onTouchStart={(event) => event.stopPropagation()}
-    >
-      <AssigneePicker
-        value={card.assignee_id}
-        onChange={(assignee_id) => {
-          if (assignee_id === card.assignee_id || update.isPending) return;
-          const { id, version, key } = card;
-          update.mutate({ item: { id, key, version, project_key: projectKey, assignee_id: card.assignee_id }, patch: { assignee_id } });
-        }}
-        ariaLabel={`Assignee: ${name}`}
-        variant="icon"
-        align="end"
-        disabled={disabled || update.isPending}
-        pending={update.isPending}
-      />
-    </span>
-  );
-}
