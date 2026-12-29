@@ -26,6 +26,8 @@ export const PRIORITY_ICONS = [
   "snowflake", "coffee", "bug", "circle",
 ] as const;
 
+export const STATUS_CATEGORIES = ["todo", "in_progress", "done"] as const;
+
 export const CATEGORY_META = {
   todo: { label: "To do", hint: "Work that hasn't started" },
   in_progress: { label: "In progress", hint: "Work being done" },

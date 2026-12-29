@@ -37,6 +37,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSepa
 import { StatusIcon } from "@/components/common/item-meta";
 import { ViewHeader } from "@/components/common/page";
 import { useItemSheet } from "@/components/items/item-sheet";
+import { STATUS_CATEGORIES } from "@/components/projects/constants";
 import { signalItem } from "@/components/feedback/celebrate";
 import { ApiClientError } from "@/lib/client/api";
 import { rankBetween } from "@/lib/shared/rank";
@@ -94,7 +95,12 @@ export function BoardView({ projectKey }: { projectKey: string }) {
     [data?.types, data?.labels, data?.statuses, data?.people],
   );
   const itemsById = useMemo(() => byId(data?.items), [data?.items]);
-  const grouped = useMemo(() => group(data?.items ?? [], data?.statuses ?? []), [data?.items, data?.statuses]);
+  // The API returns saved positions. Keep that order within each Workflow group.
+  const statuses = useMemo(
+    () => STATUS_CATEGORIES.flatMap((category) => (data?.statuses ?? []).filter((status) => status.category === category)),
+    [data?.statuses],
+  );
+  const grouped = useMemo(() => group(data?.items ?? [], statuses), [data?.items, statuses]);
   const columns = local ?? grouped;
   // Read by the drop finder during a drag, which runs outside rendering.
   const columnsRef = useRef<Columns>(columns);
@@ -354,7 +360,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
           measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
           onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={reset}>
           <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 py-4 md:min-h-[1232px] md:snap-none md:px-6">
-            {data.statuses.map((s) => (
+            {statuses.map((s) => (
               <BoardColumn
                 key={s.id}
                 projectKey={project.key}
@@ -428,7 +434,7 @@ function BoardColumn({
       ref={setNodeRef}
       aria-label={status.name}
       className={cn(
-        "flex max-h-full w-[85vw] max-w-[320px] shrink-0 snap-start flex-col rounded-2xl border border-border/70 bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem] 2xl:max-w-[380px] min-[1920px]:max-w-[420px]",
+        "flex max-h-full w-[85vw] min-w-0 max-w-[320px] shrink-0 snap-start flex-col rounded-2xl border border-border/70 bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem] 2xl:max-w-[380px] min-[1920px]:max-w-[420px]",
         (target || (isOver && !!activeId)) && "border-foreground/20 bg-foreground/[0.06]",
         over && "border-destructive/25",
       )}

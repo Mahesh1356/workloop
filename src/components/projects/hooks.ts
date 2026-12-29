@@ -7,6 +7,7 @@ import { ApiClientError, del, get, patch, post, qs } from "@/lib/client/api";
 import { qk } from "@/lib/client/hooks";
 import type { Enum, Row } from "@/lib/client/types";
 import { prioritiesKey } from "@/components/common/priorities";
+import { pk } from "@/components/planning/hooks";
 
 // ---------------------------------------------------------------------------
 // Types (stable: other features import these)
@@ -203,6 +204,7 @@ export function useInvalidateProject() {
       qc.invalidateQueries({ queryKey: ["project", key.toUpperCase()] }),
       qc.invalidateQueries({ queryKey: qk.projects }),
       qc.invalidateQueries({ queryKey: prioritiesKey }),
+      qc.invalidateQueries({ queryKey: pk.boardPrefix(key.toUpperCase()) }),
     ]);
 }
 
