@@ -29,6 +29,34 @@ const column = (page: Page, name: string) => page.locator(`section[aria-label="$
 const cardsIn = (col: Locator) => col.locator('[aria-roledescription="Draggable ticket"]');
 const titlesIn = (col: Locator) => cardsIn(col).evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") ?? "").replace(/^\S+ /, "")));
 
+test("WL-142: Board columns follow Workflow and keep equal widths", async ({ page }) => {
+  await signIn(page, user);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  const path = `/projects/${key}/statuses`;
+  const { item: testing } = await api(page).post<{ item: { id: string; version: number } }>(path, { name: "Testing", category: "in_progress" });
+  const longName = "LongUnbrokenStatusName".repeat(2);
+  await api(page).post(path, { name: longName, category: "in_progress" });
+  const title = "LongUnbrokenTicketTitle".repeat(6);
+  await createItemViaApi(page, key, { title, status_id: testing.id });
+  const labels = (cols: Locator) => cols.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+  const pair = page.locator(`section[aria-label="Testing"], section[aria-label="${longName}"], section[aria-label="Done"]`);
+  const widths = () => pair.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/p/${key}/board`);
+  await expect.poll(() => labels(pair)).toEqual(["Testing", longName, "Done"]);
+  await expect(column(page, "Testing").getByText(title)).toBeVisible();
+  await expect.poll(async () => new Set(await widths()).size).toBe(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => new Set(await widths()).size).toBe(1);
+
+  // Changing category retains the ticket's status and changes the column's group.
+  await api(page).patch(`${path}/${testing.id}`, { version: testing.version, category: "done" });
+  await page.reload();
+  await expect.poll(() => labels(pair)).toEqual([longName, "Done", "Testing"]);
+  await expect(column(page, "Testing").getByText(title)).toBeVisible();
+});
+
 test("assign and unassign a ticket from its Board card", async ({ page }) => {
   await signIn(page, user);
   const project = await createProjectViaApi(page, { method: "kanban" });

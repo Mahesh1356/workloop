@@ -443,11 +443,15 @@ describe("kanban", () => {
     const a = await addItem(k.project.id, { title: "Open", rank: "a0" });
     const old = await addItem(k.project.id, { title: "Old done", rank: "a1", status_id: k.statuses.done });
     await addItem(k.project.id, { title: "New done", rank: "a2", status_id: k.statuses.done });
+    const reclassified = await addItem(k.project.id, { title: "In a reclassified status", rank: "a3", status_id: k.statuses.review });
     await admin.from("work_items").update({ completed_at: new Date(Date.now() - 20 * 86400000).toISOString() }).eq("id", old.id);
+    const changed = await admin.from("statuses").update({ category: "done" }).eq("id", k.statuses.review);
+    expect(changed.error).toBeNull();
     const b = await r.member.api.get(`/projects/${k.project.key}/board`);
     expect(b.status).toBe(200);
     expect(b.body.scope).toBe("all");
-    expect(b.body.items.map((i: { title: string }) => i.title)).toEqual(["Open", "New done"]);
+    expect(b.body.items.map((i: { title: string }) => i.title)).toEqual(["Open", "New done", "In a reclassified status"]);
+    expect(b.body.items).toContainEqual(expect.objectContaining({ id: reclassified.id, status_id: k.statuses.review, completed_at: null }));
     const bl = await r.member.api.get(`/projects/${k.project.key}/backlog`);
     expect(bl.body.sprints).toEqual([]);
     expect(bl.body.backlog.map((i: { id: string }) => i.id)).toEqual([a.id]);

@@ -16,14 +16,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { StatusIcon } from "@/components/common/item-meta";
 import { del, post } from "@/lib/client/api";
 import type { Enum } from "@/lib/client/types";
-import { CATEGORY_META } from "../constants";
+import { CATEGORY_META, STATUS_CATEGORIES } from "../constants";
 import { ColorDot } from "../pickers";
 import { useInvalidateProject, useProjectMutation, useProjectSummary, type ProjectDetail, type ProjectStatus } from "../hooks";
 import { InlineText, ReadOnlyNote, SectionTitle, SortableList } from "./bits";
 import { CopyFromProject } from "./copy-from-project";
 
 type Cat = Enum<"status_category">;
-const CATS: Cat[] = ["todo", "in_progress", "done"];
 
 export function WorkflowTab({ detail }: { detail: ProjectDetail }) {
   const p = detail.project;
@@ -39,7 +38,7 @@ export function WorkflowTab({ detail }: { detail: ProjectDetail }) {
     const byId = new Map(detail.statuses.map((s) => [s.id, s]));
     return order.map((id) => byId.get(id)).filter(Boolean) as ProjectStatus[];
   }, [detail.statuses, order]);
-  const grouped = CATS.map((c) => ({ cat: c, items: statuses.filter((s) => s.category === c) }));
+  const grouped = STATUS_CATEGORIES.map((c) => ({ cat: c, items: statuses.filter((s) => s.category === c) }));
 
   const reorder = useMutation({
     mutationFn: (ids: string[]) => post(`/projects/${p.key}/statuses/reorder`, { ids }),
@@ -54,7 +53,7 @@ export function WorkflowTab({ detail }: { detail: ProjectDetail }) {
   const nameSaving = (id: string) => update.pendingVars.some((v) => v.s.id === id && "name" in v.patch);
 
   const reorderWithin = (cat: Cat, ids: string[]) => {
-    const full = CATS.flatMap((c) => (c === cat ? ids : statuses.filter((s) => s.category === c).map((s) => s.id)));
+    const full = STATUS_CATEGORIES.flatMap((c) => (c === cat ? ids : statuses.filter((s) => s.category === c).map((s) => s.id)));
     setOrder(full);
     reorder.mutate(full);
   };
@@ -91,7 +90,7 @@ export function WorkflowTab({ detail }: { detail: ProjectDetail }) {
                   <Select value={s.category} disabled={!admin} onValueChange={(v) => update.mutate({ s, patch: { category: v } })}>
                     <SelectTrigger size="sm" className="hidden w-32 sm:flex" aria-label="Group"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {CATS.map((c) => <SelectItem key={c} value={c}>{CATEGORY_META[c].label}</SelectItem>)}
+                      {STATUS_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{CATEGORY_META[c].label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   {admin ? (

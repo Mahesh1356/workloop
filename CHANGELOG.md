@@ -5,6 +5,13 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-29
+
+### Fixed
+
+- Board columns match the Workflow order and stay the same width, even with long status names or ticket titles (WL-142).
+- Tickets stay visible on the Board when their status moves into the Done group without a completion date.
+
 ## [0.3.6] - 2026-12-29
 
 ### Added
