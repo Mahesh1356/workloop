@@ -84,6 +84,7 @@ test("WL-139: open Docs tabs switch pages, preserve edits, and close to a neighb
   await expect(tabs.locator('[aria-current="page"]')).toHaveCount(0);
   await tree.getByText("Third tab", { exact: true }).click();
   await expect(thirdTab).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("button", { name: "Close Third tab" })).toBeVisible();
   await expect(tabs.getByRole("link")).toHaveCount(3);
   await secondTab.click();
   await expect(secondTab).toHaveAttribute("aria-current", "page");

@@ -344,6 +344,7 @@ test("WL-10: anyone can copy a link to one comment; the link scrolls to it and m
   await api(page).del(`/comments/${gone.comment.id}`);
 
   // Bob didn't write these but still gets Copy link (and no Edit or Delete).
+  await api(page).post("/auth/sign-out");
   await signIn(page, bob);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`/p/${key}/items/${item.number}`);
