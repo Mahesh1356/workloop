@@ -1,11 +1,21 @@
 import "server-only";
 import { ApiError, fromDbError, notFound } from "@/lib/api/errors";
 import type { Db } from "@/lib/server/supabase";
+import { MAX_MARKDOWN_PREVIEW_BYTES } from "@/lib/shared/markdown-file";
 
 export const BUCKET = "workloop";
 /** Signed view links last 1 hour; browsers may reuse our redirect a little less than that. */
 export const VIEW_TTL = 3600;
 export const REDIRECT_MAX_AGE = 3000;
+
+export async function readMarkdownFile(db: Db, path: string, size: number) {
+  const tooLarge = () => new ApiError("payload_too_large", "This file is too large to preview. Download it to read the original.");
+  if (size > MAX_MARKDOWN_PREVIEW_BYTES) throw tooLarge();
+  const { data, error } = await db.storage.from(BUCKET).download(path);
+  if (error || !data) throw notFound("Markdown file not found");
+  if (data.size > MAX_MARKDOWN_PREVIEW_BYTES) throw tooLarge();
+  return { markdown: await data.text() };
+}
 
 /** Map errors from the media SQL functions (custom SQLSTATEs) to API errors. */
 export function mediaError(e: { code?: string; message?: string; details?: string | null }): ApiError {
@@ -65,6 +75,14 @@ export async function removeObjects(db: Db, paths: (string | null | undefined)[]
     return false;
   }
   return true;
+}
+
+export async function cancelPendingUpload(db: Db, userId: string, id: string) {
+  const row = await db.from("attachments").select("file_path,thumb_path,status,uploaded_by").eq("id", id).maybeSingle();
+  if (row.error || !row.data || row.data.uploaded_by !== userId) throw notFound("Upload not found");
+  if (row.data.status !== "pending") throw new ApiError("conflict", "This upload is already finished");
+  await removeObjects(db, [row.data.file_path, row.data.thumb_path]);
+  await db.rpc("attachments_discard", { p_ids: [id] });
 }
 
 /** Lazily drop the caller's uploads that never finished (older than a day). One indexed query when there are none. */

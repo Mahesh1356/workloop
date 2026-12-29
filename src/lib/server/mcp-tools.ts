@@ -23,6 +23,11 @@ import * as spacesRoute from "@/app/api/v1/spaces/route";
 import * as spaceRoute from "@/app/api/v1/spaces/[id]/route";
 import * as docRoute from "@/app/api/v1/docs/[id]/route";
 import * as fileRoute from "@/app/api/v1/files/[id]/route";
+import * as uploadRoute from "@/app/api/v1/uploads/route";
+import * as uploadBytesRoute from "@/app/api/v1/uploads/[id]/route";
+import * as completeUploadRoute from "@/app/api/v1/uploads/[id]/complete/route";
+import { cancelPendingUpload } from "@/app/api/v1/uploads/_lib/files";
+import { mcpImagesSchema, parseMcpImages } from "./mcp-images";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -37,10 +42,11 @@ export class ToolError extends Error {}
 class Api {
   constructor(private auth: McpAuth, private origin: string) {}
   async raw(handler: unknown, method: string, path: string, params: Record<string, string> = {}, body?: unknown): Promise<Response> {
+    const binary = body instanceof ArrayBuffer;
     const req = new NextRequest(new URL(path, this.origin), {
       method,
-      headers: body !== undefined ? { "content-type": "application/json" } : {},
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers: body !== undefined ? { "content-type": binary ? "application/octet-stream" : "application/json" } : {},
+      body: binary ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
     attachMcpAuth(req, this.auth);
     return (handler as Handler)(req, { params: Promise.resolve(params) });
@@ -129,6 +135,54 @@ type Tool = {
 };
 
 const str = (description: string) => ({ type: "string", description });
+const imageInput = {
+  ...mcpImagesSchema,
+  description: "Optional inline image attachments. Send file_name, mime_type, standard base64 bytes, and optional alt_text. Up to four images and 2 MB combined. Use only images supplied by the user.",
+};
+
+function validatedImages(value: unknown) {
+  try {
+    return parseMcpImages(value);
+  } catch (error) {
+    throw new ToolError(error instanceof Error ? error.message : "Invalid image attachments");
+  }
+}
+
+type AttachedImage = { file_name: string; id: string; url: string; alt: string | null };
+type FailedImage = { file_name: string; error: string };
+
+async function attachImages(ctx: Ctx, target: { docId: string } | { workItemId: string }, images: ReturnType<typeof parseMcpImages>) {
+  const attached: AttachedImage[] = [];
+  const failed: FailedImage[] = [];
+  for (const image of images) {
+    let id: string | undefined;
+    try {
+      const start = await ctx.api.call<{ id: string }>(uploadRoute.POST, "POST", "/api/v1/uploads", {}, {
+        ...target, kind: "image", fileName: image.fileName, mime: image.mime, size: image.bytes.length,
+      });
+      id = start.id;
+      const path = `/api/v1/uploads/${id}`;
+      await ctx.api.call(uploadBytesRoute.PUT, "PUT", path, { id }, Uint8Array.from(image.bytes).buffer);
+      const { file } = await ctx.api.call<{ file: { id: string; url: string } }>(
+        completeUploadRoute.POST, "POST", `${path}/complete`, { id },
+      );
+      attached.push({ file_name: image.fileName, id: file.id, url: file.url, alt: image.alt });
+    } catch (error) {
+      if (id) await cancelPendingUpload(ctx.auth.db, ctx.auth.user.id, id).catch(() => {});
+      failed.push({ file_name: image.fileName, error: error instanceof ToolError ? error.message : "Couldn’t upload this image" });
+    }
+  }
+  return { attached, failed };
+}
+
+function withInlineImages(text: string, images: AttachedImage[]) {
+  const content = textToTiptap(text);
+  content.content.push(...images.map((image) => ({
+    type: "image",
+    attrs: { src: image.url, fileId: image.id, alt: image.alt },
+  })));
+  return content;
+}
 
 export const TOOLS: Tool[] = [
   {
@@ -325,6 +379,7 @@ export const TOOLS: Tool[] = [
         project: str("Project key"),
         title: str("Short title"),
         description: str("Plain text or simple Markdown"),
+        images: imageInput,
         type: str("Ticket type name, e.g. Task or Bug"),
         status: str("Status name"),
         priority: { type: "string", enum: ["none", "low", "medium", "high", "urgent"] },
@@ -336,6 +391,7 @@ export const TOOLS: Tool[] = [
       required: ["project", "title"],
     },
     run: async (ctx, a) => {
+      const images = validatedImages(a.images);
       const key = String(a.project).toUpperCase();
       const meta = await ctx.meta(key);
       const body: Record<string, unknown> = { title: a.title };
@@ -352,7 +408,22 @@ export const TOOLS: Tool[] = [
         body.parent_id = pd.item.id;
       }
       const r = await ctx.api.call(itemsRoute.POST, "POST", `/api/v1/projects/${key}/items`, { key }, body);
-      return { created: await summarize(ctx, r.item, meta) };
+      const created = await summarize(ctx, r.item, meta);
+      if (!images.length) return { created };
+
+      const results = await attachImages(ctx, { workItemId: r.item.id }, images);
+      let inlineError: string | undefined;
+      if (results.attached.length) {
+        try {
+          await ctx.api.call(itemPatchRoute.PATCH, "PATCH", `/api/v1/items/${r.item.id}`, { id: r.item.id }, {
+            version: r.item.version,
+            description: withInlineImages(a.description ?? "", results.attached),
+          });
+        } catch (error) {
+          inlineError = error instanceof ToolError ? error.message : "Couldn’t insert the attachments into the description";
+        }
+      }
+      return { created, images: { ...results, inline_error: inlineError } };
     },
   },
   {
@@ -424,13 +495,27 @@ export const TOOLS: Tool[] = [
     scope: "write",
     inputSchema: {
       type: "object",
-      properties: { space_id: str("Space id from list_doc_spaces"), title: str("Page title"), text: str("Page content (plain text or simple Markdown)"), parent_id: str("Parent page id, to nest it") },
+      properties: { space_id: str("Space id from list_doc_spaces"), title: str("Page title"), text: str("Page content (plain text or simple Markdown)"), parent_id: str("Parent page id, to nest it"), images: imageInput },
       required: ["space_id", "title"],
     },
     run: async (ctx, a) => {
+      const images = validatedImages(a.images);
       const r = await ctx.api.call(docsRoute.POST, "POST", "/api/v1/docs", {}, { space_id: a.space_id, title: a.title, parent_id: a.parent_id ?? null });
-      if (a.text) await writeDoc(ctx, r.doc.id, a.text, a.title);
-      return { created: { id: r.doc.id, title: r.doc.title } };
+      const created = { id: r.doc.id, title: r.doc.title };
+      if (!images.length) {
+        if (a.text) await writeDoc(ctx, r.doc.id, a.text, a.title);
+        return { created };
+      }
+      const results = await attachImages(ctx, { docId: r.doc.id }, images);
+      let contentError: string | undefined;
+      if (a.text || results.attached.length) {
+        try {
+          await writeDoc(ctx, r.doc.id, a.text ?? "", a.title, results.attached);
+        } catch (error) {
+          contentError = error instanceof ToolError ? error.message : "Couldn’t save the page content";
+        }
+      }
+      return { created, images: results, content_error: contentError };
     },
   },
   {
@@ -543,9 +628,9 @@ export const TOOLS: Tool[] = [
 ];
 
 /** Replace a page's content through the same save path the editor uses (merges with live editors). */
-async function writeDoc(ctx: Ctx, docId: string, text: string, title?: string) {
+async function writeDoc(ctx: Ctx, docId: string, text: string, title?: string, images: AttachedImage[] = []) {
   const detail = await ctx.api.call(docRoute.GET, "GET", `/api/v1/docs/${docId}`, { id: docId });
-  const content = textToTiptap(text);
+  const content = withInlineImages(text, images);
   const { update } = restoreState(detail.ydoc_state ? fromB64(detail.ydoc_state) : null, content);
   await ctx.api.call(docSaveRoute.POST, "POST", `/api/v1/docs/${docId}/save`, { id: docId }, { update: toB64(update), content, ...(title ? { title } : {}) });
 }

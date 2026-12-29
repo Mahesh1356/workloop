@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useParams } from "next/navigation";
 import { format } from "date-fns";
 import { FileX } from "lucide-react";
@@ -8,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { WorkloopMark } from "@/components/brand/workloop-mark";
 import { DOC_CLASS } from "./doc-styles";
+import { MarkdownContent, MarkdownPreview } from "./markdown-preview";
+import { markdownFileUrl } from "@/lib/shared/markdown-file";
 
 type PublicPage = { title: string; icon: string | null; html: string; updated_at: string };
 
@@ -65,7 +68,7 @@ export function PublicDoc() {
             {page.icon ? <div className="mb-4 text-5xl leading-none">{page.icon}</div> : null}
             <h1 className="text-3xl font-bold tracking-tight md:text-[2.5rem] md:leading-tight">{page.title}</h1>
             <p className="mt-2 text-xs text-muted-foreground">Updated {format(new Date(page.updated_at), "PP")}</p>
-            <div className={cn(DOC_CLASS, "mt-8 [&_input]:pointer-events-none")} dangerouslySetInnerHTML={{ __html: page.html }} />
+            <PublicDocBody key={token} html={page.html} token={token} />
           </article>
         )}
       </main>
@@ -76,5 +79,27 @@ export function PublicDoc() {
         </div>
       </footer>
     </div>
+  );
+}
+
+function PublicDocBody({ html, token }: { html: string; token: string }) {
+  const [previews, setPreviews] = useState<{ element: HTMLElement; preview: React.ReactNode }[]>([]);
+  const attachPreviews = useCallback((body: HTMLDivElement | null) => {
+    if (!body) return;
+    const blocks = body.querySelectorAll<HTMLElement>('[data-type="markdownFile"] [data-markdown-preview]');
+    setPreviews(Array.from(blocks).flatMap((element) => {
+      const block = element.closest('[data-type="markdownFile"]');
+      const source = element.getAttribute("data-markdown-source");
+      if (source !== null) return [{ element, preview: <MarkdownContent source={source} /> }];
+      const id = block?.getAttribute("data-markdown-file-id");
+      const url = markdownFileUrl(id, token);
+      return url ? [{ element, preview: <MarkdownPreview url={`${url}?preview=markdown`} /> }] : [];
+    }));
+  }, [token]);
+  return (
+    <>
+      <div ref={attachPreviews} className={cn(DOC_CLASS, "mt-8 [&_input]:pointer-events-none")} dangerouslySetInnerHTML={{ __html: html }} />
+      {previews.map(({ element, preview }, index) => createPortal(preview, element, index))}
+    </>
   );
 }

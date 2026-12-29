@@ -143,9 +143,9 @@ function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; m
               <div className="rounded-xl border bg-muted/20 p-2">{props}</div>
             </div>
             <FromFormBlock itemId={item.id} formId={item.form_id} />
-            <SubtasksSection detail={detail} meta={meta} canEdit={canEdit} onOpen={onOpen} />
             <LinksSection detail={detail} canEdit={canEdit} onOpen={onOpen} />
             <FileAttachments target={{ workItemId: item.id }} canEdit={canEdit} />
+            <SubtasksSection detail={detail} meta={meta} canEdit={canEdit} onOpen={onOpen} />
             <DocsSection docs={detail.docs} />
             <IntercomSection itemId={item.id} canEdit={canEdit} />
             <Timeline detail={detail} meta={meta} canModerate={role === "admin"} canComment={!!role && !item.deleted_at} onOpen={onOpen} />

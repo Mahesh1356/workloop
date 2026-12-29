@@ -7,7 +7,7 @@ describe("docs '/' menu", () => {
 
   it("keeps the shared blocks and adds the page-only ones once each", () => {
     const ids = items.map((i) => i.id);
-    for (const id of ["table", "image", "details", "math-block", "math-inline", "youtube", "twitch", "audio", "file", "emoji", "hr", "mention"]) {
+    for (const id of ["table", "image", "details", "math-block", "math-inline", "youtube", "twitch", "audio", "file", "markdown-file", "emoji", "hr", "mention"]) {
       expect(ids.filter((x) => x === id)).toHaveLength(1);
     }
   });

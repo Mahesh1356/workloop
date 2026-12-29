@@ -61,7 +61,7 @@ export function EmailAdmin() {
   return (
     <SettingsPage
       title="Email"
-      description="Connect your own email account (SMTP) so Workloop can send notification emails. One connection for the whole workspace; every project uses it."
+      description="Connect your email account (SMTP) to send notifications and invitations for the workspace."
     >
       {q.isPending ? <AppCardGridSkeleton count={1} /> : q.error ? <p className="text-sm text-destructive">{q.error.message}</p> : <EmailCard view={q.data} />}
     </SettingsPage>
@@ -123,7 +123,7 @@ function EmailCard({ view }: { view: EmailView }) {
         icon={<Mail className="size-5" />}
         name="Email (SMTP)"
         status={status}
-        text="Workloop sends notification emails through this account. Nothing is saved until Workloop logs in and a test email reaches you."
+        text="Workloop sends notifications and invitations through this account. Nothing is saved until Workloop logs in and a test email reaches you."
         aside={sw}
         testId="email-panel"
         note={

@@ -5,7 +5,19 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-29
+
+### Added
+
+- Send invitations to several people at once from onboarding or Settings › People when workspace email is connected. You can also create one-time links to share yourself.
+- Keep multiple Docs open in tabs above the editor. Open tabs stay available when you switch spaces during the same browser session.
+- Paste Markdown into Docs to format it in the editor, or upload a Markdown file and edit its contents in the document.
+- Create tickets and Docs with inline image attachments through the AI connection (WL-140).
+- Open PDFs, images, Markdown, plain text and CSV links in a closable preview in Docs and tickets (WL-141).
+
 ### Changed
+
+- Sub-tasks appear below Links and Attachments in ticket details.
 - Profile: "Signed-in phones" shows only once you've signed in on a phone, since the phone app isn't out yet.
 - Pages no longer sit in a narrow centred column: Integrations, Settings, Project settings, Inbox, forms and doc space homes use the full width (app cards add columns as the screen grows). Doc pages and the client portal stay centred for reading.
 - The client portal switch moved from a project's Integrations tab to Project settings › Client portal. Integrations now shows only apps, with tabs for each kind and status chips.
@@ -16,18 +28,22 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 - Light is the default theme for new installs and new browsers. Anyone who already picked a theme keeps it.
 - A theme button (Light, Dark, System) sits next to the notification bell in the header.
-- Board columns are 1200px tall on tablets and larger, so more tickets show at once.
+- Board columns have more room for tickets on tablets and larger screens.
 - Settings › People: People and Invites are now two tabs, each with a count.
-- Settings › Teams: each card shows 5 people (leads first, then A–Z); See all opens a side panel with search and Add people.
+- Settings › Teams shows up to five people on each card, with leads first and names in alphabetical order within each group. **See all** opens a side panel with search and **Add people**.
 - Settings › Roles: roles are listed by level, highest first.
 - Settings › Security: two-step sign-in shows a status card (on or off, how many people use it, who hasn't set it up) and the rule below it, with the one step to unlock the switch shown inline.
 - Settings › Roles: each access level has its own colour (Owner amber, Admin violet, Member blue, Guest and Viewer grey), so custom roles show which level they're built on.
 
+### Fixed
+
+- Setup has show/hide controls for the owner password and Workloop secret. Signed-in users who revisit the sign-in page go to the app or to two-step verification if required.
+
 ### Fixed (QA on 0.3.5, WL-34 to WL-54)
 
 - The browser tab names the page you're on, then the project, then the workspace (e.g. "List · Customer Portal · Acme"); a ticket shows its key and title. It updates as you move around, not only on reload. The icon is always Workloop's (WL-48).
-- Dashboard: the storage meter shows only for admins who manage media. Onboarding says invites are links you share, not emails. Archiving a project shows an Undo button (WL-49).
-- Browser tests: Mac keyboard shortcuts for Home/End, wait for comment saves, focus before typing, slower placeholder check (WL-50).
+- Dashboard: the storage meter shows only for admins who manage media. Archiving a project shows an Undo button (WL-49).
+- Browser tests: Mac keyboard shortcuts for Home/End, wait for comment saves, focus before typing, slower placeholder check (WL-50). The forms journey verifies that the List filter hides form-created tickets and keeps manually filed tickets visible.
 - Accessibility: labels on the Blocked switch, date format and profile picture upload; stronger red and green text in light mode; clearer menu labels and ⌘K hint; progress bars read out their percent.
 - New ticket fits on phones: Create ticket and the toolbar no longer run off the screen (WL-34).
 - Settings › Roles no longer crashes when New role is pressed before the list loads (WL-35).
@@ -35,7 +51,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Doc header fits at any width: extra buttons move into More, and the pages tree opens as a panel below 1024px (WL-37).
 - No more hydration error (React #418) when a saved session loads before the page (WL-38).
 - Dashboard project cards and Settings › Activity filters fit on phones and at 1024px (WL-39, WL-40).
-- The activity log names the ticket for comment entries (WL-41).
+- Activity log entries for ticket comments show the ticket and appear under its project filter (WL-41).
 - Accessibility: named controls, no nested controls in backlog rows and the docs tree, better contrast (WL-42).
 - The description box says "Add a description…" to people who can edit, even if their rights load late (WL-43).
 - Tab rows scroll to the current tab on phones (WL-44); the timeline Views button and Integrations search fit (WL-45).

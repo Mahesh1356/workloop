@@ -1,4 +1,4 @@
-import { test, expect, createUser, signIn, type E2EUser } from "./fixtures";
+import { api, test, expect, createUser, signIn, type E2EUser } from "./fixtures";
 
 let first: E2EUser;
 let second: E2EUser;
@@ -15,6 +15,8 @@ test("other tabs follow when someone signs in as another account, or signs out",
   await expect(page.getByText(first.email)).toBeVisible();
 
   const other = await page.context().newPage();
+  // Replace the shared session as the account-switch flow does, without broadcasting sign-out.
+  await api(other).post("/auth/sign-out");
   await signIn(other, second);
   await expect(other.getByText(second.email)).toBeVisible();
 

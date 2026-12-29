@@ -5,7 +5,7 @@
 // of the page, so people editing at the same time never get a broken local
 // address. When the upload finishes, the real image goes in at the spot the
 // preview has moved to.
-import { Extension, type Editor } from "@tiptap/core";
+import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import {
@@ -15,14 +15,22 @@ import {
 } from "@tiptap/y-tiptap";
 import type * as Y from "yjs";
 
-type Meta = { add: { id: string; pos: number; src: string } } | { remove: string };
+type Meta = { add: { id: string; pos: number; src: string | null } } | { remove: string };
 
 const key = new PluginKey<DecorationSet>("wl-doc-upload");
 
-function previewDom(src: string) {
+function previewDom(src: string | null) {
   const figure = document.createElement("span");
-  figure.className = "wl-upload-preview";
   figure.contentEditable = "false";
+  const label = document.createElement("span");
+  label.setAttribute("role", "status");
+  if (!src) {
+    figure.className = "wl-markdown-file-message";
+    label.textContent = "Uploading Markdown…";
+    figure.append(label);
+    return figure;
+  }
+  figure.className = "wl-upload-preview";
   const img = document.createElement("img");
   img.src = src;
   img.alt = "";
@@ -30,9 +38,7 @@ function previewDom(src: string) {
   const shine = document.createElement("span");
   shine.className = "skeleton wl-upload-shine";
   shine.setAttribute("aria-hidden", "true");
-  const label = document.createElement("span");
   label.className = "wl-upload-label";
-  label.setAttribute("role", "status");
   label.textContent = "Uploading…";
   figure.append(img, shine, label);
   return figure;
@@ -92,7 +98,7 @@ function placeholderPos(state: EditorState, id: string): number | null {
   return pos === null ? null : Math.min(Math.max(pos, 0), state.doc.content.size);
 }
 
-export function showUploadPreview(editor: Editor, id: string, src: string, pos?: number) {
+export function showUploadPreview(editor: Editor, id: string, src: string | null, pos?: number) {
   const at = typeof pos === "number" ? pos : editor.state.selection.from;
   const y = liveSync(editor.state);
   if (y) {
@@ -106,13 +112,13 @@ export function showUploadPreview(editor: Editor, id: string, src: string, pos?:
 }
 
 /**
- * Swaps the preview for the stored image, or just removes it (`node` null, a
+ * Swaps the preview for the stored blocks, or just removes it (`node` null, a
  * failed upload). Leaves the cursor where the person is typing.
  */
-export function finishUploadPreview(editor: Editor, id: string, node: Record<string, unknown> | null) {
-  if (editor.isDestroyed) return;
-  const pos = placeholderPos(editor.state, id);
+export function finishUploadPreview(editor: Editor, id: string, node: JSONContent | JSONContent[] | null) {
+  const pos = editor.isDestroyed ? null : placeholderPos(editor.state, id);
   livePositions.delete(id);
+  if (editor.isDestroyed) return;
   const remove = () => editor.view.dispatch(editor.state.tr.setMeta(key, { remove: id } satisfies Meta));
   if (pos === null || !node) return remove();
   editor.chain().insertContentAt(pos, node, { updateSelection: false }).run();

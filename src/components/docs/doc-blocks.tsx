@@ -4,9 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { isValidYoutubeUrl } from "@tiptap/extension-youtube";
 import { isValidTwitchUrl } from "@tiptap/extension-twitch";
-import { ChevronRight, Music, Paperclip, Radical, SmilePlus, Sigma, SquarePlay, Tv } from "lucide-react";
+import { ChevronRight, FileText, Music, Paperclip, Radical, SmilePlus, Sigma, SquarePlay, Tv } from "lucide-react";
 import { slashItems, type SlashItem } from "@/components/editor/slash-menu";
 import { cn } from "@/lib/utils";
+import { MARKDOWN_FILE_NODE } from "@/lib/shared/markdown-file";
 
 /**
  * A question the editor asks in a small box at the cursor (no popup window):
@@ -135,6 +136,14 @@ export function docSlashItems({ pickImage, pickFile, ask }: DocBlockHooks): Slas
           },
         });
       },
+    },
+    {
+      id: "markdown-file",
+      title: "Markdown",
+      hint: "Write, paste or upload Markdown",
+      icon: <FileText />,
+      keywords: "md markdown file viewer upload",
+      run: (e, r) => e.chain().focus().insertContentAt(r, { type: MARKDOWN_FILE_NODE, content: [{ type: "paragraph" }] }).run(),
     },
     {
       id: "file",

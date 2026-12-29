@@ -3,7 +3,7 @@
 import { announceAccount, prepareForNewAccount } from "@/lib/client/account-sync";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
+import { CheckCircle2, CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,26 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { post } from "@/lib/client/api";
 
 type Status = { configured: boolean; missing: string[]; database?: boolean; databaseError?: string; hasOwner: boolean };
+
+function PrivateInput({ fieldName, ...props }: Omit<React.ComponentProps<typeof Input>, "type"> & { fieldName: string }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <Input {...props} type={visible ? "text" : "password"} className="pr-12" />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        className="absolute inset-e-1 top-1/2 -translate-y-1/2 text-muted-foreground"
+        aria-label={`${visible ? "Hide" : "Show"} ${fieldName}`}
+        aria-controls={props.id}
+        onClick={() => setVisible((value) => !value)}
+      >
+        {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+      </Button>
+    </div>
+  );
+}
 
 export default function SetupPage() {
   const router = useRouter();
@@ -22,7 +42,7 @@ export default function SetupPage() {
 
   useEffect(() => {
     fetch("/api/v1/setup/status").then((r) => r.json()).then((s: Status) => {
-      if (s.hasOwner) router.replace("/sign-in");
+      if (s.hasOwner) router.replace("/my-work");
       else setStatus(s);
     });
   }, [router]);
@@ -86,12 +106,12 @@ export default function SetupPage() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required minLength={10} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+              <PrivateInput id="password" fieldName="password" required minLength={10} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
               <p className="text-xs text-muted-foreground">At least 10 characters.</p>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="secret">WORKLOOP_SECRET</Label>
-              <Input id="secret" type="password" required autoComplete="off" value={form.secret} onChange={(e) => setForm({ ...form, secret: e.target.value })} />
+              <PrivateInput id="secret" fieldName="WORKLOOP_SECRET" required autoComplete="off" value={form.secret} onChange={(e) => setForm({ ...form, secret: e.target.value })} />
               <p className="text-xs text-muted-foreground">The secret you saved during deploy. It proves you own this deployment.</p>
             </div>
             <Button type="submit" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : null} Create owner account</Button>

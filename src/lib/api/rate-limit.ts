@@ -10,6 +10,8 @@ export const LIMITS = {
   mfa: { limit: 5, window: 5 * 60 },
   api: { limit: 300, window: 60 },
   invite: { limit: 50, window: 60 * 60 },
+  invite_email: { limit: 10, window: 60 * 60 },
+  file_preview: { limit: 30, window: 60 },
   public_doc: { limit: 60, window: 60 },
   upload: { limit: 30, window: 60 * 60 },
   setup: { limit: 10, window: 15 * 60 },

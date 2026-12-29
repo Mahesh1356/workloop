@@ -11,7 +11,9 @@ import { PendingButton } from "@/components/common/pending-button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { TreeSkeleton } from "@/components/app/skeletons";
-import { NavOutlet } from "@/components/app/shell/nav-pending";
+import { NavOutlet, usePendingPath } from "@/components/app/shell/nav-pending";
+import { routeFrame } from "@/components/app/skeletons";
+import { useMe } from "@/lib/client/hooks";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { ApiClientError, post } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,7 @@ import { PageTree } from "./page-tree";
 import { SpaceIcon } from "./pickers";
 import { SpaceSettingsDialog } from "./space-settings-dialog";
 import type { SpaceDetail } from "./types";
+import { OpenDocTabs } from "./open-doc-tabs";
 
 type ShellCtx = { openTree: () => void; openSettings: (tab?: "general" | "members") => void };
 const SpaceShellContext = createContext<ShellCtx>({ openTree: () => {}, openSettings: () => {} });
@@ -66,6 +69,15 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
   const params = useParams<{ spaceId: string; docId?: string }>();
   const spaceId = params.spaceId;
   const { data, error, isPending } = useSpace(spaceId);
+  const userId = useMe().data?.user.user_id;
+  const pendingPath = usePendingPath();
+  const pending = pendingPath ? routeFrame(pendingPath) : null;
+  const opening = pending?.kind === "space" ? pending : null;
+  const currentDoc = data?.docs.find((doc) => doc.id === params.docId);
+  const openingDoc = opening?.spaceId === spaceId ? data?.docs.find((doc) => doc.id === opening.docId) : undefined;
+  const tab = opening?.docId
+    ? { id: opening.docId, spaceId: opening.spaceId, title: openingDoc?.title || "Opening document…" }
+    : currentDoc && { id: currentDoc.id, spaceId, title: currentDoc.title || "Untitled" };
   const [treeOpen, setTreeOpen] = useState(false);
   const [settings, setSettings] = useState<{ open: boolean; tab: "general" | "members" }>({ open: false, tab: "general" });
   const invalidate = useInvalidateDocs();
@@ -107,7 +119,7 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
     <>
       <SpaceHeader detail={data} inSheet={inSheet} onSettings={(tab = "general") => setSettings({ open: true, tab })} />
       <div className="px-1 pb-6">
-        <PageTree spaceId={spaceId} docs={data.docs} trash={data.trash} activeId={params.docId} canEdit={canEdit} onNavigate={() => setTreeOpen(false)} />
+        <PageTree spaceId={spaceId} docs={data.docs} trash={data.trash} activeId={opening?.spaceId === spaceId ? opening.docId : params.docId} canEdit={canEdit} onNavigate={() => setTreeOpen(false)} />
       </div>
     </>
   ) : (
@@ -144,6 +156,7 @@ export function SpaceLayout({ children }: { children: ReactNode }) {
               ) : null}
             </div>
           ) : null}
+          {userId ? <OpenDocTabs userId={userId} docId={params.docId} pendingDoc={tab} /> : null}
           <NavOutlet scope="space">{children}</NavOutlet>
         </div>
       </div>

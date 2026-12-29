@@ -22,6 +22,7 @@ import { Audio } from "@tiptap/extension-audio";
 import { TableOfContents } from "@tiptap/extension-table-of-contents";
 import { common, createLowlight } from "lowlight";
 import { richTextExtensions, type WlImage } from "@/components/editor/schema";
+import { MarkdownFile } from "./markdown-file";
 
 /** Yjs fragment name used by @tiptap/extension-collaboration (its default). */
 export const YDOC_FIELD = "default";
@@ -41,6 +42,7 @@ type SchemaOpts = {
   onMathClick?: (node: PMNode, pos: number, kind: "inline" | "block") => void;
   /** The image block to use in the browser editor (same stored format as WlImage). */
   image?: typeof WlImage;
+  markdownFile?: typeof MarkdownFile;
 };
 
 /**
@@ -49,7 +51,7 @@ type SchemaOpts = {
  * syntax colours, video and audio embeds and heading anchors for the table of
  * contents. When editing together, Yjs keeps its own undo history.
  */
-export function docSchemaExtensions({ readOnly = false, collaborative = false, suggestions, embedHost = "localhost", scrollParent, onMathClick, image }: SchemaOpts = {}): AnyExtension[] {
+export function docSchemaExtensions({ readOnly = false, collaborative = false, suggestions, embedHost = "localhost", scrollParent, onMathClick, image, markdownFile = MarkdownFile }: SchemaOpts = {}): AnyExtension[] {
   return [
     ...richTextExtensions({ readOnly, undoRedo: !collaborative, suggestions, codeBlock: false, image }),
     // Text styles
@@ -74,6 +76,7 @@ export function docSchemaExtensions({ readOnly = false, collaborative = false, s
     Youtube.configure({ nocookie: true, modestBranding: true, width: 640, height: 360, HTMLAttributes: { class: "wl-embed" } }),
     Twitch.configure({ parent: embedHost, autoplay: false, width: 640, height: 360, HTMLAttributes: { class: "wl-embed" } }),
     Audio.configure({ controls: true, preload: "metadata", HTMLAttributes: { class: "wl-audio" } }),
+    markdownFile,
     // An id on every heading, so the table of contents and links can jump to it.
     TableOfContents.configure({ anchorTypes: ["heading"], ...(scrollParent ? { scrollParent } : {}) }),
   ];

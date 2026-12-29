@@ -18,6 +18,9 @@ import { TableMenu } from "@/components/editor/table-menu";
 import { EditorImage } from "@/components/editor/image-view";
 import { useItemSheet } from "@/components/items/item-sheet";
 import { cn } from "@/lib/utils";
+import { useFileLinkPreview } from "@/components/files/linked-file-preview";
+import { isMarkdownFile, MARKDOWN_FILE_NODE, readMarkdownSource } from "@/lib/shared/markdown-file";
+import { markdownContent, markdownFromClipboard } from "@/components/editor/markdown";
 import { docSchemaExtensions, YDOC_FIELD } from "./doc-schema";
 import { DOC_CLASS } from "./doc-styles";
 import { BlockHandle } from "./block-handle";
@@ -27,6 +30,7 @@ import { DocFormatBubble } from "./doc-format-bubble";
 import { EmojiSuggest } from "./emoji-suggest";
 import { finishUploadPreview, showUploadPreview, UploadPlaceholder } from "./upload-placeholder";
 import { pastedFiles } from "@/components/editor/paste";
+import { InteractiveMarkdownFile } from "./markdown-file-view";
 import "./doc-editor.css";
 import type { LiveUser } from "./use-live-doc";
 
@@ -34,6 +38,7 @@ export { DOC_CLASS } from "./doc-styles";
 
 const PICK_FILE_EVENT = "wl-doc-pick-file";
 const EDIT_MATH_EVENT = "wl-doc-edit-math";
+let nextMarkdownUpload = 0;
 
 export type DocEditorProps = {
   docId: string;
@@ -52,6 +57,7 @@ export type DocEditorProps = {
 /** The full docs editor: collaborative Tiptap with slash menu, mentions, emoji, maths, embeds, tables, images and a bubble toolbar. */
 export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, focusMode = false, showHidden = false, className }: DocEditorProps) {
   useMentionPeople();
+  const { onLinkClick, dialog } = useFileLinkPreview();
   const sheet = useItemSheet();
   const fileInput = useRef<HTMLInputElement>(null);
   const anyFileInput = useRef<HTMLInputElement>(null);
@@ -118,21 +124,47 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
     [docId],
   );
 
-  /** Pasted or dropped files: pictures go in as images, everything else as links. */
+  const insertMarkdownFiles = useCallback(async (files: File[], pos?: number) => {
+    const ed = editorRef.current;
+    if (!ed?.isEditable) return;
+    const id = `markdown-${++nextMarkdownUpload}`;
+    showUploadPreview(ed, id, null, pos);
+    const nodes = await Promise.all(files.map(async (file) => {
+      try {
+        const [up, source] = await Promise.all([uploadFile(file, { docId }), readMarkdownSource(file)]);
+        return {
+          type: MARKDOWN_FILE_NODE,
+          attrs: { fileId: up.id, fileName: up.fileName || file.name, sourceLoaded: source !== null },
+          content: source !== null ? markdownContent(ed.schema, source).toJSON() ?? [{ type: "paragraph" }] : [],
+        };
+      } catch (error) {
+        toast.error(`Couldn't upload ${file.name}: ${error instanceof Error ? error.message : "Upload failed"}`);
+        return null;
+      }
+    }));
+    const content = nodes.filter((node) => node !== null);
+    finishUploadPreview(ed, id, ed.isEditable && content.length ? content : null);
+  }, [docId]);
+
+  /** Pictures and Markdown get blocks. Other attachments stay as links. */
   const addFiles = useMemo(
     () => (files: File[], pos?: number) => {
-      const isPicture = (f: File) => f.type.startsWith("image/") && f.type !== "image/svg+xml";
+      const isMarkdown = (f: File) => isMarkdownFile(f.name, f.type);
+      const isPicture = (f: File) => !isMarkdown(f) && f.type.startsWith("image/") && f.type !== "image/svg+xml";
       const pictures = files.filter(isPicture);
-      const others = files.filter((f) => !isPicture(f));
+      const markdown = files.filter(isMarkdown);
+      const others = files.filter((f) => !isPicture(f) && !isMarkdown(f));
       if (pictures.length) void insertImages(pictures, pos);
+      if (markdown.length) void insertMarkdownFiles(markdown, pos);
       if (others.length) void insertFiles(others, pos);
     },
-    [insertImages, insertFiles],
+    [insertImages, insertFiles, insertMarkdownFiles],
   );
 
   const [extensions] = useState(() => [
     ...docSchemaExtensions({
       image: EditorImage,
+      markdownFile: InteractiveMarkdownFile.configure({ docId }),
       collaborative: true,
       suggestions: mentionSuggestions("wl-doc"),
       embedHost: typeof window === "undefined" ? undefined : window.location.hostname,
@@ -161,7 +193,11 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
     }),
     Collaboration.configure({ document: ydoc, field: YDOC_FIELD }),
     CollaborationCaret.configure({ provider: { awareness }, user: user ? { name: user.name, color: user.color } : { name: "Someone", color: "#a1a1aa" } }),
-    SlashCommand(() => docSlashItems({ pickImage: () => pickDocImage(docId), pickFile: () => window.dispatchEvent(new CustomEvent(PICK_FILE_EVENT, { detail: docId })), ask: setAsking })),
+    SlashCommand(() => docSlashItems({
+      pickImage: () => pickDocImage(docId),
+      pickFile: () => window.dispatchEvent(new CustomEvent(PICK_FILE_EVENT, { detail: docId })),
+      ask: setAsking,
+    })),
   ]);
 
   const editor = useEditor({
@@ -170,11 +206,24 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
     immediatelyRender: false,
     editorProps: {
       attributes: { class: "min-h-[50vh] pb-32 outline-none", spellcheck: "true", "aria-label": "Page content" },
-      handlePaste: (_view, event) => {
+      handlePaste: (view, event) => {
+        const clipboardFiles = Array.from(event.clipboardData?.files ?? []);
+        if (clipboardFiles.some((file) => isMarkdownFile(file.name, file.type))) {
+          addFiles(clipboardFiles);
+          return true;
+        }
         const files = pastedFiles(event.clipboardData);
-        if (!files.length) return false;
-        addFiles(files);
-        return true;
+        if (files.length) {
+          addFiles(files);
+          return true;
+        }
+        if (view.state.selection.$from.parent.type.spec.code) return false;
+        const { $from } = view.state.selection;
+        let depth = $from.depth;
+        while (depth > 0 && $from.node(depth).type.name !== MARKDOWN_FILE_NODE) depth--;
+        const inMarkdown = depth > 0;
+        const html = markdownFromClipboard(event.clipboardData, inMarkdown);
+        return html ? view.pasteHTML(html) : false;
       },
       handleDrop: (view, event, _slice, moved) => {
         if (moved) return false;
@@ -237,6 +286,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
   return (
     <div
       className={cn(DOC_CLASS, "relative", focusMode && "wl-focus-mode", className)}
+      onClickCapture={onLinkClick}
       onKeyDownCapture={(e) => {
         // Cmd/Ctrl+K with text selected adds a link (otherwise it stays the app's search).
         if (editable && e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && editor && !editor.state.selection.empty && openLinkRef.current) {
@@ -261,6 +311,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
       {editor && editable ? <BlockHandle editor={editor} /> : null}
       {editor && editable ? <TableMenu editor={editor} pluginKey="wlDocTable" /> : null}
       <EditorContent editor={editor} />
+      {dialog}
       <input
         ref={fileInput}
         type="file"

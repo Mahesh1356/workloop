@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorText } from "@/lib/client/action-toast";
-import { ArrowLeft, ArrowRight, Building2, Check, FolderKanban, Link2, PartyPopper, Plus, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, FolderKanban, Link2, Mail, PartyPopper, Plus, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,10 +20,11 @@ import { ApiClientError, get, patch, post } from "@/lib/client/api";
 import { isAdmin, qk, useMe, useProjects } from "@/lib/client/hooks";
 import type { Me, Row } from "@/lib/client/types";
 import { projectKey, suggestKey } from "@/lib/shared/schemas";
+import { parseInviteEmails } from "@/lib/shared/invite-email";
 import { cn } from "@/lib/utils";
 import { sk, useWorkspaceSettings, type WorkspaceSettings } from "./hooks";
 import { LogoPicker } from "./general";
-import { CopyLink, useCreateInvite } from "./invite-dialog";
+import { CopyLink, InviteEmailAddresses, InviteEmailResults, inviteEmailError, useCreateInvite, useEmailInvites } from "./invite-dialog";
 
 const STEPS = [
   { id: "company", label: "Company", icon: Building2 },
@@ -42,6 +43,7 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const [company, setCompany] = useState<string | null>(null);
   const [project, setProject] = useState<Pick<Row<"projects">, "key" | "name"> | null>(null);
+  const sendInvites = useEmailInvites();
 
   const finishing = useRef(false);
   useEffect(() => {
@@ -83,7 +85,7 @@ export function Onboarding() {
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"><WorkloopMark className="size-5" /></span>
             Workloop
           </div>
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => finish.mutate()} disabled={finish.isPending}>
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => finish.mutate()} disabled={finish.isPending || sendInvites.isPending}>
             Skip setup
           </Button>
         </div>
@@ -113,7 +115,7 @@ export function Onboarding() {
               onNext={(p) => { setProject(p); setStep(2); }}
             />
           ) : (
-            <InviteStep onBack={() => setStep(1)} onFinish={() => finish.mutate()} finishing={finish.isPending} />
+            <InviteStep send={sendInvites} onBack={() => setStep(1)} onFinish={() => finish.mutate()} finishing={finish.isPending} />
           )}
         </div>
         <p className="mt-6 text-center text-xs text-muted-foreground">You can change all of this later in Settings.</p>
@@ -283,18 +285,27 @@ function ProjectStep({
   );
 }
 
-function InviteStep({ onBack, onFinish, finishing }: { onBack: () => void; onFinish: () => void; finishing: boolean }) {
+function InviteStep({ send, onBack, onFinish, finishing }: {
+  send: ReturnType<typeof useEmailInvites>;
+  onBack: () => void;
+  onFinish: () => void;
+  finishing: boolean;
+}) {
   const create = useCreateInvite();
   const [role, setRole] = useState<"member" | "admin">("member");
+  const [addresses, setAddresses] = useState("");
   const [links, setLinks] = useState<{ link: string; role: string }[]>([]);
+  const parsed = parseInviteEmails(addresses);
+  const addressError = inviteEmailError(parsed);
+  const pending = create.isPending || send.isPending || finishing;
   return (
     <div>
-      <StepHeader icon={Users} title="Invite your team" description="Create a link for each teammate. Each link works once and expires in 7 days." />
+      <StepHeader icon={Users} title="Invite your team" description="Send invitations by email or create a one-time link to share. Invite links expire in 7 days." />
       <div className="space-y-4 px-5 py-6 sm:px-7">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex-1 space-y-1.5">
             <Label>Role</Label>
-            <Select value={role} onValueChange={(v) => setRole(v as typeof role)}>
+            <Select value={role} disabled={pending} onValueChange={(v) => setRole(v as typeof role)}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="member">Member · works in projects</SelectItem>
@@ -302,11 +313,11 @@ function InviteStep({ onBack, onFinish, finishing }: { onBack: () => void; onFin
               </SelectContent>
             </Select>
           </div>
-          <Button type="button" variant={links.length ? "outline" : "default"} onClick={() => create.mutate({ role }, { onSuccess: (r) => setLinks((l) => [{ link: r.link, role }, ...l]) })} disabled={create.isPending}>
+          <Button type="button" variant="outline" onClick={() => create.mutate({ role }, { onSuccess: (r) => setLinks((l) => [{ link: r.link, role }, ...l]) })} disabled={pending}>
             {create.isPending ? <ButtonSpinner /> : links.length ? <Plus /> : <Link2 />} {links.length ? "Another link" : "Create invite link"}
           </Button>
         </div>
-        {links.length ? (
+        {links.length > 0 ? (
           <ul className="space-y-3">
             {links.map((l) => (
               <li key={l.link} className="space-y-1.5 rounded-xl border bg-muted/30 p-3">
@@ -315,16 +326,29 @@ function InviteStep({ onBack, onFinish, finishing }: { onBack: () => void; onFin
               </li>
             ))}
           </ul>
+        ) : null}
+        {send.data ? (
+          <div className="space-y-3">
+            <InviteEmailResults results={send.data.results} />
+            <Button type="button" variant="outline" disabled={pending} onClick={() => { send.reset(); setAddresses(""); }}>Invite more people</Button>
+          </div>
         ) : (
-          <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-            Invites aren&apos;t emailed. Copy each link and share it in your team chat or email. Settings › Email is for notifications.
-          </p>
+          <form className="space-y-3" onSubmit={(event) => {
+            event.preventDefault();
+            if (!pending && parsed.addresses.length && !addressError) send.mutate({ role, emails: parsed.addresses });
+          }}>
+            <InviteEmailAddresses id="onboard-invite-addresses" value={addresses} onChange={setAddresses} disabled={pending} error={addressError} />
+            {send.isError ? <p role="alert" className="text-sm text-destructive">{errorText(send.error, "Couldn't send invitations")}</p> : null}
+            <Button type="submit" disabled={pending || !parsed.addresses.length || !!addressError}>
+              {send.isPending ? <ButtonSpinner /> : <Mail />} Send invitations
+            </Button>
+          </form>
         )}
       </div>
       <div className="flex items-center justify-between gap-2 border-t px-5 py-4 sm:px-7">
-        <Button type="button" variant="ghost" onClick={onBack}><ArrowLeft /> Back</Button>
-        <Button type="button" onClick={onFinish} disabled={finishing}>
-          {finishing ? <ButtonSpinner /> : <PartyPopper />} {links.length ? "Finish setup" : "Skip and finish"}
+        <Button type="button" variant="ghost" onClick={onBack} disabled={pending}><ArrowLeft /> Back</Button>
+        <Button type="button" onClick={onFinish} disabled={pending}>
+          {finishing ? <ButtonSpinner /> : <PartyPopper />} {links.length || send.data ? "Finish setup" : "Skip and finish"}
         </Button>
       </div>
     </div>
