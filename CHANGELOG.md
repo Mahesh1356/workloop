@@ -18,6 +18,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ### Changed
 
 - Sub-tasks appear below Links and Attachments in ticket details.
+- Change or clear a ticket's assignee directly from its Board card.
+- The Status dropdown is visible directly on each editable ticket row in List view.
 - Profile: "Signed-in phones" shows only once you've signed in on a phone, since the phone app isn't out yet.
 - Pages no longer sit in a narrow centred column: Integrations, Settings, Project settings, Inbox, forms and doc space homes use the full width (app cards add columns as the screen grows). Doc pages and the client portal stay centred for reading.
 - The client portal switch moved from a project's Integrations tab to Project settings › Client portal. Integrations now shows only apps, with tabs for each kind and status chips.
