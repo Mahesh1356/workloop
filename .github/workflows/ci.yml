@@ -51,9 +51,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test:unit
-      - name: Known vulnerabilities in production packages (report only)
+      # Blocking (WL-68): a high/critical vulnerability in production packages
+      # fails the build. If one has no fix yet, do not silence this step:
+      # record it in docs/SECURITY.md with the advisory, why it does not apply
+      # (or the mitigation), and a review date, then use npm audit's
+      # --audit-level only with that entry in place.
+      - name: Known vulnerabilities in production packages
         run: npm audit --audit-level=high --omit=dev
-        continue-on-error: true
 
   api:
     name: Database and API tests
