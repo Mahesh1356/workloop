@@ -55,7 +55,7 @@ describe("AI connection (MCP)", () => {
 
   it("makes a token shown once and never lists its secret", async () => {
     await setMcp({ mcp_enabled: true });
-    const made = await r.member.api.post("/profile/tokens", { name: "Claude desktop" });
+    const made = await r.member.api.post("/profile/tokens", { name: "Claude desktop", scopes: ["read", "write"] });
     expect(made.status).toBe(201);
     token = made.body.secret;
     tokenId = made.body.token.id;
