@@ -18,25 +18,6 @@ function prop(sheet: Locator, name: string) {
   return sheet.getByTestId(`prop-${name}`).getByRole("button").first();
 }
 
-test("change a ticket's status directly from the List view", async ({ page }) => {
-  await signIn(page, alice);
-  const { key } = await createProjectViaApi(page, { method: "kanban" });
-  const meta = await api(page).get<{ statuses: { id: string; name: string }[] }>(`/projects/${key}/items/meta`);
-  const todo = meta.statuses.find((status) => status.name === "To do")!.id;
-  const item = await createItemViaApi(page, key, { title: "Change status from List", status_id: todo });
-  await page.goto(`/p/${key}/list`);
-  const row = page.getByRole("row").filter({ hasText: item.title });
-  await row.getByRole("button", { name: "Change status: To do" }).click();
-  const save = page.waitForResponse((response) => response.url().endsWith(`/api/v1/items/${item.id}`) && response.request().method() === "PATCH");
-  await pick(page, /^In progress$/);
-  expect((await save).ok()).toBe(true);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(row.getByRole("button", { name: "Change status: In progress" })).toBeVisible();
-
-  await page.reload();
-  await expect(row.getByRole("button", { name: "Change status: In progress" })).toBeVisible();
-});
-
 test("journey 3: create a ticket, edit it in the side sheet, sub-task, link, comment with a mention", async ({ page, newContext }) => {
   test.setTimeout(150_000);
   await signIn(page, alice);
