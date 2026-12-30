@@ -5,6 +5,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-30
+
 ### Added
 
 - Pages that fail to load show **Try again** and **Go home**. Unknown links show a **Page not found** screen.
@@ -20,6 +22,11 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 - Form autosave enables Publish after saving text with extra spaces. Changing a question to checkboxes clears an incompatible ticket-title mapping so the form can still be published.
 - Ticket description save errors now say that the description edits could not be saved.
+
+### Security
+
+- New AI connection tokens default to read-only access and require an expiration date. Existing active tokens without an expiry get 90 days, and changing your password revokes your tokens.
+- Tightened API rate limits, request size limits, trusted proxy handling, and outbound destination checks.
 
 ## [0.3.7] - 2026-12-29
 
