@@ -18,9 +18,10 @@ export const GET = route({}, async ({ db }) => {
 
 const createBody = z.object({
   name: z.string().trim().min(1, "Give the token a name").max(60),
-  expires_in_days: z.union([z.literal(30), z.literal(90), z.literal(365)]).nullable().optional(),
-  /** read is always included; write = create and change, delete = remove. */
-  scopes: z.array(z.enum(["read", "write", "delete"])).max(3).default(["read", "write"]),
+  /** Every token expires (WL-66): 30, 90 or 365 days, 90 when not chosen. No "never". */
+  expires_in_days: z.union([z.literal(30), z.literal(90), z.literal(365)]).default(90),
+  /** read is always included; write = create and change, delete = remove. Read-only unless asked (WL-66). */
+  scopes: z.array(z.enum(["read", "write", "delete"])).max(3).default(["read"]),
 });
 
 /** Make a token. The full token is shown once in this answer; only its hash is kept. */
@@ -30,7 +31,7 @@ export const POST = route({ body: createBody }, async ({ db, body, user }) => {
   const { count } = await db.from("personal_access_tokens").select("id", { head: true, count: "exact" }).is("revoked_at", null);
   if ((count ?? 0) >= MAX_ACTIVE) throw new ApiError("bad_request", `You can have up to ${MAX_ACTIVE} tokens. Revoke one you no longer use.`);
   const { token, hash, prefix } = newPat();
-  const expires_at = body.expires_in_days ? new Date(Date.now() + body.expires_in_days * 864e5).toISOString() : null;
+  const expires_at = new Date(Date.now() + body.expires_in_days * 864e5).toISOString();
   const row = must(
     await db
       .from("personal_access_tokens")

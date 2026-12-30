@@ -9,7 +9,10 @@ import pkg from "../../../../../../package.json";
  * What the phone app needs to know before sign-in: that this is a Workloop
  * server, its version, the oldest app version it works with, the workspace
  * name and logo, and which features are on. Public, cached for a minute,
- * rate limited per IP. Reveals nothing private.
+ * rate limited per IP. Reveals nothing private. Version + workspace name
+ * disclosure is a conscious decision (WL-71, docs/SECURITY.md): the app
+ * cannot check compatibility or show which workspace you are joining
+ * before sign-in without them.
  */
 export const GET = route({ auth: "public", limit: "public_doc" }, async ({ service }) => {
   const { data } = await service().from("workspace_settings").select("name,logo_path").eq("id", 1).maybeSingle();

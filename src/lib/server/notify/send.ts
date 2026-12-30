@@ -7,6 +7,7 @@ import { env, testHooksOn } from "@/lib/server/env";
 import { createServiceClient } from "@/lib/server/supabase";
 import { unseal } from "@/lib/server/seal";
 import { build, checkUrl, describe, webhookBody, type ChannelKind, type EventPayload } from "./format";
+import { pinnedRequest } from "@/lib/server/pinned-fetch";
 
 const TIMEOUT_MS = 10_000;
 
@@ -38,11 +39,18 @@ export function isPrivateAddress(ip: string): boolean {
 /** Private targets are allowed only outside production (local testing). Also used for email servers. */
 export const allowPrivate = () => testHooksOn() && process.env.WORKLOOP_BLOCK_PRIVATE_WEBHOOKS !== "1";
 
-async function assertPublic(url: URL) {
-  if (allowPrivate()) return;
+/**
+ * The validated public addresses for this URL, or null when private targets
+ * are allowed (local testing). Callers must connect to these exact addresses
+ * (pinnedRequest), never re-resolve the name: re-resolving is the DNS
+ * rebinding hole (WL-64).
+ */
+async function assertPublic(url: URL): Promise<string[] | null> {
+  if (allowPrivate()) return null;
   const host = url.hostname.replace(/^\[|\]$/g, "");
   const addrs = isIP(host) ? [host] : (await lookup(host, { all: true })).map((a) => a.address);
   if (!addrs.length || addrs.some(isPrivateAddress)) throw new SendError("The address points to a private network.", null, true);
+  return addrs;
 }
 
 export class SendError extends Error {
@@ -59,7 +67,7 @@ export async function deliver(target: Target, deliveryId: string, p: EventPayloa
   const checked = checkUrl(target.kind, target.url);
   if (!checked.ok) throw new SendError(checked.message, null, true);
   const url = checked.url;
-  await assertPublic(url);
+  const addresses = await assertPublic(url);
 
   let body: string;
   let contentType = "application/json";
@@ -79,22 +87,30 @@ export async function deliver(target: Target, deliveryId: string, p: EventPayloa
   }
   headers["Content-Type"] = contentType;
 
-  let res: Response;
+  let status: number;
+  let text: string;
   try {
-    res = await fetch(url, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+    if (addresses) {
+      // Connect to the validated addresses only; no second DNS lookup (WL-64).
+      const r = await pinnedRequest(url, addresses, { method: "POST", headers, body, timeoutMs: TIMEOUT_MS, maxBytes: 4096 });
+      status = r.status;
+      text = r.text;
+    } else {
+      const res = await fetch(url, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+      status = res.status;
+      text = status >= 200 && status < 300 ? "" : await res.text().catch(() => "");
+      await res.body?.cancel().catch(() => {});
+    }
   } catch (e) {
     const name = (e as Error).name;
     throw new SendError(name === "TimeoutError" ? "The app didn't answer within 10 seconds." : "Couldn't reach the address.", null);
   }
-  if (res.status >= 200 && res.status < 300) {
-    await res.body?.cancel().catch(() => {});
-    return res.status;
-  }
-  const text = (await res.text().catch(() => "")).slice(0, 200).replace(/\s+/g, " ").trim();
-  if (res.status >= 300 && res.status < 400) throw new SendError(`The address redirected (${res.status}); paste the final address.`, res.status, true);
+  if (status >= 200 && status < 300) return status;
+  text = text.slice(0, 200).replace(/\s+/g, " ").trim();
+  if (status >= 300 && status < 400) throw new SendError(`The address redirected (${status}); paste the final address.`, status, true);
   // 404/410: the webhook was deleted on the other side, so stop retrying it.
-  const permanent = res.status === 404 || res.status === 410 || res.status === 401 || res.status === 403;
-  throw new SendError(`The app answered ${res.status}${text ? `: ${text}` : ""}`, res.status, permanent);
+  const permanent = status === 404 || status === 410 || status === 401 || status === 403;
+  throw new SendError(`The app answered ${status}${text ? `: ${text}` : ""}`, status, permanent);
 }
 
 /** HMAC-SHA256 over "<timestamp>.<raw body>", hex. Receivers should reject timestamps older than 5 minutes. */

@@ -748,13 +748,13 @@ export function AiTokensSection() {
 function NewTokenDialog({ open, onOpenChange, onMade }: { open: boolean; onOpenChange: (o: boolean) => void; onMade: (secret: string) => void }) {
   const [name, setName] = useState("Claude");
   const [expiry, setExpiry] = useState("90");
-  const [write, setWrite] = useState(true);
+  const [write, setWrite] = useState(false);
   const [remove, setRemove] = useState(false);
   const make = useMutation({
     mutationFn: () =>
       post<{ secret: string }>("/profile/tokens", {
         name,
-        expires_in_days: expiry === "never" ? null : Number(expiry),
+        expires_in_days: Number(expiry),
         scopes: ["read", ...(write ? ["write"] : []), ...(remove ? ["delete"] : [])],
       }),
     onSuccess: (r) => { toast.success("Token made. Copy it now."); onMade(r.secret); onOpenChange(false); },
@@ -795,7 +795,6 @@ function NewTokenDialog({ open, onOpenChange, onMade }: { open: boolean; onOpenC
                 <SelectItem value="30">In 30 days</SelectItem>
                 <SelectItem value="90">In 90 days</SelectItem>
                 <SelectItem value="365">In a year</SelectItem>
-                <SelectItem value="never">Never</SelectItem>
               </SelectContent>
             </Select>
           </div>
