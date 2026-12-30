@@ -7,6 +7,7 @@ import { requestOrigin } from "./app-url";
 import { testHooksOn } from "./env";
 import { hashToken, safeEqual } from "./tokens";
 import { createServiceClient } from "./supabase";
+import { pinnedRequest } from "./pinned-fetch";
 
 /**
  * "Sign in with Workloop" for AI apps (OAuth 2.1 authorization server), so
@@ -207,6 +208,7 @@ async function fetchClientMetadata(clientId: string): Promise<Record<string, unk
   const local = allowLocalClients();
   if (u.protocol !== "https:" && !(local && u.protocol === "http:")) throw new OAuthError("invalid_client", "The app's client_id must be an https address");
   if (u.pathname === "/" || u.hash || u.username || u.password) throw new OAuthError("invalid_client", "The app's client_id must be an https address with a path");
+  let addresses: string[] | null = null;
   if (!local) {
     const host = u.hostname.replace(/^\[|\]$/g, "");
     if (isIP(host)) throw new OAuthError("invalid_client", "The app's client_id must use a domain name");
@@ -217,30 +219,29 @@ async function fetchClientMetadata(clientId: string): Promise<Record<string, unk
       throw new OAuthError("invalid_client", "Couldn't find the app's address");
     }
     if (!addrs.length || addrs.some((a) => privateAddress(a.address))) throw new OAuthError("invalid_client", "The app's client_id points to a private network");
+    addresses = addrs.map((a) => a.address);
   }
-  let res: Response;
+  let status: number;
+  let text: string;
   try {
-    res = await fetch(u, { redirect: "error", signal: AbortSignal.timeout(5000), headers: { accept: "application/json" }, cache: "no-store" });
-  } catch {
+    if (addresses) {
+      // Connect to the validated addresses only; fetch would resolve the name
+      // again and a rebinding domain could answer private the second time (WL-64).
+      const r = await pinnedRequest(u, addresses, { headers: { accept: "application/json" }, timeoutMs: 5000, maxBytes: 64 * 1024 + 1 });
+      status = r.status;
+      text = r.text;
+      if (r.truncated) throw new OAuthError("invalid_client", "The app's details are too large");
+    } else {
+      const res = await fetch(u, { redirect: "error", signal: AbortSignal.timeout(5000), headers: { accept: "application/json" }, cache: "no-store" });
+      status = res.status;
+      text = await res.text();
+      if (text.length > 64 * 1024) throw new OAuthError("invalid_client", "The app's details are too large");
+    }
+  } catch (e) {
+    if (e instanceof OAuthError) throw e;
     throw new OAuthError("invalid_client", "Couldn't load the app's details from its client_id address");
   }
-  if (!res.ok) throw new OAuthError("invalid_client", `The app's client_id address answered ${res.status}`);
-  const reader = res.body?.getReader();
-  let text = "";
-  if (reader) {
-    const dec = new TextDecoder();
-    let size = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 64 * 1024) {
-        await reader.cancel();
-        throw new OAuthError("invalid_client", "The app's details are too large");
-      }
-      text += dec.decode(value, { stream: true });
-    }
-  }
+  if (status < 200 || status >= 300) throw new OAuthError("invalid_client", `The app's client_id address answered ${status}`);
   try {
     const doc = JSON.parse(text);
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw new Error("not an object");

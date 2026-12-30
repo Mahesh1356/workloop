@@ -20,7 +20,10 @@ function contentSecurityPolicy(): string {
   const sb = supabaseOrigins();
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
-    // Next.js inlines small bootstrap scripts; nonces would force every page to render per request.
+    // 'unsafe-inline' is a formally accepted risk (WL-67, docs/SECURITY.md):
+    // Next.js inlines bootstrap scripts into the static shell, and nonces
+    // would force every page to render per request, losing the static shell
+    // and cacheComponents. Revisit if the app moves to per-request rendering.
     "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", ...sb.http],

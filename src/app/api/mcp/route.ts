@@ -4,6 +4,7 @@ import { mcpChallenge, resourceFor, OAUTH_CORS } from "@/lib/server/oauth";
 import { callTool, listTools, ToolError } from "@/lib/server/mcp-tools";
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { ApiError } from "@/lib/api/errors";
+import { readJsonBody } from "@/lib/api/body";
 import { createServiceClient } from "@/lib/server/supabase";
 import { incrementTelemetry } from "@/lib/server/telemetry";
 import { missingEnv } from "@/lib/server/env";
@@ -102,9 +103,10 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json(rpcError(null, -32700, "Body must be JSON-RPC"), { status: 400 });
+    body = await readJsonBody(req, 1_000_000);
+  } catch (e) {
+    const tooLarge = e instanceof ApiError && e.code === "payload_too_large";
+    return NextResponse.json(rpcError(null, -32700, tooLarge ? "Request is too large" : "Body must be JSON-RPC"), { status: tooLarge ? 413 : 400 });
   }
   const batch = Array.isArray(body);
   const msgs = (batch ? body : [body]) as Msg[];

@@ -378,6 +378,8 @@ test("WL-10: anyone can copy a link to one comment; the link scrolls to it and m
   expect(copied).toMatch(new RegExp(`/p/${key}/items/${item.number}#comment-${ids[2]}$`));
 
   // Opening the link scrolls to that comment and marks it for a moment.
+  // Start waiting before navigating: the mark only lasts a few seconds, and on a
+  // slow CI runner it can expire before an assertion started after goto polls.
   await page.goto(`/p/${key}/items/${item.number}`);
   const target = page.locator(`#comment-${ids[2]}`);
   // The highlight mark only lasts ~3s; start asserting before navigation

@@ -5,6 +5,15 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Added
+
+- Anonymous analytics are sent to the Workloop team by default — counts only, never ticket text, names or emails. Admins can turn it off in Settings › Privacy & telemetry (WL-55).
+
+### Security
+
+- Rate limits can no longer be bypassed by spoofing forwarded headers, oversized requests are cut off while streaming, and internal database helpers are no longer callable by anonymous users (WL-62, WL-63, WL-65, WL-70).
+- Outbound requests from webhooks and sign-in metadata are pinned to checked addresses, AI connection tokens now expire, default to read-only and are revoked when you change your password, and dependency audits block releases with high-severity issues (WL-64, WL-66, WL-67, WL-68, WL-71, WL-72).
+
 ## [0.3.7] - 2026-12-29
 
 ### Fixed
