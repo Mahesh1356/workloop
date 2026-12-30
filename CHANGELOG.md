@@ -13,6 +13,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 - Behind the scenes: stricter checks before code ships — lint must be warning-free (WL-79), every imported package must be declared and unused packages are removed (WL-78), unit tests run in parallel with a coverage summary in CI (WL-87, WL-93), and formatting/Node version are pinned for contributors (WL-80). No change to how Workloop works day to day.
 
+### Fixed
+
+- If saving your ticket description fails, the message now clearly says your description edits could not be saved, instead of a generic save error (WL-90).
 
 ## [0.3.7] - 2026-12-29
 

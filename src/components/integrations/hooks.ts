@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorText } from "@/lib/client/action-toast";
-import { api, del, get, patch, post } from "@/lib/client/api";
+import { ApiClientError, api, del, get, patch, post } from "@/lib/client/api";
 import type { Provider, Connection, ConnectionsResponse, CreatedConnection, GitRef } from "./types";
 
 export const ik = {
@@ -18,7 +18,7 @@ export function useConnections(projectKey: string, enabled = true) {
     queryFn: ({ signal }) => get<ConnectionsResponse>(`/integrations/github/projects/${projectKey}/connections`, signal),
     enabled,
     refetchInterval: 30_000,
-    retry: (n, e) => n < 2 && ![403, 404].includes((e as unknown as { status?: number }).status ?? 0),
+    retry: (n, e) => n < 2 && !(e instanceof ApiClientError && [403, 404].includes(e.status)),
   });
 }
 

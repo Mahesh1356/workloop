@@ -29,7 +29,33 @@ import * as completeUploadRoute from "@/app/api/v1/uploads/[id]/complete/route";
 import { cancelPendingUpload } from "@/app/api/v1/uploads/_lib/files";
 import { mcpImagesSchema, parseMcpImages } from "./mcp-images";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// The app's own API shapes, as much of each response as the tools read.
+type Named = { id: string; name: string };
+type Meta = { statuses: (Named & { category?: string })[]; types: (Named & { hidden?: boolean })[]; labels: Named[]; sprints: Named[]; milestones: Named[] };
+type Person = { user_id: string; email: string; display_name: string };
+type ItemRow = {
+  id: string; key: string; title: string; type_id: string; status_id: string; priority: string;
+  assignee_id: string | null; story_points?: number | null; due_date?: string | null; sprint_id?: string | null;
+  is_blocked?: boolean; updated_at: string; version: number; label_ids?: string[]; milestone_id?: string | null;
+  reporter_id?: string | null; start_date?: string | null; created_at?: string; description?: unknown;
+};
+type ItemDetail = {
+  item: ItemRow;
+  parent: { key: string; title: string } | null;
+  subtasks: { key: string; title: string; status_category: string }[];
+  links: { kind: string; item: { key?: string; project_key: string; number: number; title: string } }[];
+  docs: { id: string; title: string }[];
+  comments: { author?: { display_name: string } | null; created_at: string; body: unknown }[];
+  attachments?: { id: string; mime: string; file_name: string; size: number }[];
+};
+/** Every tool's arguments in one bag; each tool reads only its own (see its inputSchema). */
+type ToolArgs = {
+  query?: string | Record<string, unknown>; wql?: string; limit?: number; project?: string; status?: string;
+  assignee?: string; text?: string; include_done?: boolean; key?: string; doc_id?: string; space_id?: string;
+  title?: string; description?: string; type?: string; priority?: string; due_date?: string | null;
+  story_points?: number | null; parent?: string; parent_id?: string; images?: unknown; search?: string;
+  path?: string; method?: string; body?: unknown;
+};
 
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
@@ -51,20 +77,18 @@ class Api {
     attachMcpAuth(req, this.auth);
     return (handler as Handler)(req, { params: Promise.resolve(params) });
   }
-  async call<T = any>(handler: unknown, method: string, path: string, params: Record<string, string> = {}, body?: unknown): Promise<T> {
+  async call<T = unknown>(handler: unknown, method: string, path: string, params: Record<string, string> = {}, body?: unknown): Promise<T> {
     const res = await this.raw(handler, method, path, params, body);
-    const json = await res.json().catch(() => null);
+    const json = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
     if (!res.ok) throw new ToolError(json?.error?.message ?? `Request failed (${res.status})`);
     return json as T;
   }
 }
 
-type Meta = { statuses: any[]; types: any[]; labels: any[]; sprints: any[]; milestones: any[] };
-
 class Ctx {
   api: Api;
   private metas = new Map<string, Promise<Meta>>();
-  private peopleP: Promise<any[]> | null = null;
+  private peopleP: Promise<Person[]> | null = null;
   constructor(public auth: McpAuth, origin: string) {
     this.api = new Api(auth, origin);
   }
@@ -73,7 +97,7 @@ class Ctx {
     return this.metas.get(key)!;
   }
   people() {
-    this.peopleP ??= this.api.call<{ people: any[] }>(peopleRoute.GET, "GET", "/api/v1/people").then((r) => r.people);
+    this.peopleP ??= this.api.call<{ people: Person[] }>(peopleRoute.GET, "GET", "/api/v1/people").then((r) => r.people);
     return this.peopleP;
   }
   async personName(id: string | null | undefined) {
@@ -107,7 +131,7 @@ function byName<T extends { name: string }>(list: T[], name: string, what: strin
   return hit;
 }
 
-async function summarize(ctx: Ctx, row: any, meta: Meta) {
+async function summarize(ctx: Ctx, row: ItemRow, meta: Meta) {
   return {
     key: row.key,
     title: row.title,
@@ -131,7 +155,7 @@ type Tool = {
   scope: McpScope;
   destructive?: boolean;
   inputSchema: Record<string, unknown>;
-  run: (ctx: Ctx, args: any) => Promise<unknown>;
+  run: (ctx: Ctx, args: ToolArgs) => Promise<unknown>;
 };
 
 const str = (description: string) => ({ type: "string", description });
@@ -192,7 +216,7 @@ export const TOOLS: Tool[] = [
     scope: "read",
     inputSchema: { type: "object", properties: {} },
     run: async (ctx) => {
-      const me = await ctx.api.call(meRoute.GET, "GET", "/api/v1/me");
+      const me = await ctx.api.call<{ workspace?: { name?: string } }>(meRoute.GET, "GET", "/api/v1/me");
       return { name: ctx.auth.user.displayName, email: ctx.auth.user.email, role: ctx.auth.user.role, workspace: me.workspace?.name, read_only: ctx.auth.readOnly };
     },
   },
@@ -202,7 +226,7 @@ export const TOOLS: Tool[] = [
     description: "Find tickets, docs and projects by words or a ticket key.",
     scope: "read",
     inputSchema: { type: "object", properties: { query: str("Words or a key like WL-12"), limit: { type: "integer", minimum: 1, maximum: 50 } }, required: ["query"] },
-    run: async (ctx, a) => (await ctx.api.call(searchRoute.GET, "GET", `/api/v1/search?q=${encodeURIComponent(a.query)}&limit=${a.limit ?? 20}`)).results,
+    run: async (ctx, a) => (await ctx.api.call<{ results: unknown }>(searchRoute.GET, "GET", `/api/v1/search?q=${encodeURIComponent(String(a.query ?? ""))}&limit=${a.limit ?? 20}`)).results,
   },
   {
     name: "query",
@@ -215,15 +239,15 @@ export const TOOLS: Tool[] = [
     scope: "read",
     inputSchema: { type: "object", properties: { wql: str("The WQL query"), limit: { type: "integer", minimum: 1, maximum: 100 } }, required: ["wql"] },
     run: async (ctx, a) => {
-      const r = await ctx.api.call(wqlRoute.GET, "GET", `/api/v1/wql?q=${encodeURIComponent(a.wql)}&limit=${a.limit ?? 30}`);
-      if (r.kind === "doc") return { kind: "doc", total: r.total, docs: r.items.map((d: any) => ({ id: d.id, title: d.title, space: d.space?.name, updated_at: d.updated_at })) };
-      if (r.kind === "form") return { kind: "form", total: r.total, forms: r.items.map((f: any) => ({ id: f.id, title: f.title, live: !!f.published_at, responses: f.response_count })) };
-      const status = new Map(r.statuses.map((x: any) => [x.id, x.name]));
+      const r = await ctx.api.call<{ kind?: string; total?: number; statuses: Named[]; items: (ItemRow & { space?: { name: string }; published_at?: string | null; response_count?: number })[] }>(wqlRoute.GET, "GET", `/api/v1/wql?q=${encodeURIComponent(a.wql ?? "")}&limit=${a.limit ?? 30}`);
+      if (r.kind === "doc") return { kind: "doc", total: r.total, docs: r.items.map((d) => ({ id: d.id, title: d.title, space: d.space?.name, updated_at: d.updated_at })) };
+      if (r.kind === "form") return { kind: "form", total: r.total, forms: r.items.map((f) => ({ id: f.id, title: f.title, live: !!f.published_at, responses: f.response_count })) };
+      const status = new Map(r.statuses.map((x) => [x.id, x.name]));
       return {
         kind: "ticket",
         total: r.total,
         tickets: await Promise.all(
-          r.items.map(async (i: any) => ({
+          r.items.map(async (i) => ({
             key: i.key, title: i.title, status: status.get(i.status_id), priority: i.priority, assignee: await ctx.personName(i.assignee_id),
             due_date: i.due_date ?? undefined, updated_at: i.updated_at,
           })),
@@ -238,7 +262,7 @@ export const TOOLS: Tool[] = [
     scope: "read",
     inputSchema: { type: "object", properties: {} },
     run: async (ctx) =>
-      (await ctx.api.call(projectsRoute.GET, "GET", "/api/v1/projects")).projects.map((p: any) => ({ key: p.key, name: p.name, method: p.method, my_role: p.my_role, archived: !!p.archived_at || undefined })),
+      (await ctx.api.call<{ projects: { key: string; name: string; method: string; my_role: string | null; archived_at: string | null }[] }>(projectsRoute.GET, "GET", "/api/v1/projects")).projects.map((p) => ({ key: p.key, name: p.name, method: p.method, my_role: p.my_role, archived: !!p.archived_at || undefined })),
   },
   {
     name: "list_tickets",
@@ -274,8 +298,8 @@ export const TOOLS: Tool[] = [
         // The query decides about done tickets and the order.
         if (!a.include_done && /statusCategory|status\s|resolved/i.test(a.wql)) qs.set("include_done", "1");
       }
-      const r = await ctx.api.call(itemsRoute.GET, "GET", `/api/v1/projects/${key}/items?${qs}`, { key });
-      return { total: r.total ?? r.items.length, tickets: await Promise.all(r.items.map((i: any) => summarize(ctx, i, meta))) };
+      const r = await ctx.api.call<{ total?: number; items: ItemRow[] }>(itemsRoute.GET, "GET", `/api/v1/projects/${key}/items?${qs}`, { key });
+      return { total: r.total ?? r.items.length, tickets: await Promise.all(r.items.map((i) => summarize(ctx, i, meta))) };
     },
   },
   {
@@ -285,11 +309,11 @@ export const TOOLS: Tool[] = [
     scope: "read",
     inputSchema: { type: "object", properties: { key: str("Ticket key, e.g. WL-12") }, required: ["key"] },
     run: async (ctx, a) => {
-      const { project, number } = splitKey(a.key);
+      const { project, number } = splitKey(a.key ?? "");
       const meta = await ctx.meta(project);
-      const d = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
+      const d = await ctx.api.call<ItemDetail>(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
       const attachments = await Promise.all(
-        (d.attachments ?? []).map(async (f: any) => {
+        (d.attachments ?? []).map(async (f) => {
           let link: string | null = null;
           if (String(f.mime).startsWith("image/")) {
             const res = await ctx.api.raw(fileRoute.GET, "GET", `/api/v1/files/${f.id}`, { id: f.id });
@@ -307,11 +331,11 @@ export const TOOLS: Tool[] = [
         created_at: d.item.created_at,
         description: tiptapToText(d.item.description),
         parent: d.parent ? { key: d.parent.key, title: d.parent.title } : null,
-        subtasks: d.subtasks.map((s: any) => ({ key: s.key, title: s.title, done: s.status_category === "done" })),
-        links: d.links.map((l: any) => ({ kind: l.kind, key: l.item.key ?? `${l.item.project_key}-${l.item.number}`, title: l.item.title })),
-        docs: d.docs.map((x: any) => ({ id: x.id, title: x.title })),
+        subtasks: d.subtasks.map((s) => ({ key: s.key, title: s.title, done: s.status_category === "done" })),
+        links: d.links.map((l) => ({ kind: l.kind, key: l.item.key ?? `${l.item.project_key}-${l.item.number}`, title: l.item.title })),
+        docs: d.docs.map((x) => ({ id: x.id, title: x.title })),
         attachments,
-        comments: d.comments.slice(-50).map((c: any) => ({ author: c.author?.display_name ?? null, at: c.created_at, text: tiptapToText(c.body) })),
+        comments: d.comments.slice(-50).map((c) => ({ author: c.author?.display_name ?? null, at: c.created_at, text: tiptapToText(c.body) })),
       };
     },
   },
@@ -322,8 +346,8 @@ export const TOOLS: Tool[] = [
     scope: "read",
     inputSchema: { type: "object", properties: {} },
     run: async (ctx) => {
-      const r = await ctx.api.call(myWorkRoute.GET, "GET", "/api/v1/my-work");
-      return (r.items ?? []).map((i: any) => ({ key: i.key, title: i.title, project: i.project_name, priority: i.priority, due_date: i.due_date, status_group: i.status_category }));
+      const r = await ctx.api.call<{ items?: { key: string; title: string; project_name: string; priority: string; due_date: string | null; status_category: string }[] }>(myWorkRoute.GET, "GET", "/api/v1/my-work");
+      return (r.items ?? []).map((i) => ({ key: i.key, title: i.title, project: i.project_name, priority: i.priority, due_date: i.due_date, status_group: i.status_category }));
     },
   },
   {
@@ -334,8 +358,8 @@ export const TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: { project: str("Project key") }, required: ["project"] },
     run: async (ctx, a) => {
       const key = String(a.project).toUpperCase();
-      const r = await ctx.api.call(sprintsRoute.GET, "GET", `/api/v1/projects/${key}/sprints`, { key });
-      return (r.sprints ?? []).map((s: any) => ({ name: s.name, state: s.state, goal: s.goal ?? null, start: s.start_at?.slice(0, 10) ?? null, end: s.end_at?.slice(0, 10) ?? null, tickets: s.count, tickets_done: s.done_count, points: s.points_total, points_done: s.points_done }));
+      const r = await ctx.api.call<{ sprints?: { name: string; state: string; goal?: string | null; start_at?: string | null; end_at?: string | null; count: number; done_count: number; points_total: number; points_done: number }[] }>(sprintsRoute.GET, "GET", `/api/v1/projects/${key}/sprints`, { key });
+      return (r.sprints ?? []).map((s) => ({ name: s.name, state: s.state, goal: s.goal ?? null, start: s.start_at?.slice(0, 10) ?? null, end: s.end_at?.slice(0, 10) ?? null, tickets: s.count, tickets_done: s.done_count, points: s.points_total, points_done: s.points_done }));
     },
   },
   {
@@ -344,7 +368,7 @@ export const TOOLS: Tool[] = [
     description: "Docs spaces this person can see.",
     scope: "read",
     inputSchema: { type: "object", properties: {} },
-    run: async (ctx) => (await ctx.api.call(spacesRoute.GET, "GET", "/api/v1/spaces")).spaces.map((s: any) => ({ id: s.id, name: s.name, description: s.description ?? null })),
+    run: async (ctx) => (await ctx.api.call<{ spaces: { id: string; name: string; description?: string | null }[] }>(spacesRoute.GET, "GET", "/api/v1/spaces")).spaces.map((s) => ({ id: s.id, name: s.name, description: s.description ?? null })),
   },
   {
     name: "list_docs",
@@ -353,8 +377,8 @@ export const TOOLS: Tool[] = [
     scope: "read",
     inputSchema: { type: "object", properties: { space_id: str("Space id from list_doc_spaces") }, required: ["space_id"] },
     run: async (ctx, a) => {
-      const r = await ctx.api.call(spaceRoute.GET, "GET", `/api/v1/spaces/${a.space_id}`, { id: a.space_id });
-      return { space: r.space?.name, pages: (r.docs ?? []).map((d: any) => ({ id: d.id, title: d.title || "Untitled", parent_id: d.parent_id, updated_at: d.updated_at })) };
+      const r = await ctx.api.call<{ space?: { name: string }; docs?: { id: string; title: string; parent_id: string | null; updated_at: string }[] }>(spaceRoute.GET, "GET", `/api/v1/spaces/${a.space_id}`, { id: a.space_id ?? "" });
+      return { space: r.space?.name, pages: (r.docs ?? []).map((d) => ({ id: d.id, title: d.title || "Untitled", parent_id: d.parent_id, updated_at: d.updated_at })) };
     },
   },
   {
@@ -364,7 +388,7 @@ export const TOOLS: Tool[] = [
     scope: "read",
     inputSchema: { type: "object", properties: { doc_id: str("Page id") }, required: ["doc_id"] },
     run: async (ctx, a) => {
-      const r = await ctx.api.call(docRoute.GET, "GET", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id });
+      const r = await ctx.api.call<{ doc: { id: string; title: string; updated_at: string; content: unknown }; space?: { name: string } }>(docRoute.GET, "GET", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id ?? "" });
       return { id: r.doc.id, title: r.doc.title, space: r.space?.name, updated_at: r.doc.updated_at, text: tiptapToText(r.doc.content) };
     },
   },
@@ -404,10 +428,10 @@ export const TOOLS: Tool[] = [
       if (a.story_points !== undefined) body.story_points = a.story_points;
       if (a.parent) {
         const p = splitKey(a.parent);
-        const pd = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${p.project}/items/${p.number}`, { key: p.project, number: p.number });
+        const pd = await ctx.api.call<ItemDetail>(itemRoute.GET, "GET", `/api/v1/projects/${p.project}/items/${p.number}`, { key: p.project, number: p.number });
         body.parent_id = pd.item.id;
       }
-      const r = await ctx.api.call(itemsRoute.POST, "POST", `/api/v1/projects/${key}/items`, { key }, body);
+      const r = await ctx.api.call<{ item: ItemRow }>(itemsRoute.POST, "POST", `/api/v1/projects/${key}/items`, { key }, body);
       const created = await summarize(ctx, r.item, meta);
       if (!images.length) return { created };
 
@@ -446,9 +470,9 @@ export const TOOLS: Tool[] = [
       required: ["key"],
     },
     run: async (ctx, a) => {
-      const { project, number } = splitKey(a.key);
+      const { project, number } = splitKey(a.key ?? "");
       const meta = await ctx.meta(project);
-      const d = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
+      const d = await ctx.api.call<ItemDetail>(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
       const body: Record<string, unknown> = { version: d.item.version };
       if (a.title) body.title = a.title;
       if (a.description !== undefined) body.description = a.description ? textToTiptap(a.description) : null;
@@ -458,7 +482,7 @@ export const TOOLS: Tool[] = [
       if (a.due_date !== undefined) body.due_date = a.due_date;
       if (a.story_points !== undefined) body.story_points = a.story_points;
       if (Object.keys(body).length === 1) throw new ToolError("Give at least one field to change.");
-      const r = await ctx.api.call(itemPatchRoute.PATCH, "PATCH", `/api/v1/items/${d.item.id}`, { id: d.item.id }, body);
+      const r = await ctx.api.call<{ item: ItemRow }>(itemPatchRoute.PATCH, "PATCH", `/api/v1/items/${d.item.id}`, { id: d.item.id }, body);
       return { updated: await summarize(ctx, { ...r.item, key: d.item.key }, meta) };
     },
   },
@@ -469,9 +493,9 @@ export const TOOLS: Tool[] = [
     scope: "write",
     inputSchema: { type: "object", properties: { key: str("Ticket key"), text: str("The comment") }, required: ["key", "text"] },
     run: async (ctx, a) => {
-      const { project, number } = splitKey(a.key);
-      const d = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
-      await ctx.api.call(commentsRoute.POST, "POST", `/api/v1/items/${d.item.id}/comments`, { id: d.item.id }, { body: textToTiptap(a.text) });
+      const { project, number } = splitKey(a.key ?? "");
+      const d = await ctx.api.call<ItemDetail>(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
+      await ctx.api.call(commentsRoute.POST, "POST", `/api/v1/items/${d.item.id}/comments`, { id: d.item.id }, { body: textToTiptap(a.text ?? "") });
       return { ok: true, ticket: d.item.key };
     },
   },
@@ -482,8 +506,8 @@ export const TOOLS: Tool[] = [
     scope: "delete",
     inputSchema: { type: "object", properties: { key: str("Ticket key, e.g. WL-12") }, required: ["key"] },
     run: async (ctx, a) => {
-      const { project, number } = splitKey(a.key);
-      const d = await ctx.api.call(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
+      const { project, number } = splitKey(a.key ?? "");
+      const d = await ctx.api.call<ItemDetail>(itemRoute.GET, "GET", `/api/v1/projects/${project}/items/${number}`, { key: project, number });
       await ctx.api.call(itemPatchRoute.DELETE, "DELETE", `/api/v1/items/${d.item.id}`, { id: d.item.id });
       return { trashed: d.item.key };
     },
@@ -500,7 +524,7 @@ export const TOOLS: Tool[] = [
     },
     run: async (ctx, a) => {
       const images = validatedImages(a.images);
-      const r = await ctx.api.call(docsRoute.POST, "POST", "/api/v1/docs", {}, { space_id: a.space_id, title: a.title, parent_id: a.parent_id ?? null });
+      const r = await ctx.api.call<{ doc: { id: string; title: string } }>(docsRoute.POST, "POST", "/api/v1/docs", {}, { space_id: a.space_id, title: a.title, parent_id: a.parent_id ?? null });
       const created = { id: r.doc.id, title: r.doc.title };
       if (!images.length) {
         if (a.text) await writeDoc(ctx, r.doc.id, a.text, a.title);
@@ -526,8 +550,8 @@ export const TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: { doc_id: str("Page id"), text: str("New full text of the page"), title: str("New title") }, required: ["doc_id"] },
     run: async (ctx, a) => {
       if (a.text === undefined && !a.title) throw new ToolError("Give new text or a new title.");
-      if (a.text !== undefined) await writeDoc(ctx, a.doc_id, a.text, a.title);
-      else await ctx.api.call(docRoute.PATCH, "PATCH", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id }, { title: a.title });
+      if (a.text !== undefined) await writeDoc(ctx, a.doc_id ?? "", a.text, a.title);
+      else await ctx.api.call(docRoute.PATCH, "PATCH", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id ?? "" }, { title: a.title });
       return { updated: a.doc_id };
     },
   },
@@ -538,7 +562,7 @@ export const TOOLS: Tool[] = [
     scope: "delete",
     inputSchema: { type: "object", properties: { doc_id: str("Page id") }, required: ["doc_id"] },
     run: async (ctx, a) => {
-      await ctx.api.call(docRoute.DELETE, "DELETE", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id });
+      await ctx.api.call(docRoute.DELETE, "DELETE", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id ?? "" });
       return { trashed: a.doc_id };
     },
   },
@@ -629,7 +653,7 @@ export const TOOLS: Tool[] = [
 
 /** Replace a page's content through the same save path the editor uses (merges with live editors). */
 async function writeDoc(ctx: Ctx, docId: string, text: string, title?: string, images: AttachedImage[] = []) {
-  const detail = await ctx.api.call(docRoute.GET, "GET", `/api/v1/docs/${docId}`, { id: docId });
+  const detail = await ctx.api.call<{ ydoc_state?: string | null }>(docRoute.GET, "GET", `/api/v1/docs/${docId}`, { id: docId });
   const content = withInlineImages(text, images);
   const { update } = restoreState(detail.ydoc_state ? fromB64(detail.ydoc_state) : null, content);
   await ctx.api.call(docSaveRoute.POST, "POST", `/api/v1/docs/${docId}/save`, { id: docId }, { update: toB64(update), content, ...(title ? { title } : {}) });
@@ -681,5 +705,5 @@ export async function callTool(auth: McpAuth, origin: string, name: string, args
   const why = tool.scope === "read" ? null : refusal(auth, tool.scope === "delete" ? "DELETE" : "POST");
   if (why) throw new ToolError(why);
   if (!auth.scopes.includes(tool.scope)) throw new ToolError(refusal(auth, tool.scope === "read" ? "GET" : tool.scope === "delete" ? "DELETE" : "POST") ?? `This token doesn't have the ${tool.scope} permission.`);
-  return tool.run(new Ctx(auth, origin), (args ?? {}) as Record<string, unknown>);
+  return tool.run(new Ctx(auth, origin), (args ?? {}) as ToolArgs);
 }

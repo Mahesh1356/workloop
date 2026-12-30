@@ -64,6 +64,7 @@ export type Activity = {
   value?: Record<string, unknown>;
   channelData?: { tenant?: { id?: string }; team?: { id?: string; name?: string }; channel?: { id?: string; name?: string }; eventType?: string };
   replyToId?: string;
+  membersAdded?: { id?: string }[];
 };
 
 /** Throws when the request didn't come from the Bot Connector for this bot. */
