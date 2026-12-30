@@ -25,6 +25,15 @@ describe("tickets CSV (WL-33)", () => {
     expect(listTable([{ ...t, priority_id: null }], ["priority"], names).rows[0][3]).toBe("High");
   });
 
+  it("exports the reporter after the assignee when the Reporter column is visible", () => {
+    const rows = [{ ...t, reporter_id: "u2" }, { ...t, reporter_id: "former" }, t];
+    const lookup = { ...names, person: (id: string | null) => (id === "u2" ? "Sam Patel" : id === "u1" ? "Priya Raman" : undefined) };
+    const table = listTable(rows, ["reporter", "assignee"], lookup);
+    expect(table.head.slice(3, 5)).toEqual(["Assignee", "Reporter"]);
+    expect(table.rows.map((row) => row.slice(3, 5))).toEqual([["Priya Raman", "Sam Patel"], ["Priya Raman", "Unknown"], ["Priya Raman", null]]);
+    expect(listTable(rows, ["assignee"], lookup).head).not.toContain("Reporter");
+  });
+
   it("guards formulas in the file", () => {
     expect(toCsv(listTable([t], [], names))).toContain("'=SUM(A1) login fix");
   });

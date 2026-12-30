@@ -44,22 +44,31 @@ function problemFrom(e: ApiClientError): WqlProblem {
   return { message: e.message, start: d.start ?? 0, end: d.end ?? 0 };
 }
 import { ExportListButton } from "./export-tickets";
-import type { TicketCsvColumn } from "@/lib/shared/tickets-csv";
 import { Progress } from "@/components/ui/progress";
 
 const features = tableFeatures({ rowSelectionFeature, columnVisibilityFeature });
 const col = createColumnHelper<typeof features, ItemRow>();
 
 type Prefs = { filters: ItemFilters; groupBy: GroupBy; columns: ColumnId[]; viewId?: string | null; mode?: FilterMode };
+type StoredPrefs = Partial<Prefs> & { reporterDefaultApplied?: boolean };
 const prefsKey = (k: string) => `workloop:list:${k}`;
 function loadPrefs(k: string): Prefs {
+  const defaults: Prefs = { filters: {}, groupBy: "none", columns: DEFAULT_COLUMNS };
   try {
     const raw = typeof window !== "undefined" ? localStorage.getItem(prefsKey(k)) : null;
-    if (raw) return { groupBy: "none", columns: DEFAULT_COLUMNS, filters: {}, ...JSON.parse(raw) };
+    if (raw) {
+      const { reporterDefaultApplied, ...saved } = JSON.parse(raw) as StoredPrefs;
+      const prefs = { ...defaults, ...saved };
+      // Add the new default once. A saved view keeps the column selection its author chose.
+      if (!reporterDefaultApplied && !prefs.viewId && !prefs.columns.includes("reporter")) {
+        prefs.columns = [...prefs.columns, "reporter"];
+      }
+      return prefs;
+    }
   } catch {
     /* ignore */
   }
-  return { filters: {}, groupBy: "none", columns: DEFAULT_COLUMNS };
+  return defaults;
 }
 
 const LIST_GROUPS: GroupBy[] = ["none", "status", "assignee", "priority"];
@@ -80,7 +89,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
   const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs(projectKey));
   useEffect(() => {
     try {
-      localStorage.setItem(prefsKey(projectKey), JSON.stringify(prefs));
+      localStorage.setItem(prefsKey(projectKey), JSON.stringify({ ...prefs, reporterDefaultApplied: true }));
     } catch {
       /* ignore */
     }
@@ -156,6 +165,21 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
         cell: ({ row }) => <PF id={row.original.id} f="assignee_id">{(p) => <AssigneePicker value={row.original.assignee_id} variant="cell" pending={p} disabled={!canEdit} onChange={(assignee_id) => update.mutate({ item: row.original, patch: { assignee_id } })} />}</PF>,
       }),
       col.display({
+        id: "reporter",
+        header: "Reporter",
+        cell: ({ row }) => {
+          const id = row.original.reporter_id;
+          const reporter = personName(people, id);
+          const name = reporter?.display_name ?? (id ? "Unknown" : "—");
+          return (
+            <span className={cn("flex min-w-0 items-center gap-2 px-1.5 text-ui", !reporter && "text-muted-foreground")} title={reporter?.display_name}>
+              {reporter ? <UserAvatar user={reporter} size="xs" /> : null}
+              <span className="truncate">{name}</span>
+            </span>
+          );
+        },
+      }),
+      col.display({
         id: "labels",
         header: "Labels",
         cell: ({ row }) => (
@@ -200,7 +224,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
       col.display({ id: "created", header: "Created", cell: ({ row }) => <span className="px-1.5 text-xs text-muted-foreground">{relativeTime(row.original.created_at)}</span> }),
       col.display({ id: "updated", header: "Updated", cell: ({ row }) => <span className="px-1.5 text-xs text-muted-foreground">{relativeTime(row.original.updated_at)}</span> }),
     ],
-    [m, canEdit, projectKey, update],
+    [m, canEdit, projectKey, update, people],
   );
 
   const table = useTable({
@@ -245,7 +269,7 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
   );
   const exportAndCount = (
     <>
-      <ExportListButton projectKey={projectKey} filters={wqlMode ? { wql: filters.wql, sort: filters.sort, dir: filters.dir } : { ...filters, wql: undefined }} meta={m} columns={columns.filter((c) => visibility[c]) as TicketCsvColumn[]} />
+      <ExportListButton projectKey={projectKey} filters={wqlMode ? { wql: filters.wql, sort: filters.sort, dir: filters.dir } : { ...filters, wql: undefined }} meta={m} columns={columns.filter((c) => visibility[c])} />
       <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">{list.data ? `${list.data.total} ticket${list.data.total === 1 ? "" : "s"}` : ""}</span>
     </>
   );

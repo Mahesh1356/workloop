@@ -1,0 +1,44 @@
+/* ---------- Markdown file viewer ---------- */
+
+.wl-markdown-file {
+  margin: 0.75rem 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--card);
+}
+
+.wl-markdown-file-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.wl-markdown-editor {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.wl-markdown-file-preview {
+  max-height: 28rem;
+  overflow: auto;
+  padding: 0.5rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.wl-markdown-file-preview > :first-child {
+  margin-top: 0;
+}
+
+.wl-markdown-file-message {
+  padding: 0.5rem 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}

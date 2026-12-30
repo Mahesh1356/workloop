@@ -1,6 +1,7 @@
 import { RICH_TEXT_CLASS } from "@/components/editor/rich-text-styles";
 import { cn } from "@/lib/utils";
 import "katex/dist/katex.min.css";
+import "@/components/editor/markdown-block.css";
 import "./doc-blocks.css";
 
 /** Docs typography on top of the shared rich-text look: roomier text, images, live cursors. */

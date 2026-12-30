@@ -288,6 +288,24 @@ describe("forms", () => {
     expect((await owner.api.post(`/forms/${form.id}`, { restore: true })).status).toBe(200);
   });
 
+  it("publishes a checkbox-only form after its title question changes type", async () => {
+    const created = await owner.api.post("/forms", { title: "Checkbox form" });
+    const form = created.body.form;
+    const question = { id: "q1title", label: "What do you need?", type: "short_text" };
+    const mapped = await owner.api.patch(`/forms/${form.id}`, {
+      version: form.version, fields: [question], ticket_map: { title_field: question.id },
+    });
+    expect(mapped.status).toBe(200);
+    const changed = await owner.api.patch(`/forms/${form.id}`, {
+      version: mapped.body.form.version, fields: [{ ...question, type: "checkbox", options: ["Updates"] }],
+    });
+    expect(changed.status).toBe(200);
+    expect(changed.body.form.ticket_map.title_field).toBeNull();
+    const published = await owner.api.post(`/forms/${form.id}/publish`, { version: changed.body.form.version });
+    expect(published.status).toBe(200);
+    expect(published.body.form.fields[0].type).toBe("checkbox");
+  });
+
   it("a new form is a draft until published; after that, edits wait for Publish changes", async () => {
     const c = await owner.api.post("/forms", { title: "Lunch order" });
     const form = c.body.form;
