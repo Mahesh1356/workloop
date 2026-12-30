@@ -31,6 +31,8 @@ test("an admin turns on the AI connection, a person makes a token and sees setup
   await mp.goto("/settings/profile");
   await mp.getByRole("button", { name: "New token" }).click();
   await mp.getByRole("dialog").getByLabel("Name").fill("Claude Desktop");
+  // Tokens default to read-only now; Delete needs Write first.
+  await mp.getByRole("checkbox", { name: "Write" }).click();
   await mp.getByRole("checkbox", { name: "Delete" }).click();
   await mp.getByRole("button", { name: "Make token" }).click();
   await expect(mp.getByText("Copy your new token now")).toBeVisible();
