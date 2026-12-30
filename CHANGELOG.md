@@ -5,6 +5,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-30
+
 ### Added
 
 - Pages that fail to load show **Try again** and **Go home**. Unknown links show a **Page not found** screen.
@@ -14,11 +16,17 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ### Changed
 
 - CI fails on lint warnings, checks that dependencies are declared and used, and runs unit tests in parallel with a coverage summary. The repository sets a shared Node.js version and formatter configuration.
+- Split large screens, including AI connection, timeline, dashboard, and ticket details, into smaller components and added tests for the extracted code.
 
 ### Fixed
 
 - Form autosave enables Publish after saving text with extra spaces. Changing a question to checkboxes clears an incompatible ticket-title mapping so the form can still be published.
 - Ticket description save errors now say that the description edits could not be saved.
+
+### Security
+
+- New AI connection tokens default to read-only access and require an expiration date. Existing active tokens without an expiry get 90 days, and changing your password revokes your tokens.
+- Tightened API rate limits, request size limits, trusted proxy handling, and outbound destination checks.
 
 ## [0.3.7] - 2026-12-29
 
@@ -87,6 +95,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [0.3.5] - 2026-12-28
 
 ### Added
+
 - **Notifications side panel.** **See all** in the bell, on My work and in Ctrl/Cmd + K opens all your notifications in a side panel (All or Unread, Mark all read) without leaving the page. Inbox is no longer in the left menu; its page still works.
 - **WQL, Workloop Query Language (WL-31).** Find exactly the tickets you want with one line, like Jira's JQL: `assignee = me() AND statusCategory != Done ORDER BY priority DESC`. Fields for project, status, type, priority, people, watchers, labels, sprint, milestone, parent, form, dates, points, words in titles, descriptions and comments, and custom fields by name. `AND`, `OR`, `NOT`, brackets, `IN`, `IS EMPTY`, `ORDER BY`, and functions like `me()`, `openSprints()`, `startOfWeek()` and `-7d`. `kind = doc` and `kind = form` search docs and forms. The query box colours the query, suggests fields and values as you type, and underlines mistakes with a note on how to fix them. Use it on the new **Advanced search** page, with **Basic | WQL** in a project's List (saved in Views), as a **WQL query** card on My work and dashboards, from **Search everywhere** in Ctrl/Cmd + K, and through the AI connection. A query only finds what you can see. See docs/wql.md.
 - **Automatic time tracking (WL-24).** The ticket panel shows how long a ticket was in progress, worked out from its status history: only working hours (9:00–17:00, weekdays, the assignee's time zone, skipping time off), against the Hours estimate. Nobody logs time by hand. See docs/time-tracking.md.
@@ -120,6 +129,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Switch project from the project name at the top left of any project page. It opens a list of your projects (starred first) and keeps you on the same tab.
 
 ### Changed
+
 - **A new look.** A fresh colour theme in light and dark mode: calm greys, a violet brand colour, a dark left menu and the Inter font. Project, status, type and label colours you never changed move to the new set; ones you picked stay as they are.
 - **Priorities show arrows, like Jira:** double up for Urgent, up for High, equals for Medium, down for Low. Priorities you renamed or gave your own icon keep it.
 - **Easier-to-read timeline.** Bars are rounded with a stronger fill and outline, show the assignee's picture when there's room, late tickets get a red ring, weekends are shaded, and today is a clear line with a label. To-do work is blue.
@@ -151,6 +161,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Standard colours for meaning, in light and dark mode: green for good or running, yellow for needs attention, red for failed or late, blue for information or planned. The Scrum badge is blue and Kanban green; planned sprints and open milestones are blue; active sprints and finished milestones green; failed GitHub deliveries red; unused media and the offline notice yellow.
 
 ### Fixed
+
 - Project icons in the project switcher were hard to see on coloured backgrounds.
 - Two quick changes to a form's settings in a row no longer fail with "Someone else saved a newer version".
 
@@ -161,6 +172,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [0.3.4] - 2026-12-26
 
 ### Changed
+
 - **Watchers hear what changed (WL-8).** Editing a ticket's title or description now tells the people watching it, not just status changes, and the notice says what happened: "Priya changed the title of WL-2", "Priya edited the description of WL-2", "Priya changed the title and status of WL-2", "deleted" or "restored". Quick edits by the same person within 10 minutes join the notice that's already there (moved to the top, no second pop-up) until it's read. The same words show in the bell, Inbox, My work, pop-ups, browser push and notification emails; an edit made after the notice was emailed gets a notice of its own, so it's emailed too. Board moves and other small changes don't notify, and you're never told about your own edits. Settings › Notifications › Watched changes turns these on or off. The **Watch** button at the top of a ticket is now an eye, green while you're watching and crossed out when you're not, so it's no longer mistaken for notifications.
 - **Dropping cards on the board is easier.** The whole column takes the card, its header and **Add ticket** row included, and the column you're dragging into lights up while the card is over any part of it. The nearest card in that column decides the spot, so cards no longer jump to a neighbouring column near the edges.
 - **One-click update is now the only way to update from inside Workloop.** Update now, in the banner or in Settings → Updates, opens one side panel. If GitHub isn't connected yet, the panel asks for a token (the Create a GitHub token link chooses the permissions for you), then connects and starts the update straight away, with its progress in the same panel. While GitHub is still merging the release, **Cancel update** stops it and nothing changes; once Vercel is deploying it, the button greys out as Can't cancel now. To connect before a release is out, Settings → Updates has a Connect button. If the saved token expired or was deleted on GitHub, Workloop forgets it and the panel asks for a new one instead of failing every time.
@@ -169,11 +181,13 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - **Pulling past the top or bottom of a page** (the elastic bounce on Mac and phones) shows the left menu's colour instead of a white strip.
 
 ### Removed
+
 - **The step-by-step "Updating by hand" instructions inside Workloop.** They're now a guide on the Workloop website, linked as "Update by hand" from Settings → Updates and from the update panel. The One-click updates section in Settings → Updates is gone too: the token is asked for only in the update panel, and once connected a "Connected to GitHub" line with a Manage button holds Disconnect and automatic updates.
 
 ## [0.3.3] - 2026-12-26
 
 ### Added
+
 - **Reply to a comment** (WL-15). Every comment has a Reply button; replies show in one box under it, oldest first, and long threads fold to the latest replies. Replying to a reply stays in the same thread, quotes the reply you answered (click the quote to jump to it) and starts with an @mention of that person. Viewers can reply too. The API takes `parent_id` when you comment, and returns `reply_to_id`, the comment that was answered.
 - **Double-click your own comment to edit it** (WL-15), or double-tap on a phone. Edit in the comment's menu still works.
 - **Much more in Docs pages (WL-12).** Pages get every free Tiptap feature:
@@ -190,6 +204,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - **Notifications go out on a schedule without setup.** Each deploy asks Supabase to send what's due every 2 minutes (pg_cron), so retries, emails and browser notifications go out even when nobody has Workloop open (before, a browser notification for a change made by the AI connection or GitHub waited for the next change in the app). `npm run notify:send` does it by hand.
 
 ### Changed
+
 - **Board cards name their parent ticket**, above the title (for example "APCOG-1 AI control of the app…"); hover it for the full name. The board and backlog API return `parent` ({id, key, title}) on each card.
 - **A ticket's activity shows the newest first** (WL-13). The comment box is at the top, the latest comment or change is right under it, and Show older activity is at the bottom.
 - Chat, webhook and email retries stop after 2 hours (1, 5, 30 minutes, 2 hours); the 12-hour retry is gone.
@@ -198,17 +213,20 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - **New Workloop logo**: two linked rounded loops, in place of the ring. It's in the browser tab, sidebar, sign-in pages, app icons, push notifications, the share image, the Slack and Teams app icons and the footer of public doc pages. A logo uploaded by your admin still takes its place inside your workspace.
 
 ### Fixed
+
 - Creating a ticket no longer fails with an error when another ticket in the project has a broken board position. The API now refuses broken positions (`rank`) instead of saving them.
 - Pasting cells from Excel, Word, Numbers or Google Sheets into a ticket, comment or doc page pastes the text again, instead of uploading the picture of the cells those apps add to the clipboard.
 
 ## [0.3.2] - 2026-12-25
 
 ### Added
+
 - **Tables, images and a toolbar in ticket descriptions and comments.** The new-ticket form has a formatting toolbar above the description, like Jira's: headings, bold, italic, strikethrough, code, link, bulleted and numbered lists, checklist, quote, code block, divider, **table** and **image**. The same toolbar shows on a ticket's description and in the comment box while you're writing. Type **/** for the same blocks as in Docs (tables, images, headings, lists and more). With the cursor in a table, a small menu adds a row or column or deletes a row, column or the table. Pasted, dropped or picked images show in place straight away with an **Uploading…** shimmer on them, and you can keep writing while they upload; Save, Comment and Create wait until they're done, and an image that fails to upload is taken out with a message. In the new-ticket form images upload to the ticket as soon as it's created. Images in comments are stored with the ticket's attachments, like images in the description. Tickets, comments and Docs pages now share one document format, and the AI connection reads tables as Markdown tables.
 
 ### Changed
+
 - **Recent activity on a project's Overview shows the latest 10.** **Show more** opens the full history in a side panel, like ticket details, and **Show more** at the bottom of the panel loads older activity a page at a time. Long ticket titles now wrap under the ticket key, left-aligned, instead of being pushed to the right. A ticket in the list opens in its side panel, or in a new tab with Ctrl/⌘-click.
-- **The media library says clearly where each file is used.** In the **Used in** column, the file's side panel and the Remove dialog, every place says what it is and where: **Ticket · WL-2 Login page** or **Doc · Engineering › Release notes**. A page that was never named shows as *Untitled page* in grey, with its space, so it's no longer a bare "Untitled". Each one opens the ticket or doc; in the Remove dialog it opens in a new tab, so you can check a file before removing it.
+- **The media library says clearly where each file is used.** In the **Used in** column, the file's side panel and the Remove dialog, every place says what it is and where: **Ticket · WL-2 Login page** or **Doc · Engineering › Release notes**. A page that was never named shows as _Untitled page_ in grey, with its space, so it's no longer a bare "Untitled". Each one opens the ticket or doc; in the Remove dialog it opens in a new tab, so you can check a file before removing it.
 - **Save and Cancel for descriptions and comments.** A ticket's description no longer saves by itself while you type: under the editor, **Save** stays greyed out until you change something (and again if you change it back), and **Cancel** puts back the saved text. Edits you leave without saving show "Unsaved changes" and are kept if you close the ticket. A new comment has **Comment** and, once you've written something, **Cancel**; editing a comment greys out **Save** until the text changes. Ctrl/⌘ + Enter still saves.
 - **Pages open at once, with a shimmer while they load.** A click on a page, a project tab or a Settings item switches straight away, even on a slow connection: the menu and tabs highlight the new page and a shimmer shaped like it shows until the page and its data arrive. Project, Settings and Docs frames stay in place and only the part that changes shimmers. A ticket's side panel, project settings tabs, form tabs and dashboard filters switch without asking the server first. The first load of the app shows the menu, top bar and page as placeholders instead of a logo. The Integrations tab, Settings › AI connection and Settings › Chat apps show card-shaped placeholders, and cards no longer show "Not connected" for a moment before their status has loaded. Every loading placeholder now has a soft moving shine, in light and dark mode, and stays still for people who turn motion off.
 - **Connected shows in green.** On the Integrations tab, Settings › AI connection and Settings › Chat apps, a connected app's card and side panel show its status with a green dot and green text, in light and dark mode; apps that aren't connected stay grey. A connected AI app's button says **Manage** and opens your connections in the side panel, and a Chat apps card that's set up says **Manage** in place of **Details**.
@@ -216,6 +234,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [0.3.1] - 2026-12-24
 
 ### Added
+
 - **Connect Claude and ChatGPT to Workloop.** Claude (claude.ai, the desktop and phone apps) and ChatGPT can now add Workloop as a connector with just your Workloop address, `https://your-site/api/mcp`. They open a **Sign in with Workloop** page where you choose what the app may do (read, change or delete) and press **Allow**. No token to copy. Workloop follows the current MCP sign-in rules (OAuth 2.1 with PKCE, app registration by metadata document or dynamic registration, and resource-bound tokens that last an hour and refresh themselves).
 - **Browser sign-in for code editors.** Claude Code, Grok Build (formerly Cursor), VS Code and Antigravity can sign in the same way, through the browser you're already signed in to. A personal access token still works as a fallback.
 - **Quick setup for each AI app** in Settings › AI connection and on the Integrations tab: **Add to Grok Build** and **Add to VS Code** install Workloop in the editor in one click; Claude Code gets one command to copy; for Claude and ChatGPT, **Connect** shows the steps in Workloop with an **Open Claude** or **Open ChatGPT** button inside; Antigravity gets short steps. Each opens a side panel for that one app.
@@ -226,9 +245,11 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - **The web's Docs editor in the phone app.** The Workloop app can now open a page in the same editor as the web (slash menu, tables, checklists, images, @mentions and live editing with others). The app asks for a one-time link that works once, for 60 seconds, and only for that page; it opens the editor already signed in as the same person, including two-step sign-in. The editor page is only for the app: nothing on the site links to it, search engines are told to skip it, and it needs the same access as the page itself. Removing the phone in Profile also signs out its editor. See [docs/mobile-app.md](docs/mobile-app.md).
 
 ### Fixed
+
 - **Updates for copies deployed between releases.** Vercel's Deploy button copies `main` as it is that day, which can already include changes made after the last release. The "Update Workloop" action compared such a copy with the last release, so files changed since then (like the CHANGELOG) came up as conflicts and the update opened a pull request instead of finishing. The action now starts from the exact Workloop commit the copy was deployed from, or, for a copy that was updated before, from the release it installed last. The run log says which starting point it used.
 
 ### Updating from 0.3.0 or earlier
+
 - This release changes `.github/workflows/update-workloop.yml`. Before your next update, replace that file in your repository with [the new version](https://github.com/Mahesh1356/workloop/blob/v0.3.1/.github/workflows/update-workloop.yml), or add the `WORKLOOP_UPDATE_TOKEN` secret so the action updates the file itself. Without it, updates still work, but a copy deployed between releases may get a pull request with conflicts. Copies deployed from 0.3.1 on already have the fix.
 - **Slack and Teams admins:** to use forms in chat, update your chat apps once. Slack: in your Slack app, open **App Manifest**, paste the new manifest from Settings › Chat apps (it adds the `chat:write.public`, `channels:read` and `groups:read` permissions and the `/workloop form` hint), save, and choose **Reinstall to Workspace**. The request URL, signing secret and bot token stay the same. Teams: in Settings › Chat apps, **Download the Teams app** again and upload it in Teams as an update (it adds the **form** command). Workloop learns a team's channels when the bot is added to the team, and learns other channels when someone mentions the bot there.
 - Three database changes (a list of the Teams channels the bot is in, the one-time links for the app's editor, and the AI apps that signed in with Workloop). They run by themselves on Vercel; on other hosts run `npm run db:migrate` as usual.
@@ -237,6 +258,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ## [0.3.0] - 2026-12-24
 
 ### Added
+
 - **Manual update guide** ([docs/manual-update.md](docs/manual-update.md)): check your version, back up the database, bring a release into a copy made by Vercel (a three-way merge with `git merge-tree`), a fork or a clone, run the database changes on Vercel or another host, check the result, go back to the previous version, and fix the common one-click update errors. Settings › Updates links to it.
 - **Forms.** A new Forms section next to Docs. Build a form with short text, long text, dropdown, checkboxes, date, file upload and rating questions, and mark which are required. Share it with workspace members, with one project's members, or with anyone who has the link (no sign-in; a hidden spam trap and a limit of 10 responses per sender every 10 minutes). Responses show as a table and as a summary, and export to CSV. Tick **Create a ticket for every response** to turn each response into a ticket in a project you pick (existing or new), choosing the status, type and which answers fill the title, description, priority and due date; or press **Create ticket** on a single response. Tickets from a form show a **Form** badge and a **From form** block (which form, who sent it or "Public visitor", when, and where it was filled), and lists and boards can filter by form. New workspace permission: **Create forms** (owners, admins and members).
 - **Phone app sign-in.** The Workloop app signs in with email and password (and the two-step code) and gets its own short access token and a refresh token, instead of browser cookies. Refresh tokens work once each; reusing an old one ends the phone's sign-in. See [docs/mobile-app.md](docs/mobile-app.md).
@@ -250,38 +272,47 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - **Project access for members.** When you invite a member, choose **All projects** (every workspace project, including ones created later) or **Selected projects** (only the ones you tick, with a project role). Change it any time in Settings › People › Project access. New projects stay hidden from members on selected projects until someone adds them. It's enforced in the database, and changes are always recorded in the activity log.
 
 ### Changed
+
 - Settings › Updates no longer suggests a JSON export before updating (there isn't one); it points to the database backup step in the manual update guide.
 - **Slack app icon.** The Slack manifest now sets Workloop's background colour, and Settings › Chat apps has a **Download icon** button next to Copy manifest with the one upload step, because Slack doesn't let a manifest set the icon.
 
 ### Database
+
 - Five new migrations (project access, timeline views, workload, forms, phone app sessions). They only add, and run during the Vercel build.
 
 ### Updating from 0.2.2
+
 - No workflow files change in this release, so the "Update Workloop" action needs no extra token. From 0.2.1 or 0.2.0, first follow the 0.2.2 step below.
 
 ## [0.2.2] - 2026-12-23
 
 ### Fixed
+
 - **Updates for copies made by Vercel's deploy button.** The "Update Workloop" action failed on these copies: their history isn't linked to Workloop's, so `git merge` reported every file as a conflict, and the push tried to add Workloop's CI workflow, which GitHub's built-in token isn't allowed to do. The action now works out which version your copy started from, merges the release's changes as one new commit (your own changes are kept, and real conflicts still go to a pull request), and leaves your copy's workflow files as they are. Workloop's CI workflow is no longer added to copies.
 - Settings › Updates now says so when your repository doesn't have the "Update Workloop" workflow yet, and where to get it.
 
 ### Updating from 0.2.1 or 0.2.0
+
 - This release changes `.github/workflows/update-workloop.yml`. Before you run the update, replace that file in your repository with [the new version](https://github.com/Mahesh1356/workloop/blob/v0.2.2/.github/workflows/update-workloop.yml) (or add it, if your copy doesn't have it yet). The old version of the action can't update copies made by Vercel. If you added the `WORKLOOP_UPDATE_TOKEN` secret, the action updates the file itself.
 
 ## [0.2.1] - 2026-12-23
 
 ### Added
+
 - **One-click updates:** connect GitHub once in **Settings → Updates** with a token that can only start Actions in your copy of Workloop (stored encrypted). **Update now** then installs a release from inside Workloop, shows its progress, and offers to reload when the new version is live. Optional automatic updates, off by default, install the newest release once a day. The manual steps stay as a fallback.
 
 ### Database
+
 - One new migration (`update_link`, readable only by the server). It only adds a table and runs during the Vercel build.
 
 ### Updating from 0.2.0
+
 - No workflow files change in this release, so the "Update Workloop" action needs no extra token. After updating, connect GitHub in **Settings → Updates** to install the next releases with one click.
 
 ## [0.2.0] - 2026-12-23
 
 ### Added
+
 - **Chat and webhook notifications** for each project and docs space: Slack, Microsoft Teams, Discord, Google Chat, or your own https webhook (signed with HMAC-SHA256). Pick the updates to send (ticket created, status changed, assigned, new comment, sprint started or completed, new doc), send a test, and see a delivery log with "Send again". Failed sends are retried 5 times over about 15 hours. Webhook addresses are stored encrypted.
 - **Slack app** (your own Slack app, set up in Settings › Chat apps): `/workloop` command and a message shortcut to create tickets, and previews of Workloop ticket links.
 - **Microsoft Teams bot** (optional, your own Azure bot): create tickets from Teams, with a downloadable app package. Plain Teams webhook notifications stay the simple default.
@@ -292,12 +323,15 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Every pull request now runs typecheck, lint, unit, database and API tests, the production build and the browser journeys, with one required result, "All checks passed".
 
 ### Fixed
+
 - On Vercel without `APP_URL` set, ticket notifications (status change, new ticket, comments) failed with "Unexpected error while sending", because Vercel's own address has no `https://`. Workloop now adds it. The delivery log also shows the real reason when a send fails unexpectedly.
 
 ### Database
+
 - Three new migrations (notifications, chat apps, site address). They only add tables and run during the Vercel build.
 
 ### Updating from 0.1.0
+
 - This release changes `.github/workflows/ci.yml`. If your copy of Workloop was made before this file changed, GitHub's built-in token can't apply that change, so the "Update Workloop" action needs the `WORKLOOP_UPDATE_TOKEN` secret once (see docs/updating.md). Copies made from the newest main already have it and update without the secret.
 - No new environment values are needed. Slack, Teams and Intercom are set up in Settings › Chat apps.
 
