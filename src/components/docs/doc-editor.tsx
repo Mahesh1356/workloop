@@ -20,7 +20,7 @@ import { useItemSheet } from "@/components/items/item-sheet";
 import { cn } from "@/lib/utils";
 import { useFileLinkPreview } from "@/components/files/linked-file-preview";
 import { isMarkdownFile, MARKDOWN_FILE_NODE, readMarkdownSource } from "@/lib/shared/markdown-file";
-import { markdownContent, markdownFromClipboard } from "@/components/editor/markdown";
+import { isInMarkdownBlock, markdownContent, markdownFromClipboard } from "@/components/editor/markdown";
 import { docSchemaExtensions, YDOC_FIELD } from "./doc-schema";
 import { DOC_CLASS } from "./doc-styles";
 import { BlockHandle } from "./block-handle";
@@ -219,10 +219,7 @@ export function DocEditor({ docId, ydoc, awareness, user, editable, onEditor, fo
         }
         if (view.state.selection.$from.parent.type.spec.code) return false;
         const { $from } = view.state.selection;
-        let depth = $from.depth;
-        while (depth > 0 && $from.node(depth).type.name !== MARKDOWN_FILE_NODE) depth--;
-        const inMarkdown = depth > 0;
-        const html = markdownFromClipboard(event.clipboardData, inMarkdown);
+        const html = markdownFromClipboard(event.clipboardData, isInMarkdownBlock($from));
         return html ? view.pasteHTML(html) : false;
       },
       handleDrop: (view, event, _slice, moved) => {

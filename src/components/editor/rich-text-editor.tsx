@@ -9,15 +9,18 @@ import { toast } from "sonner";
 import { Bold, Code, Heading2, Heading3, Italic, Link2, List, ListChecks, ListOrdered, Quote, Strikethrough } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFileLinkPreview } from "@/components/files/linked-file-preview";
+import { InteractiveMarkdownFile } from "@/components/docs/markdown-file-view";
 import { RICH_TEXT_CLASS } from "./rich-text-styles";
 import { richTextExtensions } from "./schema";
 import { EditorImage, uploadingImages } from "./image-view";
+import { isInMarkdownBlock, MarkdownLinkInput, markdownFromClipboard } from "./markdown";
 import { mentionSuggestions, useMentionPeople } from "./mentions";
 import { SlashCommand, slashItems } from "./slash-menu";
 import { TableMenu } from "./table-menu";
 import { pastedFiles } from "./paste";
 import { EditorToolbar, LinkField } from "./toolbar";
 import { ToolButton, ToolDivider } from "./tool-button";
+import "./markdown-block.css";
 
 /**
  * Typography for Tiptap content (editor and read-only view). Exported so other
@@ -212,7 +215,7 @@ export function RichTextEditor({
     const blocks = slashItems(() => document.dispatchEvent(new CustomEvent(PICK_IMAGE, { detail: pickerId })));
     return [...richTextExtensions({ readOnly, suggestions: mentionSuggestions("wl"), image: EditorImage }), // The placeholder can change after the editor is built (edit rights load late), so it's read
       // from the editor's storage, which the effect below keeps current.
-      Placeholder.configure({ placeholder: ({ editor: ed }) => storedPlaceholder(ed) ?? placeholder }), SlashCommand(() => blocks)];
+      Placeholder.configure({ placeholder: ({ editor: ed }) => storedPlaceholder(ed) ?? placeholder }), InteractiveMarkdownFile, MarkdownLinkInput, SlashCommand(() => blocks)];
   });
 
   const editor = useEditor({
@@ -228,12 +231,12 @@ export function RichTextEditor({
         "aria-label": ariaLabel ?? (readOnly ? "Content" : (placeholder ?? "Text editor")),
         ...(readOnly ? {} : { "aria-multiline": "true", role: "textbox" }),
       },
-      handlePaste: (_view, event) => {
-        if (!uploadRef.current) return false;
-        const files = pastedFiles(event.clipboardData);
-        if (!files.some((f) => f.type.startsWith("image/"))) return false;
-        insertImages(files);
-        return true;
+      handlePaste: (view, event) => {
+        if (uploadRef.current && insertImages(pastedFiles(event.clipboardData))) return true;
+        const { $from } = view.state.selection;
+        if ($from.parent.type.spec.code) return false;
+        const html = markdownFromClipboard(event.clipboardData, isInMarkdownBlock($from));
+        return html ? view.pasteHTML(html) : false;
       },
       handleDrop: (view, event, _slice, moved) => {
         if (moved || !uploadRef.current) return false;

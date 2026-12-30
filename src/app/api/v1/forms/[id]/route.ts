@@ -4,7 +4,7 @@ import { ApiError, badRequest } from "@/lib/api/errors";
 import { updateVersioned } from "@/lib/api/versioned";
 import { version } from "@/lib/shared/schemas";
 import { ticketMap } from "@/lib/shared/forms";
-import { FORM_COLS, checkTicketMap, contentOf, formBody, formParams, loadManagedForm, stable, type FormRow } from "../_lib/forms";
+import { FORM_COLS, checkTicketMap, contentOf, fitTicketMap, formBody, formParams, loadManagedForm, stable, type FormRow } from "../_lib/forms";
 
 /** One form with its questions, sharing and ticket settings (form managers). */
 export const GET = route({ params: formParams }, async ({ db, params, user }) => {
@@ -61,9 +61,10 @@ export const PATCH = route({ params: formParams, body: patchBody }, async ({ db,
     if (patch.ticket_status_id === undefined) patch.ticket_status_id = null;
     if (patch.ticket_type_id === undefined) patch.ticket_type_id = null;
   }
-  // Answers mapped to ticket fields follow the live questions: a removed question is unmapped.
+  // Question edits clear mappings that no longer fit when they change the live fields.
   const ids = new Set(next.fields.map((f) => f.id));
-  const map = ticketMap.parse(next.ticket_map ?? {});
+  const savedMap = ticketMap.parse(next.ticket_map ?? {});
+  const map = fields && !drafting && settings.ticket_map === undefined ? fitTicketMap(next.fields, savedMap) : savedMap;
   for (const k of ["title_field", "description_field", "priority_field", "due_field"] as const) if (map[k] && !ids.has(map[k]!)) map[k] = null;
   if (patch.fields || patch.ticket_map) patch.ticket_map = map;
   checkTicketMap(next.fields, map);

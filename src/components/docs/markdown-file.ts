@@ -1,5 +1,5 @@
-import { InputRule, Node } from "@tiptap/core";
-import { isMarkdownLink } from "@/components/editor/markdown";
+import { Node } from "@tiptap/core";
+import { isInMarkdownBlock, markdownLinkInputRule } from "@/components/editor/markdown";
 import { MARKDOWN_FILE_NODE, markdownFileUrl } from "@/lib/shared/markdown-file";
 
 export const MarkdownFile = Node.create<{ docId?: string }>({
@@ -26,18 +26,7 @@ export const MarkdownFile = Node.create<{ docId?: string }>({
     }];
   },
   addInputRules() {
-    return [new InputRule({
-      find: /\[([^\[\]\n]+)\]\(([^()\s]+)\)$/,
-      handler: ({ state, range, match }) => {
-        const { $from } = state.selection;
-        let depth = $from.depth;
-        while (depth > 0 && $from.node(depth).type !== this.type) depth--;
-        const link = state.schema.marks.link;
-        const [, label, href] = match;
-        if (!depth || !link || !label || !href || !isMarkdownLink(href)) return null;
-        state.tr.replaceWith(range.from, range.to, state.schema.text(label, [link.create({ href })])).removeStoredMark(link);
-      },
-    })];
+    return [markdownLinkInputRule((state) => isInMarkdownBlock(state.selection.$from))];
   },
   renderHTML({ node }) {
     const { fileId, fileName, publicToken, source, sourceLoaded } = node.attrs;

@@ -23,15 +23,17 @@ import { addDays, todayUtc } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { LabelDot } from "./pickers";
 import { useProjectForms } from "@/components/forms/hooks";
+import type { TicketCsvColumn } from "@/lib/shared/tickets-csv";
 import type { ItemFilters, Priority, ProjectMeta } from "./types";
 
 export type GroupBy = "none" | "status" | "assignee" | "priority";
 
-export type ColumnId = "status" | "priority" | "assignee" | "labels" | "points" | "sprint" | "milestone" | "due" | "subtasks" | "created" | "updated";
+export type ColumnId = TicketCsvColumn;
 export const ALL_COLUMNS: { id: ColumnId; label: string }[] = [
   { id: "status", label: "Status" },
   { id: "priority", label: "Priority" },
   { id: "assignee", label: "Assignee" },
+  { id: "reporter", label: "Reporter" },
   { id: "labels", label: "Labels" },
   { id: "points", label: "Estimate" },
   { id: "sprint", label: "Sprint" },
@@ -41,7 +43,7 @@ export const ALL_COLUMNS: { id: ColumnId; label: string }[] = [
   { id: "created", label: "Created" },
   { id: "updated", label: "Updated" },
 ];
-export const DEFAULT_COLUMNS: ColumnId[] = ["status", "priority", "assignee", "labels", "points", "due"];
+export const DEFAULT_COLUMNS: ColumnId[] = ["status", "priority", "assignee", "reporter", "labels", "points", "due"];
 
 type ListDim = "status" | "assignee" | "priority" | "label" | "type" | "sprint" | "milestone" | "form";
 const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low", "none"];
