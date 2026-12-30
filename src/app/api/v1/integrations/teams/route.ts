@@ -35,7 +35,12 @@ import {
 import { formFields } from "@/lib/shared/forms";
 import { noteText } from "@/lib/server/chat-apps/intercom";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+type InvokeValue = {
+  url?: unknown;
+  commandId?: string;
+  messagePayload?: { body?: { content?: string }; linkToMessage?: unknown };
+  data?: Record<string, unknown> & { project?: unknown; title?: unknown; form?: unknown; wl?: string };
+};
 
 const MAX_BODY = 1_000_000;
 const friendly = (e: unknown) => (e instanceof ChatError ? e.message : "Something went wrong in Workloop. Try again in a moment.");
@@ -86,7 +91,7 @@ function splitKey(text: string, fallback: string | null) {
 async function remember(app: ChatApp<"teams">, a: Activity) {
   const here = conversationOf(a);
   if (here && here.kind !== "personal") await rememberTeamsConversation(here);
-  const added = ((a as any).membersAdded ?? []).some((m: any) => m?.id && m.id === a.recipient?.id);
+  const added = (a.membersAdded ?? []).some((m) => m?.id && m.id === a.recipient?.id);
   const teamId = a.channelData?.team?.id;
   if (added && teamId && a.serviceUrl) {
     const token = await botToken(app.config.app_id!, app.secrets.app_password ?? "", app.config.tenant_id);
@@ -134,7 +139,7 @@ async function onMessage(app: ChatApp<"teams">, a: Activity) {
 }
 
 async function invoke(app: ChatApp<"teams">, a: Activity): Promise<unknown> {
-  const v = (a.value ?? {}) as any;
+  const v = (a.value ?? {}) as InvokeValue;
   if (a.name === "composeExtension/queryLink") {
     const ref = typeof v.url === "string" ? parseTicketRef(v.url) : null;
     const t = ref && app.enabled ? await ticketPreview(ref.key, ref.number) : null;

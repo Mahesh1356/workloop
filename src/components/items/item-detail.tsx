@@ -138,7 +138,7 @@ function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; m
             <div ref={fxRef(item.id)} className="rounded-md">
               <TitleEditor value={item.title} disabled={!canEdit} onSave={(title) => set({ title })} pending={pendingFields.has("title")} />
             </div>
-            <DescriptionEditor key={item.id} detail={detail} disabled={!canEdit} onSave={(description) => update.mutateAsync({ item, patch: { description } })} onOpen={onOpen} />
+            <DescriptionEditor key={item.id} detail={detail} disabled={!canEdit} onSave={(description) => update.mutateAsync({ item, patch: { description }, errorLabel: "Couldn't save your description edits" })} onOpen={onOpen} />
             <div className="@3xl:hidden">
               <div className="rounded-xl border bg-muted/20 p-2">{props}</div>
             </div>
@@ -368,6 +368,7 @@ function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemD
     () => () => {
       const { draft: d, onSave: save } = unsaved.current;
       // An image still uploading has only a local preview, so it's left out.
+      // Failure is toasted by the update mutation (errorLabel above), even after this panel closes.
       if (d) void save(withoutLocalImages(d)).catch(() => {});
     },
     [],

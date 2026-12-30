@@ -8,11 +8,20 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ### Added
 
 - Anonymous analytics are sent to the Workloop team by default — counts only, never ticket text, names or emails. Admins can turn it off in Settings › Privacy & telemetry (WL-55).
+- If a page hits an unexpected problem, you now get a clear error page with **Try again** and **Go home** instead of a blank or broken screen; unknown links get a proper "Page not found" page (WL-77).
 
 ### Security
 
 - Rate limits can no longer be bypassed by spoofing forwarded headers, oversized requests are cut off while streaming, and internal database helpers are no longer callable by anonymous users (WL-62, WL-63, WL-65, WL-70).
 - Outbound requests from webhooks and sign-in metadata are pinned to checked addresses, AI connection tokens now expire, default to read-only and are revoked when you change your password, and dependency audits block releases with high-severity issues (WL-64, WL-66, WL-67, WL-68, WL-71, WL-72).
+
+### Changed
+
+- Behind the scenes: stricter checks before code ships — lint must be warning-free (WL-79), every imported package must be declared and unused packages are removed (WL-78), unit tests run in parallel with a coverage summary in CI (WL-87, WL-93), and formatting/Node version are pinned for contributors (WL-80). No change to how Workloop works day to day.
+
+### Fixed
+
+- If saving your ticket description fails, the message now clearly says your description edits could not be saved, instead of a generic save error (WL-90).
 
 ## [0.3.7] - 2026-12-29
 

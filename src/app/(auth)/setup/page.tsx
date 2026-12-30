@@ -55,6 +55,7 @@ export default function SetupPage() {
       await prepareForNewAccount();
       await post("/setup/owner", form);
       announceAccount("signed-in");
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the new owner session and caches start clean (WL-79)
       window.location.href = "/onboarding";
     } catch (err) {
       setError((err as Error).message);
