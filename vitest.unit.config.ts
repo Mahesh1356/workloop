@@ -12,7 +12,8 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     fileParallelism: true,
-    isolate: false, // pure helpers, no per-file globals to leak between files
+    // isolate stays on (default): unit tests vi.mock server modules; a shared registry
+    // would let another file real import win over the mock (WL-93).
     env: { WORKLOOP_DISABLE_RATE_LIMITS: "0" },
     coverage: {
       provider: "v8",
