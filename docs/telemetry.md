@@ -1,10 +1,8 @@
 # Privacy & telemetry
 
 Workloop can share anonymous usage statistics so the maintainers can see how
-self-hosted installs are used and which features matter. **It is off by
-default.** An admin turns it on in **Settings → Privacy & telemetry**
-("Share anonymous usage statistics"), where the exact payload is previewed
-before anything is sent.
+self-hosted installs are used and which features matter. **It is on by default** (maintainer decision, 30 Dec 2026); an admin can turn it off in **Settings → Privacy & telemetry**
+("Send anonymous analytics to the Workloop team").
 
 ## What is sent
 
@@ -66,13 +64,25 @@ a sample, not a census.
 
 ## Where it goes and retention
 
-By default summaries go to the project's collector
-(`https://workloop-two.vercel.app/api/v1/telemetry/collect`), stored in its
-Supabase database as one row per install per day, with the country derived
-from the request by the platform. Rows are kept for trend reporting; turning
-telemetry off stops future sends. Self-hosters can run their own collector by
-setting `WORKLOOP_TELEMETRY_COLLECTOR=1` on one install and pointing others at
-it with `WORKLOOP_TELEMETRY_URL`.
+Summaries go **only to the Workloop team** — they are not shared with or sold
+to anyone else. The collector is Workloop-team infrastructure, not part of a
+normal self-hosted install: the team runs it on a **separate server with its
+own separate database**, and ordinary installs only ever *send* to it.
+
+- Collector route (team server): `POST /api/v1/telemetry/collect` — accepts
+  exactly the payload above, re-validates it against the same allowlist
+  (extra fields dropped, malformed payloads refused), stores one row per
+  install per day with the country derived from the request by the platform.
+- Dashboard route (team server, admins only):
+  `GET /api/v1/telemetry/dashboard` — installs, members, countries, versions
+  and feature-adoption % over the last 30 days.
+- The collect route returns 404 and the dashboard returns no data unless
+  `WORKLOOP_TELEMETRY_COLLECTOR=1` is set, which
+  must only be set on the team's collector server (pointed at its separate
+  database via its own Supabase env vars) — never on a normal install.
+- Installs send to `WORKLOOP_TELEMETRY_URL` if set, otherwise the team's
+  collector. Rows are kept for trend reporting (exact retention period still
+  to be decided by the team); turning telemetry off stops future sends.
 
 ## Turning it off
 

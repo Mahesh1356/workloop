@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { Db } from "./supabase";
 
 /**
- * WL-55: opt-in anonymous usage telemetry.
+ * WL-55: anonymous usage telemetry.
  *
  * Privacy rules, enforced by construction:
- * - Off by default; an admin must turn it on. WORKLOOP_TELEMETRY_DISABLED=1
- *   kills it completely regardless of the setting.
+ * - On by default (maintainer decision); an admin can turn it off in Settings.
+ *   WORKLOOP_TELEMETRY_DISABLED=1 kills it completely regardless of the setting.
  * - The payload is built from an allowlist only: a random install ID, the app
  *   version, deployment kind, member count and daily feature *counts*.
  * - Never ticket titles/descriptions/comments/docs/form answers, AI prompts,
@@ -226,7 +226,7 @@ export type SendDeps = {
 
 /**
  * Called by the 2-minute scheduler. Sends yesterday's summary once a day when
- * opted in; sends nothing when off or kill-switched; retries with backoff.
+ * enabled (default on); sends nothing when off or kill-switched; retries with backoff.
  * Returns "sent" | "skipped" | "retry".
  */
 export async function flushTelemetry({ db, fetchFn = fetch, now = new Date(), env = process.env }: SendDeps): Promise<string> {

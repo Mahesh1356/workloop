@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   buildPayload,
   flushTelemetry,
@@ -91,5 +92,13 @@ describe("telemetry send gating", () => {
     expect(await flushTelemetry({ db, fetchFn: fetchFn as never, env: {} })).toBe("skipped");
     expect(await flushTelemetry({ db, fetchFn: fetchFn as never, env: { WORKLOOP_TELEMETRY_DISABLED: "1" } })).toBe("skipped");
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("telemetry default", () => {
+  it("migration defaults telemetry_enabled to true (admin can turn off)", () => {
+    const sql = readFileSync("supabase/migrations/20261230100000_telemetry.sql", "utf8");
+    expect(sql).toContain("telemetry_enabled boolean not null default true");
   });
 });

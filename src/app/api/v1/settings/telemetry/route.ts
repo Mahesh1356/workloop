@@ -3,7 +3,7 @@ import { route } from "@/lib/api/route";
 import { payloadForDay, telemetryState } from "@/lib/server/telemetry";
 import { randomUUID } from "node:crypto";
 
-/** Privacy & telemetry status + exact payload preview (admins). WL-55. */
+/** Privacy & telemetry status (admins). WL-55. */
 export const GET = route({ auth: "admin" }, async ({ service }) => {
   const db = service();
   const state = await telemetryState(db);
@@ -14,7 +14,7 @@ export const GET = route({ auth: "admin" }, async ({ service }) => {
 
 const body = z.object({ enabled: z.boolean() });
 
-/** Turn anonymous usage statistics on or off (admins). Off by default. */
+/** Turn anonymous analytics to the Workloop team on or off (admins). On by default. */
 export const PATCH = route({ auth: "admin", body }, async ({ service, body }) => {
   const db = service();
   const state = await telemetryState(db);

@@ -379,9 +379,13 @@ test("WL-10: anyone can copy a link to one comment; the link scrolls to it and m
 
   // Opening the link scrolls to that comment and marks it for a moment.
   await page.goto(`/p/${key}/items/${item.number}`);
-  await page.goto(copied);
   const target = page.locator(`#comment-${ids[2]}`);
-  await expect(target.locator("[data-highlighted]")).toBeVisible();
+  // The highlight mark only lasts ~3s; start asserting before navigation
+  // finishes so a slow runner can't miss it (same fix as PR #36).
+  await Promise.all([
+    expect(target.locator("[data-highlighted]")).toBeVisible({ timeout: 10_000 }),
+    page.goto(copied),
+  ]);
   await expect(target).toBeInViewport();
   await expect(target.locator("[data-highlighted]")).toHaveCount(0, { timeout: 6000 });
 

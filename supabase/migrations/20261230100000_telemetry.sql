@@ -1,8 +1,8 @@
 -- WL-55: opt-in anonymous usage telemetry for self-hosted installs.
--- Off by default. Only daily counts are ever sent; no text, names or emails.
+-- On by default (admin can turn off; env kill switch wins). Only daily counts are ever sent; no text, names or emails.
 
 alter table public.workspace_settings
-  add column if not exists telemetry_enabled boolean not null default false,
+  add column if not exists telemetry_enabled boolean not null default true,
   add column if not exists telemetry_install_id uuid,
   add column if not exists telemetry_last_sent_day date,
   add column if not exists telemetry_next_attempt_at timestamptz,

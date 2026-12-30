@@ -14,10 +14,9 @@ type TelemetryStatus = {
   installationId: string | null;
   lastSentDay: string | null;
   attempts: number;
-  preview: Record<string, unknown>;
 };
 
-/** Settings > Privacy & telemetry (admins). Off by default; exact payload shown. */
+/** Settings > Privacy & telemetry (admins). On by default; admin can turn off. */
 export function TelemetrySettings() {
   const qc = useQueryClient();
   const { data } = useQuery({
@@ -28,16 +27,16 @@ export function TelemetrySettings() {
     mutationFn: (enabled: boolean) => patch<TelemetryStatus>("/settings/telemetry", { enabled }),
     onSuccess: (next) => {
       qc.setQueryData(["settings-telemetry"], next);
-      toast.success(next.enabled ? "Anonymous usage statistics on" : "Anonymous usage statistics off");
+      toast.success(next.enabled ? "Anonymous analytics to the Workloop team on" : "Anonymous analytics to the Workloop team off");
     },
     onError: (e) => toast.error(errorText(e, "Couldn't save")),
   });
 
   return (
-    <SettingsPage title="Privacy & telemetry" description="What this install shares, and the exact data involved.">
+    <SettingsPage title="Privacy & telemetry" description="What this install shares with the Workloop team.">
       <Section
-        title="Share anonymous usage statistics"
-        description="Off by default. When on, this install sends one summary a day: a random install ID, version, deployment type, member count and feature counts (tickets created, board views, MCP requests…). Never ticket titles, comments, docs, form answers, AI prompts, names, emails, keys or tokens."
+        title="Send anonymous analytics to the Workloop team"
+        description="On by default — an admin can turn it off here. This install sends one summary a day to the Workloop team only — it is not shared with or sold to anyone else: a random install ID, version, deployment type, member count and feature counts (tickets created, board views, MCP requests…). Never ticket titles, comments, docs, form answers, AI prompts, names, emails, keys or tokens."
       >
         {!data ? (
           <Skeleton className="my-4 h-24 w-full" />
@@ -58,15 +57,9 @@ export function TelemetrySettings() {
                 checked={data.enabled && !data.killSwitch}
                 disabled={data.killSwitch || save.isPending}
                 onCheckedChange={(v) => save.mutate(v === true)}
-                aria-label="Share anonymous usage statistics"
+                aria-label="Send anonymous analytics to the Workloop team"
               />
             </label>
-            <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">Exact payload preview (today&apos;s counts)</p>
-              <pre className="overflow-x-auto rounded-lg bg-muted/50 p-3 font-mono text-xs leading-relaxed">
-                {JSON.stringify(data.preview, null, 2)}
-              </pre>
-            </div>
           </div>
         )}
       </Section>
