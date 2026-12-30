@@ -4,7 +4,7 @@ import type { Db } from "@/lib/server/supabase";
 import { env } from "@/lib/server/env";
 import { seal, unseal } from "@/lib/server/seal";
 import { DEPLOYMENTS, LISTS, SCHEMA_VERSION, VERSION_RE, type Source } from "./catalog";
-import { aiAppFromName, percentBucket, perProjectBucket, sizeBucket, storageBucket } from "./buckets";
+import { ageBucket, aiAppFromName, percentBucket, perProjectBucket, sizeBucket, storageBucket } from "./buckets";
 import { flushUsage } from "./track";
 import { signedHeaders } from "./signing";
 
@@ -64,8 +64,11 @@ export type UsageSnapshot = {
  * nothing needs storing. It cannot be turned back into the secret, and it is the same for
  * every server of one install.
  */
-export function installationId(secret: string): string {
-  const h = createHmac("sha256", secret).update("workloop-usage-stats-v1").digest("hex");
+export function installationId(secret: string, supabaseUrl = ""): string {
+  // The Supabase project too, so a staging copy that reuses production's secret still gets
+  // its own id (its reports would otherwise overwrite production's).
+  const project = supabaseUrl.trim().toLowerCase().replace(/\/+$/, "");
+  const h = createHmac("sha256", secret).update(`workloop-usage-stats-v1:${project}`).digest("hex");
   const variant = ((parseInt(h.charAt(16), 16) & 0x3) | 0x8).toString(16);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
@@ -135,22 +138,27 @@ export function snapshotMetrics(s: UsageSnapshot): UsageReport["metrics"] {
 
 /** The exact report for one UTC day: what Settings previews and what the scheduler sends. */
 export async function buildReport(db: Db, day: string, secret: string): Promise<UsageReport> {
-  const [counters, snapshot] = await Promise.all([
+  const [counters, snapshot, setup] = await Promise.all([
     db.from("usage_counters").select("source,event,detail,count").eq("day", day),
     db.rpc("usage_snapshot", { p_day: day }),
+    db.from("workspace_settings").select("created_at").eq("id", 1).maybeSingle(),
   ]);
   if (counters.error) throw new Error(`usage counters: ${counters.error.message}`);
   if (snapshot.error) throw new Error(`usage snapshot: ${snapshot.error.message}`);
   const nodeMajor = Number(process.versions.node.split(".")[0]);
   return {
     schema: SCHEMA_VERSION,
-    installation_id: installationId(secret),
+    installation_id: installationId(secret, env.supabaseUrl ?? ""),
     day,
     app: { version: appVersion(), deployment: deploymentKind(), node_major: Number.isFinite(nodeMajor) ? nodeMajor : null },
     events: (counters.data ?? [])
       .map((c) => ({ source: c.source as Source, event: c.event, detail: c.detail, count: Number(c.count) }))
       .filter((e) => e.count > 0),
-    metrics: snapshotMetrics(snapshot.data as unknown as UsageSnapshot),
+    metrics: [
+      ...snapshotMetrics(snapshot.data as unknown as UsageSnapshot),
+      // How long ago the workspace was set up, so existing installs are not counted as new.
+      ...(setup.data?.created_at ? [{ metric: "install_age", detail: ageBucket(setup.data.created_at, day), value: 1 }] : []),
+    ],
   };
 }
 
@@ -264,7 +272,7 @@ export async function sendUsageStats({
     await db.rpc("usage_clear", { p_before: daysBefore(now, MAX_REPORT_AGE_DAYS) });
     const { data: rows, error } = await db.from("usage_counters").select("day").lt("day", today);
     if (error) throw new Error(`usage counters: ${error.message}`);
-    const id = installationId(secret);
+    const id = installationId(secret, env.supabaseUrl ?? "");
     let key = await installKey(db, fetchFn, id, storedKey, false);
     let registeredAgain = false;
     // A time budget for one run: days not sent by then simply wait for the next run.

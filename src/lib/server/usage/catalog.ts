@@ -32,6 +32,7 @@ export const BUCKETS = {
   size: ["0", "1", "2_5", "6_20", "21_50", "51_200", "201_1k", "1k_10k", "10k_100k", "gt_100k"],
   storage: ["lt_100mb", "100mb_1gb", "1_10gb", "10_100gb", "gt_100gb"],
   per_project: ["0", "1_3", "4_6", "7_10", "gt_10"],
+  age: ["lt_1m", "1_3m", "3_6m", "6_12m", "gt_1y"],
 } as const;
 
 /** Fixed lists for "detail" values. */
@@ -319,6 +320,7 @@ const ACTIVE_SOURCES = ["web", "mobile", "ai"] as const;
 /** The once-a-day snapshot of the install. */
 export const METRICS: readonly MetricDef[] = [
   num("members", "size", "Active (not deactivated) members"),
+  range("install_age", "size", "How long ago the workspace was set up (so installs that existed before statistics are not counted as new)", BUCKETS.age),
   num("active_users_1d", "activity", "People active that day, by source", ACTIVE_SOURCES),
   num("active_users_7d", "activity", "People active in the last 7 days, by source", ACTIVE_SOURCES),
   num("active_users_30d", "activity", "People active in the last 30 days, by source", ACTIVE_SOURCES),

@@ -51,6 +51,7 @@ function fakeDb(storedKey: string | null = null) {
         eq: () =>
           table === "workspace_settings"
             ? {
+                maybeSingle: () => ok({ created_at: "2026-03-01T10:00:00Z" }),
                 single: () =>
                   ok({
                     usage_stats_enabled: true,

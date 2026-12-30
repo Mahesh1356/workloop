@@ -81,3 +81,13 @@ export function aiAppFromName(name: string | null | undefined): AiApp {
   if (/copilot|vs ?code|visual studio/.test(n)) return "copilot";
   return "other_app";
 }
+
+/** How long ago the workspace was set up, as of `day` (YYYY-MM-DD). */
+export function ageBucket(createdAt: string, day: string): string {
+  const days = (Date.parse(`${day}T23:59:59Z`) - Date.parse(createdAt)) / 86_400_000;
+  if (!(days >= 0) || days < 30) return "lt_1m";
+  if (days < 91) return "1_3m";
+  if (days < 182) return "3_6m";
+  if (days < 365) return "6_12m";
+  return "gt_1y";
+}

@@ -19,6 +19,8 @@ Once a day, the server sends one report for the day before to
 - **A snapshot of numbers**: how many members, and how many were active that day, that week
   and that month (per web, mobile and AI). Sizes such as tickets, docs or storage are sent
   as ranges ("201 to 1,000 tickets"), not exact numbers.
+- **How long ago the workspace was set up**, as a range (under a month, 1–3 months, 3–6
+  months, 6–12 months, over a year).
 - **Setup**: which integrations are on (Slack, GitHub, email...), whether an AI app is
   connected, the Workloop version, how it is hosted (Vercel, Docker, other) and the
   Node.js major version.
@@ -33,6 +35,9 @@ shows today's report exactly as it would be sent.
 
 The first time it sends, the install asks the collector for its own key
 (`POST https://workloop.seozial.com/analytics/register` with only its random installation id).
+The installation id is made from `WORKLOOP_SECRET` and the Supabase project address with a
+one-way hash, so nothing is stored for it and it reveals neither. A staging copy with its own
+Supabase project gets its own id.
 The key is stored encrypted with `WORKLOOP_SECRET` in `workspace_settings.usage_stats_key`.
 Each daily report then carries the time and an HMAC-SHA256 signature of time and body, so no one
 else can send or change reports in this install's name. If the key is lost or refused, the

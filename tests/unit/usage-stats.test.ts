@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => void fn() }));
 
 import { EVENT_MAP, LISTS } from "@/lib/server/usage/catalog";
-import { aiAppFromName, durationBucket, loadBucket, percentBucket, sizeBucket, storageBucket } from "@/lib/server/usage/buckets";
+import { ageBucket, aiAppFromName, durationBucket, loadBucket, percentBucket, sizeBucket, storageBucket } from "@/lib/server/usage/buckets";
 import { isAllowed, UsageBuffer } from "@/lib/server/usage/track";
 import { daysToSend, installationId, retryDelayMs, shouldSend, snapshotMetrics, type UsageSnapshot } from "@/lib/server/usage/report";
 import { mobileVersion, requestSource } from "@/lib/server/usage/source";
@@ -180,6 +180,10 @@ describe("usage statistics: daily report", () => {
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(installationId("x".repeat(40))).toBe(a);
     expect(installationId("y".repeat(40))).not.toBe(a);
+    // Same secret, other Supabase project (a staging copy): a different install.
+    const prod = installationId("x".repeat(40), "https://prod.supabase.co");
+    expect(installationId("x".repeat(40), "https://PROD.supabase.co/")).toBe(prod);
+    expect(installationId("x".repeat(40), "https://staging.supabase.co")).not.toBe(prod);
     expect(a).not.toContain("xxxx");
   });
 
@@ -244,5 +248,16 @@ describe("usage statistics: daily report", () => {
     expect(get("ai_connected")).toBe(1);
     expect(get("mobile_app_version", "0.1.0")).toBe(4);
     expect(JSON.stringify(m)).not.toMatch(/Acme|secret/);
+  });
+});
+
+describe("usage statistics: install age", () => {
+  it("puts the workspace's set-up date in a range", () => {
+    expect(ageBucket("2026-12-20T10:00:00Z", "2026-12-30")).toBe("lt_1m");
+    expect(ageBucket("2026-10-01T10:00:00Z", "2026-12-30")).toBe("1_3m");
+    expect(ageBucket("2026-08-01T10:00:00Z", "2026-12-30")).toBe("3_6m");
+    expect(ageBucket("2026-03-01T10:00:00Z", "2026-12-30")).toBe("6_12m");
+    expect(ageBucket("2025-06-01T10:00:00Z", "2026-12-30")).toBe("gt_1y");
+    expect(ageBucket("not a date", "2026-12-30")).toBe("lt_1m");
   });
 });
