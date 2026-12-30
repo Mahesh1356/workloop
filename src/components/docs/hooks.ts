@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { errorText } from "@/lib/client/action-toast";
 import { toast } from "sonner";
 import { ApiClientError, del, get, patch, post } from "@/lib/client/api";
-import { qk } from "@/lib/client/hooks";
+import { invalidateKeys, qk } from "@/lib/client/hooks";
 import type { DocDetail, DocVersion, RecentDoc, SpaceDetail, SpaceOverviewRow, TreeDoc } from "./types";
 
 export const docKeys = {
@@ -68,10 +68,7 @@ export function useVersions(docId: string, enabled: boolean) {
 export function useInvalidateDocs() {
   const qc = useQueryClient();
   return (spaceId?: string) => {
-    if (spaceId) void qc.invalidateQueries({ queryKey: docKeys.space(spaceId) });
-    void qc.invalidateQueries({ queryKey: docKeys.overview });
-    void qc.invalidateQueries({ queryKey: docKeys.recent });
-    void qc.invalidateQueries({ queryKey: qk.spaces });
+    void invalidateKeys(qc, ...(spaceId ? [docKeys.space(spaceId)] : []), docKeys.overview, docKeys.recent, qk.spaces);
   };
 }
 

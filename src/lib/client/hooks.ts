@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { get } from "./api";
 import type { Me, PersonLite, ProjectSummary, SpaceSummary } from "./types";
 
@@ -48,4 +48,10 @@ export function fileUrl(id: string, thumb = false) {
 }
 export function avatarUrl(path: string | null | undefined) {
   return path ? `/api/v1/files/avatar?path=${encodeURIComponent(path)}` : undefined;
+}
+
+/** Invalidate several query keys at once (WL-92: one helper instead of repeating
+ *  qc.invalidateQueries({ queryKey }) in every feature's mutation hooks). */
+export function invalidateKeys(qc: QueryClient, ...keys: QueryKey[]) {
+  return Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey })));
 }

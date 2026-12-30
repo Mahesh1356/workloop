@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, get, patch, post } from "@/lib/client/api";
 import type { Form, FormResponse, FormSource_, FormSummary, FormSummaryRow } from "./types";
+import { invalidateKeys } from "@/lib/client/hooks";
 
 export const formKeys = {
   all: ["forms"] as const,
@@ -91,7 +92,7 @@ export function useTrashForm() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => del(`/forms/${id}`),
-    onSettled: () => qc.invalidateQueries({ queryKey: formKeys.all }),
+    onSettled: () => invalidateKeys(qc, formKeys.all),
   });
 }
 
@@ -99,7 +100,7 @@ export function useRestoreForm() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => post(`/forms/${id}`, { restore: true }),
-    onSettled: () => qc.invalidateQueries({ queryKey: formKeys.all }),
+    onSettled: () => invalidateKeys(qc, formKeys.all),
   });
 }
 
@@ -118,7 +119,7 @@ export function useDeleteResponse(formId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (rid: string) => del(`/forms/${formId}/responses/${rid}`),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["forms", formId] }),
+    onSettled: () => invalidateKeys(qc, ["forms", formId]),
   });
 }
 

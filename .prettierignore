@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+build
+package-lock.json
+src/lib/db/types.ts
+src/lib/server/api-registry.ts
+supabase/migrations
+public
