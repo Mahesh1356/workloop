@@ -82,6 +82,7 @@ function AcceptForm({ token, invite }: { token: string; invite: Check }) {
       if (r.signedIn) {
         // Other open tabs were signed in as someone else: they reload as the new person.
         announceAccount("signed-in");
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so every tab and cache starts as the new account (WL-79)
         window.location.assign("/my-work");
       } else router.replace("/sign-in");
     } catch (err) {

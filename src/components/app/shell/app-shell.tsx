@@ -106,7 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (me.data && me.isFetchedAfterMount && !me.data.workspace.onboarded && (me.data.user.workspace_role === "owner" || me.data.user.workspace_role === "admin") && pathname !== "/onboarding") {
       router.replace("/onboarding");
     }
-  }, [me.data, pathname, router]);
+  }, [me.data, me.isFetchedAfterMount, pathname, router]);
 
   // The server always sends the loading frame. The saved session can be restored from the
   // browser before React hydrates, so wait one render before showing the app (WL-38: React
