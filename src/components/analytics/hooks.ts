@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, get, patch, post } from "@/lib/client/api";
 import type { AnalyticsFilter } from "@/lib/shared/analytics-filter";
+import { invalidateKeys } from "@/lib/client/hooks";
 
 /** Choices for the filter builder (only what the viewer can see). */
 export type AnalyticsOptions = {
@@ -60,7 +61,7 @@ export function useSaveFilter() {
   return useMutation({
     mutationFn: (body: { name: string; filter: AnalyticsFilter }) => post<{ filter: SavedFilter }>("/analytics/filters", body).then((r) => r.filter),
     meta: { toast: { success: "Filter saved", error: "Couldn't save the filter" } },
-    onSettled: () => qc.invalidateQueries({ queryKey: ak.saved }),
+    onSettled: () => invalidateKeys(qc, ak.saved),
   });
 }
 
@@ -70,7 +71,7 @@ export function useUpdateFilter() {
     mutationFn: ({ id, ...body }: { id: string; version: number; name?: string; filter?: AnalyticsFilter }) =>
       patch<{ filter: SavedFilter }>(`/analytics/filters/${id}`, body).then((r) => r.filter),
     meta: { toast: { success: "Filter updated", error: "Couldn't update the filter" } },
-    onSettled: () => qc.invalidateQueries({ queryKey: ak.saved }),
+    onSettled: () => invalidateKeys(qc, ak.saved),
   });
 }
 
@@ -79,7 +80,7 @@ export function useDeleteFilter() {
   return useMutation({
     mutationFn: (id: string) => del(`/analytics/filters/${id}`),
     meta: { toast: { success: "Filter deleted", error: "Couldn't delete the filter" } },
-    onSettled: () => qc.invalidateQueries({ queryKey: ak.saved }),
+    onSettled: () => invalidateKeys(qc, ak.saved),
   });
 }
 

@@ -2,7 +2,6 @@ import { z } from "zod";
 import { appUrl } from "@/lib/server/app-url";
 import { route, must } from "@/lib/api/route";
 import { ApiError } from "@/lib/api/errors";
-import { env } from "@/lib/server/env";
 import { newToken } from "@/lib/server/tokens";
 import { docState, idParam, one } from "../../_lib/docs";
 

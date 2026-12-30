@@ -3,7 +3,7 @@ import { appUrl } from "@/lib/server/app-url";
 import { createHmac, randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { env, testHooksOn } from "@/lib/server/env";
+import { testHooksOn } from "@/lib/server/env";
 import { createServiceClient } from "@/lib/server/supabase";
 import { unseal } from "@/lib/server/seal";
 import { build, checkUrl, describe, webhookBody, type ChannelKind, type EventPayload } from "./format";

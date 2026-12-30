@@ -41,7 +41,9 @@ See [Local setup](docs/self-hosting.md#local-setup-run-it-on-your-computer) in t
 
 - Unit tests: `tests/unit` (pure helpers).
 - API tests: `tests/api`, run against the local Supabase and dev server. Cover allowed **and** denied cases for each role (owner, admin, member, guest, project viewer, signed out).
-- Run `npm run typecheck`, `npm run lint` and `npm test` before opening a pull request.
+- Run `npm run typecheck`, `npm run lint` (zero warnings), `npm run check:deps` and `npm run test:unit` before opening a pull request. `npm test` also runs the API/database tests, which need the local Supabase stack (see [docs/self-hosting.md](docs/self-hosting.md)); CI runs them for you.
+- Node 22 or newer (`.nvmrc`). Formatting follows `.prettierrc.json` / `.editorconfig` — format the files you touch (`npx prettier --write <files>`), not the whole repo.
+- User-facing changes: add a plain-language line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 
 ## UI
 
