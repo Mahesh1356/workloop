@@ -187,6 +187,9 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
     } catch (e) {
       unstable_rethrow(e); // let Next.js handle its own control-flow errors
       res = errorResponse(e);
+      // WL-55 telemetry: count server errors only (never the message/text).
+      // No-op unless an admin opted in; setup_required is not a usage error.
+      if (res.status >= 500 && !(e instanceof ApiError && e.code === "setup_required")) scheduleErrorCount();
     }
     for (const c of pending) {
       const r = res as NextResponse;
@@ -210,6 +213,19 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
 }
 
 export type RouteMeta = { auth: Auth; body?: ZodType; query?: ZodType; params?: ZodType };
+
+/** Count one 5xx for opt-in telemetry, after the response. Never blocks or breaks it. */
+function scheduleErrorCount() {
+  try {
+    after(() =>
+      import("@/lib/server/telemetry")
+        .then((m) => m.incrementTelemetry(createServiceClient(), "errors"))
+        .catch(() => {}),
+    );
+  } catch {
+    /* outside a request scope (tests): skip */
+  }
+}
 
 /** After a successful write, send browser pushes for new notifications (keys come from WORKLOOP_SECRET). */
 function schedulePush(req: NextRequest) {

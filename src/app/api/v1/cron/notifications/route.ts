@@ -3,6 +3,8 @@ import { cronAuthorized } from "@/lib/server/cron-token";
 import { flushNotifications } from "@/lib/server/notify/send";
 import { dispatchPendingPush } from "@/lib/server/push";
 import { flushWeekly } from "@/lib/server/email/deliver";
+import { flushTelemetry } from "@/lib/server/telemetry";
+import { createServiceClient } from "@/lib/server/supabase";
 
 /**
  * Sends due chat, webhook, email and browser notifications, including retries. Workloop already
@@ -27,6 +29,8 @@ export async function GET(req: NextRequest) {
     await dispatchPendingPush().catch((e) => console.error("[cron] push failed:", e));
     // The Monday summary for managers (WL-22): once per person per week, a few each run.
     sent += await flushWeekly(20);
+    // WL-55: opt-in daily telemetry summary (no-op when off or kill-switched).
+    await flushTelemetry({ db: createServiceClient() }).catch((e) => console.error("[cron] telemetry failed:", e));
     return NextResponse.json({ ok: true, sent }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("[cron] notifications failed:", e);

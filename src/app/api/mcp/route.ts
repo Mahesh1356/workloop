@@ -5,6 +5,7 @@ import { callTool, listTools, ToolError } from "@/lib/server/mcp-tools";
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { ApiError } from "@/lib/api/errors";
 import { createServiceClient } from "@/lib/server/supabase";
+import { incrementTelemetry } from "@/lib/server/telemetry";
 import { missingEnv } from "@/lib/server/env";
 import pkg from "../../../../package.json";
 
@@ -109,6 +110,7 @@ export async function POST(req: NextRequest) {
   const msgs = (batch ? body : [body]) as Msg[];
   if (!msgs.length || msgs.length > 20) return NextResponse.json(rpcError(null, -32600, "Send 1 to 20 messages"), { status: 400 });
 
+  void incrementTelemetry(createServiceClient(), "mcp_requests");
   const origin = req.nextUrl.origin;
   const answers = [];
   for (const m of msgs) {
