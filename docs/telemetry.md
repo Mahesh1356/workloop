@@ -51,41 +51,34 @@ Two counts need a note:
 - Keys, tokens or passwords
 - Error messages containing names or text
 
-The payload is built from an allowlist in code, and the collector validates
-with the same allowlist before storing, so extra fields cannot slip through.
+The payload is built from an allowlist in code, so extra fields cannot slip
+through; the team collector re-validates against the same allowlist.
 
 ## Honest limits
 
 The install ID is random and not linked to a company or person, but it is
 stable over time, so reports from one install can be linked to each other.
 For that reason we do not claim this is "fully anonymous" in a legal sense.
-Opted-in installs are also a subset of all installs, so adoption numbers are
+Installs whose admin turned it off are missing, so adoption numbers are
 a sample, not a census.
 
 ## Where it goes and retention
 
 Summaries go **only to the Workloop team** — they are not shared with or sold
-to anyone else. The collector is Workloop-team infrastructure, not part of a
-normal self-hosted install: the team runs it on a **separate server with its
-own separate database**, and ordinary installs only ever *send* to it.
+to anyone else, and there is nothing to configure: no environment variables,
+no collector to run. Every install sends to the team's collector at
+`https://workloop-two.vercel.app/api/v1/telemetry/collect`, which the team
+runs on a **separate server with its own separate database**. The collector
+is not part of a normal self-hosted install; installs only ever _send_.
 
-- Collector route (team server): `POST /api/v1/telemetry/collect` — accepts
-  exactly the payload above, re-validates it against the same allowlist
-  (extra fields dropped, malformed payloads refused), stores one row per
-  install per day with the country derived from the request by the platform.
-- Dashboard route (team server, admins only):
-  `GET /api/v1/telemetry/dashboard` — installs, members, countries, versions
-  and feature-adoption % over the last 30 days.
-- The collect route returns 404 and the dashboard returns no data unless
-  `WORKLOOP_TELEMETRY_COLLECTOR=1` is set, which
-  must only be set on the team's collector server (pointed at its separate
-  database via its own Supabase env vars) — never on a normal install.
-- Installs send to `WORKLOOP_TELEMETRY_URL` if set, otherwise the team's
-  collector. Rows are kept for trend reporting (exact retention period still
-  to be decided by the team); turning telemetry off stops future sends.
+Collector route spec (team server only): `POST /api/v1/telemetry/collect`
+accepts exactly the payload above, re-validates it against the same
+allowlist (extra fields dropped, malformed payloads refused), and stores one
+row per install per day, with the country derived from the request by the
+platform. Rows are kept for trend reporting (exact retention period still to
+be decided by the team); turning telemetry off stops future sends.
 
 ## Turning it off
 
-- In the app: **Settings → Privacy & telemetry** (admins only).
-- Completely, regardless of the setting: set `WORKLOOP_TELEMETRY_DISABLED=1`
-  in the server environment. Nothing is counted or sent while it is set.
+In the app: **Settings → Privacy & telemetry** (admins only). That is the
+only switch — nothing is counted or sent while it is off.

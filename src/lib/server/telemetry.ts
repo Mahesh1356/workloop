@@ -6,12 +6,11 @@ import type { Db } from "./supabase";
  *
  * Privacy rules, enforced by construction:
  * - On by default (maintainer decision); an admin can turn it off in Settings.
- *   WORKLOOP_TELEMETRY_DISABLED=1 kills it completely regardless of the setting.
+ *   There is no env configuration: summaries go only to the Workloop team.
  * - The payload is built from an allowlist only: a random install ID, the app
  *   version, deployment kind, member count and daily feature *counts*.
  * - Never ticket titles/descriptions/comments/docs/form answers, AI prompts,
- *   names, emails, keys or tokens. buildPayload() drops everything else, and
- *   the collector re-validates with the same allowlist before storing.
+ *   names, emails, keys or tokens. buildPayload() drops everything else.
  * - One summary a day, sent by the existing 2-minute scheduler with retry.
  */
 
@@ -48,12 +47,6 @@ function count(v: unknown): number {
   return Math.min(Math.floor(n), 1_000_000_000);
 }
 
-/** Env kill switch: WORKLOOP_TELEMETRY_DISABLED=1 (or true/yes) stops everything. */
-export function telemetryKillSwitch(env: Record<string, string | undefined> = process.env): boolean {
-  const v = env.WORKLOOP_TELEMETRY_DISABLED?.trim().toLowerCase();
-  return v === "1" || v === "true" || v === "yes";
-}
-
 export function deploymentKind(env: Record<string, string | undefined> = process.env): TelemetryPayload["deployment"] {
   if (env.VERCEL === "1" || env.VERCEL_ENV) return "vercel";
   if (env.WORKLOOP_DEPLOYMENT === "docker" || env.DOCKER === "1") return "docker";
@@ -85,31 +78,11 @@ export function buildPayload(input: {
   };
 }
 
-/** Collector-side validation: returns a clean payload or null. Extra fields are dropped. */
-export function validateCollectorPayload(raw: unknown): TelemetryPayload | null {
-  if (!raw || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
-  if (typeof r.installation_id !== "string" || !UUID_RE.test(r.installation_id)) return null;
-  if (typeof r.day !== "string" || !DAY_RE.test(r.day)) return null;
-  if (typeof r.version !== "string" || !VERSION_RE.test(r.version)) return null;
-  return buildPayload({
-    installationId: r.installation_id,
-    day: r.day,
-    version: r.version,
-    deployment: typeof r.deployment === "string" ? r.deployment : "other",
-    memberCount: r.member_count,
-    features: (r.features && typeof r.features === "object" ? r.features : {}) as Record<string, unknown>,
-  });
-}
-
-/** Where daily summaries go. Self-hosters can point this at their own collector. */
-export function collectorUrl(env: Record<string, string | undefined> = process.env): string {
-  return env.WORKLOOP_TELEMETRY_URL?.trim() || "https://workloop-two.vercel.app/api/v1/telemetry/collect";
-}
+/** Where daily summaries go: the Workloop team collector, always. Not configurable. */
+export const TELEMETRY_COLLECTOR_URL = "https://workloop-two.vercel.app/api/v1/telemetry/collect";
 
 export type TelemetryState = {
   enabled: boolean;
-  killSwitch: boolean;
   installationId: string | null;
   lastSentDay: string | null;
   nextAttemptAt: string | null;
@@ -118,7 +91,7 @@ export type TelemetryState = {
 
 /** Should the scheduler try to send now? Pure, so it is unit-tested. */
 export function shouldSend(state: TelemetryState, today: string, now = new Date()): boolean {
-  if (state.killSwitch || !state.enabled) return false;
+  if (!state.enabled) return false;
   if (state.lastSentDay && state.lastSentDay >= today) return false;
   if (state.nextAttemptAt && new Date(state.nextAttemptAt) > now) return false;
   return true;
@@ -192,7 +165,6 @@ export async function telemetryState(db: Db): Promise<TelemetryState & { version
     .single();
   return {
     enabled: !!data?.telemetry_enabled,
-    killSwitch: telemetryKillSwitch(),
     installationId: data?.telemetry_install_id ?? null,
     lastSentDay: data?.telemetry_last_sent_day ?? null,
     nextAttemptAt: data?.telemetry_next_attempt_at ?? null,
@@ -221,16 +193,14 @@ export type SendDeps = {
   db: Db;
   fetchFn?: typeof fetch;
   now?: Date;
-  env?: Record<string, string | undefined>;
 };
 
 /**
  * Called by the 2-minute scheduler. Sends yesterday's summary once a day when
- * enabled (default on); sends nothing when off or kill-switched; retries with backoff.
+ * enabled (default on); sends nothing when an admin has turned it off; retries with backoff.
  * Returns "sent" | "skipped" | "retry".
  */
-export async function flushTelemetry({ db, fetchFn = fetch, now = new Date(), env = process.env }: SendDeps): Promise<string> {
-  if (telemetryKillSwitch(env)) return "skipped";
+export async function flushTelemetry({ db, fetchFn = fetch, now = new Date() }: SendDeps): Promise<string> {
   const state = await telemetryState(db);
   const today = now.toISOString().slice(0, 10);
   if (!shouldSend(state, today, now)) return "skipped";
@@ -243,17 +213,14 @@ export async function flushTelemetry({ db, fetchFn = fetch, now = new Date(), en
   const yesterday = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
   const payload = await payloadForDay(db, yesterday, installId);
   try {
-    const res = await fetchFn(collectorUrl(env), {
+    const res = await fetchFn(TELEMETRY_COLLECTOR_URL, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`collector ${res.status}`);
-    await db
-      .from("workspace_settings")
-      .update({ telemetry_last_sent_day: today, telemetry_attempts: 0, telemetry_next_attempt_at: null })
-      .eq("id", 1);
+    await db.from("workspace_settings").update({ telemetry_last_sent_day: today, telemetry_attempts: 0, telemetry_next_attempt_at: null }).eq("id", 1);
     return "sent";
   } catch {
     const attempts = state.attempts + 1;
@@ -271,7 +238,6 @@ export async function flushTelemetry({ db, fetchFn = fetch, now = new Date(), en
 /** Count one board view / MCP request / server error locally. No-op when telemetry is off. */
 export async function incrementTelemetry(db: Db, feature: "board_views" | "mcp_requests" | "errors"): Promise<void> {
   try {
-    if (telemetryKillSwitch()) return;
     const { data } = await db.from("workspace_settings").select("telemetry_enabled").eq("id", 1).single();
     if (!data?.telemetry_enabled) return;
     await db.rpc("telemetry_increment", { p_feature: feature });

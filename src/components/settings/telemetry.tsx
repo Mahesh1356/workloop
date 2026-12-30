@@ -10,7 +10,6 @@ import { Section, SettingsPage } from "./settings-nav";
 
 type TelemetryStatus = {
   enabled: boolean;
-  killSwitch: boolean;
   installationId: string | null;
   lastSentDay: string | null;
   attempts: number;
@@ -44,18 +43,14 @@ export function TelemetrySettings() {
           <div className="space-y-4 py-4">
             <label className="flex items-center justify-between gap-4">
               <span className="text-sm">
-                <span className="font-medium">{data.killSwitch ? "Disabled by server setting" : data.enabled ? "On" : "Off"}</span>
+                <span className="font-medium">{data.enabled ? "On" : "Off"}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {data.killSwitch
-                    ? "WORKLOOP_TELEMETRY_DISABLED is set on this server, so nothing is sent regardless of this switch."
-                    : data.lastSentDay
-                      ? `Last sent ${data.lastSentDay}.`
-                      : "Nothing has been sent yet."}
+                  {data.lastSentDay ? `Last sent ${data.lastSentDay}.` : "Nothing has been sent yet."}
                 </span>
               </span>
               <Switch
-                checked={data.enabled && !data.killSwitch}
-                disabled={data.killSwitch || save.isPending}
+                checked={data.enabled}
+                disabled={save.isPending}
                 onCheckedChange={(v) => save.mutate(v === true)}
                 aria-label="Send anonymous analytics to the Workloop team"
               />

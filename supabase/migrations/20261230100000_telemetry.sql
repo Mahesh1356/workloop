@@ -1,5 +1,5 @@
--- WL-55: opt-in anonymous usage telemetry for self-hosted installs.
--- On by default (admin can turn off; env kill switch wins). Only daily counts are ever sent; no text, names or emails.
+-- WL-55: anonymous usage telemetry for self-hosted installs, sent only to the Workloop team.
+-- On by default (admin can turn off in Settings). Only daily counts are ever sent; no text, names or emails.
 
 alter table public.workspace_settings
   add column if not exists telemetry_enabled boolean not null default true,
@@ -31,21 +31,5 @@ as $$
   where p_feature in ('board_views', 'mcp_requests', 'errors');
 $$;
 revoke all on function public.telemetry_increment(text) from public, anon, authenticated;
-
--- Collector side (only used on the install that runs the collector):
--- one allowlisted daily payload per installation.
-create table if not exists public.telemetry_reports (
-  installation_id uuid not null,
-  day date not null,
-  version text not null,
-  deployment text not null check (deployment in ('vercel', 'docker', 'other')),
-  member_count int not null check (member_count >= 0),
-  features jsonb not null default '{}'::jsonb,
-  country text check (country is null or country ~ '^[A-Z]{2}$'),
-  received_at timestamptz not null default now(),
-  primary key (installation_id, day)
-);
-alter table public.telemetry_reports enable row level security;
-revoke all on public.telemetry_reports from anon, authenticated;
 
 insert into public.schema_migrations (version) values ('20261230100000') on conflict do nothing;

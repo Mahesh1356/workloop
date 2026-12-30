@@ -1773,12 +1773,6 @@ isOneToOne: false
                   Insert: { "count"?: number,"day": string,"feature": string }
                   Update: { "count"?: number,"day"?: string,"feature"?: string }
                   Relationships: []
-                },"telemetry_reports": {
-                  Row: { "country": string | null,"day": string,"deployment": string,"features": Json,"installation_id": string,"member_count": number,"received_at": string,"version": string }
-                  ComputedFields: never
-                  Insert: { "country"?: string | null,"day": string,"deployment": string,"features"?: Json,"installation_id": string,"member_count": number,"received_at"?: string,"version": string }
-                  Update: { "country"?: string | null,"day"?: string,"deployment"?: string,"features"?: Json,"installation_id"?: string,"member_count"?: number,"received_at"?: string,"version"?: string }
-                  Relationships: []
                 },"workspace_settings": {
                   Row: {
                     "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"mcp_enabled": boolean,"mcp_read_only": boolean,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"site_url": string | null,"skipped_version": string | null,"smtp_config": Json | null,"telemetry_attempts": number,"telemetry_enabled": boolean,"telemetry_install_id": string | null,"telemetry_last_sent_day": string | null,"telemetry_next_attempt_at": string | null,"trash_purged_at": string | null,"updated_at": string,"version": number,"week_start": number
