@@ -196,6 +196,10 @@ Tickets, docs, milestones, projects and docs spaces in the trash are deleted for
 - **Anywhere else, or without `CRON_SECRET`:** when an admin opens the Projects page or a docs space, Workloop empties old trash in the background, at most once every 12 hours.
 - **Run it yourself:** `curl -H "Authorization: Bearer $CRON_SECRET" https://YOUR-SITE/api/v1/cron/purge-trash`
 
+### Anonymous usage statistics
+
+Once a day, Workloop sends anonymous counts (which features and pages are used, how many people are active) to the Workloop team. It is on by default, needs no setup, and never sends text, names, emails or ids. An admin can turn it off, and see exactly what is sent, in **Settings → Privacy**. Details: [usage-statistics.md](usage-statistics.md).
+
 ## Troubleshooting
 
 - **The Setup screen says variables are missing.** Restart `npm run dev` after editing `.env.local`; Next.js reads it only at start. On Vercel, redeploy after adding variables.

@@ -59,6 +59,12 @@ Read this before adding code. It is short on purpose.
 - Test helpers in `tests/helpers` create users with each role and call route handlers with real sessions.
 
 
+## Usage statistics (WL-55)
+
+- Code in `src/lib/server/usage/`. `route()` counts after the response: a route declares its event with `usage: "ticket_created"` (or adds more with `ctx.track()`), and only successful requests count. The source (web, mobile, ai, automation, server) comes from the request, never from the client's body.
+- Every event and detail must be in `src/lib/server/usage/catalog.ts` (a unit test checks the routes). New events count only after the Workloop team's collector knows them too, so ask in the issue before adding one.
+- Counts wait in memory, then in `usage_counters` / `usage_active_users`, and go out once a day from the scheduler. Statistics must never break the app: counting runs after the response or in try/catch, and nothing is deleted until the collector confirms. See [usage-statistics.md](usage-statistics.md).
+
 ## AI connection (MCP)
 
 - `/api/mcp` (src/app/api/mcp/route.ts) is a stateless MCP server over Streamable HTTP. A personal access token (`wl_pat_…`, hash only in `personal_access_tokens`) is checked in `src/lib/server/mcp-auth.ts`, which signs a 2-minute JWT for that person so row level security applies.

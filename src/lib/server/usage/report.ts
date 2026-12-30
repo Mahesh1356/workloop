@@ -210,10 +210,10 @@ export function retryDelayMs(attempts: number): number {
 const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 const daysBefore = (now: Date, n: number) => dayOf(new Date(now.getTime() - n * 86_400_000));
 
-/** The collector takes reports for the last 7 days only, so older counts can never be sent. */
 /** At most this long per run, so statistics never keep a server function busy. */
 const SEND_BUDGET_MS = 25_000;
 
+/** The collector takes reports for the last 7 days only, so older counts can never be sent. */
 export const MAX_REPORT_AGE_DAYS = 7;
 
 /** Days to send, oldest first: every earlier day still holding counts, plus yesterday. */
