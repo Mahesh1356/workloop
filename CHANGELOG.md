@@ -5,6 +5,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Changed
+
+- Behind the scenes: large screens (AI connection, timeline, dashboard, ticket details and others) were split into smaller pieces with extra tests, so future changes are safer. Nothing changes in how Workloop looks or works (WL-83/84/85/86/88).
+
 ## [0.3.7] - 2026-12-29
 
 ### Fixed
