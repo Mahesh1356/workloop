@@ -21,7 +21,22 @@ import {
 } from "@/lib/server/chat-apps/form-chat";
 import { checkAnswers, formFields } from "@/lib/shared/forms";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+type SlackEventBody = { type?: string; challenge?: unknown; team_id?: string; event?: SlackLinkEvent };
+type SlackLinkEvent = { type?: string; unfurl_id?: string; source?: string; links?: { url?: unknown }[] };
+type SlackView = { callback_id?: string; private_metadata?: string; blocks?: { type?: string; block_id?: string }[]; state?: { values?: Record<string, { v?: { value?: string; selected_option?: { value: string } | null; selected_options?: { value: string }[]; selected_date?: string | null } }> } };
+type SlackPayload = {
+  type?: string;
+  callback_id?: string;
+  trigger_id?: string;
+  response_url?: string;
+  team?: { id?: string };
+  user?: { id?: string; name?: string };
+  channel?: { id?: string };
+  container?: { channel_id?: string; message_ts?: string };
+  message?: { ts?: string; thread_ts?: string; text?: string };
+  actions?: { action_id?: string; value?: unknown }[];
+  view?: SlackView;
+};
 
 const MAX_BODY = 1_000_000;
 const json = (b: unknown) => Response.json(b, { headers: { "Cache-Control": "no-store" } });
@@ -42,7 +57,7 @@ export const POST = route({ auth: "public" }, async ({ req, db, ip }) => {
 
   // Slack checks the Events URL while you create the app, before Workloop has the signing secret.
   if (ct.includes("application/json")) {
-    let body: any;
+    let body: SlackEventBody;
     try {
       body = JSON.parse(raw);
     } catch {
@@ -58,11 +73,11 @@ export const POST = route({ auth: "public" }, async ({ req, db, ip }) => {
   }
 
   if (ct.includes("application/json")) {
-    const body = JSON.parse(raw);
+    const body = JSON.parse(raw) as SlackEventBody;
     if (body.type === "url_verification") return json({ challenge: String(body.challenge ?? "").slice(0, 200) });
     if (!app.enabled) return json({ ok: true });
     if (app.config.team_id && body.team_id && body.team_id !== app.config.team_id) throw unauthorized("Unknown Slack workspace");
-    if (body.type === "event_callback" && body.event?.type === "link_shared") later(() => unfurl(app.secrets.bot_token, body.event));
+    if (body.type === "event_callback" && body.event?.type === "link_shared") later(() => unfurl(app.secrets.bot_token, body.event!));
     void touchApp("slack");
     return json({ ok: true });
   }
@@ -127,7 +142,7 @@ export const POST = route({ auth: "public" }, async ({ req, db, ip }) => {
     return json({ response_type: "ephemeral", text: `Creating a ticket in ${project}…` });
   }
 
-  const payload = JSON.parse(form.get("payload") ?? "{}");
+  const payload = JSON.parse(form.get("payload") ?? "{}") as SlackPayload;
   // Shortcuts open the form (trigger_id lasts 3 seconds, so this happens now).
   if ((payload.type === "message_action" && payload.callback_id === CALLBACK.messageShortcut) || (payload.type === "shortcut" && payload.callback_id === CALLBACK.globalShortcut)) {
     const msg = payload.message;
@@ -265,8 +280,8 @@ async function privately(token: string | undefined, channel: string | null, user
 }
 
 /** Slack shows window errors next to an input block; this is the first one. */
-function firstBlock(view: any): string {
-  return (view?.blocks ?? []).find((b: any) => b.type === "input")?.block_id ?? "form";
+function firstBlock(view: SlackView | undefined): string {
+  return (view?.blocks ?? []).find((b) => b.type === "input")?.block_id ?? "form";
 }
 
 async function createAs(token: string | undefined, slackUserId: string, project: string, title: string, description: string | null) {
@@ -275,7 +290,7 @@ async function createAs(token: string | undefined, slackUserId: string, project:
   return as.createTicket(project, title, description);
 }
 
-async function unfurl(token: string | undefined, event: any) {
+async function unfurl(token: string | undefined, event: SlackLinkEvent) {
   const unfurls: Record<string, unknown> = {};
   for (const l of (event.links ?? []).slice(0, 5)) {
     const ref = typeof l.url === "string" ? parseTicketRef(l.url) : null;
@@ -284,7 +299,7 @@ async function unfurl(token: string | undefined, event: any) {
     if (!t) continue;
     const head = t.private ? `*<${t.url}|${t.key}>* (private project)` : `*<${t.url}|${esc(t.key)} ${esc(t.title ?? "")}>*`;
     const facts = t.private ? [] : [t.status && `Status: ${esc(t.status)}`, t.assignee && `Assignee: ${esc(t.assignee)}`, `Project: ${esc(t.project ?? "")}`].filter(Boolean);
-    unfurls[l.url] = {
+    unfurls[l.url as string] = {
       blocks: [
         { type: "section", text: { type: "mrkdwn", text: head } },
         ...(facts.length ? [{ type: "context", elements: [{ type: "mrkdwn", text: facts.join("  ·  ") }] }] : []),

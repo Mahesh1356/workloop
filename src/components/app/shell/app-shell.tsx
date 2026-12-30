@@ -96,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       .then((p) => {
         if (!cancelled && p?.portal_only) router.replace("/portal");
       })
-      .catch(() => {});
+      .catch(() => {}); // portal-only check is best-effort; on failure the full app shell stays, which still works
     return () => {
       cancelled = true;
     };

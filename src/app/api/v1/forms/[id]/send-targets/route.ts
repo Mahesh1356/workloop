@@ -6,8 +6,6 @@ import { loadApp } from "@/lib/server/chat-apps/store";
 import { slackApi } from "@/lib/server/chat-apps/slack";
 import { ChatError } from "@/lib/server/chat-apps/act-as";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 export type SendTarget = { id: string; name: string; private: boolean };
 
 /**
@@ -25,7 +23,7 @@ export const GET = route(
       let cursor: string | undefined;
       try {
         for (let page = 0; page < 5; page++) {
-          const r = await slackApi<{ channels?: any[]; response_metadata?: { next_cursor?: string } }>(app.secrets.bot_token, "conversations.list", {
+          const r = await slackApi<{ channels?: { id: string; name: string; is_private?: boolean; is_member?: boolean }[]; response_metadata?: { next_cursor?: string } }>(app.secrets.bot_token, "conversations.list", {
             types: "public_channel,private_channel",
             exclude_archived: "true",
             limit: "200",

@@ -37,3 +37,10 @@ export type SpaceSummary = Pick<Row<"spaces">, "id" | "name" | "icon" | "visibil
 };
 
 export type PersonLite = { user_id: string; display_name: string; email: string; avatar_path: string | null; workspace_role?: Enum<"workspace_role"> };
+
+/** GET /projects/:key/items */
+export type ItemListResponse<Row> = { items: Row[]; total: number };
+/** GET /notifications (one page) */
+export type NotificationsPage<N> = { notifications: N[]; has_more: boolean; unread: number };
+/** The newer record a 409 version_conflict carries in error.details.current. */
+export type VersionConflictCurrent = Record<string, unknown> & { version?: unknown; labels?: { label_id: string }[] };

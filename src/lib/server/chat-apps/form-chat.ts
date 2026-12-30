@@ -8,7 +8,10 @@ import { FORM_COLS, storeResponse, type FormRow } from "@/app/api/v1/forms/_lib/
 import { checkAnswers, formFields, type Answers, type FormField } from "@/lib/shared/forms";
 import { ChatError, personByEmail, ticketUrl, type Person } from "./act-as";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/** Slack Block Kit / Teams Adaptive Card payloads are built here and sent as JSON; only the shape we emit matters. */
+type SlackBlock = Record<string, unknown>;
+type TeamsCardElement = Record<string, unknown>;
+export type SlackAnswerValues = Record<string, { v?: { value?: string; selected_option?: { value: string } | null; selected_options?: { value: string }[]; selected_date?: string | null } }>;
 
 /**
  * Filling Workloop forms from Slack and Microsoft Teams: which forms fit in a chat
@@ -135,10 +138,10 @@ async function ticketFacts(id: string): Promise<SavedChat["ticket"]> {
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  const p = (data as any).project as { key: string; visibility: string };
+  const p = data.project as unknown as { key: string; visibility: string }; // PostgREST embed: typed as array, actually one row
   const key = `${p.key}-${data.number}`;
   const priv = p.visibility !== "workspace";
-  return { key, title: priv ? null : data.title, status: priv ? null : ((data as any).status?.name ?? null), url: await ticketUrl(p.key, data.number), private: priv };
+  return { key, title: priv ? null : data.title, status: priv ? null : ((data.status as unknown as { name: string } | null)?.name ?? null), url: await ticketUrl(p.key, data.number), private: priv };
 }
 
 /* ------------------------------------------------------------------ answers from chat values */
@@ -150,7 +153,7 @@ const byIndex = (f: FormField, v: unknown) => {
 };
 
 /** Slack modal state → raw answers (checked with checkAnswers afterwards). */
-export function answersFromSlack(fields: FormField[], values: Record<string, any>): Record<string, unknown> {
+export function answersFromSlack(fields: FormField[], values: SlackAnswerValues): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of fields) {
     const el = values?.[f.id]?.v;
@@ -164,7 +167,7 @@ export function answersFromSlack(fields: FormField[], values: Record<string, any
         out[f.id] = el.selected_option ? byIndex(f, el.selected_option.value) : null;
         break;
       case "checkbox":
-        out[f.id] = (el.selected_options ?? []).map((o: any) => byIndex(f, o.value));
+        out[f.id] = (el.selected_options ?? []).map((o) => byIndex(f, o.value));
         break;
       case "date":
         out[f.id] = el.selected_date ?? null;
@@ -233,7 +236,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 /** The Slack window for one form. Each question is an input block whose id is the question's id. */
 export function slackFormModal(form: Pick<FormRow, "title" | "description" | "fields">, meta: Record<string, unknown>) {
   const fields = formFields.parse(form.fields);
-  const blocks: any[] = [];
+  const blocks: SlackBlock[] = [];
   if (form.description) blocks.push({ type: "section", text: { type: "mrkdwn", text: esc(form.description.slice(0, 2900)) } });
   for (const f of fields) {
     const base = { type: "input", block_id: f.id, optional: !f.required, label: plain(f.label, 2000), ...(f.help ? { hint: plain(f.help, 2000) } : {}) };
@@ -313,7 +316,7 @@ export function teamsFormMessageCard(form: Pick<FormRow, "id" | "title" | "descr
 /** The dialog card for one form, with answers and messages kept when something needs another look. */
 export function teamsFormCard(form: Pick<FormRow, "id" | "title" | "description" | "fields">, opts: { values?: Record<string, unknown>; errors?: Record<string, string> } = {}) {
   const fields = formFields.parse(form.fields);
-  const body: any[] = [];
+  const body: TeamsCardElement[] = [];
   if (form.description) body.push({ type: "TextBlock", text: form.description.slice(0, 2000), wrap: true, isSubtle: true });
   if (opts.errors && Object.keys(opts.errors).length) body.push({ type: "TextBlock", text: "Some answers need another look.", color: "Attention", wrap: true });
   for (const f of fields) {
@@ -385,7 +388,7 @@ export async function slackFormList(forms: ListedForm[], search: string) {
   if (!forms.length) {
     return { response_type: "ephemeral", text: search ? `No form you can fill matches "${search}".` : "There are no forms for you to fill right now." };
   }
-  const blocks: any[] = [{ type: "section", text: { type: "mrkdwn", text: search ? `*Forms matching "${esc(search)}"*` : "*Forms you can fill*" } }];
+  const blocks: SlackBlock[] = [{ type: "section", text: { type: "mrkdwn", text: search ? `*Forms matching "${esc(search)}"*` : "*Forms you can fill*" } }];
   for (const f of forms.slice(0, 10)) {
     const fit = fitsChat(formFields.parse(f.fields));
     blocks.push({
@@ -402,7 +405,7 @@ export async function slackFormList(forms: ListedForm[], search: string) {
 
 /** The card "@Workloop form" answers with: one row per form with Fill (opens the dialog) or Open in browser. */
 export async function teamsFormListCard(forms: ListedForm[], search: string) {
-  const body: any[] = [{ type: "TextBlock", text: search ? `Forms matching "${search}"` : "Forms you can fill", weight: "Bolder", wrap: true }];
+  const body: TeamsCardElement[] = [{ type: "TextBlock", text: search ? `Forms matching "${search}"` : "Forms you can fill", weight: "Bolder", wrap: true }];
   if (!forms.length) body.push({ type: "TextBlock", text: search ? "No form you can fill matches that name." : "There are no forms for you to fill right now.", wrap: true });
   for (const f of forms.slice(0, 10)) {
     const fit = fitsChat(formFields.parse(f.fields));

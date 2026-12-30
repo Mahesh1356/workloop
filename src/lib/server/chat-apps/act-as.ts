@@ -3,16 +3,15 @@ import { appUrl } from "@/lib/server/app-url";
 import { NextRequest } from "next/server";
 import { createServiceClient } from "@/lib/server/supabase";
 import { attachMcpAuth, dbAs, type McpAuth } from "@/lib/server/mcp-auth";
+import type { WorkspaceRole } from "@/lib/api/route";
 import { env } from "@/lib/server/env";
 import { textToTiptap } from "@/lib/shared/tiptap-text";
 import * as itemsRoute from "@/app/api/v1/projects/[key]/items/route";
 import * as projectsRoute from "@/app/api/v1/projects/route";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 export class ChatError extends Error {}
 
-export type Person = { user_id: string; email: string; display_name: string; workspace_role: string };
+export type Person = { user_id: string; email: string; display_name: string; workspace_role: WorkspaceRole };
 
 /**
  * The Workloop person behind a chat account, matched by email address. People who aren't
@@ -42,10 +41,10 @@ export async function asPerson(p: Person, via: string) {
     scopes: ["read", "write"],
     via: "token",
     db: await dbAs(p.user_id),
-    user: { id: p.user_id, email: p.email, role: p.workspace_role as any, displayName: p.display_name, aal: "aal2", hasMfa: false },
+    user: { id: p.user_id, email: p.email, role: p.workspace_role, displayName: p.display_name, aal: "aal2", hasMfa: false },
   };
   const origin = (await appUrl()) ?? "http://localhost:3000";
-  async function call<T = any>(handler: unknown, method: string, path: string, params: Record<string, string> = {}, body?: unknown): Promise<T> {
+  async function call<T = unknown>(handler: unknown, method: string, path: string, params: Record<string, string> = {}, body?: unknown): Promise<T> {
     const req = new NextRequest(new URL(path, origin), {
       method,
       headers: body !== undefined ? { "content-type": "application/json" } : {},
@@ -61,7 +60,7 @@ export async function asPerson(p: Person, via: string) {
     person: p,
     /** Projects this person can create tickets in. */
     async projects(): Promise<{ key: string; name: string }[]> {
-      const r = await call<{ projects: any[] }>(projectsRoute.GET, "GET", "/api/v1/projects");
+      const r = await call<{ projects: { key: string; name: string; archived_at: string | null; my_role: string | null }[] }>(projectsRoute.GET, "GET", "/api/v1/projects");
       return (r.projects ?? []).filter((x) => !x.archived_at && x.my_role && x.my_role !== "viewer").map((x) => ({ key: x.key, name: x.name }));
     },
     async createTicket(projectKey: string, title: string, description?: string | null) {
@@ -99,7 +98,7 @@ export async function ticketPreview(key: string, number: number) {
   if (!w || w.deleted_at) return null;
   const url = await ticketUrl(p.key, number);
   if (p.visibility !== "workspace") return { key: `${p.key}-${number}`, url, private: true as const };
-  const status = (w as any).status?.name ?? null;
-  const assignee = (w as any).assignee?.display_name ?? null;
+  const status = (w.status as unknown as { name: string } | null)?.name ?? null; // PostgREST embed
+  const assignee = (w.assignee as unknown as { display_name: string } | null)?.display_name ?? null;
   return { key: `${p.key}-${number}`, url, private: false as const, title: w.title, status, assignee, priority: w.priority, project: p.name };
 }

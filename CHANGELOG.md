@@ -18,6 +18,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ### Fixed
 
 - Form autosave enables Publish after saving text with extra spaces. Changing a question to checkboxes clears an incompatible ticket-title mapping so the form can still be published.
+- Ticket description save errors now say that the description edits could not be saved.
 
 ## [0.3.7] - 2026-12-29
 
