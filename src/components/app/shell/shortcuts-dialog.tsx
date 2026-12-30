@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
+import { trackUsage } from "@/lib/client/usage";
 
 const SHORTCUTS: [string, string[]][] = [
   ["Search and commands", ["⌘", "K"]],
@@ -20,7 +21,10 @@ export function ShortcutsDialog() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
-      if (e.key === "?") setOpen(true);
+      if (e.key === "?") {
+        trackUsage("keyboard_shortcut_used", "show_shortcuts");
+        setOpen(true);
+      }
     };
     window.addEventListener("workloop:shortcuts", show);
     window.addEventListener("keydown", onKey);

@@ -15,7 +15,7 @@ const teamBody = z.object({
 });
 
 /** Create a team (admins). */
-export const POST = route({ auth: "admin", body: teamBody.extend({ user_ids: z.array(z.uuid()).max(200).default([]) }) }, async ({ db, body }) => {
+export const POST = route({ usage: "team_created", auth: "admin", body: teamBody.extend({ user_ids: z.array(z.uuid()).max(200).default([]) }) }, async ({ db, body }) => {
   const { data: team, error } = await db.from("teams").insert({ name: body.name, description: body.description ?? null }).select("id,name,description,version,created_at").single();
   if (error) {
     if (error.code === "23505") throw conflict("A team with that name already exists");

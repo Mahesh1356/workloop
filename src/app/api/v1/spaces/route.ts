@@ -21,7 +21,7 @@ const createBody = z.object({
 });
 
 /** Create a space (workspace members). The creator becomes its admin. */
-export const POST = route({ auth: "member", body: createBody }, async ({ db, body }) => {
+export const POST = route({ usage: "doc_space_created", auth: "member", body: createBody }, async ({ db, body }) => {
   const space = must(await db.rpc("create_space", { p: body }).single());
   return NextResponse.json({ space }, { status: 201 });
 });

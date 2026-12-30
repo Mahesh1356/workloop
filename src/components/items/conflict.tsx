@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { trackUsage } from "@/lib/client/usage";
 
 /**
  * "Someone else changed <field>: keep mine / keep theirs". useUpdateItem awaits
@@ -15,6 +16,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 export function askConflict(fields: string[], title: string): Promise<"mine" | "theirs"> {
+  trackUsage("edit_conflict_shown");
   return new Promise((resolve) => {
     pending?.resolve("theirs");
     pending = { fields, title, resolve };

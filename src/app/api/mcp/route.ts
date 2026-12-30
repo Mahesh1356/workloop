@@ -1,4 +1,4 @@
-import { NextResponse, connection, type NextRequest } from "next/server";
+import { NextResponse, after, connection, type NextRequest } from "next/server";
 import { resolveBearer, McpAuthError, type McpAuth } from "@/lib/server/mcp-auth";
 import { mcpChallenge, resourceFor, OAUTH_CORS } from "@/lib/server/oauth";
 import { callTool, listTools, ToolError } from "@/lib/server/mcp-tools";
@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/errors";
 import { readJsonBody } from "@/lib/api/body";
 import { createServiceClient } from "@/lib/server/supabase";
 import { missingEnv } from "@/lib/server/env";
+import { countAiRequest } from "@/lib/server/usage/ai";
 import pkg from "../../../../package.json";
 
 /**
@@ -121,6 +122,9 @@ export async function POST(req: NextRequest) {
     if (m.id === undefined || m.id === null) continue; // notifications (e.g. notifications/initialized) get no answer
     answers.push(await handle(m, auth, origin));
   }
+  // Usage statistics (WL-55): which AI app, which tools. Counts only, after the work is done.
+  const tools = msgs.filter((m) => m?.method === "tools/call").map((m) => String(m.params?.name ?? ""));
+  after(() => countAiRequest(auth, tools)); // after the answer: never slows or fails the AI
   if (!answers.length) return new Response(null, { status: 202 });
   return NextResponse.json(batch ? answers : answers[0], { headers: { "Cache-Control": "no-store" } });
 }

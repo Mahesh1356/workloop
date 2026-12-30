@@ -16,7 +16,7 @@ const MAX_BODY = 4_500_000;
  * github_ingest link tickets of the connection's own project.
  */
 export const POST = route(
-  { auth: "public", params: z.object({ id: z.uuid() }) },
+  { usage: "bitbucket_event_received", usageSource: "automation", auth: "public", params: z.object({ id: z.uuid() }) },
   async ({ req, db, params, ip, service }) => {
     await checkRateLimit(db, "webhook", `ip:${ip}`);
     const len = Number(req.headers.get("content-length") ?? "0");

@@ -25,7 +25,7 @@ const CARD_FIELDS =
  * The new rank comes from those two rows only (plus the nearest global neighbour when one
  * side is open, so keys never collide across lists). Versioned: 409 on a stale version.
  */
-export const POST = route({ params: idParams, body }, async ({ db, params, body: b }) => {
+export const POST = route({ usage: "ticket_moved_project", params: idParams, body }, async ({ db, params, body: b }) => {
   if (b.rank_before_id === params.id || b.rank_after_id === params.id) throw badRequest("A ticket can't be its own neighbour");
   const patch: Database["public"]["Tables"]["work_items"]["Update"] = {};
   if (b.status_id) patch.status_id = b.status_id;

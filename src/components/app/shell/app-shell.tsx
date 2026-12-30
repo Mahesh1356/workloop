@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/client/hooks";
 import { ApiClientError } from "@/lib/client/api";
 import { useOnline } from "@/lib/client/use-online";
+import { useUsageTracking } from "@/lib/client/usage";
 import { AppSidebar, WorkloopMark } from "./app-sidebar";
 import { CommandMenuProvider } from "./command-menu";
 import { CreateDialogsProvider, useCreateDialogs } from "./create-dialogs";
@@ -61,6 +62,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
   const hydrated = useHydrated();
   useAccountSync(me.data?.user.user_id);
+  // Anonymous usage statistics (WL-55): off when an admin turned them off.
+  useUsageTracking(pathname, me.data?.workspace?.usage_stats_enabled === true);
 
   // The main panel scrolls by itself (not the window), so start each page at the top.
   useEffect(() => {
@@ -103,7 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [me.data?.user.workspace_role, router]);
 
   useEffect(() => {
-    if (me.data && me.isFetchedAfterMount && !me.data.workspace.onboarded && (me.data.user.workspace_role === "owner" || me.data.user.workspace_role === "admin") && pathname !== "/onboarding") {
+    if (me.data && me.isFetchedAfterMount && me.data.workspace && !me.data.workspace.onboarded && (me.data.user.workspace_role === "owner" || me.data.user.workspace_role === "admin") && pathname !== "/onboarding") {
       router.replace("/onboarding");
     }
   }, [me.data, me.isFetchedAfterMount, pathname, router]);
@@ -118,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <TopbarProvider>
-      <TabTitle workspace={me.data.workspace.name}>
+      <TabTitle workspace={me.data.workspace?.name ?? "Workloop"}>
       <NavPendingProvider>
       <CreateDialogsProvider>
         <CommandMenuProvider>

@@ -2,6 +2,7 @@
 
 import { usePageTitle } from "@/components/app/shell/page-title";
 import { useProject } from "@/components/projects/hooks";
+import { useEffect } from "react";
 import { OctagonAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ItemDetailSkeleton } from "@/components/app/skeletons";
@@ -17,6 +18,7 @@ import { fxRef } from "@/components/feedback/celebrate";
 import { DetailHeader, TitleEditor, TrashBanner } from "./header";
 import { DescriptionEditor, PropertiesPanel } from "./panels";
 import { Timeline } from "./timeline";
+import { trackUsage } from "@/lib/client/usage";
 
 export type Props = {
   projectKey: string;
@@ -79,6 +81,8 @@ export function ItemDetailView({ projectKey, number, mode, onClose, onOpen, onAt
 
 export function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDetail; meta: ProjectMeta | undefined } & Omit<Props, "projectKey" | "number">) {
   const { item } = detail;
+  // Usage statistics (WL-55): one count per ticket opened, as a page or in the side panel.
+  useEffect(() => trackUsage("ticket_opened"), [item.id]);
   const role = meta?.project.my_role ?? detail.project.my_role;
   const canEdit = (role === "admin" || role === "member") && !item.deleted_at;
   const update = useUpdateItem();

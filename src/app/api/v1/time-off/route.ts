@@ -21,7 +21,7 @@ const body = z.object({
 });
 
 /** Add time off (leave, a holiday, sick days). */
-export const POST = route({ body }, async ({ db, body: b, user }) => {
+export const POST = route({ usage: "time_off_added", body }, async ({ db, body: b, user }) => {
   if (b.ends_on < b.starts_on) throw badRequest("The last day is before the first day");
   const r = await db
     .from("time_off")

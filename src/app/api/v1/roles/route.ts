@@ -32,7 +32,7 @@ export const roleBody = z.object({
 
 /** Create a custom role (people who can manage roles). Permissions must fit the access level. */
 export const POST = route(
-  { auth: "member", body: roleBody.extend({ scope: z.enum(["workspace", "project"]) }) },
+  { usage: "role_created", auth: "member", body: roleBody.extend({ scope: z.enum(["workspace", "project"]) }) },
   async ({ db, body }) => {
     if (body.scope === "workspace" && !["admin", "member", "guest"].includes(body.base)) throw new ApiError("bad_request", "Pick Admin, Member or Guest as the access level");
     if (body.scope === "project" && !["admin", "member", "viewer"].includes(body.base)) throw new ApiError("bad_request", "Pick Admin, Member or Viewer as the access level");

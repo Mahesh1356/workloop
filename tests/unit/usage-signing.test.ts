@@ -1,0 +1,145 @@
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => void fn() }));
+
+import { signReport, signedHeaders } from "@/lib/server/usage/signing";
+import { sendUsageStats, USAGE_COLLECTOR_URL, type UsageSnapshot } from "@/lib/server/usage/report";
+import type { Db } from "@/lib/server/supabase";
+
+beforeAll(() => {
+  process.env.WORKLOOP_SECRET = "test-secret-that-is-at-least-32-characters-long";
+});
+
+const SNAPSHOT: UsageSnapshot = {
+  members: 3,
+  active: [],
+  projects: 1,
+  doc_spaces: 0,
+  docs: 0,
+  forms: 0,
+  dashboards: 0,
+  tickets: 4,
+  files: 0,
+  storage_bytes: 0,
+  sprints_active: 0,
+  overdue: 0,
+  backlog: 0,
+  statuses_per_project: 4,
+  fields_per_project: 0,
+  chat_apps: [],
+  channel_kinds: [],
+  git_providers: [],
+  email_configured: false,
+  push_configured: false,
+  portal_enabled: false,
+  ai_app_names: [],
+  personal_tokens: 0,
+  mfa_pct: 0,
+  email_on_pct: 0,
+  push_on_pct: 0,
+  mobile_versions: [],
+};
+
+/** A tiny stand-in for the Supabase client: just what the sender calls. */
+function fakeDb(storedKey: string | null = null) {
+  const state = { key: storedKey, deleted: [] as string[], settings: [] as Record<string, unknown>[] };
+  const ok = (data: unknown) => Promise.resolve({ data, error: null });
+  const db = {
+    rpc: (name: string) => ok(name === "usage_snapshot" ? SNAPSHOT : null),
+    from: (table: string) => ({
+      select: () => ({
+        eq: () =>
+          table === "workspace_settings"
+            ? {
+                single: () =>
+                  ok({
+                    usage_stats_enabled: true,
+                    usage_stats_last_sent: null,
+                    usage_stats_next_try_at: null,
+                    usage_stats_attempts: 0,
+                    usage_stats_key: state.key,
+                  }),
+              }
+            : ok([{ source: "web", event: "page_viewed", detail: "board", count: 5 }]),
+        lt: () => ok([{ day: "2026-12-29" }]),
+      }),
+      delete: () => ({ eq: (_c: string, day: string) => (state.deleted.push(day), ok(null)) }),
+      update: (v: Record<string, unknown>) => ({
+        eq: () => {
+          state.settings.push(v);
+          if (typeof v.usage_stats_key === "string") state.key = v.usage_stats_key;
+          return ok(null);
+        },
+      }),
+    }),
+  };
+  return { db: db as unknown as Db, state };
+}
+
+const NOW = new Date("2026-12-30T08:00:00.000Z");
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+
+describe("usage statistics: signing", () => {
+  it("matches the collector's fixed example", () => {
+    expect(signReport("k", "2026-12-30T08:00:00.000Z", '{"a":1}')).toBe("ec0d5334dd1c11c394a8e644db8346030a3780278d63ff90bf6dd1d6e8d315d0");
+  });
+
+  it("sends the time and signature headers", () => {
+    const h = signedHeaders("k", '{"a":1}', NOW);
+    expect(h["x-workloop-time"]).toBe("2026-12-30T08:00:00.000Z");
+    expect(h["x-workloop-signature"]).toBe(signReport("k", "2026-12-30T08:00:00.000Z", '{"a":1}'));
+  });
+});
+
+describe("usage statistics: sending", () => {
+  const KEY = "620r8fXtz43wJCV6rNX9lZSckFLNm6zP5gwHKQsktdw";
+
+  it("registers once, stores the key sealed, signs the report, then clears the day", async () => {
+    const { db, state } = fakeDb();
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchFn = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), init: init ?? {} });
+      return String(url).endsWith("/register") ? json(200, { key: KEY }) : json(200, { ok: true });
+    }) as unknown as typeof fetch;
+
+    expect(await sendUsageStats({ db, fetchFn, now: NOW })).toBe("sent");
+    expect(calls.map((c) => c.url)).toEqual([`${USAGE_COLLECTOR_URL}/register`, USAGE_COLLECTOR_URL]);
+    expect(state.key).toMatch(/^v1\./);
+    expect(state.key).not.toContain(KEY);
+    const headers = calls[1]!.init.headers as Record<string, string>;
+    expect(headers["x-workloop-signature"]).toBe(signReport(KEY, headers["x-workloop-time"]!, String(calls[1]!.init.body)));
+    expect(state.deleted).toEqual(["2026-12-29"]);
+  });
+
+  it("registers again once when the collector refuses the signature", async () => {
+    const { db, state } = fakeDb("v1.broken.key.value");
+    let reports = 0;
+    const fetchFn = vi.fn(async (url: string | URL | Request) => {
+      if (String(url).endsWith("/register")) return json(200, { key: KEY });
+      return ++reports === 1 ? json(401, { code: "bad_signature" }) : json(200, { ok: true });
+    }) as unknown as typeof fetch;
+
+    expect(await sendUsageStats({ db, fetchFn, now: NOW })).toBe("sent");
+    expect(reports).toBe(2);
+    expect(state.deleted).toEqual(["2026-12-29"]);
+  });
+
+  it("keeps the counts and never throws when the collector is down", async () => {
+    const { db, state } = fakeDb();
+    const fetchFn = vi.fn(async () => {
+      throw new Error("network down");
+    }) as unknown as typeof fetch;
+
+    expect(await sendUsageStats({ db, fetchFn, now: NOW })).toBe("retry");
+    expect(state.deleted).toEqual([]);
+    expect(state.settings.at(-1)).toMatchObject({ usage_stats_attempts: 1 });
+  });
+
+  it("keeps the counts when registration is refused", async () => {
+    const { db, state } = fakeDb();
+    const fetchFn = vi.fn(async () => json(429, { error: "too many" })) as unknown as typeof fetch;
+
+    expect(await sendUsageStats({ db, fetchFn, now: NOW })).toBe("retry");
+    expect(state.deleted).toEqual([]);
+  });
+});

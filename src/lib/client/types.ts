@@ -18,7 +18,7 @@ export type Me = {
     aal: "aal1" | "aal2";
     hasMfa: boolean;
   };
-  workspace: Pick<Row<"workspace_settings">, "name" | "logo_path" | "week_start" | "date_format" | "require_mfa" | "onboarded" | "installed_version" | "skipped_version" | "default_sprint_days" | "default_point_scale">;
+  workspace: Pick<Row<"workspace_settings">, "name" | "logo_path" | "week_start" | "date_format" | "require_mfa" | "onboarded" | "installed_version" | "skipped_version" | "default_sprint_days" | "default_point_scale" | "usage_stats_enabled">;
   unreadNotifications: number;
   /** Workspace permissions from the person's role. */
   permissions: string[];

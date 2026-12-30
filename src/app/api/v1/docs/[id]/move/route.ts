@@ -9,7 +9,7 @@ const body = z.object({
 });
 
 /** Reorder or re-parent a page in the tree. Changes one row (fractional rank). */
-export const POST = route({ params: idParam, body }, async ({ db, params, body }) => {
+export const POST = route({ usage: "doc_moved", params: idParam, body }, async ({ db, params, body }) => {
   await docState(db, params.id, "edit");
   const cur = one(await db.from("docs").select("space_id").eq("id", params.id).maybeSingle(), "Page not found");
   const position = await rankFor(db, cur.space_id, body.parent_id, body.after_id, body.before_id, params.id);

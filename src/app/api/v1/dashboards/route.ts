@@ -60,7 +60,7 @@ export const GET = route({ auth: "member", perm: "dashboard.view" }, async ({ db
 });
 
 /** A new dashboard: the default widgets, or a copy of mine or of one shared with me. */
-export const POST = route({ auth: "member", perm: "dashboard.view", body: createBody }, async ({ db, body, user }) => {
+export const POST = route({ usage: "dashboard_created", auth: "member", perm: "dashboard.view", body: createBody }, async ({ db, body, user }) => {
   const { count, error } = await db.from("dashboards").select("id", { count: "exact", head: true }).eq("owner_id", user.id);
   if (error) throw error;
   if ((count ?? 0) >= MAX_DASHBOARDS) throw badRequest(`You can have up to ${MAX_DASHBOARDS} dashboards`);

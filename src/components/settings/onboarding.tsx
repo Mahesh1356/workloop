@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { sk, useWorkspaceSettings, type WorkspaceSettings } from "./hooks";
 import { LogoPicker } from "./general";
 import { CopyLink, InviteEmailAddresses, InviteEmailResults, inviteEmailError, useCreateInvite, useEmailInvites } from "./invite-dialog";
+import { trackUsage } from "@/lib/client/usage";
 
 const STEPS = [
   { id: "company", label: "Company", icon: Building2 },
@@ -85,7 +86,7 @@ export function Onboarding() {
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"><WorkloopMark className="size-5" /></span>
             Workloop
           </div>
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => finish.mutate()} disabled={finish.isPending || sendInvites.isPending}>
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => { trackUsage("onboarding_skipped", ["company", "project", "invite"][step]); finish.mutate(); }} disabled={finish.isPending || sendInvites.isPending}>
             Skip setup
           </Button>
         </div>
@@ -104,7 +105,7 @@ export function Onboarding() {
 
         <div className="rounded-2xl border bg-card shadow-sm">
           {step === 0 ? (
-            <CompanyStep settings={settings} onNext={(name) => { setCompany(name); setStep(1); }} />
+            <CompanyStep settings={settings} onNext={(name) => { trackUsage("onboarding_step_completed", "company"); setCompany(name); setStep(1); }} />
           ) : step === 1 ? (
             <ProjectStep
               company={company ?? settings.name}
@@ -112,10 +113,10 @@ export function Onboarding() {
               created={project}
               existing={projects.length}
               onBack={() => setStep(0)}
-              onNext={(p) => { setProject(p); setStep(2); }}
+              onNext={(p) => { trackUsage(p ? "onboarding_step_completed" : "onboarding_skipped", "project"); setProject(p); setStep(2); }}
             />
           ) : (
-            <InviteStep send={sendInvites} onBack={() => setStep(1)} onFinish={() => finish.mutate()} finishing={finish.isPending} />
+            <InviteStep send={sendInvites} onBack={() => setStep(1)} onFinish={() => { trackUsage("onboarding_step_completed", "invite"); finish.mutate(); }} finishing={finish.isPending} />
           )}
         </div>
         <p className="mt-6 text-center text-xs text-muted-foreground">You can change all of this later in Settings.</p>

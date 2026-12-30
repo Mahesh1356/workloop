@@ -16,7 +16,7 @@ const exportBody = queryBody.extend({
  * query as the widget, so the same filters, project access and people permissions
  * apply. Needs "See the dashboard" and "Export analytics".
  */
-export const POST = route({ auth: "member", perm: "analytics.export", body: exportBody }, async ({ db, body }) => {
+export const POST = route({ usage: "analytics_exported", auth: "member", perm: "analytics.export", body: exportBody }, async ({ db, body }) => {
   const perms = must(await db.rpc("my_permissions")) as string[] | null;
   if (!(perms ?? []).includes("dashboard.view")) throw forbidden("Your role doesn't allow this");
   const flow = (FLOW_KINDS as readonly string[]).includes(body.kind);

@@ -16,7 +16,7 @@ const body = z.object({
  * (Y.mergeUpdates), stores content + plain text, bumps the version, keeps a
  * snapshot at most every 5 minutes per person and notifies new @mentions.
  */
-export const POST = route({ params: idParam, body, maxBody: 4_400_000 }, async ({ db, params, body }) => {
+export const POST = route({ usage: "doc_saved", params: idParam, body, maxBody: 4_400_000 }, async ({ db, params, body }) => {
   const update = decodeB64(body.update, "update");
   const sv = body.state_vector ? decodeB64(body.state_vector, "state vector") : null;
   return saveMerged(db, params.id, { update, stateVector: sv, content: body.content, title: body.title || null });

@@ -16,7 +16,7 @@ const body = z.object({
   state: z.enum(["open", "done", "cancelled"]).optional(),
 });
 
-export const POST = route({ params: keyParams, body }, async ({ db, params, body: b }) => {
+export const POST = route({ usage: "milestone_created", params: keyParams, body }, async ({ db, params, body: b }) => {
   const project = await loadProject(db, params.key);
   requireEditor(project, "You don't have permission to edit milestones in this project");
   const milestone = must(

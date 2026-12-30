@@ -8,7 +8,7 @@ import { docState, idParam } from "../../_lib/docs";
  * The publishable key is public by design; the doc token can't read any
  * table (every RLS policy refuses wl_kind tokens) and only joins doc:<id>.
  */
-export const POST = route({ params: idParam }, async ({ db, params, user }) => {
+export const POST = route({ usage: "doc_live_session", params: idParam }, async ({ db, params, user }) => {
   const st = await docState(db, params.id, "edit");
   if (st.deleted) return { token: null, reason: "This page is in the trash" };
   if (!env.supabaseJwtSecret || !env.supabaseUrl || !env.supabaseKey) {

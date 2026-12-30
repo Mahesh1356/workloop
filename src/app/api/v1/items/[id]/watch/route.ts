@@ -2,7 +2,7 @@ import { route, must } from "@/lib/api/route";
 import { idParam } from "../../_lib/items";
 
 /** Watch a ticket (anyone who can see it). */
-export const POST = route({ params: idParam }, async ({ db, params, user }) => {
+export const POST = route({ usage: "ticket_watched", params: idParam }, async ({ db, params, user }) => {
   must(
     await db
       .from("watchers")

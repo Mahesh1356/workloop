@@ -19,7 +19,7 @@ async function inviteLink(req: Request, token: string) {
  * Create an invite link (admins). Only the token's hash is stored, so the link
  * is shown once. Links expire after 7 days and work once.
  */
-export const POST = route({ auth: "admin", body: createBody, limit: "invite", perm: "people.manage" }, async ({ db, body, user, req }) => {
+export const POST = route({ usage: "invite_sent", auth: "admin", body: createBody, limit: "invite", perm: "people.manage" }, async ({ db, body, user, req }) => {
   const access = await resolveInviteAccess(db, body);
   const { token, hash } = newToken();
   const invite = must(

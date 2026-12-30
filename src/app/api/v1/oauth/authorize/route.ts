@@ -64,7 +64,7 @@ const decide = params.extend({
   scopes: z.array(z.enum(OAUTH_SCOPES)).max(3).default(["read"]),
 });
 
-export const POST = route({ body: decide }, async ({ req, body, user, db }) => {
+export const POST = route({ usage: "oauth_app_connected", body: decide }, async ({ req, body, user, db }) => {
   const c = await check(req, body);
   if (!c.ok) return { redirect: c.redirect };
   const { checked } = c;

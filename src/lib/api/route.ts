@@ -10,6 +10,9 @@ import { ApiError, fromDbError, forbidden, unauthorized } from "./errors";
 import { checkRateLimit, clientIp, type LimitName } from "./rate-limit";
 import { readJsonBody } from "./body";
 import type { Database } from "@/lib/db/types";
+import { markActive, scheduleUsageFlush, track, type UsageEvent } from "@/lib/server/usage/track";
+import { requestSource, type PersonSource } from "@/lib/server/usage/source";
+import { loadBucket } from "@/lib/server/usage/buckets";
 
 export type WorkspaceRole = Database["public"]["Enums"]["workspace_role"];
 
@@ -37,6 +40,10 @@ export type Ctx<P, Q, B> = {
   setCookie: (c: CookieToSet) => void;
   /** Set when the call came from the phone app with its access token (see src/lib/server/app-auth.ts). */
   appSession: AppSession | null;
+  /** Who made the request, for usage statistics: web, mobile or ai. */
+  source: PersonSource;
+  /** Count a usage event (WL-55) from this request's source; kept only if the request succeeds. */
+  track: (event: string, detail?: string, count?: number) => void;
 };
 
 /** The phone a bearer-token call came from. */
@@ -59,6 +66,10 @@ type Opts<P, Q, B> = {
   maxBody?: number;
   /** A workspace permission the caller's role must hold (see src/lib/shared/permissions.ts). */
   perm?: string;
+  /** Usage event(s) counted when the request succeeds: "event" or "event:detail" (WL-55, see src/lib/server/usage/catalog.ts). */
+  usage?: string | string[];
+  /** Count the declared usage events as this source instead of the caller's (webhooks, public forms). */
+  usageSource?: "automation";
 };
 
 type Handler<P, Q, B, A extends Auth> = (
@@ -82,6 +93,9 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
     const cpu0 = process.cpuUsage();
     const t0 = performance.now();
     const pending: CookieToSet[] = [];
+    const usage: UsageEvent[] = [];
+    let source: PersonSource = "web";
+    let activeUser: string | null = null;
     let res: Response;
     try {
       const missing = missingEnv();
@@ -105,6 +119,7 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
       const refused = mcp ? mcpRefusal(mcp, req.method) : null;
       if (refused) throw forbidden(refused);
 
+      source = requestSource(req, { viaAi: !!mcp, appToken: !!bearer });
       const ip = clientIp(req);
       const db = mcp ? mcp.db : bearer ? createBearerClient(bearer) : createUserClient(req, pending);
 
@@ -140,6 +155,7 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
           if (needs) throw new ApiError("mfa_required", "Two-step sign-in required", { enrolled: user.hasMfa });
         }
         if (user) {
+          activeUser = user.id;
           if (auth === "member" && user.role === "guest") throw forbidden();
           if (auth === "admin" && !(user.role === "owner" || user.role === "admin")) throw forbidden("Admins only");
           if (auth === "owner" && user.role !== "owner") throw forbidden("Only the workspace owner can do this");
@@ -175,6 +191,8 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
         service: createServiceClient,
         setCookie: (c: CookieToSet) => pending.push(c),
         appSession,
+        source,
+        track: (event: string, detail?: string, count?: number) => usage.push({ event, source, detail, count }),
       };
       const out = await (handler as (c: typeof ctx) => Promise<unknown>)(ctx);
       res = out instanceof Response ? out : NextResponse.json(out ?? { ok: true });
@@ -191,6 +209,17 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
       schedulePush(req);
       scheduleNotifications();
     }
+    countUsage({
+      req,
+      res,
+      source,
+      activeUser,
+      events: usage,
+      declared: opts.usage,
+      declaredSource: opts.usageSource,
+      viaAi: source === "ai",
+      ms: performance.now() - t0,
+    });
     const cpu = process.cpuUsage(cpu0);
     res.headers.set(
       "Server-Timing",
@@ -204,6 +233,41 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
 }
 
 export type RouteMeta = { auth: Auth; body?: ZodType; query?: ZodType; params?: ZodType };
+
+/**
+ * Usage statistics (WL-55): only counts, kept in memory and written in batches. The route's
+ * declared events and the handler's ctx.track() events count only when the request worked.
+ */
+function countUsage(r: {
+  req: NextRequest;
+  res: Response;
+  source: PersonSource;
+  activeUser: string | null;
+  events: UsageEvent[];
+  declared?: string | string[];
+  declaredSource?: "automation";
+  viaAi: boolean;
+  ms: number;
+}) {
+  if (missingEnv().length) return; // not set up yet: nothing to count into
+  try {
+    const out: UsageEvent[] = [{ event: "api_response_time", source: "server", detail: loadBucket(r.ms) }];
+    if (r.res.status >= 500) out.push({ event: "server_error", source: "server" });
+    if (r.res.status < 400) {
+      for (const spec of [r.declared ?? []].flat()) {
+        const [event = "", detail] = spec.split(":");
+        out.push({ event, detail, source: r.declaredSource ?? r.source });
+      }
+      out.push(...r.events);
+      if (r.viaAi) out.push({ event: WRITE.has(r.req.method) ? "ai_write" : "ai_read", source: "ai" });
+    }
+    track(out);
+    if (r.activeUser && r.res.status < 400) markActive(r.activeUser, r.source);
+    scheduleUsageFlush();
+  } catch (e) {
+    console.error("[usage] counting failed:", e);
+  }
+}
 
 /** After a successful write, send browser pushes for new notifications (keys come from WORKLOOP_SECRET). */
 function schedulePush(req: NextRequest) {

@@ -21,7 +21,7 @@ const MAX_BODY = 4_500_000;
  * Nothing read with the service client is returned to the caller.
  */
 export const POST = route(
-  { auth: "public", params: z.object({ id: z.uuid() }) },
+  { usage: "github_event_received", usageSource: "automation", auth: "public", params: z.object({ id: z.uuid() }) },
   async ({ req, db, params, ip, service }) => {
     // Cheap per-IP limit before any work (anonymous client, so no service use yet).
     await checkRateLimit(db, "webhook", `ip:${ip}`);

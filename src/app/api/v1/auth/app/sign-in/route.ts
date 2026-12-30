@@ -16,7 +16,7 @@ const body = signInSchema.extend({ device: deviceSchema });
  * /auth/app/mfa/verify and the two-step routes until the code is checked.
  * Same limits as the web sign-in: 5 tries per 15 minutes per IP and per email.
  */
-export const POST = route({ auth: "public", body, limit: "signin" }, async ({ body, db, service }) => {
+export const POST = route({ usage: "sign_in", auth: "public", body, limit: "signin" }, async ({ body, db, service }) => {
   await checkRateLimit(db, "signin", `email:${body.email}`);
   const anon = createAnonClient();
   const { data, error } = await anon.auth.signInWithPassword({ email: body.email, password: body.password });
