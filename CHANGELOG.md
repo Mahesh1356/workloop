@@ -7,15 +7,18 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ### Added
 
-- If a page hits an unexpected problem, you now get a clear error page with **Try again** and **Go home** instead of a blank or broken screen; unknown links get a proper "Page not found" page (WL-77).
+- Pages that fail to load show **Try again** and **Go home**. Unknown links show a **Page not found** screen.
+- Paste Markdown into ticket descriptions and comments to format it directly in the editor, or use `/markdown` to insert an editable Markdown block.
+- The project List view shows who reported each ticket in a Reporter column by default. Use **Display** to hide it. CSV exports include Reporter when it is visible.
 
 ### Changed
 
-- Behind the scenes: stricter checks before code ships — lint must be warning-free (WL-79), every imported package must be declared and unused packages are removed (WL-78), unit tests run in parallel with a coverage summary in CI (WL-87, WL-93), and formatting/Node version are pinned for contributors (WL-80). No change to how Workloop works day to day.
+- CI fails on lint warnings, checks that dependencies are declared and used, and runs unit tests in parallel with a coverage summary. The repository sets a shared Node.js version and formatter configuration.
 
 ### Fixed
 
-- If saving your ticket description fails, the message now clearly says your description edits could not be saved, instead of a generic save error (WL-90).
+- Form autosave enables Publish after saving text with extra spaces. Changing a question to checkboxes clears an incompatible ticket-title mapping so the form can still be published.
+- Ticket description save errors now say that the description edits could not be saved.
 
 ## [0.3.7] - 2026-12-29
 

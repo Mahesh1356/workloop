@@ -1,6 +1,8 @@
 import { Marked } from "marked";
-import { DOMParser as ProseMirrorDOMParser, type Schema } from "@tiptap/pm/model";
-import { MAX_MARKDOWN_PREVIEW_BYTES } from "@/lib/shared/markdown-file";
+import { Extension, InputRule } from "@tiptap/core";
+import { DOMParser as ProseMirrorDOMParser, type ResolvedPos, type Schema } from "@tiptap/pm/model";
+import type { EditorState } from "@tiptap/pm/state";
+import { MARKDOWN_FILE_NODE, MAX_MARKDOWN_PREVIEW_BYTES } from "@/lib/shared/markdown-file";
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -13,6 +15,30 @@ export function isMarkdownLink(href: string) {
     return false;
   }
 }
+
+export function isInMarkdownBlock(position: ResolvedPos) {
+  for (let depth = position.depth; depth > 0; depth--) {
+    if (position.node(depth).type.name === MARKDOWN_FILE_NODE) return true;
+  }
+  return false;
+}
+
+export function markdownLinkInputRule(allowed?: (state: EditorState) => boolean) {
+  return new InputRule({
+    find: /\[([^\[\]\n]+)\]\(([^()\s]+)\)$/,
+    handler: ({ state, range, match }) => {
+      const link = state.schema.marks.link;
+      const [, label, href] = match;
+      if ((allowed && !allowed(state)) || !link || !label || !href || !isMarkdownLink(href)) return null;
+      state.tr.replaceWith(range.from, range.to, state.schema.text(label, [link.create({ href })])).removeStoredMark(link);
+    },
+  });
+}
+
+export const MarkdownLinkInput = Extension.create({
+  name: "markdownLinkInput",
+  addInputRules: () => [markdownLinkInputRule()],
+});
 
 const markdown = new Marked({
   gfm: true,

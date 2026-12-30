@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -43,10 +43,11 @@ export function FormBuilder({ form, onDirtyChange }: { form: Form; onDirtyChange
   const [draft, setDraft] = useState<Draft>(base);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const check = formFields.safeParse(draft.fields);
-  const titleOk = draft.title.trim().length > 0;
+  const check = useMemo(() => formFields.safeParse(draft.fields), [draft.fields]);
+  const title = draft.title.trim();
+  const titleOk = title.length > 0;
   const valid = check.success && titleOk;
-  const dirty = !sameDraft(draft, base);
+  const dirty = !sameDraft(check.success ? { ...draft, title, fields: check.data } : draft, base);
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const invalidText = !titleOk ? "Give the form a title to save it." : (check.error?.issues[0]?.message ?? "Check the questions");
@@ -55,16 +56,16 @@ export function FormBuilder({ form, onDirtyChange }: { form: Form; onDirtyChange
 
   // Save a moment after the last change. The effect runs again for every change, so the timer always holds the latest draft.
   useEffect(() => {
-    if (!dirty || !valid || pending) return;
+    if (!dirty || !titleOk || !check.success || pending) return;
     const t = setTimeout(() => {
-      mutateAsync({ version: form.version, title: draft.title.trim(), description: draft.description, fields: draft.fields })
+      mutateAsync({ version: form.version, title, description: draft.description, fields: check.data })
         .then(() => setSaveError(null))
         .catch((e) =>
           setSaveError(e instanceof ApiClientError && e.code === "version_conflict" ? "Someone else changed this form. Reload to see their changes." : errorReason(e, "Couldn't save")),
         );
     }, 700);
     return () => clearTimeout(t);
-  }, [draft, form.version, dirty, valid, pending, mutateAsync]);
+  }, [check, draft.description, form.version, dirty, title, titleOk, pending, mutateAsync]);
 
   const setField = (i: number, f: FormField) => setDraft((d) => ({ ...d, fields: d.fields.map((x, j) => (j === i ? f : x)) }));
   const move = (i: number, by: number) =>

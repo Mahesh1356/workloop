@@ -7,6 +7,7 @@ import { PluginKey } from "@tiptap/pm/state";
 import Suggestion, { type SuggestionOptions, type SuggestionProps } from "@tiptap/suggestion";
 import {
   Code2,
+  FileText,
   Heading1,
   Heading2,
   Heading3,
@@ -22,6 +23,7 @@ import {
   AtSign,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MARKDOWN_FILE_NODE } from "@/lib/shared/markdown-file";
 
 export type SlashItem = {
   id: string;
@@ -35,7 +37,7 @@ export type SlashItem = {
 };
 
 /** Blocks offered by "/". `pickImage` opens the file chooser (handled by the editor). */
-export function slashItems(pickImage: () => void): SlashItem[] {
+export function slashItems(pickImage: () => void, markdownFileUpload = false): SlashItem[] {
   return [
     { id: "p", title: "Text", hint: "Plain paragraph", icon: <Pilcrow />, keywords: "paragraph text body", run: (e, r) => e.chain().focus().deleteRange(r).setParagraph().run() },
     { id: "h1", shortcut: "#", title: "Heading 1", hint: "Big section title", icon: <Heading1 />, keywords: "h1 title heading", run: (e, r) => e.chain().focus().deleteRange(r).setHeading({ level: 1 }).run() },
@@ -46,6 +48,14 @@ export function slashItems(pickImage: () => void): SlashItem[] {
     { id: "todo", shortcut: "[]", title: "Checklist", hint: "Track tasks", icon: <ListChecks />, keywords: "todo task checkbox checklist", run: (e, r) => e.chain().focus().deleteRange(r).toggleTaskList().run() },
     { id: "quote", shortcut: ">", title: "Quote", hint: "Call out a quote", icon: <Quote />, keywords: "quote blockquote callout", run: (e, r) => e.chain().focus().deleteRange(r).toggleBlockquote().run() },
     { id: "code", shortcut: "```", title: "Code block", hint: "Monospace code", icon: <Code2 />, keywords: "code snippet pre", run: (e, r) => e.chain().focus().deleteRange(r).toggleCodeBlock().run() },
+    {
+      id: "markdown-file",
+      title: "Markdown",
+      hint: markdownFileUpload ? "Write, paste or upload Markdown" : "Write or paste Markdown",
+      icon: <FileText />,
+      keywords: markdownFileUpload ? "md markdown file viewer upload" : "md markdown",
+      run: (e, r) => e.chain().focus().insertContentAt(r, { type: MARKDOWN_FILE_NODE, content: [{ type: "paragraph" }] }).run(),
+    },
     { id: "table", title: "Table", hint: "3 × 3 table", icon: <Table2 />, keywords: "table grid", run: (e, r) => e.chain().focus().deleteRange(r).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
     { id: "image", title: "Image", hint: "Upload a picture", icon: <ImageIcon />, keywords: "image picture photo upload", run: (e, r) => { e.chain().focus().deleteRange(r).run(); pickImage(); } },
     { id: "hr", shortcut: "---", title: "Divider", hint: "Horizontal line", icon: <Minus />, keywords: "divider hr line separator", run: (e, r) => e.chain().focus().deleteRange(r).setHorizontalRule().run() },

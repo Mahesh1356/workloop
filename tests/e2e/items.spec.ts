@@ -18,6 +18,76 @@ function prop(sheet: Locator, name: string) {
   return sheet.getByTestId(`prop-${name}`).getByRole("button").first();
 }
 
+test("shows the Reporter in the project List and remembers column visibility", async ({ page }) => {
+  await signIn(page, alice);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  await createItemViaApi(page, key, { title: "Ticket with a reporter", assignee_id: bob.id });
+  await page.evaluate((projectKey) => {
+    localStorage.setItem(`workloop:list:${projectKey}`, JSON.stringify({ columns: ["status", "assignee"] }));
+  }, key);
+  await page.goto(`/p/${key}/list`);
+
+  const header = page.getByRole("columnheader", { name: "Reporter" });
+  const row = page.getByRole("row").filter({ hasText: "Ticket with a reporter" });
+  await expect(header).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Priority" })).toHaveCount(0);
+  await expect(row.getByText(alice.name, { exact: true })).toBeVisible();
+  await expect(row.getByText(bob.name, { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Display", exact: true }).click();
+  await page.getByRole("button", { name: "Reporter", exact: true, pressed: true }).click();
+  await expect(header).toHaveCount(0);
+  await page.reload();
+  await expect(row).toBeVisible();
+  await expect(header).toHaveCount(0);
+  await page.getByRole("button", { name: "Display", exact: true }).click();
+  await page.getByRole("button", { name: "Reporter", exact: true, pressed: false }).click();
+  await expect(header).toBeVisible();
+  await expect(row.getByText(alice.name, { exact: true })).toBeVisible();
+});
+
+test("formats Markdown in ticket descriptions and comments", async ({ page }) => {
+  await signIn(page, alice);
+  const { key } = await createProjectViaApi(page, { method: "kanban" });
+  const item = await createItemViaApi(page, key, { title: "Markdown ticket" });
+  await page.goto(`/p/${key}/items/${item.number}`);
+
+  async function paste(editor: Locator, markdown: string) {
+    await editor.click();
+    await editor.evaluate((el, text) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", text);
+      el.closest(".tiptap")?.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    }, markdown);
+  }
+
+  const description = page.getByRole("textbox", { name: /^Add a description/ });
+  await description.click();
+  await page.keyboard.type("/markdown");
+  await page.getByRole("option", { name: /^Markdown/ }).click();
+  const block = description.getByRole("textbox", { name: "Markdown editor" });
+  await paste(block.locator("p"), "## Reproduction\n\n**Expected result**\n\n- [x] Checked behavior");
+  await expect(block.getByRole("heading", { name: "Reproduction" })).toBeVisible();
+  await expect(block.locator("strong")).toHaveText("Expected result");
+  await expect(block.getByRole("checkbox")).toBeChecked();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Unsaved changes", { exact: true })).toHaveCount(0);
+
+  const comment = page.getByRole("textbox", { name: /^Leave a comment/ });
+  await paste(comment, "**Verified** with `sample data` in the fixture.");
+  await expect(comment.locator("strong")).toHaveText("Verified");
+  await expect(comment.locator("code")).toHaveText("sample data");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("[Details](https://example.com)");
+  await expect(comment.getByRole("link", { name: "Details" })).toHaveAttribute("href", "https://example.com");
+  await page.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(page.locator('[id^="comment-"]').getByRole("link", { name: "Details" })).toBeVisible();
+
+  await page.reload();
+  await expect(description.getByRole("heading", { name: "Reproduction" })).toBeVisible();
+  await expect(page.locator('[id^="comment-"]').getByRole("link", { name: "Details" })).toBeVisible();
+});
+
 test("change a ticket's status directly from the List view", async ({ page }) => {
   await signIn(page, alice);
   const { key } = await createProjectViaApi(page, { method: "kanban" });
