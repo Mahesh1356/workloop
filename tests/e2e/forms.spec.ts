@@ -15,14 +15,14 @@ test("forms: build, share publicly, fill without signing in, ticket with Form ba
   await page.getByRole("button", { name: "New form" }).first().click();
   await expect(page).toHaveURL(/\/forms\/[0-9a-f-]{36}/);
   const formId = page.url().split("/forms/")[1]!.split("?")[0]!;
-  await page.getByLabel("Form title").fill("Bug report");
+  await page.getByLabel("Form title").fill("Bug report ");
   await page.getByLabel("Question 1", { exact: true }).fill("What's wrong?");
   await page.getByRole("button", { name: "Add question" }).click();
   await page.getByRole("menuitem", { name: "Dropdown" }).click();
   await page.getByLabel("Question 2", { exact: true }).fill("How urgent?");
   await page.getByRole("textbox", { name: "Option 1", exact: true }).fill("Low");
   await page.getByRole("button", { name: "Add option" }).click();
-  await page.getByRole("textbox", { name: "Option 2", exact: true }).fill("Urgent");
+  await page.getByRole("textbox", { name: "Option 2", exact: true }).fill("Urgent ");
   await expect(page.getByTestId("save-state")).toHaveText("All changes saved · not published yet", { timeout: 10_000 });
   await expect(page.getByTestId("form-state")).toHaveText("Draft");
   // Questions can be dragged into a new order.

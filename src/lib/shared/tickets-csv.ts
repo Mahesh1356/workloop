@@ -33,7 +33,7 @@ export type CsvTicket = {
 };
 
 /** Columns a List view can show, in its order. "ticket" (key and title) always comes first. */
-export const TICKET_CSV_COLUMNS = ["status", "priority", "assignee", "labels", "points", "sprint", "milestone", "due", "subtasks", "created", "updated"] as const;
+export const TICKET_CSV_COLUMNS = ["status", "priority", "assignee", "reporter", "labels", "points", "sprint", "milestone", "due", "subtasks", "created", "updated"] as const;
 export type TicketCsvColumn = (typeof TICKET_CSV_COLUMNS)[number];
 
 export type TicketNames = {
@@ -54,6 +54,7 @@ const HEAD: Record<TicketCsvColumn, string> = {
   status: "Status",
   priority: "Priority",
   assignee: "Assignee",
+  reporter: "Reporter",
   labels: "Labels",
   points: "Estimate",
   sprint: "Sprint",
@@ -69,6 +70,7 @@ function value(t: CsvTicket, c: TicketCsvColumn, n: TicketNames): string | numbe
     case "status": return n.status?.(t.status_id) ?? CATEGORY[t.status_category] ?? null;
     case "priority": return n.priority?.(t.priority_id, t.priority) ?? LEVEL[t.priority] ?? t.priority;
     case "assignee": return t.assignee_id ? (n.person?.(t.assignee_id) ?? "Unknown") : null;
+    case "reporter": return t.reporter_id ? (n.person?.(t.reporter_id) ?? "Unknown") : null;
     case "labels": return t.label_ids.map((id) => n.label?.(id)).filter(Boolean).join("; ") || null;
     case "points": return t.story_points;
     case "sprint": return n.sprint?.(t.sprint_id) ?? null;
