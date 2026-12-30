@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ApiClientError, del, get, patch, post, qs } from "@/lib/client/api";
 import { signalItem } from "@/components/feedback/celebrate";
 import type { Activity, Comment, ItemDetail, ItemRow, Notification } from "../types";
+import type { NotificationsPage } from "@/lib/client/types";
 import { itemKeys } from "./queries";
 
 export function useTrashItem() {
@@ -61,7 +62,11 @@ export function useCommentMutations(projectKey: string, number: number, itemId: 
       qc.setQueryData<ItemDetail>(dkey, (old) => (old ? { ...old, comments: old.comments.map((c) => (c.id === comment.id ? { ...c, ...comment } : c)) } : old));
     },
     onError: (e) => {
-      toast.error(e instanceof ApiClientError && e.code === "version_conflict" ? "This comment changed elsewhere. Reloaded the latest." : errorText(e, "Couldn't save comment"));
+      toast.error(
+        e instanceof ApiClientError && e.code === "version_conflict"
+          ? "This comment changed elsewhere. Reloaded the latest."
+          : errorText(e, "Couldn't save comment"),
+      );
       refresh(projectKey, number);
     },
   });
@@ -134,8 +139,7 @@ export function useMyWorkList(scope: "assigned" | "reported" | "watching", doneD
   const plain = scope === "assigned" && doneDays === 0;
   return useQuery({
     queryKey: plain ? itemKeys.myWork : [...itemKeys.myWork, scope, doneDays],
-    queryFn: ({ signal }) =>
-      get<{ items: ItemRow[]; sprints?: MyWorkSprint[] }>(`/my-work${plain ? "" : qs({ scope, done_days: String(doneDays) })}`, signal),
+    queryFn: ({ signal }) => get<{ items: ItemRow[]; sprints?: MyWorkSprint[] }>(`/my-work${plain ? "" : qs({ scope, done_days: String(doneDays) })}`, signal),
     refetchInterval: 60_000,
     placeholderData: keepPreviousData,
   });
@@ -145,7 +149,7 @@ export function useNotifications(unreadOnly = false) {
   return useInfiniteQuery({
     queryKey: [...itemKeys.notifications, unreadOnly],
     queryFn: ({ pageParam, signal }) =>
-      get<{ notifications: Notification[]; has_more: boolean; unread: number }>(`/notifications${qs({ before: pageParam, unread: unreadOnly ? "1" : undefined })}`, signal),
+      get<NotificationsPage<Notification>>(`/notifications${qs({ before: pageParam, unread: unreadOnly ? "1" : undefined })}`, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.has_more ? last.notifications[last.notifications.length - 1]?.created_at : undefined),
     refetchInterval: 60_000,
@@ -159,7 +163,7 @@ export function useMarkRead() {
     onMutate: (body) => {
       const now = new Date().toISOString();
       qc.setQueriesData({ queryKey: itemKeys.notifications }, (old: unknown) => {
-        const o = old as { pages: { notifications: Notification[]; unread: number }[] } | undefined;
+        const o = old as { pages: NotificationsPage<Notification>[] } | undefined;
         if (!o?.pages) return old;
         return {
           ...o,
@@ -177,4 +181,3 @@ export function useMarkRead() {
     },
   });
 }
-

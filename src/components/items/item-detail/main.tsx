@@ -42,7 +42,13 @@ export function ItemDetailView({ projectKey, number, mode, onClose, onOpen, onAt
     return (
       <ItemDetailSkeleton
         mode={mode}
-        closeButton={onClose ? <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close"><X /></Button> : null}
+        closeButton={
+          onClose ? (
+            <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
+              <X />
+            </Button>
+          ) : null
+        }
       />
     );
   if (!detail) {
@@ -91,7 +97,13 @@ export function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDe
             <div ref={fxRef(item.id)} className="rounded-md">
               <TitleEditor value={item.title} disabled={!canEdit} onSave={(title) => set({ title })} pending={pendingFields.has("title")} />
             </div>
-            <DescriptionEditor key={item.id} detail={detail} disabled={!canEdit} onSave={(description) => update.mutateAsync({ item, patch: { description } })} onOpen={onOpen} />
+            <DescriptionEditor
+              key={item.id}
+              detail={detail}
+              disabled={!canEdit}
+              onSave={(description) => update.mutateAsync({ item, patch: { description }, errorLabel: "Couldn't save your description edits" })}
+              onOpen={onOpen}
+            />
             <div className="@3xl:hidden">
               <div className="rounded-xl border bg-muted/20 p-2">{props}</div>
             </div>
@@ -113,4 +125,3 @@ export function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDe
 }
 
 /* ------------------------------------------------------------------ header */
-

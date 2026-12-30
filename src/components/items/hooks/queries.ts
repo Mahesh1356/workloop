@@ -3,6 +3,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { get, qs } from "@/lib/client/api";
 import type { ItemDetail, ItemFilters, ItemRow, ProjectMeta } from "../types";
+import type { ItemListResponse } from "@/lib/client/types";
 
 export const itemKeys = {
   project: (key: string) => ["items", key] as const,
@@ -50,7 +51,7 @@ export function useProjectMeta(key: string | undefined) {
 export function useItems(key: string | undefined, filters: ItemFilters = {}, opts: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: itemKeys.list(key ?? "", filters),
-    queryFn: ({ signal }) => get<{ items: ItemRow[]; total: number }>(`/projects/${key}/items${filtersToQuery(filters)}`, signal),
+    queryFn: ({ signal }) => get<ItemListResponse<ItemRow>>(`/projects/${key}/items${filtersToQuery(filters)}`, signal),
     enabled: !!key && opts.enabled !== false,
     refetchInterval: 30_000,
     placeholderData: (prev) => prev,
@@ -69,19 +70,21 @@ export function useItem(key: string | undefined, number: number | undefined) {
 /* ------------------------------------------------------------------ cache helpers */
 
 export type AnyCache = { items?: ItemRow[]; item?: ItemRow; subtasks?: ItemRow[] } & Record<string, unknown>;
+/** Cached query data of unknown shape, read as the ticket-bearing shapes above. */
+export const asCache = (old: unknown): AnyCache | undefined => (old && typeof old === "object" ? (old as AnyCache) : undefined);
 
 /** Merge fields into every cached copy of one ticket (lists, boards, sheet, my work). */
 export function patchItemInCaches(qc: QueryClient, id: string, fields: Partial<ItemRow>) {
   const apply = (old: unknown) => {
-    const o = old as AnyCache | undefined;
-    if (!o || typeof o !== "object") return old;
+    const o = asCache(old);
+    if (!o) return old;
     let changed = false;
     const next: AnyCache = { ...o };
     if (Array.isArray(o.items)) {
       next.items = o.items.map((r) => (r.id === id ? ((changed = true), { ...r, ...fields }) : r));
     }
-    if (o.item && (o.item as ItemRow).id === id) {
-      next.item = { ...(o.item as ItemRow), ...fields };
+    if (o.item && o.item.id === id) {
+      next.item = { ...o.item, ...fields };
       changed = true;
     }
     if (Array.isArray(o.subtasks)) {
@@ -97,9 +100,9 @@ export function patchItemInCaches(qc: QueryClient, id: string, fields: Partial<I
 export function latestVersion(qc: QueryClient, id: string, fallback: number) {
   let v = fallback;
   const look = (d: unknown) => {
-    const o = d as AnyCache | undefined;
-    if (!o || typeof o !== "object") return;
-    for (const r of [...(o.items ?? []), ...(o.subtasks ?? []), ...(o.item ? [o.item as ItemRow] : [])]) if (r?.id === id && r.version > v) v = r.version;
+    const o = asCache(d);
+    if (!o) return;
+    for (const r of [...(o.items ?? []), ...(o.subtasks ?? []), ...(o.item ? [o.item] : [])]) if (r?.id === id && r.version > v) v = r.version;
   };
   for (const [, d] of qc.getQueriesData({ queryKey: ["items"] })) look(d);
   for (const [, d] of qc.getQueriesData({ queryKey: itemKeys.myWork })) look(d);
@@ -117,22 +120,20 @@ export function restore(qc: QueryClient, snap: ReturnType<typeof snapshot>) {
 export function stableStringify(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(stableStringify).join(",")}]`;
   if (v && typeof v === "object") {
-    return `{${Object.keys(v as object)
-      .sort()
-      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
-      .map((k) => `${JSON.stringify(k)}:${stableStringify((v as Record<string, unknown>)[k])}`)
-      .join(",")}}`;
+    const entries = Object.entries(v)
+      .filter(([, val]) => val !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([k, val]) => `${JSON.stringify(k)}:${stableStringify(val)}`).join(",")}}`;
   }
   return JSON.stringify(v ?? null);
 }
 
 export function sameValue(a: unknown, b: unknown) {
   if (Array.isArray(a) || Array.isArray(b)) {
-    const x = [...((a as unknown[]) ?? [])].map(String).sort();
-    const y = [...((b as unknown[]) ?? [])].map(String).sort();
+    const x = [...(Array.isArray(a) ? a : [])].map(String).sort();
+    const y = [...(Array.isArray(b) ? b : [])].map(String).sort();
     return x.length === y.length && x.every((v, i) => v === y[i]);
   }
   if (a && b && typeof a === "object") return stableStringify(a) === stableStringify(b);
   return (a ?? null) === (b ?? null);
 }
-

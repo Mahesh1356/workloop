@@ -8,7 +8,14 @@ import { ChatError, asPerson, parseTicketRef, personByEmail, ticketUrl } from "@
 import { dbAs } from "@/lib/server/mcp-auth";
 import { addNote, escHtml, link, noteText, parseNoteCommand, verifyIntercom } from "@/lib/server/chat-apps/intercom";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+type IntercomPart = { part_type?: string; body?: string; author?: { type?: string; email?: string } };
+type IntercomConversation = {
+  id?: string | number;
+  title?: string | null;
+  source?: { body?: string };
+  conversation_parts?: { conversation_parts?: IntercomPart[] };
+};
+type IntercomNotification = { topic?: string; data?: { item?: IntercomConversation } };
 
 const MAX_BODY = 2_000_000;
 
@@ -26,7 +33,7 @@ export const POST = route({ auth: "public" }, async ({ req, db, ip }) => {
   if (!verifyIntercom(app.secrets.client_secret, raw, req.headers.get("x-hub-signature"))) {
     throw unauthorized("Intercom signature doesn't match. Check the client secret in Workloop's Intercom settings.");
   }
-  let n: any;
+  let n: IntercomNotification;
   try {
     n = JSON.parse(raw);
   } catch {
@@ -35,7 +42,7 @@ export const POST = route({ auth: "public" }, async ({ req, db, ip }) => {
   void touchApp("intercom");
   if (!app.enabled || n?.topic !== "conversation.admin.noted") return Response.json({ ok: true });
   const conv = n.data?.item;
-  const parts: any[] = conv?.conversation_parts?.conversation_parts ?? [];
+  const parts: IntercomPart[] = conv?.conversation_parts?.conversation_parts ?? [];
   const note = [...parts].reverse().find((p) => p.part_type === "note");
   const cmd = parseNoteCommand(noteText(note?.body));
   if (!cmd || !conv?.id) return Response.json({ ok: true });
@@ -44,7 +51,7 @@ export const POST = route({ auth: "public" }, async ({ req, db, ip }) => {
   return Response.json({ ok: true });
 });
 
-async function handle(app: ChatApp<"intercom">, conversationId: string, conv: any, note: any, cmd: NonNullable<ReturnType<typeof parseNoteCommand>>) {
+async function handle(app: ChatApp<"intercom">, conversationId: string, conv: IntercomConversation, note: IntercomPart | undefined, cmd: NonNullable<ReturnType<typeof parseNoteCommand>>) {
   const say = (html: string) => addNote(app.secrets.access_token, app.config.region, app.config.admin_id, conversationId, html);
   try {
     if (note?.author?.type !== "admin") throw new ChatError("Only teammates can use Workloop commands.");

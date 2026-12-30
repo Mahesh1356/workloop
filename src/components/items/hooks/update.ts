@@ -8,8 +8,8 @@ import { ApiClientError, patch, post } from "@/lib/client/api";
 import { askConflict } from "../conflict";
 import { fxForUpdate, signalItem } from "@/components/feedback/celebrate";
 import type { ItemPatch, ItemRow, ProjectMeta } from "../types";
-import { itemKeys, latestVersion, patchItemInCaches, restore, sameValue, snapshot } from "./queries";
-import type { AnyCache } from "./queries";
+import { asCache, itemKeys, latestVersion, patchItemInCaches, restore, sameValue, snapshot } from "./queries";
+import type { VersionConflictCurrent } from "@/lib/client/types";
 
 /* ------------------------------------------------------------------ update */
 
@@ -19,6 +19,8 @@ export type UpdateItemInput = {
   patch: ItemPatch;
   /** Skip the success toast/quiet mode is default; set to show "Saved". */
   silent?: boolean;
+  /** Error toast prefix (default "Couldn't save"), e.g. for the description autosave. */
+  errorLabel?: string;
 };
 
 /**
@@ -38,24 +40,28 @@ export function useUpdateItem() {
         return await send(latestVersion(qc, item.id, item.version));
       } catch (e) {
         if (!(e instanceof ApiClientError) || e.code !== "version_conflict") throw e;
-        const current = (e.details as { current?: Record<string, unknown> } | undefined)?.current;
+        const current = (e.details as { current?: VersionConflictCurrent } | undefined)?.current;
         if (!current) throw e;
         const cur: Record<string, unknown> = {
           ...current,
-          label_ids: Array.isArray(current.labels) ? (current.labels as { label_id: string }[]).map((l) => l.label_id) : undefined,
+          label_ids: Array.isArray(current.labels) ? current.labels.map((l) => l.label_id) : undefined,
         };
-        const base = item as Record<string, unknown>;
+        const base: Record<string, unknown> = { ...item };
+        const patchFields: Record<string, unknown> = { ...p };
         const fields = Object.keys(p).filter((f) => f !== "custom_fields");
         // Same field changed by someone else (and to something other than what I want)?
-        const clashes = fields.filter((f) => f in base && cur[f] !== undefined && !sameValue(cur[f], base[f]) && !sameValue(cur[f], (p as Record<string, unknown>)[f]));
+        const clashes = fields.filter((f) => f in base && cur[f] !== undefined && !sameValue(cur[f], base[f]) && !sameValue(cur[f], patchFields[f]));
         if (clashes.length) {
           const choice = await askConflict(clashes, String(cur.title ?? item.key ?? "this ticket"));
           if (choice === "theirs") {
             const theirs: ItemPatch = Object.fromEntries(clashes.map((f) => [f, cur[f]]));
             const rest = Object.fromEntries(Object.entries(p).filter(([f]) => !clashes.includes(f)));
             if (Object.keys(rest).length === 0) {
-              patchItemInCaches(qc, item.id, { ...(theirs as Partial<ItemRow>), version: Number(cur.version) });
-              return { item: { ...(item as ItemRow), ...(theirs as Partial<ItemRow>), version: Number(cur.version) } as ItemRow };
+              const { description: _theirsDesc, custom_fields: _theirsCustom, ...theirsRow } = theirs;
+              void _theirsDesc;
+              void _theirsCustom;
+              patchItemInCaches(qc, item.id, { ...theirsRow, version: Number(cur.version) });
+              return { item: { ...item, ...theirsRow, version: Number(cur.version) } as ItemRow };
             }
             return await patch<{ item: ItemRow }>(`/items/${item.id}`, { ...rest, version: Number(cur.version) });
           }
@@ -67,8 +73,9 @@ export function useUpdateItem() {
       await qc.cancelQueries({ queryKey: ["items", item.project_key] });
       const snap = snapshot(qc);
       const meta = qc.getQueryData<ProjectMeta>(itemKeys.meta(item.project_key));
-      const optimistic: Partial<ItemRow> = { ...(p as Partial<ItemRow>) };
-      delete (optimistic as Record<string, unknown>).custom_fields;
+      const { custom_fields: _custom, ...patchRow } = p;
+      void _custom;
+      const optimistic: Partial<ItemRow> = { ...patchRow };
       if (p.status_id && meta) {
         const st = meta.statuses.find((s) => s.id === p.status_id);
         if (st) optimistic.status_category = st.category;
@@ -76,16 +83,16 @@ export function useUpdateItem() {
       patchItemInCaches(qc, item.id, optimistic);
       return { snap };
     },
-    onError: (e, { item }, ctx) => {
+    onError: (e, { item, errorLabel }, ctx) => {
       if (ctx?.snap) restore(qc, ctx.snap);
-      toast.error(errorText(e, "Couldn't save"));
+      toast.error(errorText(e, errorLabel ?? "Couldn't save"));
       qc.invalidateQueries({ queryKey: ["items", item.project_key] });
     },
     onSuccess: (res, { item, patch: p, silent }) => {
       if (res?.item) {
-        const fresh = { ...res.item } as Partial<ItemRow>;
-        if (!("description" in p)) delete fresh.description;
-        patchItemInCaches(qc, item.id, fresh);
+        const { description: _freshDesc, ...freshRest } = res.item;
+        void _freshDesc;
+        patchItemInCaches(qc, item.id, "description" in p ? res.item : freshRest);
       }
       if (silent === false) toast.success("Saved");
       else if (p.status_id && Object.keys(p).length === 1) {
@@ -182,7 +189,7 @@ export function useBulkUpdate(key: string) {
       const snap = snapshot(qc);
       if (body.trash) {
         qc.setQueriesData({ queryKey: itemKeys.project(key) }, (old: unknown) => {
-          const o = old as AnyCache | undefined;
+          const o = asCache(old);
           if (!o?.items) return old;
           return { ...o, items: o.items.filter((r) => !body.ids.includes(r.id)), total: Math.max(0, Number(o.total ?? 0) - body.ids.length) };
         });
@@ -213,4 +220,3 @@ export function useBulkUpdate(key: string) {
     },
   });
 }
-

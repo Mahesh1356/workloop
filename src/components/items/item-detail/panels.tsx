@@ -16,13 +16,36 @@ import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { withoutLocalImages } from "@/lib/shared/tiptap";
 import { cn } from "@/lib/utils";
 import { usePendingItem } from "../hooks";
-import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, ParentPicker, PointsPicker, HoursPicker, PriorityPicker, SprintPicker, StatusPicker, TypePicker, personName } from "../pickers";
+import {
+  AssigneePicker,
+  DatePicker,
+  LabelsPicker,
+  MilestonePicker,
+  ParentPicker,
+  PointsPicker,
+  HoursPicker,
+  PriorityPicker,
+  SprintPicker,
+  StatusPicker,
+  TypePicker,
+  personName,
+} from "../pickers";
 import { DevelopmentBlock } from "@/components/integrations/development-section";
 import { TimeTrackingBlock } from "@/components/time/time-tracking";
 import type { ItemDetail, ItemPatch, ProjectMeta } from "../types";
 import type { Props } from "./main";
 
-export function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail: ItemDetail; disabled: boolean; onSave: (d: JSONContent | null) => Promise<unknown>; onOpen: Props["onOpen"] }) {
+export function DescriptionEditor({
+  detail,
+  disabled,
+  onSave,
+  onOpen,
+}: {
+  detail: ItemDetail;
+  disabled: boolean;
+  onSave: (d: JSONContent | null) => Promise<unknown>;
+  onOpen: Props["onOpen"];
+}) {
   /** Edits not saved yet; null when the text is the saved one. */
   const [draft, setDraft] = useState<JSONContent | null>(null);
   const [saving, setSaving] = useState(false);
@@ -39,6 +62,7 @@ export function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail
     () => () => {
       const { draft: d, onSave: save } = unsaved.current;
       // An image still uploading has only a local preview, so it's left out.
+      // Failure is toasted by the update mutation (errorLabel above), even after this panel closes.
       if (d) void save(withoutLocalImages(d)).catch(() => {});
     },
     [],
@@ -82,7 +106,11 @@ export function DescriptionEditor({ detail, disabled, onSave, onOpen }: { detail
                 return { src: up.url, fileId: up.id };
               }
         }
-        className={cn("-mx-3 min-h-[5lh] rounded-lg border border-transparent px-3 py-2 transition-colors", !disabled && "hover:bg-accent/25 focus-within:border-input focus-within:bg-background focus-within:shadow-xs focus-within:hover:bg-background", "[&>[role=toolbar]]:-mx-3 [&>[role=toolbar]]:-mt-2 [&>[role=toolbar]]:rounded-t-lg [&>[role=toolbar]]:px-2")}
+        className={cn(
+          "-mx-3 min-h-[5lh] rounded-lg border border-transparent px-3 py-2 transition-colors",
+          !disabled && "hover:bg-accent/25 focus-within:border-input focus-within:bg-background focus-within:shadow-xs focus-within:hover:bg-background",
+          "[&>[role=toolbar]]:-mx-3 [&>[role=toolbar]]:-mt-2 [&>[role=toolbar]]:rounded-t-lg [&>[role=toolbar]]:px-2",
+        )}
         onItemMentionClick={openByLabel}
         onChange={(json, _editor, changed) => setDraft(changed ? json : null)}
         onUploadingChange={setUploading}
@@ -113,7 +141,19 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   );
 }
 
-export function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail: ItemDetail; meta: ProjectMeta | undefined; canEdit: boolean; set: (p: ItemPatch) => void; onOpen: Props["onOpen"] }) {
+export function PropertiesPanel({
+  detail,
+  meta,
+  canEdit,
+  set,
+  onOpen,
+}: {
+  detail: ItemDetail;
+  meta: ProjectMeta | undefined;
+  canEdit: boolean;
+  set: (p: ItemPatch) => void;
+  onOpen: Props["onOpen"];
+}) {
   const { item } = detail;
   const { data: people } = usePeople();
   const reporter = personName(people, item.reporter_id);
@@ -131,17 +171,37 @@ export function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail
         <AssigneePicker value={item.assignee_id} onChange={(assignee_id) => set({ assignee_id })} disabled={d} pending={pf.has("assignee_id")} />
       </Row>
       <Row label="Priority">
-        <PriorityPicker value={item.priority} priorityId={item.priority_id} projectId={item.project_id} onChange={(v) => set(v)} disabled={d} pending={pf.has("priority") || pf.has("priority_id")} />
+        <PriorityPicker
+          value={item.priority}
+          priorityId={item.priority_id}
+          projectId={item.project_id}
+          onChange={(v) => set(v)}
+          disabled={d}
+          pending={pf.has("priority") || pf.has("priority_id")}
+        />
       </Row>
       <Row label="Type">
         <TypePicker meta={meta} value={item.type_id} onChange={(type_id) => set({ type_id })} disabled={d} pending={pf.has("type_id")} />
       </Row>
       <Row label="Labels">
-        <LabelsPicker meta={meta} projectKey={item.project_key} value={item.label_ids} onChange={(label_ids) => set({ label_ids })} disabled={d} pending={pf.has("label_ids")} />
+        <LabelsPicker
+          meta={meta}
+          projectKey={item.project_key}
+          value={item.label_ids}
+          onChange={(label_ids) => set({ label_ids })}
+          disabled={d}
+          pending={pf.has("label_ids")}
+        />
       </Row>
       {points ? (
         <Row label="Estimate">
-          <PointsPicker meta={meta} value={item.story_points} onChange={(story_points) => set({ story_points })} disabled={d} pending={pf.has("story_points")} />
+          <PointsPicker
+            meta={meta}
+            value={item.story_points}
+            onChange={(story_points) => set({ story_points })}
+            disabled={d}
+            pending={pf.has("story_points")}
+          />
         </Row>
       ) : null}
       <Row label="Hours">
@@ -153,13 +213,33 @@ export function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail
         </Row>
       ) : null}
       <Row label="Milestone">
-        <MilestonePicker meta={meta} value={item.milestone_id} onChange={(milestone_id) => set({ milestone_id })} disabled={d} pending={pf.has("milestone_id")} />
+        <MilestonePicker
+          meta={meta}
+          value={item.milestone_id}
+          onChange={(milestone_id) => set({ milestone_id })}
+          disabled={d}
+          pending={pf.has("milestone_id")}
+        />
       </Row>
       <Row label="Start date">
-        <DatePicker label="Start date" icon={<CalendarClock className="size-4 text-muted-foreground" />} value={item.start_date} onChange={(start_date) => set({ start_date })} disabled={d} pending={pf.has("start_date")} />
+        <DatePicker
+          label="Start date"
+          icon={<CalendarClock className="size-4 text-muted-foreground" />}
+          value={item.start_date}
+          onChange={(start_date) => set({ start_date })}
+          disabled={d}
+          pending={pf.has("start_date")}
+        />
       </Row>
       <Row label="Due date">
-        <DatePicker label="Due date" value={item.due_date} done={item.status_category === "done"} onChange={(due_date) => set({ due_date })} disabled={d} pending={pf.has("due_date")} />
+        <DatePicker
+          label="Due date"
+          value={item.due_date}
+          done={item.status_category === "done"}
+          onChange={(due_date) => set({ due_date })}
+          disabled={d}
+          pending={pf.has("due_date")}
+        />
       </Row>
       <Row label="Parent">
         <div className="flex items-center gap-0.5">
@@ -195,7 +275,11 @@ export function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail
         onSavePrUrl={(pr_url) => set({ pr_url })}
         prUrlPending={pf.has("pr_url")}
       />
-      <TimeTrackingBlock itemId={item.id} statusKey={`${item.status_id}:${item.assignee_id ?? ""}`} estimateHours={item.estimate_hours == null ? null : Number(item.estimate_hours)} />
+      <TimeTrackingBlock
+        itemId={item.id}
+        statusKey={`${item.status_id}:${item.assignee_id ?? ""}`}
+        estimateHours={item.estimate_hours == null ? null : Number(item.estimate_hours)}
+      />
       <div className="my-2 border-t" />
       <Row label="Watchers">
         <div className="flex h-8 items-center gap-1 px-2">
@@ -239,4 +323,3 @@ export function PropertiesPanel({ detail, meta, canEdit, set, onOpen }: { detail
 }
 
 /* ------------------------------------------------------------------ comments + activity */
-
