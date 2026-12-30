@@ -182,7 +182,7 @@ export function NotificationsLive({ children }: { children: ReactNode }) {
         const n = r.notifications[0];
         if (n && Date.now() - new Date(n.created_at).getTime() < 5 * 60_000) present.current(n);
       })
-      .catch(() => {});
+      .catch(() => {}); // best-effort toast for a new notification; the unread count/polling already updated
   }, [unread, status, qc]);
 
   /* ---------------------------------------------------------------- tab + service worker */

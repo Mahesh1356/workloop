@@ -19,6 +19,7 @@ import { ApiClientError, del, get, patch, post, put, qs } from "@/lib/client/api
 import { askConflict } from "./conflict";
 import { fxForUpdate, signalItem } from "@/components/feedback/celebrate";
 import type { Activity, Comment, ItemDetail, ItemFilters, ItemPatch, ItemRow, Notification, ProjectMeta, SavedView } from "./types";
+import type { ItemListResponse, NotificationsPage, VersionConflictCurrent } from "@/lib/client/types";
 
 export const itemKeys = {
   project: (key: string) => ["items", key] as const,
@@ -66,7 +67,7 @@ export function useProjectMeta(key: string | undefined) {
 export function useItems(key: string | undefined, filters: ItemFilters = {}, opts: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: itemKeys.list(key ?? "", filters),
-    queryFn: ({ signal }) => get<{ items: ItemRow[]; total: number }>(`/projects/${key}/items${filtersToQuery(filters)}`, signal),
+    queryFn: ({ signal }) => get<ItemListResponse<ItemRow>>(`/projects/${key}/items${filtersToQuery(filters)}`, signal),
     enabled: !!key && opts.enabled !== false,
     refetchInterval: 30_000,
     placeholderData: (prev) => prev,
@@ -85,19 +86,21 @@ export function useItem(key: string | undefined, number: number | undefined) {
 /* ------------------------------------------------------------------ cache helpers */
 
 type AnyCache = { items?: ItemRow[]; item?: ItemRow; subtasks?: ItemRow[] } & Record<string, unknown>;
+/** Cached query data of unknown shape, read as the ticket-bearing shapes above. */
+const asCache = (old: unknown): AnyCache | undefined => (old && typeof old === "object" ? (old as AnyCache) : undefined);
 
 /** Merge fields into every cached copy of one ticket (lists, boards, sheet, my work). */
 export function patchItemInCaches(qc: QueryClient, id: string, fields: Partial<ItemRow>) {
   const apply = (old: unknown) => {
-    const o = old as AnyCache | undefined;
-    if (!o || typeof o !== "object") return old;
+    const o = asCache(old);
+    if (!o) return old;
     let changed = false;
     const next: AnyCache = { ...o };
     if (Array.isArray(o.items)) {
       next.items = o.items.map((r) => (r.id === id ? ((changed = true), { ...r, ...fields }) : r));
     }
-    if (o.item && (o.item as ItemRow).id === id) {
-      next.item = { ...(o.item as ItemRow), ...fields };
+    if (o.item && o.item.id === id) {
+      next.item = { ...o.item, ...fields };
       changed = true;
     }
     if (Array.isArray(o.subtasks)) {
@@ -113,9 +116,9 @@ export function patchItemInCaches(qc: QueryClient, id: string, fields: Partial<I
 function latestVersion(qc: QueryClient, id: string, fallback: number) {
   let v = fallback;
   const look = (d: unknown) => {
-    const o = d as AnyCache | undefined;
-    if (!o || typeof o !== "object") return;
-    for (const r of [...(o.items ?? []), ...(o.subtasks ?? []), ...(o.item ? [o.item as ItemRow] : [])]) if (r?.id === id && r.version > v) v = r.version;
+    const o = asCache(d);
+    if (!o) return;
+    for (const r of [...(o.items ?? []), ...(o.subtasks ?? []), ...(o.item ? [o.item] : [])]) if (r?.id === id && r.version > v) v = r.version;
   };
   for (const [, d] of qc.getQueriesData({ queryKey: ["items"] })) look(d);
   for (const [, d] of qc.getQueriesData({ queryKey: itemKeys.myWork })) look(d);
@@ -133,19 +136,16 @@ function restore(qc: QueryClient, snap: ReturnType<typeof snapshot>) {
 function stableStringify(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(stableStringify).join(",")}]`;
   if (v && typeof v === "object") {
-    return `{${Object.keys(v as object)
-      .sort()
-      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
-      .map((k) => `${JSON.stringify(k)}:${stableStringify((v as Record<string, unknown>)[k])}`)
-      .join(",")}}`;
+    const entries = Object.entries(v).filter(([, val]) => val !== undefined).sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([k, val]) => `${JSON.stringify(k)}:${stableStringify(val)}`).join(",")}}`;
   }
   return JSON.stringify(v ?? null);
 }
 
 function sameValue(a: unknown, b: unknown) {
   if (Array.isArray(a) || Array.isArray(b)) {
-    const x = [...((a as unknown[]) ?? [])].map(String).sort();
-    const y = [...((b as unknown[]) ?? [])].map(String).sort();
+    const x = [...(Array.isArray(a) ? a : [])].map(String).sort();
+    const y = [...(Array.isArray(b) ? b : [])].map(String).sort();
     return x.length === y.length && x.every((v, i) => v === y[i]);
   }
   if (a && b && typeof a === "object") return stableStringify(a) === stableStringify(b);
@@ -160,6 +160,8 @@ export type UpdateItemInput = {
   patch: ItemPatch;
   /** Skip the success toast/quiet mode is default; set to show "Saved". */
   silent?: boolean;
+  /** Error toast prefix (default "Couldn't save"), e.g. for the description autosave. */
+  errorLabel?: string;
 };
 
 /**
@@ -179,24 +181,27 @@ export function useUpdateItem() {
         return await send(latestVersion(qc, item.id, item.version));
       } catch (e) {
         if (!(e instanceof ApiClientError) || e.code !== "version_conflict") throw e;
-        const current = (e.details as { current?: Record<string, unknown> } | undefined)?.current;
+        const current = (e.details as { current?: VersionConflictCurrent } | undefined)?.current;
         if (!current) throw e;
         const cur: Record<string, unknown> = {
           ...current,
-          label_ids: Array.isArray(current.labels) ? (current.labels as { label_id: string }[]).map((l) => l.label_id) : undefined,
+          label_ids: Array.isArray(current.labels) ? current.labels.map((l) => l.label_id) : undefined,
         };
-        const base = item as Record<string, unknown>;
+        const base: Record<string, unknown> = { ...item };
+        const patchFields: Record<string, unknown> = { ...p };
         const fields = Object.keys(p).filter((f) => f !== "custom_fields");
         // Same field changed by someone else (and to something other than what I want)?
-        const clashes = fields.filter((f) => f in base && cur[f] !== undefined && !sameValue(cur[f], base[f]) && !sameValue(cur[f], (p as Record<string, unknown>)[f]));
+        const clashes = fields.filter((f) => f in base && cur[f] !== undefined && !sameValue(cur[f], base[f]) && !sameValue(cur[f], patchFields[f]));
         if (clashes.length) {
           const choice = await askConflict(clashes, String(cur.title ?? item.key ?? "this ticket"));
           if (choice === "theirs") {
             const theirs: ItemPatch = Object.fromEntries(clashes.map((f) => [f, cur[f]]));
             const rest = Object.fromEntries(Object.entries(p).filter(([f]) => !clashes.includes(f)));
             if (Object.keys(rest).length === 0) {
-              patchItemInCaches(qc, item.id, { ...(theirs as Partial<ItemRow>), version: Number(cur.version) });
-              return { item: { ...(item as ItemRow), ...(theirs as Partial<ItemRow>), version: Number(cur.version) } as ItemRow };
+              const { description: _theirsDesc, custom_fields: _theirsCustom, ...theirsRow } = theirs;
+              void _theirsDesc; void _theirsCustom;
+              patchItemInCaches(qc, item.id, { ...theirsRow, version: Number(cur.version) });
+              return { item: { ...item, ...theirsRow, version: Number(cur.version) } as ItemRow };
             }
             return await patch<{ item: ItemRow }>(`/items/${item.id}`, { ...rest, version: Number(cur.version) });
           }
@@ -208,8 +213,9 @@ export function useUpdateItem() {
       await qc.cancelQueries({ queryKey: ["items", item.project_key] });
       const snap = snapshot(qc);
       const meta = qc.getQueryData<ProjectMeta>(itemKeys.meta(item.project_key));
-      const optimistic: Partial<ItemRow> = { ...(p as Partial<ItemRow>) };
-      delete (optimistic as Record<string, unknown>).custom_fields;
+      const { custom_fields: _custom, ...patchRow } = p;
+      void _custom;
+      const optimistic: Partial<ItemRow> = { ...patchRow };
       if (p.status_id && meta) {
         const st = meta.statuses.find((s) => s.id === p.status_id);
         if (st) optimistic.status_category = st.category;
@@ -217,16 +223,16 @@ export function useUpdateItem() {
       patchItemInCaches(qc, item.id, optimistic);
       return { snap };
     },
-    onError: (e, { item }, ctx) => {
+    onError: (e, { item, errorLabel }, ctx) => {
       if (ctx?.snap) restore(qc, ctx.snap);
-      toast.error(errorText(e, "Couldn't save"));
+      toast.error(errorText(e, errorLabel ?? "Couldn't save"));
       qc.invalidateQueries({ queryKey: ["items", item.project_key] });
     },
     onSuccess: (res, { item, patch: p, silent }) => {
       if (res?.item) {
-        const fresh = { ...res.item } as Partial<ItemRow>;
-        if (!("description" in p)) delete fresh.description;
-        patchItemInCaches(qc, item.id, fresh);
+        const { description: _freshDesc, ...freshRest } = res.item;
+        void _freshDesc;
+        patchItemInCaches(qc, item.id, "description" in p ? res.item : freshRest);
       }
       if (silent === false) toast.success("Saved");
       else if (p.status_id && Object.keys(p).length === 1) {
@@ -323,7 +329,7 @@ export function useBulkUpdate(key: string) {
       const snap = snapshot(qc);
       if (body.trash) {
         qc.setQueriesData({ queryKey: itemKeys.project(key) }, (old: unknown) => {
-          const o = old as AnyCache | undefined;
+          const o = asCache(old);
           if (!o?.items) return old;
           return { ...o, items: o.items.filter((r) => !body.ids.includes(r.id)), total: Math.max(0, Number(o.total ?? 0) - body.ids.length) };
         });
@@ -492,7 +498,7 @@ export function useNotifications(unreadOnly = false) {
   return useInfiniteQuery({
     queryKey: [...itemKeys.notifications, unreadOnly],
     queryFn: ({ pageParam, signal }) =>
-      get<{ notifications: Notification[]; has_more: boolean; unread: number }>(`/notifications${qs({ before: pageParam, unread: unreadOnly ? "1" : undefined })}`, signal),
+      get<NotificationsPage<Notification>>(`/notifications${qs({ before: pageParam, unread: unreadOnly ? "1" : undefined })}`, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.has_more ? last.notifications[last.notifications.length - 1]?.created_at : undefined),
     refetchInterval: 60_000,
@@ -506,7 +512,7 @@ export function useMarkRead() {
     onMutate: (body) => {
       const now = new Date().toISOString();
       qc.setQueriesData({ queryKey: itemKeys.notifications }, (old: unknown) => {
-        const o = old as { pages: { notifications: Notification[]; unread: number }[] } | undefined;
+        const o = old as { pages: NotificationsPage<Notification>[] } | undefined;
         if (!o?.pages) return old;
         return {
           ...o,

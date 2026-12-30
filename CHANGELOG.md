@@ -5,6 +5,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Fixed
+
+- If saving your ticket description fails, the message now clearly says your description edits could not be saved, instead of a generic save error (WL-90).
+
 ## [0.3.7] - 2026-12-29
 
 ### Fixed

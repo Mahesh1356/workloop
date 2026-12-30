@@ -19,13 +19,11 @@ import { get, patch } from "@/lib/client/api";
 import { errorText } from "@/lib/client/action-toast";
 import { relativeTime } from "@/lib/shared/dates";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 type Provider = "slack" | "teams" | "intercom";
 type AppView = {
   provider: Provider;
   enabled: boolean;
-  config: Record<string, any>;
+  config: { [key: string]: string | null | undefined; app_id?: string; tenant_id?: string; region?: string; team_name?: string; app_name?: string; default_project?: string | null };
   has: Record<string, boolean>;
   version: number;
   last_event_at: string | null;

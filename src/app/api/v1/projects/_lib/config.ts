@@ -1,5 +1,4 @@
 import "server-only";
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { z, type ZodType } from "zod";
 import { NextResponse } from "next/server";
 import { route, must } from "@/lib/api/route";
@@ -24,6 +23,8 @@ type Spec = {
   deleteRpc?: "delete_status" | "delete_item_type" | "delete_priority";
 };
 
+// The table is chosen at runtime from a union, which Supabase's per-table generics can't express; rows are validated by the zod specs below.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const t = (db: Db, table: Table) => db.from(table) as any;
 
 async function rowOf(db: Db, table: Table, projectId: string, id: string, label: string) {
@@ -62,6 +63,7 @@ export function updateDelete(spec: Spec) {
     await rowOf(db, spec.table, ref.id, params.id, spec.label);
     const { version: v, ...rest } = body as { version: number } & Record<string, unknown>;
     if (Object.keys(rest).length === 0) throw new ApiError("bad_request", "Nothing to change");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- patch shape is the spec's zod schema, checked above
     const item = await updateVersioned(db, spec.table, params.id, v, rest as any);
     return { item };
   });
@@ -76,6 +78,7 @@ export function updateDelete(spec: Spec) {
           : spec.deleteRpc === "delete_priority"
             ? { p_priority: params.id, p_target: query.move_to }
             : { p_type: params.id, p_target: query.move_to };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- rpc name/args pair is chosen at runtime (see args above)
       const moved = must(await (db.rpc as any)(spec.deleteRpc, args)) as number;
       return { ok: true, moved };
     }
