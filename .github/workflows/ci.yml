@@ -49,8 +49,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run test:unit
+      - run: npm run lint # --max-warnings=0 (WL-79)
+      - run: npm run check:deps # phantom/unused dependencies (WL-78)
+      - run: npm run test:coverage # unit tests + coverage (WL-87)
+      - name: Coverage summary
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            const f = "coverage/coverage-summary.json";
+            if (!fs.existsSync(f)) { console.log("No coverage summary produced."); process.exit(0); }
+            const t = JSON.parse(fs.readFileSync(f, "utf8")).total;
+            const row = (k) => `| ${k} | ${t[k].pct}% | ${t[k].covered}/${t[k].total} |`;
+            const md = ["## Unit test coverage (src/lib)", "", "| Metric | % | Covered |", "| --- | --- | --- |",
+              row("lines"), row("statements"), row("functions"), row("branches"), ""].join("\n");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+            console.log(md);
+          '
       # Blocking (WL-68): a high/critical vulnerability in production packages
       # fails the build. If one has no fix yet, do not silence this step:
       # record it in docs/SECURITY.md with the advisory, why it does not apply

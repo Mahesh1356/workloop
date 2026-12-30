@@ -319,6 +319,7 @@ function UserMenu() {
     } finally {
       await clearCache().catch(() => {});
       announceAccount("signed-out");
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so no signed-in cache or state survives sign-out (WL-79)
       window.location.href = "/sign-in";
     }
   };
