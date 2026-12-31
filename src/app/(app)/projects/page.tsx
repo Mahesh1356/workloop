@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "@/components/app/link";
-import { Archive, ChevronRight, FolderKanban, Globe, Lock, Plus, Search, Trash2, Users } from "lucide-react";
+import { Archive, FolderKanban, Globe, Lock, Plus, Search, Trash2, Users } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { groupByShortcuts, useShortcuts } from "@/components/app/shell/shortcuts";
 import { StarButton } from "@/components/common/star-button";
+import { CollapsibleSection } from "@/components/common/collapsible-section";
 import { ListGroup, RecentIcon, StarredIcon } from "@/components/common/list-group";
 import { useCreateDialogs } from "@/components/app/shell/create-dialogs";
 import { PageBody, PageHeader, PageIcon } from "@/components/common/page";
@@ -18,7 +19,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { CardGridSkeleton } from "@/components/app/skeletons";
 import { ViewToggle, useViewPref } from "@/components/common/view-toggle";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useMe } from "@/lib/client/hooks";
@@ -98,14 +98,14 @@ export default function ProjectsPage() {
             )}
 
             {archived.length ? (
-              <Section icon={<Archive />} title="Archived" count={archived.length}>
+              <CollapsibleSection icon={<Archive />} title="Archived" count={archived.length}>
                 <ProjectTable rows={archived} muted />
-              </Section>
+              </CollapsibleSection>
             ) : null}
             {trashed.length ? (
-              <Section icon={<Trash2 />} title="Trash" count={trashed.length} hint="Projects are deleted for good 30 days after they were trashed.">
+              <CollapsibleSection icon={<Trash2 />} title="Trash" count={trashed.length} hint="Projects are deleted for good 30 days after they were trashed.">
                 <ProjectTable rows={trashed} muted />
-              </Section>
+              </CollapsibleSection>
             ) : null}
           </>
         )}
@@ -130,23 +130,6 @@ function Grouped({ rows, view, searching, shortcuts }: { rows: ProjectOverviewRo
       {g.recent.length ? <ListGroup title="Recently opened" icon={<RecentIcon />}>{show(g.recent)}</ListGroup> : null}
       {g.rest.length ? <ListGroup title="All other projects" count={g.rest.length}>{show(g.rest)}</ListGroup> : null}
     </div>
-  );
-}
-
-function Section({ icon, title, count, hint, children }: { icon: React.ReactNode; title: string; count: number; hint?: string; children: React.ReactNode }) {
-  return (
-    <Collapsible className="space-y-3">
-      <CollapsibleTrigger className="group flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground [&>svg]:size-4">
-        <ChevronRight className="transition-transform group-data-[state=open]:rotate-90" />
-        {icon}
-        {title}
-        <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{count}</span>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="space-y-2">
-        {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-        {children}
-      </CollapsibleContent>
-    </Collapsible>
   );
 }
 
