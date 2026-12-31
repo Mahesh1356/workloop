@@ -2,7 +2,7 @@ import { z } from "zod";
 import { route } from "@/lib/api/route";
 import { ApiError } from "@/lib/api/errors";
 import { checkRateLimit } from "@/lib/api/rate-limit";
-import { createServiceClient } from "@/lib/server/supabase";
+import { createAnonClient, createServiceClient } from "@/lib/server/supabase";
 import { hashRecoveryCode, normaliseRecoveryCode } from "@/lib/server/recovery-codes";
 import { email, password } from "@/lib/shared/schemas";
 
@@ -13,7 +13,8 @@ const NO_MATCH = "That email and recovery code don't match. Check the code, or a
 /**
  * Forgot password: set a new password with one of my recovery codes (WL-74).
  * The same answer for an unknown email, a wrong or used code and a turned-off
- * account, so nobody can find out who has an account. Limited to 5 tries per 15
+ * account, so nobody can find out who has an account. The new password must differ
+ * from the old one. Limited to 5 tries per 15
  * minutes per address and per email. Each code works once; afterwards every phone,
  * AI app, access token and web session of that person is signed out. Two-step
  * sign-in still applies at the next sign-in.
@@ -38,10 +39,22 @@ export const POST = route({ auth: "public", body, limit: "recover" }, async ({ b
     .select("id");
   if (!used?.length) throw new ApiError("bad_request", NO_MATCH);
 
+  // The password wasn't changed, so the code stays usable.
+  const giveBack = () => service.from("recovery_codes").update({ used_at: null }).eq("id", used[0]!.id);
+
+  // Not the old password again (same rule as changing it in Profile): if it leaked, keeping it
+  // would leave the account open. Checked only after a valid code, so it tells nobody else anything.
+  const check = createAnonClient();
+  const { error: same } = await check.auth.signInWithPassword({ email: body.email, password: body.password });
+  if (!same) {
+    await check.auth.signOut({ scope: "local" }).catch(() => {});
+    await giveBack();
+    throw new ApiError("bad_request", "Choose a new password that is different from your old one.");
+  }
+
   const { error } = await service.auth.admin.updateUserById(person.user_id, { password: body.password });
   if (error) {
-    // The password wasn't changed, so the code stays usable.
-    await service.from("recovery_codes").update({ used_at: null }).eq("id", used[0]!.id);
+    await giveBack();
     throw new ApiError("bad_request", "That password can't be used. Choose a longer or less common one.");
   }
 

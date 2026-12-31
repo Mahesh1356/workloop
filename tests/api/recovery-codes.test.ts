@@ -77,6 +77,23 @@ describe("recovery codes", () => {
     expect((await u.api.get("/profile/recovery-codes")).body.remaining).toBe(10);
   });
 
+  it("refuses the old password again without using the code", async () => {
+    const r = await makeApi().post("/auth/recover", { email: u.email, code: codes[0], password: u.password });
+    expect(r.status).toBe(400);
+    expect(r.body.error.message).toMatch(/different from your old one/);
+    expect((await u.api.get("/profile/recovery-codes")).body.remaining).toBe(10);
+  });
+
+  it("someone else's code doesn't work", async () => {
+    const other = await createUser("member", "recover-other");
+    const made = await other.api.post("/profile/recovery-codes", { password: other.password });
+    expect(made.status).toBe(200);
+    const r = await makeApi().post("/auth/recover", { email: u.email, code: made.body.codes[0], password: NEW_PASSWORD });
+    expect(r.status).toBe(400);
+    expect(r.body.error.message).toMatch(/don't match/);
+    expect((await other.api.get("/profile/recovery-codes")).body.remaining).toBe(10);
+  });
+
   it("sets a new password with a code and signs out everything else", async () => {
     const expires = new Date(Date.now() + 86400_000).toISOString();
     const pat = await admin
