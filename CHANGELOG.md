@@ -8,11 +8,13 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ### Changed
 
 - Board columns, on project boards and combined boards, are at most 300px wide on every screen, so they no longer stretch across wide screens.
+- The Forms page keeps trashed forms in their own **Trash** section below the others, closed until you open it. Each one shows the date it will be deleted for good, next to **Restore** (WL-146).
 
 ### Fixed
 
 - In the left menu's Forms list, the response count and the star no longer cover each other, and starred forms show their response count too (WL-145).
 - The left menu scrolls when it's collapsed to icons, so icons below the bottom of a short window can be reached (WL-147).
+- Forms are now deleted for good 30 days after they were moved to the trash, with their responses and uploaded files, like tickets, docs and projects. Before, they were kept forever. Tickets made from them stay (WL-146). Forms that have already been in the trash longer than 30 days are deleted soon after this update; restore any you want to keep first.
 
 ## [0.4.1] - 2026-12-31
 

@@ -288,6 +288,33 @@ describe("forms", () => {
     expect((await owner.api.post(`/forms/${form.id}`, { restore: true })).status).toBe(200);
   });
 
+  it("only the form's creator and admins can trash and restore it", async () => {
+    const wsAdmin = await user("admin", "ftrash");
+    const form = await newForm(member);
+    const denied = async () => {
+      for (const u of [outsider, guest]) {
+        expect((await u.api.del(`/forms/${form.id}`)).status).toBe(404);
+        expect((await u.api.post(`/forms/${form.id}`, { restore: true })).status).toBe(404);
+      }
+      expect((await anon.del(`/forms/${form.id}`)).status).toBe(401);
+      expect((await anon.post(`/forms/${form.id}`, { restore: true })).status).toBe(401);
+    };
+    const deletedAt = async () => (await admin.from("forms").select("deleted_at").eq("id", form.id).single()).data!.deleted_at;
+
+    await denied();
+    expect(await deletedAt()).toBeNull();
+    for (const u of [member, wsAdmin, owner]) {
+      expect((await u.api.del(`/forms/${form.id}`)).status).toBe(200);
+      await denied();
+      expect(await deletedAt()).toBeTruthy();
+      const lists = (await outsider.api.get("/forms")).body;
+      expect([...lists.managed, ...lists.shared].map((f: any) => f.id)).not.toContain(form.id);
+      const back = await u.api.post(`/forms/${form.id}`, { restore: true });
+      expect(back.status).toBe(200);
+      expect(back.body.form).toMatchObject({ slug: form.slug, deleted_at: null, access: form.access, accepting: form.accepting });
+    }
+  });
+
   it("publishes a checkbox-only form after its title question changes type", async () => {
     const created = await owner.api.post("/forms", { title: "Checkbox form" });
     const form = created.body.form;
