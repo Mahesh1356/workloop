@@ -49,7 +49,8 @@ test("people without codes must save them, then a code resets a forgotten passwo
   await expect(p2.getByRole("link", { name: "Step-by-step guide" })).toHaveAttribute("href", "https://workloop.seozial.com/docs/reset-password");
 
   await p2.waitForLoadState("load");
-  await p2.getByLabel("Email").fill(user.email);
+  // Next.js keeps the sign-in page in the document, hidden, so pick the visible field by its role.
+  await p2.getByRole("textbox", { name: "Email" }).fill(user.email);
   await p2.getByLabel("Recovery code").fill("AAAAA-AAAAA");
   await p2.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
   await p2.getByLabel("Repeat new password").fill(NEW_PASSWORD);
@@ -61,7 +62,8 @@ test("people without codes must save them, then a code resets a forgotten passwo
   await expect(p2.getByText("Password changed")).toBeVisible();
   await expect(p2.getByText("You have 9 recovery codes left.", { exact: false })).toBeVisible();
 
-  await p2.getByRole("link", { name: "Sign in" }).click();
+  await expect(p2.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+  await p2.goto("/sign-in"); // a fresh page, without the hidden Forgot password form
   await clearSignInLimits();
   await fillSignInForm(p2, user.email, NEW_PASSWORD);
   await p2.getByRole("button", { name: "Sign in" }).click();
