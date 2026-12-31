@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => void fn() }));
 
@@ -106,6 +106,13 @@ describe("usage statistics: signing", () => {
 });
 
 describe("usage statistics: sending", () => {
+  // CI sets WORKLOOP_E2E=1 for every job, which blocks real sending; these tests use a fake collector.
+  beforeEach(() => {
+    vi.stubEnv("WORKLOOP_E2E", "");
+    vi.stubEnv("DO_NOT_TRACK", "");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
   const KEY = "620r8fXtz43wJCV6rNX9lZSckFLNm6zP5gwHKQsktdw";
 
   it("registers once, stores the key sealed, signs the report, then clears the day", async () => {

@@ -198,7 +198,7 @@ Tickets, docs, milestones, projects and docs spaces in the trash are deleted for
 
 ### Anonymous usage statistics
 
-Once a day, Workloop sends anonymous counts (which features and pages are used, how many people are active) to the Workloop team. It is on by default, needs no setup, and never sends text, names, emails or ids. An admin can turn it off, and see exactly what is sent, in **Settings → Privacy**. Details: [usage-statistics.md](usage-statistics.md).
+Once a day, Workloop sends anonymous counts (which features and pages are used, how many people are active) to the Workloop team. It is on by default, needs no setup, and never sends text, names, emails or ids. An admin can turn it off, and see exactly what is sent, in **Settings → Privacy**. On a staging copy or in CI, set `DO_NOT_TRACK=1` and nothing is sent from that copy. Details: [usage-statistics.md](usage-statistics.md).
 
 ## Troubleshooting
 

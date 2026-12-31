@@ -9,7 +9,7 @@ vi.mock("@/lib/server/supabase", () => ({ createServiceClient: () => serviceClie
 import { EVENTS, LISTS, METRICS, SOURCES, allowedDetails } from "@/lib/server/usage/catalog";
 import { sprintBucket } from "@/lib/server/usage/buckets";
 import { isAllowed, UsageBuffer } from "@/lib/server/usage/track";
-import { appVersion, deploymentKind, sendUsageStats } from "@/lib/server/usage/report";
+import { appVersion, deploymentKind, sendingBlocked, sendUsageStats } from "@/lib/server/usage/report";
 import { SIGNATURE_HEADER, TIME_HEADER, signReport } from "@/lib/server/usage/signing";
 import { aiAppOf, countAiRequest } from "@/lib/server/usage/ai";
 import type { Db } from "@/lib/server/supabase";
@@ -179,6 +179,17 @@ describe("usage statistics: the AI connection", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(countAiRequest({ via: "oauth", tokenId: "g2", user: { id: "u1" } } as never, ["create_ticket"])).resolves.toBeUndefined();
     spy.mockRestore();
+  });
+});
+
+describe("usage statistics: test builds and DO_NOT_TRACK never send", () => {
+  it("blocks sending for CI test builds and when the host sets DO_NOT_TRACK", () => {
+    const env = (e: Record<string, string>) => e as unknown as NodeJS.ProcessEnv;
+    expect(sendingBlocked(env({ WORKLOOP_E2E: "1" }))).toBe(true);
+    expect(sendingBlocked(env({ DO_NOT_TRACK: "1" }))).toBe(true);
+    expect(sendingBlocked(env({ DO_NOT_TRACK: "true" }))).toBe(true);
+    expect(sendingBlocked(env({ DO_NOT_TRACK: "0" }))).toBe(false);
+    expect(sendingBlocked(env({}))).toBe(false);
   });
 });
 

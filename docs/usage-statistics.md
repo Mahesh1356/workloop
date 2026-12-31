@@ -54,6 +54,15 @@ The install is identified by a random-looking id made from `WORKLOOP_SECRET`. It
 be turned back into the secret and is not linked to a company, but it stays the same over
 time, so one install's reports can be linked to each other.
 
+## Copies that never send
+
+Nothing is sent, whatever the switch says, when:
+
+- `DO_NOT_TRACK=1` is set (use it for staging copies and CI), or
+- the build is a test build (`WORKLOOP_E2E=1`, as in Workloop's own CI).
+
+Counting still happens there, so Settings → Privacy shows the same preview.
+
 ## Storage on your server
 
 Two small tables, both cleaned automatically:

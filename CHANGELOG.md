@@ -5,10 +5,13 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
 ### Added
 
 - Anonymous usage statistics (WL-55): once a day, Workloop shares counts of which features and pages are used on the web, the phone app and through AI, with the Workloop team. No text, names, emails or ids are ever sent. It is on by default; admins can turn it off and see exactly what is sent in **Settings → Privacy**. See [docs/usage-statistics.md](docs/usage-statistics.md).
 - Tickets remember whether they were created on the web, in the phone app, by an AI app or by a form.
+- Set `DO_NOT_TRACK=1` on a staging copy or in CI and it never sends usage statistics.
 
 ### Fixed
 

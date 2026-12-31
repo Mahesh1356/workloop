@@ -229,6 +229,15 @@ const SEND_BUDGET_MS = 25_000;
 export const MAX_REPORT_AGE_DAYS = 7;
 
 /**
+ * Never send from a test build (CI runs a production build with WORKLOOP_E2E=1) or where the
+ * host asked for no tracking with the common DO_NOT_TRACK=1 setting (staging copies, CI).
+ * Counting still happens, so Settings → Privacy shows the same preview.
+ */
+export function sendingBlocked(e: NodeJS.ProcessEnv = process.env): boolean {
+  return e.WORKLOOP_E2E === "1" || /^(1|true|yes)$/i.test(e.DO_NOT_TRACK ?? "");
+}
+
+/**
  * Days to send, oldest first: every earlier day still holding counts, plus yesterday.
  * A run on day T sends every day before T, so days before `lastSent` went out already and
  * are never sent again: the collector replaces a day's report, so a second send would wipe it.
@@ -301,6 +310,7 @@ export async function sendUsageStats({
     return "skipped";
   }
   if (!state.enabled) return "off";
+  if (sendingBlocked()) return "skipped";
 
   await flushUsage(db);
   const today = dayOf(now);
