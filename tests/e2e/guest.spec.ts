@@ -45,6 +45,13 @@ test("journey 10: guest invite link, guest sees only the one project", async ({ 
     await expect(guestPage.getByLabel("Work email")).toHaveValue(email, { timeout: 500 });
   }).toPass({ timeout: 15_000 });
   await guestPage.getByRole("button", { name: "Create account and join" }).click();
+  // Saving recovery codes is required right after joining (WL-74).
+  await expect(guestPage.getByRole("list", { name: "Recovery codes" }).getByRole("listitem")).toHaveCount(10, { timeout: 30_000 });
+  const saved = guestPage.waitForEvent("download");
+  await guestPage.getByRole("button", { name: "Download" }).click();
+  await saved;
+  await guestPage.getByLabel(/I saved my recovery codes/).check();
+  await guestPage.getByRole("button", { name: "Continue to Workloop" }).click();
   await expect(guestPage).toHaveURL(/\/my-work/, { timeout: 30_000 });
 
   // Sidebar: exactly the one project

@@ -58,8 +58,14 @@ export function RecoveryCodesSave({
     const a = document.createElement("a");
     a.href = url;
     a.download = FILE_NAME;
+    a.style.display = "none";
+    // In the page while clicking (Firefox needs that), and the file kept until the download has started.
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => {
+      a.remove();
+      URL.revokeObjectURL(url);
+    }, 10_000);
     setSaved(true);
   };
   const print = () => {
