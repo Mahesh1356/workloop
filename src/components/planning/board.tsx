@@ -442,7 +442,7 @@ function BoardColumn({
       ref={setNodeRef}
       aria-label={status.name}
       className={cn(
-        "flex max-h-full w-[85vw] min-w-0 max-w-[320px] shrink-0 snap-start flex-col rounded-2xl border border-border/70 bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem] 2xl:max-w-[380px] min-[1920px]:max-w-[420px]",
+        "flex max-h-full w-[85vw] min-w-0 max-w-[300px] shrink-0 snap-start flex-col rounded-2xl border border-border/70 bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem]",
         (target || (isOver && !!activeId)) && "border-foreground/20 bg-foreground/[0.06]",
         over && "border-destructive/25",
       )}

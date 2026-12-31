@@ -190,10 +190,10 @@ Supabase moves things around from time to time. If a menu name differs, search t
 
 ### Trash is emptied after 30 days
 
-Tickets, docs, milestones, projects and docs spaces in the trash are deleted for good 30 days after they were trashed, together with their uploaded files.
+Tickets, docs, milestones, projects, docs spaces and forms in the trash are deleted for good 30 days after they were trashed, together with their uploaded files. A form takes its responses with it; tickets made from them stay.
 
 - **On Vercel:** `vercel.json` has one daily Cron job (the Hobby plan allows one) that calls `/api/v1/cron/purge-trash`. Add a `CRON_SECRET` environment variable and Vercel sends it with every call; without it the route refuses all calls.
-- **Anywhere else, or without `CRON_SECRET`:** when an admin opens the Projects page or a docs space, Workloop empties old trash in the background, at most once every 12 hours.
+- **Anywhere else, or without `CRON_SECRET`:** when an admin opens the Projects page or a docs space, or has a form that is due, Workloop empties old trash in the background, at most once every 12 hours.
 - **Run it yourself:** `curl -H "Authorization: Bearer $CRON_SECRET" https://YOUR-SITE/api/v1/cron/purge-trash`
 
 ### Anonymous usage statistics
