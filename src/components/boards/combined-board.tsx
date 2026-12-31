@@ -322,7 +322,7 @@ export function CombinedBoard({ id }: { id: string }) {
                 {hidden} {hidden === 1 ? "ticket is" : "tickets are"} in statuses no column takes.{board.mine ? " Add them to a column in Board settings." : ""}
               </p>
             ) : null}
-            <div className="grid min-w-max gap-3" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(17rem, 1fr))` } as CSSProperties}>
+            <div className="grid min-w-max gap-3" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(17rem, 300px))` } as CSSProperties}>
               {columns.map((c) => {
                 const n = lanes.reduce((t, l) => t + (cells.get(cellId(l.id, c.id))?.length ?? 0), 0);
                 return (

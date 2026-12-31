@@ -1,4 +1,5 @@
 import { test, expect, createUser, signIn, api, createProjectViaApi, createItemViaApi, type E2EUser } from "./fixtures";
+import { admin } from "../helpers/users";
 
 let owner: E2EUser;
 test.beforeAll(async () => {
@@ -186,3 +187,39 @@ test("forms: send to a Slack channel from the Sharing tab", async ({ page }) => 
     await new Promise<void>((ok) => slack.close(() => ok()));
   }
 });
+
+for (const phone of [false, true]) {
+  test(`forms: the sidebar's response count and star never overlap (${phone ? "phone" : "desktop"})`, async ({ newContext }) => {
+    const ctx = await newContext(phone ? { viewport: { width: 375, height: 812 }, hasTouch: true } : {});
+    const page = await ctx.newPage();
+    const user = await createUser("member", "formstar");
+    await signIn(page, user);
+    const ids: string[] = [];
+    for (const title of ["Starred form with quite a long title", "Plain form with quite a long title"]) {
+      const { form } = await api(page).post<{ form: { id: string } }>("/forms", { title });
+      const { error } = await admin.from("forms").update({ response_count: 1234 }).eq("id", form.id);
+      if (error) throw error;
+      ids.push(form.id);
+    }
+    await api(page).put("/me/shortcuts", { kind: "form", id: ids[0], starred: true });
+
+    await page.goto("/forms");
+    if (phone) await page.getByRole("button", { name: "Toggle Sidebar" }).click();
+    for (const [i, id] of ids.entries()) {
+      const row = page.locator('[data-sidebar="menu-item"]').filter({ has: page.locator(`a[href="/forms/${id}"]`) });
+      const count = row.locator('[data-sidebar="menu-badge"]');
+      const star = row.getByRole("button", { name: i === 0 ? /^Unstar / : /^Star / });
+      await expect(count).toHaveText("1234");
+      if (!phone) await row.hover();
+      await expect(star).toHaveCSS("opacity", "1");
+      await expect(count).toBeVisible();
+      await expect(count).toHaveCSS("opacity", "1");
+      // Left to right: title, count, star.
+      await expect(async () => {
+        const [t, c, s] = await Promise.all([row.locator("a > span").boundingBox(), count.boundingBox(), star.boundingBox()]);
+        expect(t!.x + t!.width).toBeLessThanOrEqual(c!.x);
+        expect(c!.x + c!.width).toBeLessThanOrEqual(s!.x);
+      }).toPass();
+    }
+  });
+}

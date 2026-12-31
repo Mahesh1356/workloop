@@ -21,6 +21,8 @@ const TABLE_LABELS: Record<string, string> = {
   docs: "Docs",
   comments: "Comments",
   attachments: "File records",
+  forms: "Forms",
+  form_responses: "Form responses",
   notifications: "Notifications",
   profiles: "People",
 };

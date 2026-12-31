@@ -2,24 +2,25 @@
 
 import Link from "@/components/app/link";
 import { useRouter } from "next/navigation";
-import { formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { ClipboardList, ExternalLink, Globe, Plus, RotateCcw, Ticket, Trash2, Users, FolderKanban } from "lucide-react";
 import { useCrumbs } from "@/components/app/shell/topbar-context";
 import { groupByShortcuts, hueColor, useShortcuts } from "@/components/app/shell/shortcuts";
 import { StarButton } from "@/components/common/star-button";
 import { ViewToggle, useViewPref } from "@/components/common/view-toggle";
+import { CollapsibleSection } from "@/components/common/collapsible-section";
 import { ListGroup, RecentIcon, StarredIcon } from "@/components/common/list-group";
 import type { CSSProperties } from "react";
 import { PageBody, PageHeader, PageIcon } from "@/components/common/page";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { CardGridSkeleton } from "@/components/app/skeletons";
 import { PendingButton } from "@/components/common/pending-button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { can } from "@/components/settings/roles-hooks";
 import { errorText } from "@/lib/client/action-toast";
 import { useMe, useProjects } from "@/lib/client/hooks";
+import { TRASH_DAYS, purgeDate } from "@/lib/shared/trash";
 import { cn } from "@/lib/utils";
 import { useCreateForm, useForms, useRestoreForm } from "./hooks";
 import type { FormSummaryRow } from "./types";
@@ -40,12 +41,20 @@ export function AccessBadge({ form, projectName }: { form: Pick<FormSummaryRow, 
   );
 }
 
+/** When a trashed form goes for good. */
+function PurgeNote({ deletedAt }: { deletedAt: string }) {
+  const date = purgeDate(deletedAt);
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+      <Trash2 className="size-3.5 shrink-0" /> {date > new Date() ? `Deleted for good on ${format(date, "MMM d, yyyy")}` : "Will be deleted for good soon"}
+    </span>
+  );
+}
+
 function FormCard({ f, projectName, starred }: { f: FormSummaryRow; projectName: (id: string | null) => string | undefined; starred: boolean }) {
   const restore = useRestoreForm();
   const hue = hueColor(f.id);
-  const status = f.deleted_at ? (
-    <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge>
-  ) : !f.published_at ? (
+  const status = f.deleted_at ? null : !f.published_at ? (
     <span className="inline-flex h-5 items-center gap-1.5 rounded-full border border-dashed bg-muted px-2 text-2xs font-medium text-muted-foreground"><span className="size-1.5 rounded-full border border-current" /> Draft</span>
   ) : f.accepting ? (
     <span className="tint inline-flex h-5 items-center gap-1.5 rounded-full border px-2 text-2xs font-medium [--tint:var(--tone-green)]"><span className="size-1.5 rounded-full bg-current" /> Open</span>
@@ -88,6 +97,7 @@ function FormCard({ f, projectName, starred }: { f: FormSummaryRow; projectName:
     return (
       <div className={cls}>
         {body}
+        <PurgeNote deletedAt={f.deleted_at} />
         <PendingButton
           variant="outline"
           size="sm"
@@ -114,10 +124,9 @@ function FormRow({ f, projectName, starred }: { f: FormSummaryRow; projectName: 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-semibold">{f.title}</span>
-          {f.deleted_at ? <Badge variant="destructive" className="gap-1"><Trash2 className="size-3" /> Trash</Badge> : null}
         </div>
         <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-          {f.deleted_at ? null : !f.published_at ? (
+          {f.deleted_at ? <PurgeNote deletedAt={f.deleted_at} /> : !f.published_at ? (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span className="size-1.5 rounded-full border border-current" /> Draft · not published</span>
           ) : f.accepting ? (
             <span className="inline-flex items-center gap-1.5 text-xs text-success"><span className="size-1.5 rounded-full bg-success" /> Accepting responses</span>
@@ -132,9 +141,11 @@ function FormRow({ f, projectName, starred }: { f: FormSummaryRow; projectName: 
       <span className="hidden w-32 shrink-0 truncate text-right text-xs text-muted-foreground lg:block">
         {f.last_response_at ? `Last ${formatDistanceToNow(new Date(f.last_response_at), { addSuffix: true })}` : "No responses yet"}
       </span>
-      <span className="flex w-8 shrink-0 justify-end">
-        {!f.deleted_at ? <StarButton kind="form" id={f.id} name={f.title} starred={starred} /> : null}
-      </span>
+      {!f.deleted_at ? (
+        <span className="flex w-8 shrink-0 justify-end">
+          <StarButton kind="form" id={f.id} name={f.title} starred={starred} />
+        </span>
+      ) : null}
     </>
   );
   const cls = "group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:outline-none";
@@ -261,10 +272,14 @@ export function FormsOverview() {
         ) : null}
 
         {trashed.length ? (
-          <section>
-            <h2 className="mb-3 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">Trash</h2>
+          <CollapsibleSection
+            icon={<Trash2 />}
+            title="Trash"
+            count={trashed.length}
+            hint={`Forms are deleted for good ${TRASH_DAYS} days after they were trashed, with their responses and files. Tickets made from them stay.`}
+          >
             {grid(trashed)}
-          </section>
+          </CollapsibleSection>
         ) : null}
       </PageBody>
     </div>
