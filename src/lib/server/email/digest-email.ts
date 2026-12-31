@@ -1,4 +1,4 @@
-import { notificationUrl, watchedVerb } from "@/lib/shared/notification-prefs";
+import { notificationUrl, notificationVerb, watchedVerb } from "@/lib/shared/notification-prefs";
 import { emailLayout, esc, oneLine } from "./layout";
 import type { OutgoingEmail } from "./smtp";
 
@@ -49,6 +49,8 @@ function parts(i: DigestItem): [verb: string, thing: string] {
       return ["mentioned you in", thing];
     case "commented":
       return ["commented on", thing];
+    case "meeting":
+      return [notificationVerb("meeting", i.changes), "a meeting"];
     case "watched_changed": {
       // "changed the title of", "edited the description of"; plain "changed" when we don't know what.
       const v = watchedVerb(i.changes);
@@ -88,7 +90,7 @@ export function digestEmail({ to, name, items, base, links }: DigestInput): Outg
   const rows = items.map((i) => ({
     action: digestAction(i),
     label: i.kind === "email_failing" ? oneLine(i.title, 300) : digestLabel(i),
-    open: i.kind === "email_failing" ? "Open email settings" : i.entity_type === "doc" ? "Open page" : "Open ticket",
+    open: i.kind === "email_failing" ? "Open email settings" : i.entity_type === "doc" ? "Open page" : i.entity_type === "meeting" ? "Open meeting" : "Open ticket",
     url: `${base}${notificationUrl(i)}`,
   }));
   const single = rows.length === 1;

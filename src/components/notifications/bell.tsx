@@ -18,6 +18,7 @@ import { notificationIcon, noticeActor, notificationText } from "@/components/it
 import type { Notification } from "@/components/items/types";
 import { useMe } from "@/lib/client/hooks";
 import { relativeTime } from "@/lib/shared/dates";
+import { notificationUrl } from "@/lib/shared/notification-prefs";
 import { cn } from "@/lib/utils";
 import { prefersReducedMotion } from "@/components/feedback/celebrate";
 import { useLiveStatus } from "./live";
@@ -86,6 +87,7 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
     onClose();
     if (n.entity_type === "work_item" && n.project_key && n.item_number) sheet.open(n.project_key, n.item_number);
     else if (n.entity_type === "doc" && n.doc_space_id) router.push(`/docs/${n.doc_space_id}/${n.entity_id}`);
+    else if (n.entity_type === "meeting") router.push(notificationUrl(n));
     else if (n.entity_type === "email") router.push("/settings/email");
     else toast.info("This item is no longer available");
   };

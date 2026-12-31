@@ -6,7 +6,7 @@ import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mar
 import { can } from "@/components/settings/roles-hooks";
 import { useTheme } from "next-themes";
 import {
-  BookOpen, ChevronRight, ClipboardList, Columns3, ListFilter, ChevronsUpDown, CircleUser, FolderKanban, LayoutDashboard, LogOut, Monitor, Moon,
+  BookOpen, CalendarDays, ChevronRight, ClipboardList, Columns3, ListFilter, ChevronsUpDown, CircleUser, FolderKanban, LayoutDashboard, LogOut, Monitor, Moon,
   Plus, Search, Settings, Sun, Target, ListTodo, Rows3, GanttChart, UsersRound, Kanban, Zap, Flag, Lightbulb, Gauge, Star, MoreHorizontal,
 } from "lucide-react";
 import {
@@ -110,6 +110,13 @@ export function AppSidebar() {
                   <Link href="/search" onClick={close}><ListFilter /><span>Advanced search</span></Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              {me && me.user.workspace_role !== "guest" ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={active("/calendar")} tooltip="Calendar">
+                    <Link href="/calendar" onClick={close}><CalendarDays /><span>Calendar</span></Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
               {can(me, "dashboard.view") ? (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={active("/dashboard")} tooltip="Dashboard">

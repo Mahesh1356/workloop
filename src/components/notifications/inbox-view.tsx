@@ -16,6 +16,7 @@ import { useItemSheet } from "@/components/items/item-sheet";
 import { dayLabel, notificationIcon, noticeActor, notificationText } from "@/components/items/notifications";
 import type { Notification } from "@/components/items/types";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
+import { notificationUrl } from "@/lib/shared/notification-prefs";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,6 +48,7 @@ export function InboxView({ inPanel = false, onNavigate }: { inPanel?: boolean; 
     onNavigate?.();
     if (n.entity_type === "work_item" && n.project_key && n.item_number) sheet.open(n.project_key, n.item_number);
     else if (n.entity_type === "doc" && n.doc_space_id) router.push(`/docs/${n.doc_space_id}/${n.entity_id}`);
+    else if (n.entity_type === "meeting") router.push(notificationUrl(n));
     else if (n.entity_type === "email") router.push("/settings/email");
     else toast.info("This item is no longer available");
   };
