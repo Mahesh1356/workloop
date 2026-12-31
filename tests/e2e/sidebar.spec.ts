@@ -31,7 +31,8 @@ test("collapsed sidebar scrolls to icons below the edge on a short window (WL-14
   expect(await content.evaluate((el: HTMLElement) => [el.scrollLeft, el.offsetWidth - el.clientWidth])).toEqual([0, 0]);
 
   await last.hover();
-  await expect(page.getByRole("tooltip")).toBeVisible();
+  // The tooltip of the icon the mouse came from may still be fading out.
+  await expect(page.locator('[data-slot="tooltip-content"]:not([data-state="closed"])')).toHaveText(/Sidebar form/);
   const href = await last.getAttribute("href");
   await last.click();
   await expect(page).toHaveURL(new RegExp(`${href}$`));
