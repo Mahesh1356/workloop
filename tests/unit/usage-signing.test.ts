@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => void fn() }));
 
 import { signReport, signedHeaders } from "@/lib/server/usage/signing";
-import { sendUsageStats, USAGE_COLLECTOR_URL, type UsageSnapshot } from "@/lib/server/usage/report";
+import { sendUsageStats, USAGE_REGISTER_URL, USAGE_REPORT_URL, type UsageSnapshot } from "@/lib/server/usage/report";
 import type { Db } from "@/lib/server/supabase";
 
 beforeAll(() => {
@@ -104,7 +104,8 @@ describe("usage statistics: sending", () => {
     }) as unknown as typeof fetch;
 
     expect(await sendUsageStats({ db, fetchFn, now: NOW })).toBe("sent");
-    expect(calls.map((c) => c.url)).toEqual([`${USAGE_COLLECTOR_URL}/register`, USAGE_COLLECTOR_URL]);
+    expect(calls.map((c) => c.url)).toEqual(["https://telemetry.seozial.com/workloop/v1/register", "https://telemetry.seozial.com/workloop/v1/report"]);
+    expect([USAGE_REGISTER_URL, USAGE_REPORT_URL]).toEqual(calls.map((c) => c.url));
     expect(state.key).toMatch(/^v1\./);
     expect(state.key).not.toContain(KEY);
     const headers = calls[1]!.init.headers as Record<string, string>;

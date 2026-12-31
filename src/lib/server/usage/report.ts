@@ -14,8 +14,10 @@ import { signedHeaders } from "./signing";
  * docs/usage-statistics.md for the full list and what is never sent.
  */
 
-/** Where reports go. The address only; it holds no key, and nothing else is configurable. */
-export const USAGE_COLLECTOR_URL = "https://workloop.seozial.com/analytics";
+/** The Workloop team's collector. The address only; it holds no key, and nothing else is configurable. */
+export const USAGE_COLLECTOR_URL = "https://telemetry.seozial.com/workloop";
+export const USAGE_REPORT_URL = `${USAGE_COLLECTOR_URL}/v1/report`;
+export const USAGE_REGISTER_URL = `${USAGE_COLLECTOR_URL}/v1/register`;
 
 type Deployment = (typeof DEPLOYMENTS)[number];
 
@@ -175,7 +177,7 @@ async function installKey(db: Db, fetchFn: typeof fetch, id: string, stored: str
       /* WORKLOOP_SECRET changed or the value is damaged: register again */
     }
   }
-  const res = await fetchFn(`${USAGE_COLLECTOR_URL}/register`, {
+  const res = await fetchFn(USAGE_REGISTER_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ installation_id: id }),
@@ -284,7 +286,7 @@ export async function sendUsageStats({
       if (Date.now() > deadline) break;
       const report = await buildReport(db, day, secret);
       const body = JSON.stringify(report);
-      const post = (k: string) => fetchFn(USAGE_COLLECTOR_URL, { method: "POST", headers: signedHeaders(k, body), body, signal: AbortSignal.timeout(10_000) });
+      const post = (k: string) => fetchFn(USAGE_REPORT_URL, { method: "POST", headers: signedHeaders(k, body), body, signal: AbortSignal.timeout(10_000) });
       let res = await post(key);
       if (res.status === 401 && !registeredAgain) {
         // Key missing on their side or changed (e.g. a new master secret): get it again, once.

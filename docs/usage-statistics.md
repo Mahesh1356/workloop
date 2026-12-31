@@ -9,7 +9,7 @@ counting and sending at once and deletes every count still waiting to be sent.
 ## What is sent
 
 Once a day, the server sends one report for the day before to
-`https://workloop.seozial.com/analytics`:
+`https://telemetry.seozial.com/workloop` (the Workloop team's collector):
 
 - **Daily counts** of actions, each marked with who did it: `web`, `mobile` (the phone app),
   `ai` (an AI app through the AI connection), `automation` (forms, portal, GitHub, Bitbucket)
@@ -34,7 +34,7 @@ shows today's report exactly as it would be sent.
 ## How reports are signed
 
 The first time it sends, the install asks the collector for its own key
-(`POST https://workloop.seozial.com/analytics/register` with only its random installation id).
+(`POST https://telemetry.seozial.com/workloop/v1/register` with only its random installation id).
 The installation id is made from `WORKLOOP_SECRET` and the Supabase project address with a
 one-way hash, so nothing is stored for it and it reveals neither. A staging copy with its own
 Supabase project gets its own id.
