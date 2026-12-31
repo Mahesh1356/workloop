@@ -74,6 +74,14 @@ Tickets record how they were created (`created_via`: `web`, `mobile`, `ai` or
 `automation`). That lets the statistics separate "created by AI, finished by a person" from
 other work.
 
+## For contributors: watching counts live
+
+`npm run usage:show` prints what this install has counted and not sent yet, plus today's active
+people per source; add `-- --watch` to print it again every 10 seconds. Counts arrive in two steps:
+the browser sends once a minute (or at once when you switch tabs), and the server writes about every
+30 seconds, so a click shows up within about 90 seconds. Settings → Privacy → **See what is sent**
+shows the same counts as the report they will become.
+
 ## For contributors: sending a report by hand
 
 `npm run usage:send-now` sends the pending report straight away instead of waiting for the
