@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RecoveryCodesSave } from "@/components/auth/recovery-codes-save";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -72,25 +73,48 @@ function AcceptForm({ token, invite }: { token: string; invite: Check }) {
   const [error, setError] = useState<{ message: string; signIn?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [codes, setCodes] = useState<{ list: string[]; signedIn: boolean } | null>(null);
+  const goOn = (signedIn: boolean) => {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so every tab and cache starts as the new account (WL-79)
+    if (signedIn) window.location.assign("/my-work");
+    else router.replace("/sign-in");
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
       await prepareForNewAccount();
-      const r = await post<{ signedIn: boolean }>("/invites/accept", { token, displayName: name, email, password });
-      if (r.signedIn) {
-        // Other open tabs were signed in as someone else: they reload as the new person.
-        announceAccount("signed-in");
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so every tab and cache starts as the new account (WL-79)
-        window.location.assign("/my-work");
-      } else router.replace("/sign-in");
+      const r = await post<{ signedIn: boolean; recoveryCodes?: string[] | null }>("/invites/accept", { token, displayName: name, email, password });
+      // Other open tabs were signed in as someone else: they reload as the new person.
+      if (r.signedIn) announceAccount("signed-in");
+      if (r.recoveryCodes?.length) {
+        setCodes({ list: r.recoveryCodes, signedIn: r.signedIn });
+        setBusy(false);
+        return;
+      }
+      goOn(r.signedIn);
     } catch (err) {
       const conflict = err instanceof ApiClientError && err.code === "conflict";
       setError({ message: (err as Error).message, signIn: conflict });
       setBusy(false);
     }
   };
+
+  if (codes) {
+    return (
+      <Card className="shadow-sm">
+        <CardHeader>
+          <CardTitle className="text-xl">Save your recovery codes</CardTitle>
+          <CardDescription>If you ever forget your password, a code lets you set a new one. Save them before you continue.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RecoveryCodesSave codes={codes.list} onDone={() => goOn(codes.signedIn)} doneLabel={codes.signedIn ? "Continue to Workloop" : "Continue to sign in"} />
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="shadow-sm">

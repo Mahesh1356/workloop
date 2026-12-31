@@ -13,6 +13,7 @@ import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mar
 import { ApiClientError, post } from "@/lib/client/api";
 import { clearCache } from "@/lib/client/query";
 import { useMe } from "@/lib/client/hooks";
+import { needsRecoveryCodes, RecoveryCodesGate } from "@/components/auth/recovery-codes-gate";
 import { usePortalList } from "./hooks";
 
 /** Minimal signed-in frame for the client portal: no sidebar, just the workspace and the person. */
@@ -40,6 +41,9 @@ export function PortalShell({ children }: { children: ReactNode }) {
       </div>
     );
   }
+
+  // Saving recovery codes is required (WL-74); only checked against a fresh answer from the server.
+  if (me.isFetchedAfterMount && needsRecoveryCodes(me.data)) return <RecoveryCodesGate />;
 
   const signOut = async () => {
     try {

@@ -23,10 +23,11 @@ describe("recovery codes", () => {
   });
   beforeEach(clearLimits);
 
-  it("starts with no codes", async () => {
+  it("starts with no codes, and /me says so (the app then asks for codes)", async () => {
     const r = await u.api.get("/profile/recovery-codes");
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ total: 0, remaining: 0, createdAt: null });
+    expect((await u.api.get("/me")).body.user.recoveryCodesLeft).toBe(0);
   });
 
   it("needs the current password to make codes", async () => {
@@ -41,6 +42,7 @@ describe("recovery codes", () => {
     codes = r.body.codes;
     expect(codes).toHaveLength(10);
     expect((await u.api.get("/profile/recovery-codes")).body).toMatchObject({ total: 10, remaining: 10 });
+    expect((await u.api.get("/me")).body.user.recoveryCodesLeft).toBe(10);
     const { data } = await admin.from("recovery_codes").select("code_hash").eq("user_id", u.id);
     expect(data).toHaveLength(10);
     for (const row of data ?? []) for (const c of codes) expect(row.code_hash).not.toContain(c.replace("-", ""));

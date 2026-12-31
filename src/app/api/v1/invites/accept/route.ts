@@ -2,6 +2,7 @@ import { z } from "zod";
 import { route } from "@/lib/api/route";
 import { ApiError, badRequest, conflict } from "@/lib/api/errors";
 import { displayName, email, password } from "@/lib/shared/schemas";
+import { issueRecoveryCodes } from "@/lib/server/recovery-codes";
 import { usableInvite } from "../_lib";
 
 const body = z.object({ token: z.string().min(20).max(200), displayName, email, password });
@@ -60,7 +61,9 @@ export const POST = route({ usage: "invite_accepted", auth: "public", body, limi
   }
   await svc.from("invites").update({ accepted_by: userId }).eq("id", invite.id);
 
+  // Recovery codes (WL-74), shown once on the next screen; saving them is required.
+  const recoveryCodes = await issueRecoveryCodes(svc, userId);
   const signIn = await db.auth.signInWithPassword({ email: body.email, password: body.password });
-  if (signIn.error) return { ok: true, signedIn: false };
-  return { ok: true, signedIn: true };
+  if (signIn.error) return { ok: true, signedIn: false, recoveryCodes };
+  return { ok: true, signedIn: true, recoveryCodes };
 });

@@ -1,5 +1,6 @@
 import { siteInfo } from "@/lib/server/app-url";
 import { route } from "@/lib/api/route";
+import { createServiceClient } from "@/lib/server/supabase";
 
 /**
  * What the app gets from workspace_settings, with the value to use when a column is not
@@ -21,6 +22,23 @@ const WORKSPACE_DEFAULTS = {
   usage_stats_enabled: false,
 };
 
+/**
+ * How many unused recovery codes I have (WL-74), or null when that can't be told
+ * (table not there yet, database hiccup). The app asks people with 0 to save codes.
+ */
+async function recoveryCodesLeft(userId: string): Promise<number | null> {
+  try {
+    const { count, error } = await createServiceClient()
+      .from("recovery_codes")
+      .select("id", { head: true, count: "exact" })
+      .eq("user_id", userId)
+      .is("used_at", null);
+    return error ? null : (count ?? 0);
+  } catch {
+    return null;
+  }
+}
+
 function pickDefaults<T extends Record<string, unknown>>(row: Record<string, unknown> | null, defaults: T): T {
   const out = { ...defaults };
   for (const k of Object.keys(defaults) as (keyof T)[]) {
@@ -35,11 +53,12 @@ function pickDefaults<T extends Record<string, unknown>>(row: Record<string, unk
  * user.role_name and the dates block keeping their names and places.
  */
 export const GET = route({ allowAal1: true }, async ({ db, user }) => {
-  const [{ data: profile }, { data: row, error: settingsError }, { count: unread }, { data: permissions }] = await Promise.all([
+  const [{ data: profile }, { data: row, error: settingsError }, { count: unread }, { data: permissions }, codesLeft] = await Promise.all([
     db.from("profiles").select("user_id,email,display_name,avatar_path,time_zone,date_format,workspace_role,role_id,role:roles(name)").eq("user_id", user.id).single(),
     db.from("workspace_settings").select("*").eq("id", 1).maybeSingle(),
     db.from("notifications").select("id", { head: true, count: "exact" }).eq("user_id", user.id).is("read_at", null),
     db.rpc("my_permissions"),
+    recoveryCodesLeft(user.id),
   ]);
   if (settingsError) console.error("[me] workspace settings:", settingsError.message);
   // Always an object, so the app shell can render even if the settings could not be read.
@@ -52,6 +71,10 @@ export const GET = route({ allowAal1: true }, async ({ db, user }) => {
       hasMfa: user.hasMfa,
       /** Stable for the phone app: the name of the person's workspace role (default or custom). */
       role_name: role?.name ?? null,
+      /** Unused recovery codes, or null when unknown (WL-74). */
+      recoveryCodesLeft: codesLeft,
+      /** Signed in with a one-time link (the phone app's editor): no recovery-code prompt there. */
+      viaLink: !!user.viaLink,
     },
     workspace: settings,
     unreadNotifications: unread ?? 0,

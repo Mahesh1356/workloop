@@ -1,6 +1,7 @@
 "use client";
 
 import { useAccountSync } from "@/lib/client/account-sync";
+import { needsRecoveryCodes, RecoveryCodesGate } from "@/components/auth/recovery-codes-gate";
 import { Fragment, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "@/components/app/link";
@@ -118,6 +119,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     const msg = me.error && !(me.error instanceof ApiClientError && me.error.status === 401) ? me.error.message : null;
     return <AppShellLoading message={msg} />;
   }
+  // Saving recovery codes is required (WL-74); only checked against a fresh answer from the server.
+  if (me.isFetchedAfterMount && needsRecoveryCodes(me.data)) return <RecoveryCodesGate />;
 
   return (
     <TopbarProvider>

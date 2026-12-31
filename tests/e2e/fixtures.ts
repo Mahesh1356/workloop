@@ -27,8 +27,12 @@ export type E2EUser = { id: string; email: string; password: string; name: strin
 
 const run = Math.random().toString(36).slice(2, 7);
 
-/** A confirmed user with a profile and workspace role. Does NOT sign in (saves the sign-in rate limit). */
-export async function createUser(role: Role, label: string = role): Promise<E2EUser> {
+/**
+ * A confirmed user with a profile and workspace role. Does NOT sign in (saves the sign-in rate limit).
+ * Gets placeholder recovery codes, since saving codes is required before using the app (WL-74);
+ * pass { recoveryCodes: false } to see that prompt.
+ */
+export async function createUser(role: Role, label: string = role, opts: { recoveryCodes?: boolean } = {}): Promise<E2EUser> {
   const tag = Math.random().toString(36).slice(2, 6);
   const email = `e2e-${label}-${run}-${tag}@test.workloop.dev`.toLowerCase();
   const password = "e2e-password-123";
@@ -37,6 +41,11 @@ export async function createUser(role: Role, label: string = role): Promise<E2EU
   if (error || !data.user) throw error ?? new Error("createUser failed");
   const p = await admin.from("profiles").insert({ user_id: data.user.id, email, display_name: name, workspace_role: role });
   if (p.error) throw p.error;
+  if (opts.recoveryCodes !== false) {
+    const rows = Array.from({ length: 10 }, (_, i) => ({ user_id: data.user.id, code_hash: `e2e-placeholder-${tag}-${i}` }));
+    const c = await admin.from("recovery_codes").insert(rows);
+    if (c.error) throw c.error;
+  }
   return { id: data.user.id, email, password, name, role };
 }
 

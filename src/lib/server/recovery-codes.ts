@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, hkdfSync, randomInt } from "node:crypto";
 import { env } from "@/lib/server/env";
+import type { Db } from "@/lib/server/supabase";
 
 /**
  * Recovery codes (WL-74): 10 one-time codes a person saves to get back in after
@@ -44,4 +45,25 @@ export function makeRecoveryCodes(count = RECOVERY_CODE_COUNT): string[] {
     out.add(`${c.slice(0, 5)}-${c.slice(5)}`);
   }
   return [...out];
+}
+
+/**
+ * Make and store a new set for a person (old codes stop working) and return them
+ * to show once. Null when they couldn't be stored, for example before the
+ * migration has run: account creation must not fail because of it, and the app
+ * asks for codes again on the next visit.
+ */
+export async function issueRecoveryCodes(service: Db, userId: string): Promise<string[] | null> {
+  try {
+    const codes = makeRecoveryCodes();
+    const { error } = await service.rpc("recovery_codes_replace", { p_user: userId, p_hashes: codes.map(hashRecoveryCode) });
+    if (error) {
+      console.error("[recovery-codes] could not store codes", error.message);
+      return null;
+    }
+    return codes;
+  } catch (e) {
+    console.error("[recovery-codes] could not make codes", (e as Error).message);
+    return null;
+  }
 }

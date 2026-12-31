@@ -3,7 +3,7 @@ import { route } from "@/lib/api/route";
 import { ApiError } from "@/lib/api/errors";
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { createAnonClient, createServiceClient } from "@/lib/server/supabase";
-import { hashRecoveryCode, makeRecoveryCodes } from "@/lib/server/recovery-codes";
+import { issueRecoveryCodes } from "@/lib/server/recovery-codes";
 
 /** How many of my recovery codes are left, and when they were made (WL-74). */
 export const GET = route({}, async ({ user }) => {
@@ -34,8 +34,7 @@ export const POST = route({ body }, async ({ user, body }) => {
   const { error: authErr } = await check.auth.signInWithPassword({ email: user.email, password: body.password });
   if (authErr) throw new ApiError("bad_request", "Your current password is not correct");
   await check.auth.signOut({ scope: "local" }).catch(() => {});
-  const codes = makeRecoveryCodes();
-  const { error } = await service.rpc("recovery_codes_replace", { p_user: user.id, p_hashes: codes.map(hashRecoveryCode) });
-  if (error) throw new ApiError("internal", "Couldn't make recovery codes. Try again.");
+  const codes = await issueRecoveryCodes(service, user.id);
+  if (!codes) throw new ApiError("internal", "Couldn't make recovery codes. Try again.");
   return { codes };
 });

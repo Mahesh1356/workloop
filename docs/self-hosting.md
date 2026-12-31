@@ -202,7 +202,7 @@ Once a day, Workloop sends anonymous counts (which features and pages are used, 
 
 ### Forgotten passwords
 
-Everyone can make 10 one-time recovery codes in **Settings › Profile › Recovery codes**, and use one from **Forgot password?** on the sign-in page. No email setup is needed. Codes are tied to `WORKLOOP_SECRET`: changing it makes all codes stop working. If the only admin is locked out without codes, follow the [step-by-step Supabase reset guide](https://workloop.seozial.com/docs/reset-password).
+Everyone has to save 10 one-time recovery codes: new accounts get them right after setup or accepting an invite, and existing accounts are asked before they continue. New codes can be made in **Settings › Profile › Recovery codes**. A code is used from **Forgot password?** on the sign-in page. No email setup is needed. Codes are tied to `WORKLOOP_SECRET`: changing it makes all codes stop working. If the only admin is locked out without codes, follow the [step-by-step Supabase reset guide](https://workloop.seozial.com/docs/reset-password).
 
 ## Troubleshooting
 

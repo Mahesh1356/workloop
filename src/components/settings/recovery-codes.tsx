@@ -3,45 +3,28 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, Download, LifeBuoy, Printer } from "lucide-react";
+import { LifeBuoy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { RecoveryCodesSave } from "@/components/auth/recovery-codes-save";
 import { errorMessage } from "@/components/projects/hooks";
 import { post } from "@/lib/client/api";
-import { useMe } from "@/lib/client/hooks";
+import { qk } from "@/lib/client/hooks";
 import { relativeTime } from "@/lib/shared/dates";
 import { sk, useRecoveryCodes } from "./hooks";
 import { Section } from "./settings-nav";
 
-const FILE_NAME = "workloop-recovery-codes.txt";
-
-function codesText(codes: string[], site: string) {
-  return [
-    "Workloop recovery codes",
-    `Site: ${site}`,
-    `Made: ${new Date().toISOString().slice(0, 10)}`,
-    "",
-    "Each code works once. Use one on the sign-in page: Forgot password? > Use a recovery code.",
-    "Keep this file somewhere safe, such as a password manager.",
-    "",
-    ...codes,
-    "",
-  ].join("\n");
-}
-
 /**
  * Settings > Profile > Recovery codes (WL-74). Making codes needs the current
- * password; the codes are shown once, with Copy, Download and Print.
+ * password; the codes are shown once and must be saved before the window closes.
  */
 export function RecoveryCodesSection() {
   const qc = useQueryClient();
-  const { data: me } = useMe();
   const state = useRecoveryCodes();
   const [asking, setAsking] = useState(false);
   const [password, setPassword] = useState("");
@@ -49,35 +32,11 @@ export function RecoveryCodesSection() {
   const make = useMutation({
     mutationFn: () => post<{ codes: string[] }>("/profile/recovery-codes", { password }),
     onSuccess: (r) => { setCodes(r.codes); setAsking(false); setPassword(""); },
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: sk.recoveryCodes }), qc.invalidateQueries({ queryKey: qk.me })]),
     onError: (e) => toast.error(errorMessage(e)),
-    onSettled: () => qc.invalidateQueries({ queryKey: sk.recoveryCodes }),
   });
   const s = state.data;
-  const isAdmin = me?.user.workspace_role === "owner" || me?.user.workspace_role === "admin";
   const none = !!s && s.remaining === 0;
-  const site = typeof window === "undefined" ? "" : window.location.origin;
-  const text = codes ? codesText(codes, site) : "";
-
-  const copy = () => navigator.clipboard.writeText(text).then(() => toast.success("Codes copied"), () => toast.error("Couldn't copy. Select the codes and copy them instead."));
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = FILE_NAME;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-  const print = () => {
-    const w = window.open("", "_blank", "width=480,height=640");
-    if (!w) return toast.error("Couldn't open the print window. Download the codes instead.");
-    const pre = w.document.createElement("pre");
-    pre.textContent = text;
-    pre.style.font = "14px ui-monospace, monospace";
-    w.document.title = "Workloop recovery codes";
-    w.document.body.appendChild(pre);
-    w.print();
-  };
-
   return (
     <section id="recovery-codes" className="scroll-mt-16">
       <Section
@@ -90,11 +49,7 @@ export function RecoveryCodesSection() {
             {state.isPending ? (
               <Skeleton className="h-4 w-48" />
             ) : none ? (
-              isAdmin ? (
-                <span className="text-foreground">You manage this workspace. Make recovery codes now, so you can always get back in.</span>
-              ) : (
-                "You have no recovery codes yet."
-              )
+              "You have no recovery codes left. Make new ones."
             ) : s?.createdAt ? (
               `Made ${relativeTime(s.createdAt)}. ${s.remaining <= 3 ? "Running low: make new ones soon." : ""}`
             ) : null}
@@ -125,26 +80,13 @@ export function RecoveryCodesSection() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!codes} onOpenChange={(o) => { if (!o) setCodes(null); }}>
-        <DialogContent>
+      <Dialog open={!!codes}>
+        <DialogContent showCloseButton={false} onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Save your recovery codes</DialogTitle>
-            <DialogDescription>You won&apos;t see these again. Keep them somewhere safe, such as a password manager.</DialogDescription>
+            <DialogDescription>Your old codes no longer work. Save these before you close this window.</DialogDescription>
           </DialogHeader>
-          <ul aria-label="Recovery codes" className="grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-3 font-mono text-sm">
-            {codes?.map((c) => <li key={c} className="text-center tracking-wider">{c}</li>)}
-          </ul>
-          <Alert>
-            <AlertDescription>Anyone with a code and your email can reset your password. Don&apos;t share them.</AlertDescription>
-          </Alert>
-          <DialogFooter className="gap-2 sm:justify-between">
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={copy}><Copy /> Copy</Button>
-              <Button variant="outline" size="sm" onClick={download}><Download /> Download</Button>
-              <Button variant="outline" size="sm" onClick={print}><Printer /> Print</Button>
-            </div>
-            <Button size="sm" onClick={() => setCodes(null)}>I saved them</Button>
-          </DialogFooter>
+          <RecoveryCodesSave codes={codes ?? []} onDone={() => setCodes(null)} doneLabel="Done" />
         </DialogContent>
       </Dialog>
     </section>

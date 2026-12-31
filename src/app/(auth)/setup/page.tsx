@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RecoveryCodesSave } from "@/components/auth/recovery-codes-save";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -47,21 +48,45 @@ export default function SetupPage() {
     });
   }, [router]);
 
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const goOn = () => {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the new owner session and caches start clean (WL-79)
+    window.location.href = "/onboarding";
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
       await prepareForNewAccount();
-      await post("/setup/owner", form);
+      const r = await post<{ recoveryCodes?: string[] | null }>("/setup/owner", form);
       announceAccount("signed-in");
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the new owner session and caches start clean (WL-79)
-      window.location.href = "/onboarding";
+      if (r.recoveryCodes?.length) {
+        setCodes(r.recoveryCodes);
+        setBusy(false);
+        return;
+      }
+      goOn();
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
     }
   };
+
+  if (codes) {
+    return (
+      <Card className="shadow-sm">
+        <CardHeader>
+          <CardTitle className="text-xl">Save your recovery codes</CardTitle>
+          <CardDescription>You&apos;re the owner, so nobody else can reset your password. Save these codes before you continue.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RecoveryCodesSave codes={codes} onDone={goOn} doneLabel="Continue to setup" />
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (!status) return <div className="flex justify-center"><Loader2 className="animate-spin text-muted-foreground" /></div>;
 
