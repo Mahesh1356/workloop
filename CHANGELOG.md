@@ -5,6 +5,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Changed
+
+- Board columns, on project boards and combined boards, are at most 300px wide on every screen, so they no longer stretch across wide screens.
+
 ## [0.4.1] - 2026-12-31
 
 ### Added
