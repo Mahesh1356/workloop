@@ -12,6 +12,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ### Fixed
 
 - In the left menu's Forms list, the response count and the star no longer cover each other, and starred forms show their response count too (WL-145).
+- The left menu scrolls when it's collapsed to icons, so icons below the bottom of a short window can be reached (WL-147).
 
 ## [0.4.1] - 2026-12-31
 
