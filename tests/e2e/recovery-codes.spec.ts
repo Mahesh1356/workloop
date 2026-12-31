@@ -49,15 +49,16 @@ test("people without codes must save them, then a code resets a forgotten passwo
   await expect(p2.getByRole("link", { name: "Step-by-step guide" })).toHaveAttribute("href", "https://workloop.seozial.com/docs/reset-password");
 
   await p2.waitForLoadState("load");
-  // Next.js keeps the sign-in page in the document, hidden, so pick the visible field by its role.
+  // Fields by role and exact name: Next.js keeps the sign-in page in the document (hidden), and the
+  // page's sections are labelled too ("Use a recovery code"), so plain label lookups match several things.
   await p2.getByRole("textbox", { name: "Email" }).fill(user.email);
-  await p2.getByLabel("Recovery code").fill("AAAAA-AAAAA");
+  await p2.getByRole("textbox", { name: "Recovery code", exact: true }).fill("AAAAA-AAAAA");
   await p2.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
   await p2.getByLabel("Repeat new password").fill(NEW_PASSWORD);
   await p2.getByRole("button", { name: "Set new password" }).click();
-  await expect(p2.getByRole("alert")).toContainText("don't match");
+  await expect(p2.getByRole("alert").filter({ hasText: "don't match" })).toBeVisible();
 
-  await p2.getByLabel("Recovery code").fill(code.toLowerCase());
+  await p2.getByRole("textbox", { name: "Recovery code", exact: true }).fill(code.toLowerCase());
   await p2.getByRole("button", { name: "Set new password" }).click();
   await expect(p2.getByText("Password changed")).toBeVisible();
   await expect(p2.getByText("You have 9 recovery codes left.", { exact: false })).toBeVisible();
