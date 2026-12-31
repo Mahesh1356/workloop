@@ -1,6 +1,7 @@
 "use client";
 
 import { Chip, ItemKey } from "@/components/common/chips";
+import { useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   createColumnHelper,
@@ -71,13 +72,6 @@ function loadPrefs(k: string): Prefs {
   return defaults;
 }
 
-/** Links like /p/WL/list?component=<id> (from the Components page) open the list with just that filter. */
-function prefsFromLink(k: string): Prefs {
-  const prefs = loadPrefs(k);
-  const component = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("component") : null;
-  return component ? { ...prefs, filters: { component: [component] }, viewId: null, mode: "basic" } : prefs;
-}
-
 const LIST_GROUPS: GroupBy[] = ["none", "status", "assignee", "priority"];
 /** A saved view as list prefs; settings only another view understands (like the Timeline's) are dropped. */
 function prefsFromView(v: SavedView): Prefs {
@@ -93,14 +87,23 @@ const SORTABLE: Partial<Record<string, NonNullable<ItemFilters["sort"]>>> = { ti
 /** Project list view: filters, saved views, sortable columns, inline edits and bulk actions. */
 export function ItemListView({ projectKey }: { projectKey: string }) {
   const meta = useProjectMeta(projectKey);
-  const [prefs, setPrefs] = useState<Prefs>(() => prefsFromLink(projectKey));
+  const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs(projectKey));
+  // Links like /p/WL/list?component=<id> (from the Components page) show the list with just that
+  // filter. Read from the router, not window.location, which changes only after this renders; and
+  // not just on first render, because Next.js can bring this page back with its old state.
+  const linked = useSearchParams().get("component");
+  const [applied, setApplied] = useState<string | null>(null);
+  if (linked !== applied) {
+    setApplied(linked);
+    if (linked) setPrefs((p) => ({ ...p, filters: { component: [linked] }, viewId: null, mode: "basic" }));
+  }
   useEffect(() => {
     // The filter is applied now; drop it from the address so a reload keeps later changes.
+    if (!linked) return;
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("component")) return;
     url.searchParams.delete("component");
     window.history.replaceState(null, "", url);
-  }, []);
+  }, [linked]);
   useEffect(() => {
     try {
       localStorage.setItem(prefsKey(projectKey), JSON.stringify({ ...prefs, reporterDefaultApplied: true }));
