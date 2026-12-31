@@ -9,6 +9,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 - Board columns, on project boards and combined boards, are at most 300px wide on every screen, so they no longer stretch across wide screens.
 
+### Fixed
+
+- In the left menu's Forms list, the response count and the star no longer cover each other, and starred forms show their response count too (WL-145).
+
 ## [0.4.1] - 2026-12-31
 
 ### Added
