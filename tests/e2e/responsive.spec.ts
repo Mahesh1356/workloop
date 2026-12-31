@@ -22,6 +22,8 @@ test("journey 14: phone layout — sidebar sheet, board, full-screen ticket, no 
   const project = await createProjectViaApi(page, { method: "kanban", name: `Phone ${Date.now().toString(36)}` });
   const meta = await api(page).get<{ statuses: { id: string; name: string }[] }>(`/projects/${project.key}/items/meta`);
   await createItemViaApi(page, project.key, { title: "Tap me on a phone", status_id: meta.statuses.find((s) => s.name === "To do")!.id, assignee_id: user.id });
+  // The sidebar lists 5 projects A–Z after starred ones; other journeys add workspace projects, so star this one to keep it in view.
+  await api(page).put("/me/shortcuts", { kind: "project", id: project.id, starred: true });
 
   // My work
   await page.goto("/my-work");

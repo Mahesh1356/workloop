@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { DATE_FORMATS, ROLE_LABEL, sk, useProfile, type Profile } from "./hooks";
 import { Section, SettingsPage } from "./settings-nav";
 import { AiTokensSection, ConnectedAppsSection } from "./ai-connection";
+import { RecoveryCodesSection } from "./recovery-codes";
 import { putImage, shrinkImage } from "./image-upload";
 import { formatSample } from "./format";
 import { relativeTime } from "@/lib/shared/dates";
@@ -42,6 +43,7 @@ export function ProfileSettings() {
     <SettingsPage title="Profile" description="How you appear to your team, and how you sign in.">
       {profile ? <ProfileForm key={profile.version} p={profile} /> : <Skeleton className="h-72 rounded-xl" />}
       <PasswordSection />
+      <RecoveryCodesSection />
       <TwoStepSection />
       <ConnectedAppsSection />
       <AiTokensSection />

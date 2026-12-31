@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { Section, StatusPill } from "../settings-nav";
 import { CopyField } from "./shared";
 import type { Access, Token } from "./shared";
-import { SetupGuide } from "./setup-guide";
+import { AiAppCards } from "./provider-cards";
 
 export const tk = ["profile", "tokens"] as const;
 
@@ -91,10 +91,10 @@ export function AiTokensSection() {
             ))}
             {!active.length ? <li className="py-4 text-ui text-muted-foreground">No tokens yet.</li> : null}
           </ul>
-          <details className="group border-t" open={!!secret || !active.length}>
-            <summary className="cursor-pointer py-3 text-ui font-medium select-none">How to connect an AI app</summary>
-            <SetupGuide key={secret ? "with-token" : "no-token"} token={secret} app={secret ? "claude-code" : "claude"} />
-          </details>
+          <div className="border-t">
+            <h3 className="pt-4 pb-3 text-ui font-medium">Connect an AI app</h3>
+            <AiAppCards token={secret} plain />
+          </div>
         </>
       )}
       <NewTokenDialog open={open} onOpenChange={setOpen} onMade={(s) => { setSecret(s); void qc.invalidateQueries({ queryKey: tk }); }} />

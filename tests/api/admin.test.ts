@@ -65,6 +65,9 @@ describe("workspace admin API", () => {
       expect(me.status).toBe(200);
       expect(me.body.user.workspace_role).toBe("admin");
       expect(me.body.user.email).toBe(e);
+      // Recovery codes are made with the account and shown once (WL-74).
+      expect(acc.body.recoveryCodes).toHaveLength(10);
+      expect(me.body.user.recoveryCodesLeft).toBe(10);
 
       const again = await makeApi().post("/invites/accept", { token, displayName: "Second", email: email("second"), password: "another-password-1" });
       expect(again.status).toBe(403);

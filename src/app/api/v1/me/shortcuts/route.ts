@@ -2,7 +2,7 @@ import { z } from "zod";
 import { route } from "@/lib/api/route";
 import { fromDbError } from "@/lib/api/errors";
 
-const kind = z.enum(["project", "space", "form"]);
+const kind = z.enum(["project", "space", "form", "board"]);
 
 /**
  * My starred and recently opened projects, doc spaces and forms, for the sidebar's order:

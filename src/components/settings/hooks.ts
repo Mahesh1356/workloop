@@ -13,6 +13,7 @@ export const sk = {
   updateLink: ["updates", "github"] as const,
   profile: ["profile"] as const,
   mfa: ["mfa"] as const,
+  recoveryCodes: ["recovery-codes"] as const,
   activity: (f: Record<string, string | undefined>) => ["admin-activity", f] as const,
 };
 
@@ -158,6 +159,13 @@ export function useUpdateLink(enabled = true) {
 }
 export function useProfile() {
   return useQuery({ queryKey: sk.profile, queryFn: ({ signal }) => get<{ profile: Profile }>("/profile", signal).then((r) => r.profile) });
+}
+
+export type RecoveryCodesState = { total: number; remaining: number; createdAt: string | null };
+
+/** How many of my recovery codes are left (WL-74). */
+export function useRecoveryCodes() {
+  return useQuery({ queryKey: sk.recoveryCodes, queryFn: ({ signal }) => get<RecoveryCodesState>("/profile/recovery-codes", signal) });
 }
 
 export const ROLE_LABEL: Record<Enum<"workspace_role">, string> = { owner: "Owner", admin: "Admin", member: "Member", guest: "Guest" };

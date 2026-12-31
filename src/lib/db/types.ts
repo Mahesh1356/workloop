@@ -1211,6 +1211,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"recovery_codes": {
+                  Row: {
+                    "code_hash": string,"created_at": string,"id": string,"used_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code_hash": string,"created_at"?: string,"id"?: string,"used_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "code_hash"?: string,"created_at"?: string,"id"?: string,"used_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"roles": {
                   Row: {
                     "base": string,"created_at": string,"description": string,"id": string,"is_system": boolean,"key": string | null,"name": string,"permissions": (string)[],"position": number,"scope": string,"updated_at": string,"version": number
@@ -1429,6 +1443,30 @@ isOneToOne: false
                   }
                   Update: {
                     "kind"?: string,"target_id"?: string,"user_id"?: string,"visited_at"?: string
+                  }
+                  Relationships: []
+                },"boards": {
+                  Row: {
+                    "columns": Json | null,"created_at": string,"id": string,"name": string,"owner_id": string,"project_id": string | null,"swimlane": string,"updated_at": string,"version": number,"wql": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "columns"?: Json | null,"created_at"?: string,"id"?: string,"name": string,"owner_id"?: string,"project_id"?: string | null,"swimlane"?: string,"updated_at"?: string,"version"?: number,"wql"?: string
+                  }
+                  Update: {
+                    "columns"?: Json | null,"created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"project_id"?: string | null,"swimlane"?: string,"updated_at"?: string,"version"?: number,"wql"?: string
+                  }
+                  Relationships: []
+                },"board_shares": {
+                  Row: {
+                    "board_id": string,"created_at": string,"target": string,"target_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "board_id": string,"created_at"?: string,"target": string,"target_id"?: string | null
+                  }
+                  Update: {
+                    "board_id"?: string,"created_at"?: string,"target"?: string,"target_id"?: string | null
                   }
                   Relationships: []
                 },"dashboard_shares": {
@@ -2067,6 +2105,12 @@ isOneToOne: false
 "email_digest_result":
 { Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean,"p_requeue"?: boolean,"p_skipped"?: boolean }; Returns: undefined
                            },
+"recovery_codes_replace":
+{ Args: { "p_hashes": (string)[],"p_user": string }; Returns: number
+                           },
+"recovery_revoke_access":
+{ Args: { "p_user": string }; Returns: Json
+                           },
 "usage_active_counts":
 { Args: { "p_day": string }; Returns: { "d1": number,"d30": number,"d7": number,"source": string }[]
                            },
@@ -2287,6 +2331,9 @@ isOneToOne: false
                            },
 "dashboard_set_default":
 { Args: { "p_id": string | null }; Returns: undefined
+                           },
+"board_set_shares":
+{ Args: { "p_everyone": boolean,"p_id": string,"p_teams": string[],"p_users": string[] }; Returns: Json
                            },
 "dashboard_set_shares":
 { Args: { "p_everyone": boolean,"p_id": string,"p_teams": string[],"p_users": string[] }; Returns: Json

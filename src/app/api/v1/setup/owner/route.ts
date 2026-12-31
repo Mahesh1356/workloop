@@ -4,6 +4,7 @@ import { ApiError, forbidden } from "@/lib/api/errors";
 import { setupOwnerSchema } from "@/lib/shared/schemas";
 import { env } from "@/lib/server/env";
 import { safeEqual } from "@/lib/server/tokens";
+import { issueRecoveryCodes } from "@/lib/server/recovery-codes";
 
 /**
  * Create the Owner account on first run. Whoever deployed Workloop holds
@@ -41,6 +42,8 @@ export const POST = route({ auth: "public", body: setupOwnerSchema, limit: "setu
     .eq("id", 1);
   clearSiteUrlCache();
   const signIn = await db.auth.signInWithPassword({ email: body.email, password: body.password });
+  // Recovery codes (WL-74), shown once on the next screen: the owner has nobody else to reset their password.
+  const recoveryCodes = await issueRecoveryCodes(svc, created.data.user.id);
   if (signIn.error) throw new ApiError("internal", "Account created, but sign-in failed. Please sign in.");
-  return { ok: true };
+  return { ok: true, recoveryCodes };
 });

@@ -144,3 +144,25 @@ for (const scheme of ["light", "dark"] as const) {
     expect(report, "serious/critical accessibility issues").toEqual([]);
   });
 }
+
+test.describe("default theme (WL-149)", () => {
+  // The device asks for dark; a new visitor must still get Light.
+  test.use({ colorScheme: "dark" });
+
+  test("a new visitor gets Light, with a light browser bar, even when the device is in dark mode", async ({ page }) => {
+    await page.goto("/sign-in");
+    const html = page.locator("html");
+    await expect(html).toHaveClass(/\blight\b/);
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f4f4f5");
+  });
+
+  test("picking Dark is remembered and turns the browser bar dark", async ({ page }) => {
+    await signIn(page, user);
+    await page.evaluate(() => localStorage.setItem("theme", "dark"));
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#09090b");
+  });
+});
