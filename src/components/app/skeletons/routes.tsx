@@ -144,6 +144,7 @@ export function projectViewSkeleton(view: string): ReactNode {
     case "sprints":
       return <SprintsSkeleton />;
     case "milestones":
+    case "components":
       return <MilestonesSkeleton />;
     case "integrations":
       return <IntegrationsSkeleton />;

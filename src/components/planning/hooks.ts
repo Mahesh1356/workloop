@@ -45,6 +45,7 @@ export function useBoard(key: string, sprint: string, filters: BoardFilters, pau
           sprint,
           assignee: filters.assignees,
           label: filters.labels,
+          component: filters.components,
           priority: filters.priorities,
           type: filters.types,
           q: filters.q.trim() || undefined,

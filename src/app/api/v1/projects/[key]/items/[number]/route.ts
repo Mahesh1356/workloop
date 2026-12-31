@@ -43,13 +43,13 @@ export const GET = route({ params }, async ({ db, params, user }) => {
   const project = await resolveProject(db, params.key);
   const head = await db
     .from("work_items")
-    .select(`${ITEM_TABLE_COLS},description,labels:work_item_labels(label_id)`)
+    .select(`${ITEM_TABLE_COLS},description,labels:work_item_labels(label_id),components:work_item_components(component_id)`)
     .eq("project_id", project.id)
     .eq("number", params.number)
     .maybeSingle();
   if (head.error) throw fromDbError(head.error);
   if (!head.data) throw notFound("Ticket not found");
-  const { labels, ...row } = head.data as unknown as Record<string, unknown> & { labels: { label_id: string }[]; id: string; parent_id: string | null };
+  const { labels, components, ...row } = head.data as unknown as Record<string, unknown> & { labels: { label_id: string }[]; components: { component_id: string }[]; id: string; parent_id: string | null };
   const id = row.id;
 
   const [subtasks, out, inc, watchers, attachments, docs, comments, activity, custom, parent] = await Promise.all([
@@ -107,6 +107,7 @@ export const GET = route({ params }, async ({ db, params, user }) => {
       key: `${project.key}-${params.number}`,
       project_key: project.key,
       label_ids: labels.map((l) => l.label_id),
+      component_ids: components.map((c) => c.component_id),
       children: subs.length,
       children_done: subs.filter((s) => (s as unknown as { status_category: string }).status_category === "done").length,
     },

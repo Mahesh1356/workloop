@@ -91,10 +91,11 @@ export function BoardView({ projectKey }: { projectKey: string }) {
     () => ({
       types: byId(data?.types),
       labels: byId(data?.labels),
+      components: byId(data?.components),
       statuses: byId(data?.statuses),
       people: new Map((data?.people ?? []).map((p) => [p.user_id, p])),
     }),
-    [data?.types, data?.labels, data?.statuses, data?.people],
+    [data?.types, data?.labels, data?.components, data?.statuses, data?.people],
   );
   const itemsById = useMemo(() => byId(data?.items), [data?.items]);
   // The API returns saved positions. Keep that order within each Workflow group.
@@ -345,7 +346,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
           </>
         }
       >
-        <QuickFilters value={filters} onChange={setFilters} people={data.people} types={data.types} labels={data.labels} />
+        <QuickFilters value={filters} onChange={setFilters} people={data.people} types={data.types} labels={data.labels} components={data.components} />
       </ViewHeader>
 
       {data.scope === "none" ? (

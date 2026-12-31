@@ -21,7 +21,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { cn } from "@/lib/utils";
 import type { Enum } from "@/lib/client/types";
 import { FORM_TINT } from "@/components/forms/fill-fields";
-import { emptyFilters, type BoardFilters, type LabelMeta, type PersonMini, type TypeMeta } from "./types";
+import { emptyFilters, type BoardFilters, type ComponentMeta, type LabelMeta, type PersonMini, type TypeMeta } from "./types";
 
 const PRIORITIES: Enum<"priority">[] = ["urgent", "high", "medium", "low", "none"];
 
@@ -30,7 +30,7 @@ function toggle<T>(list: T[], v: T): T[] {
 }
 
 export function activeFilterCount(f: BoardFilters) {
-  return f.assignees.length + f.labels.length + f.priorities.length + f.types.length + (f.blocked ? 1 : 0) + (f.fromForm ? 1 : 0) + (f.q.trim() ? 1 : 0);
+  return f.assignees.length + f.labels.length + (f.components?.length ?? 0) + f.priorities.length + f.types.length + (f.blocked ? 1 : 0) + (f.fromForm ? 1 : 0) + (f.q.trim() ? 1 : 0);
 }
 
 /** Quick filters: search, assignee avatars, type/priority/label menu, only blocked. */
@@ -40,6 +40,7 @@ export function QuickFilters({
   people,
   types,
   labels,
+  components,
   className,
 }: {
   value: BoardFilters;
@@ -47,6 +48,8 @@ export function QuickFilters({
   people: PersonMini[];
   types: TypeMeta[];
   labels: LabelMeta[];
+  /** Leave out to hide the Component filter (combined boards). */
+  components?: ComponentMeta[];
   className?: string;
 }) {
   const [q, setQ] = useState(value.q);
@@ -56,7 +59,8 @@ export function QuickFilters({
     return () => clearTimeout(t);
   }, [q, value, onChange]);
 
-  const menuCount = value.labels.length + value.priorities.length + value.types.length;
+  const picked = value.components ?? [];
+  const menuCount = value.labels.length + picked.length + value.priorities.length + value.types.length;
   const any = activeFilterCount(value) > 0;
   const visibleTypes = types.filter((t) => !t.hidden && t.level !== "epic");
 
@@ -186,10 +190,31 @@ export function QuickFilters({
                 )}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
+            {components ? (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>Component{picked.length ? ` (${picked.length})` : ""}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
+                  {components.length ? (
+                    components.map((c) => (
+                      <DropdownMenuCheckboxItem
+                        key={c.id}
+                        checked={picked.includes(c.id)}
+                        onSelect={(e) => e.preventDefault()}
+                        onCheckedChange={() => onChange({ ...value, components: toggle(picked, c.id) })}
+                      >
+                        {c.name}
+                      </DropdownMenuCheckboxItem>
+                    ))
+                  ) : (
+                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">No components yet</DropdownMenuLabel>
+                  )}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            ) : null}
             {menuCount ? (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuCheckboxItem checked={false} onCheckedChange={() => onChange({ ...value, types: [], priorities: [], labels: [] })}>
+                <DropdownMenuCheckboxItem checked={false} onCheckedChange={() => onChange({ ...value, types: [], priorities: [], labels: [], components: [] })}>
                   Clear these filters
                 </DropdownMenuCheckboxItem>
               </>

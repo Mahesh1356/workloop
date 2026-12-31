@@ -27,6 +27,7 @@ function useNames(meta?: ProjectMeta): TicketNames {
     priority: (id) => (id ? priorities?.find((p) => p.id === id)?.name : undefined),
     person: (id) => people?.find((p) => p.user_id === id)?.display_name ?? undefined,
     label: (id) => meta?.labels.find((l) => l.id === id)?.name,
+    component: (id) => meta?.components?.find((c) => c.id === id)?.name,
     sprint: (id) => (id ? meta?.sprints.find((s) => s.id === id)?.name : undefined),
     milestone: (id) => (id ? meta?.milestones.find((s) => s.id === id)?.name : undefined),
   };

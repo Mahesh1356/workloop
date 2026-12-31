@@ -8,7 +8,7 @@ import { version } from "@/lib/shared/schemas";
 import type { Db } from "@/lib/server/supabase";
 import { hexColor, iconName, keyIdParams, keyParams, resolveProject, type ProjectRole } from "./project";
 
-type Table = "statuses" | "work_item_types" | "labels" | "custom_fields" | "project_priorities";
+type Table = "statuses" | "work_item_types" | "labels" | "custom_fields" | "project_priorities" | "project_components";
 
 type Spec = {
   table: Table;
@@ -20,7 +20,7 @@ type Spec = {
   /** Column used to order lists; tables with `position` get new rows appended at the end. */
   positioned: boolean;
   /** Optional SQL function that deletes and moves tickets: (id, target) => moved count. */
-  deleteRpc?: "delete_status" | "delete_item_type" | "delete_priority";
+  deleteRpc?: "delete_status" | "delete_item_type" | "delete_priority" | "delete_component";
 };
 
 // The table is chosen at runtime from a union, which Supabase's per-table generics can't express; rows are validated by the zod specs below.
@@ -50,7 +50,9 @@ export function listCreate(spec: Spec) {
     return { items: must(await q) };
   });
 
-  const POST = route({ usage: `project_customised:${CUSTOMISED_PART[spec.table] ?? "fields"}`, params: keyParams, body: spec.create }, async ({ db, params, body }) => {
+  // Components have no usage event yet: the statistics collector has to know a new one first (see ARCHITECTURE.md).
+  const usage = spec.table === "project_components" ? undefined : `project_customised:${CUSTOMISED_PART[spec.table] ?? "fields"}`;
+  const POST = route({ usage, params: keyParams, body: spec.create }, async ({ db, params, body }) => {
     const ref = await resolveProject(db, params.key, spec.writeRole);
     const row: Record<string, unknown> = { ...body, project_id: ref.id };
     if (spec.positioned && row.position === undefined) {
@@ -86,7 +88,9 @@ export function updateDelete(spec: Spec) {
           ? { p_status: params.id, p_target: query.move_to }
           : spec.deleteRpc === "delete_priority"
             ? { p_priority: params.id, p_target: query.move_to }
-            : { p_type: params.id, p_target: query.move_to };
+            : spec.deleteRpc === "delete_component"
+              ? { p_component: params.id, p_target: query.move_to }
+              : { p_type: params.id, p_target: query.move_to };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- rpc name/args pair is chosen at runtime (see args above)
       const moved = must(await (db.rpc as any)(spec.deleteRpc, args)) as number;
       return { ok: true, moved };
@@ -196,6 +200,24 @@ export const labelSpec: Spec = {
   positioned: false,
   create: z.object({ name: z.string().trim().min(1, "Enter a name").max(40), color: hexColor.default("#a1a1aa") }),
   patch: z.object({ name: z.string().trim().min(1).max(40).optional(), color: hexColor.optional() }).strict(),
+};
+
+const componentText = z.string().trim().max(1000).nullable();
+export const componentSpec: Spec = {
+  table: "project_components",
+  label: "Component",
+  writeRole: "admin",
+  positioned: false,
+  deleteRpc: "delete_component",
+  create: z.object({ name, description: componentText.optional(), lead_id: z.uuid().nullable().optional(), default_assignee_id: z.uuid().nullable().optional() }).strict(),
+  patch: z
+    .object({
+      name: name.optional(),
+      description: componentText.optional(),
+      lead_id: z.uuid().nullable().optional(),
+      default_assignee_id: z.uuid().nullable().optional(),
+    })
+    .strict(),
 };
 
 const fieldOption = z.object({

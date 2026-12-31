@@ -32,6 +32,7 @@ const FIELD_LABELS: Record<string, string> = {
   priority: "the priority",
   type_id: "the type",
   label_ids: "the labels",
+  component_ids: "the components",
   story_points: "the estimate",
   sprint_id: "the sprint",
   milestone_id: "the milestone",

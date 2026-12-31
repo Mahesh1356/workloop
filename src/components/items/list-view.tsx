@@ -29,7 +29,7 @@ import { FormBadge } from "@/components/forms/fill-fields";
 import { ALL_COLUMNS, DEFAULT_COLUMNS, FiltersBar, countFilters, type ColumnId, type GroupBy } from "./filters-bar";
 import { useBulkUpdate, useItems, usePendingItemFields, useProjectMeta, useUpdateItem } from "./hooks";
 import { useItemSheet } from "./item-sheet";
-import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, Picker, PointsPicker, PriorityPicker, PropButton, SprintPicker, StatusPicker, personName } from "./pickers";
+import { AssigneePicker, ComponentsPicker, DatePicker, LabelsPicker, MilestonePicker, Picker, PointsPicker, PriorityPicker, PropButton, SprintPicker, StatusPicker, personName } from "./pickers";
 import type { ItemFilters, ItemRow, ProjectMeta, SavedView } from "./types";
 import { fxRef } from "@/components/feedback/celebrate";
 import { SavedViewsMenu } from "./saved-views-menu";
@@ -71,6 +71,13 @@ function loadPrefs(k: string): Prefs {
   return defaults;
 }
 
+/** Links like /p/WL/list?component=<id> (from the Components page) open the list with just that filter. */
+function prefsFromLink(k: string): Prefs {
+  const prefs = loadPrefs(k);
+  const component = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("component") : null;
+  return component ? { ...prefs, filters: { component: [component] }, viewId: null, mode: "basic" } : prefs;
+}
+
 const LIST_GROUPS: GroupBy[] = ["none", "status", "assignee", "priority"];
 /** A saved view as list prefs; settings only another view understands (like the Timeline's) are dropped. */
 function prefsFromView(v: SavedView): Prefs {
@@ -86,7 +93,14 @@ const SORTABLE: Partial<Record<string, NonNullable<ItemFilters["sort"]>>> = { ti
 /** Project list view: filters, saved views, sortable columns, inline edits and bulk actions. */
 export function ItemListView({ projectKey }: { projectKey: string }) {
   const meta = useProjectMeta(projectKey);
-  const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs(projectKey));
+  const [prefs, setPrefs] = useState<Prefs>(() => prefsFromLink(projectKey));
+  useEffect(() => {
+    // The filter is applied now; drop it from the address so a reload keeps later changes.
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("component")) return;
+    url.searchParams.delete("component");
+    window.history.replaceState(null, "", url);
+  }, []);
   useEffect(() => {
     try {
       localStorage.setItem(prefsKey(projectKey), JSON.stringify({ ...prefs, reporterDefaultApplied: true }));
@@ -184,6 +198,13 @@ export function ItemListView({ projectKey }: { projectKey: string }) {
         header: "Labels",
         cell: ({ row }) => (
           <PF id={row.original.id} f="label_ids">{(p) => <LabelsPicker meta={m} projectKey={projectKey} value={row.original.label_ids} variant="cell" pending={p} disabled={!canEdit} onChange={(label_ids) => update.mutate({ item: row.original, patch: { label_ids } })} />}</PF>
+        ),
+      }),
+      col.display({
+        id: "components",
+        header: "Components",
+        cell: ({ row }) => (
+          <PF id={row.original.id} f="component_ids">{(p) => <ComponentsPicker meta={m} value={row.original.component_ids} variant="cell" pending={p} disabled={!canEdit} onChange={(component_ids) => update.mutate({ item: row.original, patch: { component_ids } })} />}</PF>
         ),
       }),
       col.display({

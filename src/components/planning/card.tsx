@@ -3,7 +3,7 @@
 import { memo, type ReactNode } from "react";
 import { CornerLeftUp, OctagonAlert } from "lucide-react";
 import { StatusIcon, TypeIcon } from "@/components/common/item-meta";
-import { DueChip, ItemKey, LabelChipList, PointsChip, PriorityChip, SubtaskRing } from "@/components/common/chips";
+import { ComponentChipList, DueChip, ItemKey, LabelChipList, PointsChip, PriorityChip, SubtaskRing } from "@/components/common/chips";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -12,11 +12,13 @@ import { PendingDot, pendingProps } from "@/components/common/pending";
 import { fxRef } from "@/components/feedback/celebrate";
 import { useUpdateItem } from "@/components/items/hooks";
 import { AssigneePicker } from "@/components/items/pickers";
-import type { Card, LabelMeta, PersonMini, StatusMeta, TypeMeta } from "./types";
+import type { Card, ComponentMeta, LabelMeta, PersonMini, StatusMeta, TypeMeta } from "./types";
 
 export type CardLookups = {
   types: Map<string, TypeMeta>;
   labels: Map<string, LabelMeta>;
+  /** Not given on combined boards. */
+  components?: Map<string, ComponentMeta>;
   people: Map<string, PersonMini>;
   statuses: Map<string, StatusMeta>;
 };
@@ -35,6 +37,10 @@ export { PointsChip, DueChip, SubtaskRing };
 export function LabelDots({ ids, labels, max = 3 }: { ids: string[]; labels: Map<string, LabelMeta>; max?: number }) {
   const list = ids.map((id) => labels.get(id)).filter(Boolean) as LabelMeta[];
   return <LabelChipList labels={list} max={max} />;
+}
+
+export function CardComponents({ ids, components, max = 2 }: { ids: string[] | undefined; components: Map<string, ComponentMeta> | undefined; max?: number }) {
+  return <ComponentChipList components={(ids ?? []).flatMap((id) => components?.get(id) ?? [])} max={max} />;
 }
 
 /** Board card: key and priority, title, labels, then a footer with dates, points and the person. */
@@ -105,8 +111,9 @@ export const BoardCard = memo(function BoardCard({
         </Tip>
       ) : null}
       <p data-fx-title className={cn("line-clamp-2 text-ui font-medium leading-snug text-foreground", done && "text-muted-foreground")}>{card.title}</p>
-      {card.labels.length ? (
+      {card.labels.length || (lookups.components && card.components?.length) ? (
         <div className="flex flex-wrap items-center gap-1.5">
+          <CardComponents ids={card.components} components={lookups.components} />
           <LabelDots ids={card.labels} labels={lookups.labels} max={3} />
         </div>
       ) : null}

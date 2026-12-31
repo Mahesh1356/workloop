@@ -25,6 +25,7 @@ export type StatusMeta = {
 };
 export type TypeMeta = { id: string; name: string; icon: string; color: string | null; level: Enum<"type_level">; hidden: boolean };
 export type LabelMeta = { id: string; name: string; color: string };
+export type ComponentMeta = { id: string; name: string };
 export type PersonMini = { user_id: string; display_name: string; avatar_path: string | null };
 
 export type Card = {
@@ -40,6 +41,7 @@ export type Card = {
   story_points: number | null;
   type_id: string;
   labels: string[];
+  components?: string[];
   start_date: string | null;
   due_date: string | null;
   is_blocked: boolean;
@@ -75,7 +77,7 @@ export type SprintRow = {
 
 export type SprintWithTotals = SprintRow & { count: number; done_count: number; points_total: number; points_done: number };
 
-export type Meta = { statuses: StatusMeta[]; types: TypeMeta[]; labels: LabelMeta[] };
+export type Meta = { statuses: StatusMeta[]; types: TypeMeta[]; labels: LabelMeta[]; components?: ComponentMeta[] };
 
 export type BoardData = Meta & {
   project: PlanningProject;
@@ -150,6 +152,7 @@ export type MilestonesData = { project: PlanningProject; milestones: MilestoneRo
 export type BoardFilters = {
   assignees: string[]; // user ids or "none"
   labels: string[];
+  components?: string[];
   priorities: Enum<"priority">[];
   types: string[];
   q: string;
@@ -158,7 +161,7 @@ export type BoardFilters = {
   fromForm?: boolean;
 };
 
-export const emptyFilters: BoardFilters = { assignees: [], labels: [], priorities: [], types: [], q: "", blocked: false, fromForm: false };
+export const emptyFilters: BoardFilters = { assignees: [], labels: [], components: [], priorities: [], types: [], q: "", blocked: false, fromForm: false };
 
 export function canEdit(role: Role | undefined) {
   return role === "admin" || role === "member";

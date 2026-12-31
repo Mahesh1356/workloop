@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { usePendingItem } from "../hooks";
 import {
   AssigneePicker,
+  ComponentsPicker,
   DatePicker,
   LabelsPicker,
   MilestonePicker,
@@ -191,6 +192,15 @@ export function PropertiesPanel({
           onChange={(label_ids) => set({ label_ids })}
           disabled={d}
           pending={pf.has("label_ids")}
+        />
+      </Row>
+      <Row label="Components">
+        <ComponentsPicker
+          meta={meta}
+          value={item.component_ids}
+          onChange={(component_ids) => set({ component_ids })}
+          disabled={d}
+          pending={pf.has("component_ids")}
         />
       </Row>
       {points ? (

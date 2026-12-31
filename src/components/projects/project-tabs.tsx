@@ -6,7 +6,7 @@ import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyb
 import { CSS } from "@dnd-kit/utilities";
 import Link from "@/components/app/link";
 import { useNavPath } from "@/components/app/shell/nav-pending";
-import { Flag, GanttChart, Kanban, LayoutDashboard, ListTodo, Plug, Rows3, Settings, UsersRound, Zap, type LucideIcon } from "lucide-react";
+import { Component, Flag, GanttChart, Kanban, LayoutDashboard, ListTodo, Plug, Rows3, Settings, UsersRound, Zap, type LucideIcon } from "lucide-react";
 import { orderSlugs } from "@/lib/shared/tab-order";
 import { cn } from "@/lib/utils";
 import { useActiveTabInView } from "@/lib/client/use-active-tab-in-view";
@@ -23,6 +23,7 @@ export const PROJECT_TABS: ProjectView[] = [
   { slug: "backlog", label: "Backlog", icon: ListTodo },
   { slug: "sprints", label: "Sprints", icon: Zap, scrumOnly: true },
   { slug: "milestones", label: "Milestones", icon: Flag },
+  { slug: "components", label: "Components", icon: Component },
   { slug: "integrations", label: "Integrations", icon: Plug },
   { slug: "settings", label: "Settings", icon: Settings },
 ];

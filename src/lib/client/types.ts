@@ -46,4 +46,4 @@ export type ItemListResponse<Row> = { items: Row[]; total: number };
 /** GET /notifications (one page) */
 export type NotificationsPage<N> = { notifications: N[]; has_more: boolean; unread: number };
 /** The newer record a 409 version_conflict carries in error.details.current. */
-export type VersionConflictCurrent = Record<string, unknown> & { version?: unknown; labels?: { label_id: string }[] };
+export type VersionConflictCurrent = Record<string, unknown> & { version?: unknown; labels?: { label_id: string }[]; components?: { component_id: string }[] };

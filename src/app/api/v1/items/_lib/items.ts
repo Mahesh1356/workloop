@@ -12,7 +12,7 @@ import { assertDocSize, mentionedUserIds, toPlainText } from "@/lib/shared/tipta
 export const ITEM_LIST_COLS =
   "id,project_id,project_key,number,key,title,type_id,status_id,status_category,priority,assignee_id,reporter_id,parent_id," +
   "sprint_id,milestone_id,story_points,start_date,due_date,rank,is_blocked,pr_url,completed_at,version,created_at,updated_at," +
-  "deleted_at,label_ids,children,children_done,estimate_hours,form_id,priority_id";
+  "deleted_at,label_ids,children,children_done,estimate_hours,form_id,priority_id,component_ids";
 
 /** Columns of public.work_items (no description, no search vector). */
 export const ITEM_TABLE_COLS =
@@ -102,6 +102,8 @@ export const createItemBody = z.object({
   pr_url: itemFields.pr_url.optional(),
   rank: itemFields.rank.optional(),
   label_ids: z.array(uuid).max(50).optional(),
+  /** Components of the ticket's project. Without assignee_id, the first one with a default assignee decides who gets the ticket. */
+  component_ids: z.array(uuid).max(50).optional(),
   custom_fields: customValues.optional(),
 });
 
@@ -126,6 +128,7 @@ export const updateItemBody = z
     pr_url: itemFields.pr_url.optional(),
     rank: itemFields.rank.optional(),
     label_ids: z.array(uuid).max(50).optional(),
+    component_ids: z.array(uuid).max(50).optional(),
     custom_fields: customValues.optional(),
   })
   .strict();
@@ -174,6 +177,37 @@ export async function replaceLabels(db: Db, itemId: string, labelIds: string[]) 
       .upsert(ids.map((label_id) => ({ work_item_id: itemId, label_id })), { onConflict: "work_item_id,label_id", ignoreDuplicates: true });
     if (i.error) throw fromDbError(i.error);
   }
+}
+
+/** Replace the components of one ticket (two small queries). */
+export async function replaceComponents(db: Db, itemId: string, componentIds: string[]) {
+  const ids = [...new Set(componentIds)];
+  let del = db.from("work_item_components").delete().eq("work_item_id", itemId);
+  if (ids.length) del = del.not("component_id", "in", `(${ids.join(",")})`);
+  const d = await del;
+  if (d.error) throw fromDbError(d.error);
+  if (ids.length) {
+    const i = await db
+      .from("work_item_components")
+      .upsert(ids.map((component_id) => ({ work_item_id: itemId, component_id })), { onConflict: "work_item_id,component_id", ignoreDuplicates: true });
+    if (i.error) throw fromDbError(i.error);
+  }
+}
+
+/**
+ * Before a ticket is made: check its components belong to the project, and find who it goes to
+ * when nobody was chosen (the first component with a default assignee who can see the project).
+ */
+export async function newItemComponents(db: Db, projectId: string, componentIds: string[], needAssignee: boolean): Promise<string | null> {
+  const ids = [...new Set(componentIds)];
+  const [found, who] = await Promise.all([
+    db.from("project_components").select("id").eq("project_id", projectId).in("id", ids),
+    needAssignee ? db.rpc("component_default_assignee", { p_project: projectId, p_components: ids }) : null,
+  ]);
+  if (found.error) throw fromDbError(found.error);
+  if (found.data.length !== ids.length) throw badRequest("Pick components of this project");
+  if (who?.error) throw fromDbError(who.error);
+  return who?.data ?? null;
 }
 
 /** Save custom field values: null/undefined/"" removes a value. */

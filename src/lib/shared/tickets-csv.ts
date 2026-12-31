@@ -19,6 +19,7 @@ export type CsvTicket = {
   assignee_id: string | null;
   reporter_id?: string | null;
   label_ids: string[];
+  component_ids?: string[];
   story_points: number | null;
   sprint_id: string | null;
   milestone_id: string | null;
@@ -33,7 +34,7 @@ export type CsvTicket = {
 };
 
 /** Columns a List view can show, in its order. "ticket" (key and title) always comes first. */
-export const TICKET_CSV_COLUMNS = ["status", "priority", "assignee", "reporter", "labels", "points", "sprint", "milestone", "due", "subtasks", "created", "updated"] as const;
+export const TICKET_CSV_COLUMNS = ["status", "priority", "assignee", "reporter", "labels", "components", "points", "sprint", "milestone", "due", "subtasks", "created", "updated"] as const;
 export type TicketCsvColumn = (typeof TICKET_CSV_COLUMNS)[number];
 
 export type TicketNames = {
@@ -42,6 +43,7 @@ export type TicketNames = {
   priority?: (id: string | null | undefined, level: string) => string | undefined;
   person?: (id: string | null) => string | undefined;
   label?: (id: string) => string | undefined;
+  component?: (id: string) => string | undefined;
   sprint?: (id: string | null) => string | undefined;
   milestone?: (id: string | null) => string | undefined;
 };
@@ -56,6 +58,7 @@ const HEAD: Record<TicketCsvColumn, string> = {
   assignee: "Assignee",
   reporter: "Reporter",
   labels: "Labels",
+  components: "Components",
   points: "Estimate",
   sprint: "Sprint",
   milestone: "Milestone",
@@ -72,6 +75,7 @@ function value(t: CsvTicket, c: TicketCsvColumn, n: TicketNames): string | numbe
     case "assignee": return t.assignee_id ? (n.person?.(t.assignee_id) ?? "Unknown") : null;
     case "reporter": return t.reporter_id ? (n.person?.(t.reporter_id) ?? "Unknown") : null;
     case "labels": return t.label_ids.map((id) => n.label?.(id)).filter(Boolean).join("; ") || null;
+    case "components": return (t.component_ids ?? []).map((id) => n.component?.(id)).filter(Boolean).join("; ") || null;
     case "points": return t.story_points;
     case "sprint": return n.sprint?.(t.sprint_id) ?? null;
     case "milestone": return n.milestone?.(t.milestone_id) ?? null;

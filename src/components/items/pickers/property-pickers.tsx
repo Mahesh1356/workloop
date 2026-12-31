@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronDown, CircleDashed, Hash, Plus, Tag, Timer, UserRound } from "lucide-react";
+import { ChevronDown, CircleDashed, Component, Hash, Plus, Tag, Timer, UserRound } from "lucide-react";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon, usePriorityName } from "@/components/common/item-meta";
 import { useProjectPriorities } from "@/components/common/priorities";
 import { UserAvatar } from "@/components/common/user-avatar";
-import { LabelChipList, type LabelLike } from "@/components/common/chips";
+import { ComponentChipList, LabelChipList, type LabelLike } from "@/components/common/chips";
 import { usePeople } from "@/lib/client/hooks";
 import type { PersonLite } from "@/lib/client/types";
 import { cn } from "@/lib/utils";
@@ -195,6 +195,44 @@ export function LabelsPicker({ meta, value, onChange, projectKey, ...c }: Common
           icon={value.length && c.variant !== "chip" ? undefined : c.variant === "cell" ? undefined : <Tag className="size-4 text-muted-foreground" />}
           label={value.length ? <LabelChips meta={meta} ids={value} max={c.variant === "property" ? 6 : 2} className="flex-wrap" /> : c.variant === "cell" ? <span className="text-muted-foreground/60" aria-label="No labels">—</span> : "Labels"}
           muted={!value.length}
+        />
+      }
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ components */
+
+export function ComponentsPicker({ meta, value, onChange, ...c }: Common & { meta: ProjectMeta | undefined; value: string[] | undefined; onChange: (ids: string[]) => void }) {
+  const all = meta?.components ?? [];
+  const ids = value ?? [];
+  const chosen = ids.flatMap((id) => all.find((x) => x.id === id) ?? []);
+  return (
+    <Picker
+      multiple
+      placeholder="Components…"
+      value={ids}
+      align={c.align}
+      disabled={c.disabled}
+      onChange={(v) => onChange(v as string[])}
+      options={all.map((x) => ({ value: x.id, label: x.name, icon: <Component className="size-4 text-muted-foreground" /> }))}
+      footer={() => (all.length ? null : <p className="px-3 pb-3 text-xs text-muted-foreground">Project admins add components on the project&apos;s Components tab.</p>)}
+      trigger={
+        <PropButton
+          variant={c.variant} pending={c.pending}
+          className={cn(c.className, chosen.length && c.variant === "property" && "h-auto min-h-8 py-1")}
+          title="Components"
+          icon={(chosen.length && c.variant !== "chip") || c.variant === "cell" ? undefined : <Component className="size-4 text-muted-foreground" />}
+          label={
+            chosen.length ? (
+              <ComponentChipList components={chosen} max={c.variant === "property" ? 6 : 2} className="flex-wrap" />
+            ) : c.variant === "cell" ? (
+              <span className="text-muted-foreground/60" aria-label="No components">—</span>
+            ) : (
+              "Components"
+            )
+          }
+          muted={!chosen.length}
         />
       }
     />

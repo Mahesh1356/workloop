@@ -45,6 +45,7 @@ export function useUpdateItem() {
         const cur: Record<string, unknown> = {
           ...current,
           label_ids: Array.isArray(current.labels) ? current.labels.map((l) => l.label_id) : undefined,
+          component_ids: Array.isArray(current.components) ? current.components.map((c) => c.component_id) : undefined,
         };
         const base: Record<string, unknown> = { ...item };
         const patchFields: Record<string, unknown> = { ...p };

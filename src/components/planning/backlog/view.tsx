@@ -64,10 +64,11 @@ export function BacklogView({ projectKey }: { projectKey: string }) {
     () => ({
       types: byId(data?.types),
       labels: byId(data?.labels),
+      components: byId(data?.components),
       statuses: byId(data?.statuses),
       people: new Map((data?.people ?? []).map((p) => [p.user_id, p])),
     }),
-    [data?.types, data?.labels, data?.statuses, data?.people],
+    [data?.types, data?.labels, data?.components, data?.statuses, data?.people],
   );
   const itemsById = useMemo(() => {
     const m = new Map<string, Card>();
