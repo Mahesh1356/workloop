@@ -60,10 +60,6 @@ export const POST = route({ auth: "public", body, limit: "recover" }, async ({ b
 
   const { data: ended, error: revokeErr } = await service.rpc("recovery_revoke_access", { p_user: person.user_id });
   if (revokeErr) console.error("[recover] signing out everywhere failed", revokeErr.message);
-  const { count } = await service
-    .from("recovery_codes")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", person.user_id)
-    .is("used_at", null);
+  const { count } = await service.from("recovery_codes").select("id", { count: "exact", head: true }).eq("user_id", person.user_id).is("used_at", null);
   return { ok: true, codesLeft: count ?? 0, signedOut: ended ?? null };
 });

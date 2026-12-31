@@ -11,7 +11,10 @@ export const GET = route({ auth: "member" }, async ({ db, user }) => {
   const all = must(await db.from("boards").select(BOARD_COLS).order("name"));
   const mine = all.filter((b) => b.owner_id === user.id);
   const shared = all.filter((b) => b.owner_id !== user.id);
-  const shares = await sharesOf(db, mine.map((b) => b.id));
+  const shares = await sharesOf(
+    db,
+    mine.map((b) => b.id),
+  );
   const ownerIds = [...new Set(shared.map((b) => b.owner_id))];
   const { data: owners, error } = ownerIds.length
     ? await db.from("profiles").select("user_id,display_name,avatar_path").in("user_id", ownerIds)
@@ -20,7 +23,13 @@ export const GET = route({ auth: "member" }, async ({ db, user }) => {
   return {
     boards: [
       ...mine.map((b) => ({ ...b, project_keys: boardProjectKeys(b.wql), mine: true, shares: shares.get(b.id)!, owner: null })),
-      ...shared.map((b) => ({ ...b, project_keys: boardProjectKeys(b.wql), mine: false, shares: null, owner: (owners ?? []).find((o) => o.user_id === b.owner_id) ?? null })),
+      ...shared.map((b) => ({
+        ...b,
+        project_keys: boardProjectKeys(b.wql),
+        mine: false,
+        shares: null,
+        owner: (owners ?? []).find((o) => o.user_id === b.owner_id) ?? null,
+      })),
     ],
   };
 });
@@ -38,5 +47,8 @@ export const POST = route({ auth: "member", body: createBody }, async ({ db, use
     .select(BOARD_COLS)
     .single();
   if (insertError) throw insertError;
-  return Response.json({ board: { ...board, project_keys: boardProjectKeys(board.wql), mine: true, shares: { everyone: false, teams: [], people: [] }, owner: null } }, { status: 201 });
+  return Response.json(
+    { board: { ...board, project_keys: boardProjectKeys(board.wql), mine: true, shares: { everyone: false, teams: [], people: [] }, owner: null } },
+    { status: 201 },
+  );
 });

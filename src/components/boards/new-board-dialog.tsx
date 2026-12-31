@@ -21,7 +21,12 @@ import { useCreateBoard } from "./hooks";
  * WL-26: make a combined board. Pick the projects (or write WQL instead), and where the board
  * shows in the left menu. Opens the new board.
  */
-export function NewBoardDialog({ open, onOpenChange, homeProjectId, wql: startWql }: {
+export function NewBoardDialog({
+  open,
+  onOpenChange,
+  homeProjectId,
+  wql: startWql,
+}: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   /** The project the dialog was opened from: picked, and the board shows under it. */
@@ -61,14 +66,24 @@ function Form({ homeProjectId, startWql, onDone }: { homeProjectId: string | nul
     create.mutate(
       { name: name.trim(), wql: query, project_id: home === "none" ? null : home },
       {
-        onSuccess: (b) => { toast.success("Board made"); onDone(); router.push(`/boards/${b.id}`); },
+        onSuccess: (b) => {
+          toast.success("Board made");
+          onDone();
+          router.push(`/boards/${b.id}`);
+        },
         onError: (e) => setProblem(errorText(e)),
       },
     );
   };
 
   return (
-    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) submit(); }}>
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready) submit();
+      }}
+    >
       <div className="space-y-1.5">
         <Label htmlFor="new-board-name">Name</Label>
         <Input id="new-board-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Back office" autoFocus />
@@ -76,8 +91,18 @@ function Form({ homeProjectId, startWql, onDone }: { homeProjectId: string | nul
       {useWql ? (
         <div className="space-y-1.5">
           <Label htmlFor="new-board-wql">Which tickets (WQL)</Label>
-          <Textarea id="new-board-wql" value={wql} onChange={(e) => setWql(e.target.value)} rows={3} className="font-mono text-xs" placeholder="project IN (WEB, APP) AND assignee IN membersOf(Design)" spellCheck={false} />
-          <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => setUseWql(false)}>Pick projects instead</button>
+          <Textarea
+            id="new-board-wql"
+            value={wql}
+            onChange={(e) => setWql(e.target.value)}
+            rows={3}
+            className="font-mono text-xs"
+            placeholder="project IN (WEB, APP) AND assignee IN membersOf(Design)"
+            spellCheck={false}
+          />
+          <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => setUseWql(false)}>
+            Pick projects instead
+          </button>
         </div>
       ) : (
         <div className="space-y-1.5">
@@ -86,7 +111,11 @@ function Form({ homeProjectId, startWql, onDone }: { homeProjectId: string | nul
             {live.map((p) => (
               <li key={p.id}>
                 <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-ui hover:bg-muted/60">
-                  <Checkbox checked={picked.includes(p.id)} onCheckedChange={() => setPicked((l) => (l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id]))} aria-label={`Include ${p.name}`} />
+                  <Checkbox
+                    checked={picked.includes(p.id)}
+                    onCheckedChange={() => setPicked((l) => (l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id]))}
+                    aria-label={`Include ${p.name}`}
+                  />
                   <ProjectIcon project={p} className="size-4" />
                   <span className="min-w-0 flex-1 truncate">{p.name}</span>
                   <span className="font-mono text-2xs text-muted-foreground">{p.key}</span>
@@ -94,24 +123,47 @@ function Form({ homeProjectId, startWql, onDone }: { homeProjectId: string | nul
               </li>
             ))}
           </ul>
-          <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => { setWql(query); setUseWql(true); }}>Write a WQL query instead</button>
+          <button
+            type="button"
+            className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+            onClick={() => {
+              setWql(query);
+              setUseWql(true);
+            }}
+          >
+            Write a WQL query instead
+          </button>
         </div>
       )}
       <div className="space-y-1.5">
         <Label>Show it under</Label>
         <Select value={home} onValueChange={setHome}>
-          <SelectTrigger className="w-full" aria-label="Show it under"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full" aria-label="Show it under">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="none">Boards only</SelectItem>
-            {live.map((p) => <SelectItem key={p.id} value={p.id}>{p.key} · {p.name}</SelectItem>)}
+            {live.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.key} · {p.name}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">It shows in the left menu under that project, and in Boards. Only you see it until you share it.</p>
       </div>
-      {problem ? <p className="text-xs text-destructive" role="alert">{problem}</p> : null}
+      {problem ? (
+        <p className="text-xs text-destructive" role="alert">
+          {problem}
+        </p>
+      ) : null}
       <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-        <PendingButton type="submit" disabled={!ready} pending={create.isPending}>Make board</PendingButton>
+        <Button type="button" variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+        <PendingButton type="submit" disabled={!ready} pending={create.isPending}>
+          Make board
+        </PendingButton>
       </DialogFooter>
     </form>
   );

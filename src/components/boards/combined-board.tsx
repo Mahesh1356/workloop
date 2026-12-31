@@ -116,7 +116,9 @@ export function CombinedBoard({ id }: { id: string }) {
   const lanes: Lane[] = useMemo(() => {
     if (!data || data.board.swimlane === "none") return [{ id: "all", name: "" }];
     if (data.board.swimlane === "project") {
-      return data.projects.filter((p) => shown.some((i) => i.project_id === p.id)).map((p) => ({ id: p.id, name: `${p.key} · ${p.name}`, icon: <ProjectIcon project={p} className="size-4" /> }));
+      return data.projects
+        .filter((p) => shown.some((i) => i.project_id === p.id))
+        .map((p) => ({ id: p.id, name: `${p.key} · ${p.name}`, icon: <ProjectIcon project={p} className="size-4" /> }));
     }
     const ids = [...new Set(shown.map((i) => i.assignee_id ?? "none"))];
     const people = new Map(data.people.map((p) => [p.user_id, p]));
@@ -128,7 +130,8 @@ export function CombinedBoard({ id }: { id: string }) {
       .sort((a, b) => (a.id === "none" ? 1 : b.id === "none" ? -1 : a.name.localeCompare(b.name)));
   }, [data, shown]);
 
-  const laneOf = (i: BoardCard) => (data?.board.swimlane === "project" ? i.project_id : data?.board.swimlane === "assignee" ? i.assignee_id ?? "none" : "all");
+  const laneOf = (i: BoardCard) =>
+    data?.board.swimlane === "project" ? i.project_id : data?.board.swimlane === "assignee" ? (i.assignee_id ?? "none") : "all";
   const cells = useMemo(() => {
     const m = new Map<string, BoardCard[]>();
     for (const i of shown) {
@@ -159,10 +162,15 @@ export function CombinedBoard({ id }: { id: string }) {
     const key = bk.one(id);
     const snapshot = qc.getQueryData<CombinedBoardData>(key);
     if (!snapshot) return;
-    qc.setQueryData<CombinedBoardData>(key, { ...snapshot, items: snapshot.items.map((i) => (i.id === card.id ? { ...i, status_id: status.id, category: status.category } : i)) });
+    qc.setQueryData<CombinedBoardData>(key, {
+      ...snapshot,
+      items: snapshot.items.map((i) => (i.id === card.id ? { ...i, status_id: status.id, category: status.category } : i)),
+    });
     try {
       const saved = await moving.run(card.id, () => moveItem(card.id, { version: card.version, status_id: status.id }));
-      qc.setQueryData<CombinedBoardData>(key, (cur) => (cur ? { ...cur, items: cur.items.map((i) => (i.id === card.id ? { ...i, ...saved, category: status.category } : i)) } : cur));
+      qc.setQueryData<CombinedBoardData>(key, (cur) =>
+        cur ? { ...cur, items: cur.items.map((i) => (i.id === card.id ? { ...i, ...saved, category: status.category } : i)) } : cur,
+      );
       toast.success(status.category === "done" ? `${card.key} done` : `${card.key} moved to ${status.name}`, { id: `board-move-${card.id}` });
       signalItem(card.id, status.category === "done" && card.category !== "done" ? "done" : "moved");
     } catch (err) {
@@ -195,7 +203,9 @@ export function CombinedBoard({ id }: { id: string }) {
     if (!t || t.same) return;
     if (!t.status) {
       const p = projectById.get(t.card.project_id);
-      toast.error(`${p?.key ?? "This project"} has no status for “${t.col.name}”`, { description: "Pick a status on the card instead, or add one in the project's settings." });
+      toast.error(`${p?.key ?? "This project"} has no status for “${t.col.name}”`, {
+        description: "Pick a status on the card instead, or add one in the project's settings.",
+      });
       return;
     }
     void setStatus(t.card, t.status);
@@ -206,11 +216,17 @@ export function CombinedBoard({ id }: { id: string }) {
     return (
       <Empty className="m-6 border">
         <EmptyHeader>
-          <EmptyMedia variant="icon"><TriangleAlert /></EmptyMedia>
+          <EmptyMedia variant="icon">
+            <TriangleAlert />
+          </EmptyMedia>
           <EmptyTitle>Couldn&apos;t load the board</EmptyTitle>
           <EmptyDescription>{errorText(q.error)}</EmptyDescription>
         </EmptyHeader>
-        <EmptyContent><Button variant="outline" onClick={() => q.refetch()}>Try again</Button></EmptyContent>
+        <EmptyContent>
+          <Button variant="outline" onClick={() => q.refetch()}>
+            Try again
+          </Button>
+        </EmptyContent>
       </Empty>
     );
   }
@@ -246,13 +262,21 @@ export function CombinedBoard({ id }: { id: string }) {
             <span className="inline-flex items-center gap-1">
               {data.projects.slice(0, 6).map((p) => (
                 <Tooltip key={p.id}>
-                  <TooltipTrigger asChild><span><ProjectIcon project={p} className="size-4" /></span></TooltipTrigger>
-                  <TooltipContent>{p.key} · {p.name}</TooltipContent>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <ProjectIcon project={p} className="size-4" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {p.key} · {p.name}
+                  </TooltipContent>
                 </Tooltip>
               ))}
               {data.projects.length > 6 ? <span>+{data.projects.length - 6}</span> : null}
             </span>
-            <span className="tabular-nums">{data.total} tickets{data.truncated ? ` · showing the first ${data.items.length}` : ""}</span>
+            <span className="tabular-nums">
+              {data.total} tickets{data.truncated ? ` · showing the first ${data.items.length}` : ""}
+            </span>
             {!board.mine && board.owner ? <span>Shared by {board.owner.display_name}</span> : null}
           </span>
         }
@@ -268,14 +292,30 @@ export function CombinedBoard({ id }: { id: string }) {
       {data.wql_error ? (
         <Empty className="m-4 border md:m-6">
           <EmptyHeader>
-            <EmptyMedia variant="icon"><TriangleAlert /></EmptyMedia>
+            <EmptyMedia variant="icon">
+              <TriangleAlert />
+            </EmptyMedia>
             <EmptyTitle>This board&apos;s query doesn&apos;t work any more</EmptyTitle>
             <EmptyDescription>{data.wql_error.message}</EmptyDescription>
           </EmptyHeader>
-          {board.mine ? <EmptyContent><Button onClick={() => setSettingsOpen(true)}>Fix the query</Button></EmptyContent> : null}
+          {board.mine ? (
+            <EmptyContent>
+              <Button onClick={() => setSettingsOpen(true)}>Fix the query</Button>
+            </EmptyContent>
+          ) : null}
         </Empty>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={findDrop} onDragStart={onDragStart} onDragOver={(e) => setOverCell(e.over ? String(e.over.id) : null)} onDragEnd={onDragEnd} onDragCancel={() => { setActiveId(null); setOverCell(null); }}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={findDrop}
+          onDragStart={onDragStart}
+          onDragOver={(e) => setOverCell(e.over ? String(e.over.id) : null)}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => {
+            setActiveId(null);
+            setOverCell(null);
+          }}
+        >
           <div className="min-h-0 flex-1 overflow-auto px-4 pb-6 md:px-6" data-testid="combined-board">
             {hidden > 0 ? (
               <p className="mb-3 text-xs text-muted-foreground">
@@ -286,7 +326,11 @@ export function CombinedBoard({ id }: { id: string }) {
               {columns.map((c) => {
                 const n = lanes.reduce((t, l) => t + (cells.get(cellId(l.id, c.id))?.length ?? 0), 0);
                 return (
-                  <div key={c.id} className="flex items-center gap-2 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase" data-testid={`column-${c.name}`}>
+                  <div
+                    key={c.id}
+                    className="flex items-center gap-2 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+                    data-testid={`column-${c.name}`}
+                  >
                     {c.category ? <StatusIcon category={c.category} className="size-3.5" /> : null}
                     <span className="truncate">{c.name}</span>
                     <span className="rounded-full bg-muted px-1.5 text-2xs font-medium tabular-nums">{n}</span>
@@ -307,19 +351,29 @@ export function CombinedBoard({ id }: { id: string }) {
                   pending={moving.has}
                   hoverCell={overCell}
                   hoverOk={hover ? hover.same || !!hover.status : true}
-                  onOpen={(card) => { const p = projectById.get(card.project_id); if (p) sheet.open(p.key, card.number); }}
+                  onOpen={(card) => {
+                    const p = projectById.get(card.project_id);
+                    if (p) sheet.open(p.key, card.number);
+                  }}
                   onPick={setStatus}
                 />
               ))}
             </div>
             {!shown.length ? (
-              <p className="py-10 text-center text-ui text-muted-foreground">{filtered ? "No tickets match these filters." : "No tickets match this board's query yet."}</p>
+              <p className="py-10 text-center text-ui text-muted-foreground">
+                {filtered ? "No tickets match these filters." : "No tickets match this board's query yet."}
+              </p>
             ) : null}
           </div>
           <DragOverlay dropAnimation={null}>
             {activeCard ? (
               <div className="relative">
-                <Card card={activeCard} lookups={lookups} overlay meta={<CardMeta card={activeCard} project={projectById.get(activeCard.project_id)} status={statusById.get(activeCard.status_id)} />} />
+                <Card
+                  card={activeCard}
+                  lookups={lookups}
+                  overlay
+                  meta={<CardMeta card={activeCard} project={projectById.get(activeCard.project_id)} status={statusById.get(activeCard.status_id)} />}
+                />
                 {hover && !hover.same ? (
                   <p
                     className={cn(
@@ -342,7 +396,19 @@ export function CombinedBoard({ id }: { id: string }) {
 }
 
 function LaneRow({
-  lane, showName, columns, cells, lookups, projects, statuses, activeId, pending, hoverCell, hoverOk, onOpen, onPick,
+  lane,
+  showName,
+  columns,
+  cells,
+  lookups,
+  projects,
+  statuses,
+  activeId,
+  pending,
+  hoverCell,
+  hoverOk,
+  onOpen,
+  onPick,
 }: {
   lane: Lane;
   showName: boolean;
@@ -406,7 +472,16 @@ function Cell({ id, over, ok, label, children }: { id: string; over: boolean; ok
   );
 }
 
-function DraggableCard({ card, lookups, project, statuses, active, pending, onOpen, onPick }: {
+function DraggableCard({
+  card,
+  lookups,
+  project,
+  statuses,
+  active,
+  pending,
+  onOpen,
+  onPick,
+}: {
   card: BoardCard;
   lookups: CardLookups;
   project?: BoardProject;
@@ -442,14 +517,28 @@ function DraggableCard({ card, lookups, project, statuses, active, pending, onOp
         lookups={lookups}
         dragging={active}
         pending={pending}
-        meta={<CardMeta card={card} project={project} status={status} statuses={statuses.filter((s) => s.project_id === card.project_id)} onPick={(s) => onPick(card, s)} />}
+        meta={
+          <CardMeta
+            card={card}
+            project={project}
+            status={status}
+            statuses={statuses.filter((s) => s.project_id === card.project_id)}
+            onPick={(s) => onPick(card, s)}
+          />
+        }
       />
     </div>
   );
 }
 
 /** Project and the ticket's own status; the status opens a list of that project's statuses. */
-function CardMeta({ card, project, status, statuses, onPick }: {
+function CardMeta({
+  card,
+  project,
+  status,
+  statuses,
+  onPick,
+}: {
   card: BoardCard;
   project?: BoardProject;
   status?: BoardStatus;
@@ -458,10 +547,7 @@ function CardMeta({ card, project, status, statuses, onPick }: {
 }) {
   const color = status?.color ?? "var(--muted-foreground)";
   const badge = (
-    <span
-      className="tint inline-flex h-5 max-w-40 items-center gap-1 rounded-md px-1.5 text-2xs font-medium"
-      style={{ "--tint": color } as CSSProperties}
-    >
+    <span className="tint inline-flex h-5 max-w-40 items-center gap-1 rounded-md px-1.5 text-2xs font-medium" style={{ "--tint": color } as CSSProperties}>
       {status ? <StatusIcon category={status.category} color={status.color} className="size-3" /> : null}
       <span className="truncate">{status?.name ?? "Unknown status"}</span>
       {onPick ? <ChevronDown className="size-3 shrink-0 opacity-70" /> : null}
@@ -478,19 +564,24 @@ function CardMeta({ card, project, status, statuses, onPick }: {
       <span className="ml-auto shrink-0">
         {onPick && statuses?.length ? (
           <DropdownMenu>
-            <DropdownMenuTrigger
-              asChild
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.stopPropagation()}
-            >
-              <button type="button" className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/60" aria-label={`Status of ${card.key}: ${status?.name ?? "unknown"}. Change status`}>
+            <DropdownMenuTrigger asChild onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                aria-label={`Status of ${card.key}: ${status?.name ?? "unknown"}. Change status`}
+              >
                 {badge}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-44" onClick={(e) => e.stopPropagation()}>
               <DropdownMenuLabel className="text-2xs text-muted-foreground">{project?.key} statuses</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={card.status_id} onValueChange={(v) => { const s = statuses.find((x) => x.id === v); if (s) onPick(s); }}>
+              <DropdownMenuRadioGroup
+                value={card.status_id}
+                onValueChange={(v) => {
+                  const s = statuses.find((x) => x.id === v);
+                  if (s) onPick(s);
+                }}
+              >
                 {statuses.map((s) => (
                   <DropdownMenuRadioItem key={s.id} value={s.id} className="gap-2">
                     <StatusIcon category={s.category} color={s.color} className="size-3.5" />

@@ -48,17 +48,19 @@ export default function ForgotPasswordPage() {
     return (
       <Card className="shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-xl"><CheckCircle2 className="size-5 text-emerald-600" /> Password changed</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-xl">
+            <CheckCircle2 className="size-5 text-emerald-600" /> Password changed
+          </CardTitle>
           <CardDescription>You were signed out everywhere else. Sign in with your new password.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <p className="text-sm text-muted-foreground">
-            {done.codesLeft > 0
-              ? `You have ${done.codesLeft} recovery code${done.codesLeft === 1 ? "" : "s"} left.`
-              : "That was your last recovery code."}{" "}
+            {done.codesLeft > 0 ? `You have ${done.codesLeft} recovery code${done.codesLeft === 1 ? "" : "s"} left.` : "That was your last recovery code."}{" "}
             After signing in, you can make new codes in Settings › Profile › Recovery codes.
           </p>
-          <Button asChild className="w-full"><Link href="/sign-in">Sign in</Link></Button>
+          <Button asChild className="w-full">
+            <Link href="/sign-in">Sign in</Link>
+          </Button>
         </CardContent>
       </Card>
     );
@@ -72,7 +74,9 @@ export default function ForgotPasswordPage() {
       </CardHeader>
       <CardContent className="grid gap-6">
         <section aria-labelledby="fp-code" className="grid gap-3">
-          <h2 id="fp-code" className="flex items-center gap-2 text-sm font-semibold"><LifeBuoy className="size-4" /> Use a recovery code</h2>
+          <h2 id="fp-code" className="flex items-center gap-2 text-sm font-semibold">
+            <LifeBuoy className="size-4" /> Use a recovery code
+          </h2>
           <p className="text-xs text-muted-foreground">If you saved recovery codes (Settings › Profile › Recovery codes), use one to set a new password.</p>
           <form onSubmit={submit} className="grid gap-3">
             {error ? (
@@ -86,16 +90,41 @@ export default function ForgotPasswordPage() {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="fp-code-input">Recovery code</Label>
-              <Input id="fp-code-input" autoComplete="one-time-code" spellCheck={false} placeholder="XXXXX-XXXXX" required className="font-mono uppercase tracking-wider" value={code} onChange={(e) => setCode(e.target.value)} />
+              <Input
+                id="fp-code-input"
+                autoComplete="one-time-code"
+                spellCheck={false}
+                placeholder="XXXXX-XXXXX"
+                required
+                className="font-mono uppercase tracking-wider"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="fp-new">New password</Label>
-              <Input id="fp-new" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={tooShort} />
+              <Input
+                id="fp-new"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={tooShort}
+              />
               {tooShort ? <p className="text-xs text-destructive">At least 10 characters</p> : null}
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="fp-confirm">Repeat new password</Label>
-              <Input id="fp-confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-invalid={mismatch} />
+              <Input
+                id="fp-confirm"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                aria-invalid={mismatch}
+              />
               {mismatch ? <p className="text-xs text-destructive">Doesn&apos;t match</p> : null}
             </div>
             <Button type="submit" disabled={!ok || busy} className="w-full">
@@ -105,19 +134,29 @@ export default function ForgotPasswordPage() {
         </section>
 
         <section aria-labelledby="fp-admin" className="grid gap-1.5 border-t pt-4">
-          <h2 id="fp-admin" className="flex items-center gap-2 text-sm font-semibold"><UserCog className="size-4" /> No recovery code?</h2>
+          <h2 id="fp-admin" className="flex items-center gap-2 text-sm font-semibold">
+            <UserCog className="size-4" /> No recovery code?
+          </h2>
           <p className="text-xs text-muted-foreground">Ask a workspace admin for help.</p>
         </section>
 
         <section aria-labelledby="fp-tech" className="grid gap-1.5 border-t pt-4">
-          <h2 id="fp-tech" className="flex items-center gap-2 text-sm font-semibold"><Wrench className="size-4" /> Locked out as the only admin?</h2>
+          <h2 id="fp-tech" className="flex items-center gap-2 text-sm font-semibold">
+            <Wrench className="size-4" /> Locked out as the only admin?
+          </h2>
           <p className="text-xs text-muted-foreground">
             Whoever set up Workloop can reset a password in Supabase.{" "}
-            <a href={RESET_GUIDE} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-4">Step-by-step guide</a>
+            <a href={RESET_GUIDE} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-4">
+              Step-by-step guide
+            </a>
           </p>
         </section>
 
-        <p className="text-center text-xs text-muted-foreground"><Link href="/sign-in" className="underline underline-offset-4">Back to sign in</Link></p>
+        <p className="text-center text-xs text-muted-foreground">
+          <Link href="/sign-in" className="underline underline-offset-4">
+            Back to sign in
+          </Link>
+        </p>
       </CardContent>
     </Card>
   );

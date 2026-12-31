@@ -7,10 +7,7 @@ import { issueRecoveryCodes } from "@/lib/server/recovery-codes";
 
 /** How many of my recovery codes are left, and when they were made (WL-74). */
 export const GET = route({}, async ({ user }) => {
-  const { data, error } = await createServiceClient()
-    .from("recovery_codes")
-    .select("created_at, used_at")
-    .eq("user_id", user.id);
+  const { data, error } = await createServiceClient().from("recovery_codes").select("created_at, used_at").eq("user_id", user.id);
   if (error) throw new ApiError("internal", "Couldn't load your recovery codes");
   const rows = data ?? [];
   return {

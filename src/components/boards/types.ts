@@ -21,7 +21,15 @@ export type BoardRow = {
   owner: PersonMini | null;
 };
 
-export type BoardStatus = { id: string; project_id: string; name: string; category: StatusCategory; color: string | null; position: number; wip_limit: number | null };
+export type BoardStatus = {
+  id: string;
+  project_id: string;
+  name: string;
+  category: StatusCategory;
+  color: string | null;
+  position: number;
+  wip_limit: number | null;
+};
 export type BoardProject = { id: string; key: string; name: string; icon: string | null; color: string | null };
 export type BoardCard = Card & { project_id: string };
 

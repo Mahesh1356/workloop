@@ -39,7 +39,13 @@ export function BoardsOverview() {
     const rows = (boards ?? []).filter(
       (b) => !needle || b.name.toLowerCase().includes(needle) || (b.project_keys ?? []).some((k) => k.toLowerCase().includes(needle)),
     );
-    const sorted = orderByShortcuts(rows, "board", (b) => b.id, shortcuts, (b) => b.name);
+    const sorted = orderByShortcuts(
+      rows,
+      "board",
+      (b) => b.id,
+      shortcuts,
+      (b) => b.name,
+    );
     const isStarred = (b: BoardRow) => sorted.starred.has(b.id);
     return {
       starred: sorted.starred,
@@ -52,7 +58,9 @@ export function BoardsOverview() {
   const show = (list: BoardRow[]) =>
     view === "grid" ? (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {list.map((b) => <BoardCardTile key={b.id} b={b} starred={starred.has(b.id)} projects={projects ?? []} />)}
+        {list.map((b) => (
+          <BoardCardTile key={b.id} b={b} starred={starred.has(b.id)} projects={projects ?? []} />
+        ))}
       </div>
     ) : (
       <BoardList rows={list} starred={starred} projects={projects ?? []} />
@@ -64,13 +72,23 @@ export function BoardsOverview() {
         icon={<PageIcon icon={Columns3} />}
         title="Boards"
         description="Combined boards show tickets from several projects on one board"
-        actions={<Button size="sm" onClick={() => setOpen(true)}><Plus /> New board</Button>}
+        actions={
+          <Button size="sm" onClick={() => setOpen(true)}>
+            <Plus /> New board
+          </Button>
+        }
       />
       <PageBody className="space-y-6">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search boards or project keys" className="h-8 pl-8" aria-label="Search boards" />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search boards or project keys"
+              className="h-8 pl-8"
+              aria-label="Search boards"
+            />
           </div>
           <ViewToggle className="ml-auto shrink-0" value={view} onChange={setView} />
         </div>
@@ -82,19 +100,37 @@ export function BoardsOverview() {
         ) : !boards?.length ? (
           <Empty className="border">
             <EmptyHeader>
-              <EmptyMedia variant="icon"><Columns3 /></EmptyMedia>
+              <EmptyMedia variant="icon">
+                <Columns3 />
+              </EmptyMedia>
               <EmptyTitle>No boards yet</EmptyTitle>
               <EmptyDescription>Make a board for tickets from several projects, like a team that works across them.</EmptyDescription>
             </EmptyHeader>
-            <EmptyContent><Button onClick={() => setOpen(true)}><Plus /> New board</Button></EmptyContent>
+            <EmptyContent>
+              <Button onClick={() => setOpen(true)}>
+                <Plus /> New board
+              </Button>
+            </EmptyContent>
           </Empty>
         ) : !top.length && !mine.length && !shared.length ? (
           <p className="py-8 text-center text-sm text-muted-foreground">No boards match “{q}”.</p>
         ) : (
           <div className="space-y-8">
-            {top.length ? <ListGroup title="Starred" count={top.length} icon={<StarredIcon />}>{show(top)}</ListGroup> : null}
-            {mine.length ? <ListGroup title="Your boards" count={mine.length}>{show(mine)}</ListGroup> : null}
-            {shared.length ? <ListGroup title="Shared with you" count={shared.length}>{show(shared)}</ListGroup> : null}
+            {top.length ? (
+              <ListGroup title="Starred" count={top.length} icon={<StarredIcon />}>
+                {show(top)}
+              </ListGroup>
+            ) : null}
+            {mine.length ? (
+              <ListGroup title="Your boards" count={mine.length}>
+                {show(mine)}
+              </ListGroup>
+            ) : null}
+            {shared.length ? (
+              <ListGroup title="Shared with you" count={shared.length}>
+                {show(shared)}
+              </ListGroup>
+            ) : null}
           </div>
         )}
       </PageBody>
@@ -107,7 +143,11 @@ export function BoardsOverview() {
 function ProjectChips({ b, projects, max = 6 }: { b: BoardRow; projects: ProjectLite[]; max?: number }) {
   const keys = b.project_keys ?? [];
   if (!keys.length) {
-    return <span className="block truncate font-mono text-2xs text-muted-foreground" title={b.wql}>{b.wql || "All tickets you can see"}</span>;
+    return (
+      <span className="block truncate font-mono text-2xs text-muted-foreground" title={b.wql}>
+        {b.wql || "All tickets you can see"}
+      </span>
+    );
   }
   const shown = keys.slice(0, max);
   return (
@@ -115,7 +155,11 @@ function ProjectChips({ b, projects, max = 6 }: { b: BoardRow; projects: Project
       {shown.map((k) => {
         const p = projects.find((x) => x.key === k);
         return (
-          <span key={k} title={p?.name ?? k} className="inline-flex h-5 items-center gap-1 rounded-md border bg-background px-1 pr-1.5 text-2xs font-medium text-muted-foreground">
+          <span
+            key={k}
+            title={p?.name ?? k}
+            className="inline-flex h-5 items-center gap-1 rounded-md border bg-background px-1 pr-1.5 text-2xs font-medium text-muted-foreground"
+          >
             {p ? <ProjectIcon project={p} className="size-3.5 rounded-[4px] text-[7px]" /> : null}
             <span className="font-mono">{k}</span>
           </span>
@@ -128,11 +172,19 @@ function ProjectChips({ b, projects, max = 6 }: { b: BoardRow; projects: Project
 
 function SharedIcon({ b }: { b: BoardRow }) {
   const shared = b.mine ? !!b.shares && (b.shares.everyone || b.shares.teams.length > 0 || b.shares.people.length > 0) : true;
-  const label = !b.mine ? `Shared by ${b.owner?.display_name ?? "someone"}` : shared ? (b.shares?.everyone ? "Shared with everyone" : "Shared with some people") : "Private: only you";
+  const label = !b.mine
+    ? `Shared by ${b.owner?.display_name ?? "someone"}`
+    : shared
+      ? b.shares?.everyone
+        ? "Shared with everyone"
+        : "Shared with some people"
+      : "Private: only you";
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="text-muted-foreground" aria-label={label}>{shared ? <Users className="size-3.5" /> : <Lock className="size-3.5" />}</span>
+        <span className="text-muted-foreground" aria-label={label}>
+          {shared ? <Users className="size-3.5" /> : <Lock className="size-3.5" />}
+        </span>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
@@ -161,7 +213,9 @@ function BoardCardTile({ b, starred, projects }: { b: BoardRow; starred: boolean
     >
       <span className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-brand/10 to-transparent opacity-70 transition-opacity group-hover:opacity-100" />
       <div className="relative flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand ring-1 ring-inset ring-brand/15"><Columns3 className="size-5" /></span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand ring-1 ring-inset ring-brand/15">
+          <Columns3 className="size-5" />
+        </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h3 className="truncate text-sm font-semibold">{b.name}</h3>
@@ -171,11 +225,16 @@ function BoardCardTile({ b, starred, projects }: { b: BoardRow; starred: boolean
         </div>
         <StarButton kind="board" id={b.id} name={b.name} starred={starred} className="-mt-1 -mr-1" />
       </div>
-      <div className="relative min-h-[2.75rem]"><ProjectChips b={b} projects={projects} /></div>
+      <div className="relative min-h-[2.75rem]">
+        <ProjectChips b={b} projects={projects} />
+      </div>
       <div className="relative flex items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
         <Who b={b} />
         {home ? (
-          <span className="flex min-w-0 items-center gap-1" title={`Shown under ${home.name}`}><ProjectIcon project={home} className="size-4 rounded-sm text-[8px]" /><span className="truncate">{home.name}</span></span>
+          <span className="flex min-w-0 items-center gap-1" title={`Shown under ${home.name}`}>
+            <ProjectIcon project={home} className="size-4 rounded-sm text-[8px]" />
+            <span className="truncate">{home.name}</span>
+          </span>
         ) : (
           <span className="shrink-0">{relativeTime(b.updated_at)}</span>
         )}
@@ -193,18 +252,31 @@ function BoardList({ rows, starred, projects }: { rows: BoardRow[]; starred: Set
         return (
           <li key={b.id} className="group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-accent/40">
             <Link href={`/boards/${b.id}`} data-testid="board-row" className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand ring-1 ring-inset ring-brand/15"><Columns3 className="size-4" /></span>
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand ring-1 ring-inset ring-brand/15">
+                <Columns3 className="size-4" />
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate text-sm font-semibold">{b.name}</span>
                   <SharedIcon b={b} />
                 </div>
-                <div className="mt-1"><ProjectChips b={b} projects={projects} max={4} /></div>
+                <div className="mt-1">
+                  <ProjectChips b={b} projects={projects} max={4} />
+                </div>
               </div>
               <span className="hidden w-40 shrink-0 items-center gap-1.5 text-xs text-muted-foreground md:flex">
-                {home ? <><ProjectIcon project={home} className="size-4 rounded-sm text-[8px]" /><span className="truncate">{home.name}</span></> : <span className="text-muted-foreground/70">No home project</span>}
+                {home ? (
+                  <>
+                    <ProjectIcon project={home} className="size-4 rounded-sm text-[8px]" />
+                    <span className="truncate">{home.name}</span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground/70">No home project</span>
+                )}
               </span>
-              <span className="hidden w-32 shrink-0 text-xs text-muted-foreground sm:flex"><Who b={b} /></span>
+              <span className="hidden w-32 shrink-0 text-xs text-muted-foreground sm:flex">
+                <Who b={b} />
+              </span>
               <span className="hidden w-24 shrink-0 truncate text-right text-xs text-muted-foreground lg:block">{relativeTime(b.updated_at)}</span>
             </Link>
             <StarButton kind="board" id={b.id} name={b.name} starred={starred.has(b.id)} />

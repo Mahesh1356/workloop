@@ -73,9 +73,15 @@ export function BoardSettings({ open, onOpenChange, data }: { open: boolean; onO
                 <TabsTrigger value="columns">Columns</TabsTrigger>
                 <TabsTrigger value="sharing">Sharing</TabsTrigger>
               </TabsList>
-              <TabsContent value="board"><GeneralForm data={data} onDone={() => onOpenChange(false)} /></TabsContent>
-              <TabsContent value="columns"><ColumnsForm data={data} onDone={() => onOpenChange(false)} /></TabsContent>
-              <TabsContent value="sharing"><ShareForm board={board} onDone={() => onOpenChange(false)} /></TabsContent>
+              <TabsContent value="board">
+                <GeneralForm data={data} onDone={() => onOpenChange(false)} />
+              </TabsContent>
+              <TabsContent value="columns">
+                <ColumnsForm data={data} onDone={() => onOpenChange(false)} />
+              </TabsContent>
+              <TabsContent value="sharing">
+                <ShareForm board={board} onDone={() => onOpenChange(false)} />
+              </TabsContent>
             </Tabs>
           ) : (
             <div className="space-y-2 px-5 py-4">
@@ -108,7 +114,10 @@ function GeneralForm({ data, onDone }: { data: CombinedBoardData; onDone: () => 
     save.mutate(
       { version: board.version, name: name.trim(), wql, project_id: home === "none" ? null : home, swimlane: lanes },
       {
-        onSuccess: () => { toast.success("Board saved"); onDone(); },
+        onSuccess: () => {
+          toast.success("Board saved");
+          onDone();
+        },
         onError: (e) => setProblem(errorText(e)),
       },
     );
@@ -123,25 +132,47 @@ function GeneralForm({ data, onDone }: { data: CombinedBoardData; onDone: () => 
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="board-wql">Which tickets (WQL)</Label>
-          <Textarea id="board-wql" value={wql} onChange={(e) => setWql(e.target.value)} rows={3} className="font-mono text-xs" placeholder="project IN (WEB, APP) AND sprint IN openSprints()" spellCheck={false} />
+          <Textarea
+            id="board-wql"
+            value={wql}
+            onChange={(e) => setWql(e.target.value)}
+            rows={3}
+            className="font-mono text-xs"
+            placeholder="project IN (WEB, APP) AND sprint IN openSprints()"
+            spellCheck={false}
+          />
           <p className="text-xs text-muted-foreground">Leave it empty for every ticket you can see. Viewers only see tickets they may see.</p>
-          {problem ? <p className="text-xs text-destructive" role="alert">{problem}</p> : null}
+          {problem ? (
+            <p className="text-xs text-destructive" role="alert">
+              {problem}
+            </p>
+          ) : null}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>Shown under</Label>
             <Select value={home} onValueChange={setHome}>
-              <SelectTrigger className="w-full" aria-label="Shown under"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full" aria-label="Shown under">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Boards only</SelectItem>
-                {(projects ?? []).filter((p) => !p.archived_at).map((p) => <SelectItem key={p.id} value={p.id}>{p.key} · {p.name}</SelectItem>)}
+                {(projects ?? [])
+                  .filter((p) => !p.archived_at)
+                  .map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.key} · {p.name}
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
             <Label>Rows</Label>
             <Select value={lanes} onValueChange={(v) => setLanes(v as BoardRow["swimlane"])}>
-              <SelectTrigger className="w-full" aria-label="Rows"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full" aria-label="Rows">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">None</SelectItem>
                 <SelectItem value="project">By project</SelectItem>
@@ -159,23 +190,36 @@ function GeneralForm({ data, onDone }: { data: CombinedBoardData; onDone: () => 
                 size="sm"
                 variant="destructive"
                 pending={remove.isPending}
-                onClick={() => remove.mutate(board.id, {
-                  onSuccess: () => { toast.success("Board deleted"); router.push(board.project_id ? `/p/${data.projects.find((p) => p.id === board.project_id)?.key ?? ""}` : "/boards"); },
-                  onError: (e) => toast.error("Couldn't delete the board", { description: errorText(e) }),
-                })}
+                onClick={() =>
+                  remove.mutate(board.id, {
+                    onSuccess: () => {
+                      toast.success("Board deleted");
+                      router.push(board.project_id ? `/p/${data.projects.find((p) => p.id === board.project_id)?.key ?? ""}` : "/boards");
+                    },
+                    onError: (e) => toast.error("Couldn't delete the board", { description: errorText(e) }),
+                  })
+                }
               >
                 Yes, delete
               </PendingButton>
-              <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Keep it</Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
+                Keep it
+              </Button>
             </div>
           ) : (
-            <Button size="sm" variant="outline" className="mt-2 text-destructive" onClick={() => setConfirm(true)}><Trash2 /> Delete board</Button>
+            <Button size="sm" variant="outline" className="mt-2 text-destructive" onClick={() => setConfirm(true)}>
+              <Trash2 /> Delete board
+            </Button>
           )}
         </div>
       </div>
       <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background px-5 py-3">
-        <Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button>
-        <PendingButton size="sm" disabled={!changed || !name.trim()} pending={save.isPending} onClick={submit}>Save</PendingButton>
+        <Button variant="ghost" size="sm" onClick={onDone}>
+          Cancel
+        </Button>
+        <PendingButton size="sm" disabled={!changed || !name.trim()} pending={save.isPending} onClick={submit}>
+          Save
+        </PendingButton>
       </div>
     </div>
   );
@@ -192,19 +236,22 @@ function ColumnsForm({ data, onDone }: { data: CombinedBoardData; onDone: () => 
   const changed = JSON.stringify(nextColumns) !== JSON.stringify(board.columns?.length ? board.columns : null);
 
   const update = (i: number, c: Partial<CustomColumn>) => setCols((l) => l.map((x, j) => (j === i ? { ...x, ...c } : x)));
-  const move = (i: number, d: -1 | 1) => setCols((l) => {
-    const n = [...l];
-    const [x] = n.splice(i, 1);
-    n.splice(i + d, 0, x!);
-    return n;
-  });
+  const move = (i: number, d: -1 | 1) =>
+    setCols((l) => {
+      const n = [...l];
+      const [x] = n.splice(i, 1);
+      n.splice(i + d, 0, x!);
+      return n;
+    });
   const toggleStatus = (i: number, name: string) =>
-    setCols((l) => l.map((x, j) => {
-      const has = x.statuses.some((s) => s.toLowerCase() === name.toLowerCase());
-      if (j === i) return { ...x, statuses: has ? x.statuses.filter((s) => s.toLowerCase() !== name.toLowerCase()) : [...x.statuses, name] };
-      // A status sits in one column only.
-      return has ? x : { ...x, statuses: x.statuses.filter((s) => s.toLowerCase() !== name.toLowerCase()) };
-    }));
+    setCols((l) =>
+      l.map((x, j) => {
+        const has = x.statuses.some((s) => s.toLowerCase() === name.toLowerCase());
+        if (j === i) return { ...x, statuses: has ? x.statuses.filter((s) => s.toLowerCase() !== name.toLowerCase()) : [...x.statuses, name] };
+        // A status sits in one column only.
+        return has ? x : { ...x, statuses: x.statuses.filter((s) => s.toLowerCase() !== name.toLowerCase()) };
+      }),
+    );
 
   return (
     <div className="flex flex-col">
@@ -214,14 +261,18 @@ function ColumnsForm({ data, onDone }: { data: CombinedBoardData; onDone: () => 
             <RadioGroupItem value="types" className="mt-0.5" />
             <span>
               <span className="block text-ui font-medium">To do, In progress, Done</span>
-              <span className="block text-xs text-muted-foreground">Works for any mix of projects. A card dropped in a column gets its project&apos;s first status of that type.</span>
+              <span className="block text-xs text-muted-foreground">
+                Works for any mix of projects. A card dropped in a column gets its project&apos;s first status of that type.
+              </span>
             </span>
           </label>
           <label className={cn("flex cursor-pointer items-start gap-3 rounded-lg border p-3", mode === "own" && "border-foreground/30 bg-muted/40")}>
             <RadioGroupItem value="own" className="mt-0.5" />
             <span>
               <span className="block text-ui font-medium">My own columns</span>
-              <span className="block text-xs text-muted-foreground">Group status names from any project, like &quot;In review&quot; and &quot;QA&quot; in one column.</span>
+              <span className="block text-xs text-muted-foreground">
+                Group status names from any project, like &quot;In review&quot; and &quot;QA&quot; in one column.
+              </span>
             </span>
           </label>
         </RadioGroup>
@@ -231,10 +282,43 @@ function ColumnsForm({ data, onDone }: { data: CombinedBoardData; onDone: () => 
             {cols.map((c, i) => (
               <div key={i} className="space-y-2 rounded-lg border p-3" data-testid={`column-editor-${i}`}>
                 <div className="flex items-center gap-1.5">
-                  <Input value={c.name} maxLength={40} onChange={(e) => update(i, { name: e.target.value })} aria-label={`Column ${i + 1} name`} className="h-8" />
-                  <Button size="icon" variant="ghost" className="size-8" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move column ${i + 1} left`}><ArrowUp /></Button>
-                  <Button size="icon" variant="ghost" className="size-8" disabled={i === cols.length - 1} onClick={() => move(i, 1)} aria-label={`Move column ${i + 1} right`}><ArrowDown /></Button>
-                  <Button size="icon" variant="ghost" className="size-8" disabled={cols.length === 1} onClick={() => setCols((l) => l.filter((_, j) => j !== i))} aria-label={`Remove column ${i + 1}`}><X /></Button>
+                  <Input
+                    value={c.name}
+                    maxLength={40}
+                    onChange={(e) => update(i, { name: e.target.value })}
+                    aria-label={`Column ${i + 1} name`}
+                    className="h-8"
+                  />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-8"
+                    disabled={i === 0}
+                    onClick={() => move(i, -1)}
+                    aria-label={`Move column ${i + 1} left`}
+                  >
+                    <ArrowUp />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-8"
+                    disabled={i === cols.length - 1}
+                    onClick={() => move(i, 1)}
+                    aria-label={`Move column ${i + 1} right`}
+                  >
+                    <ArrowDown />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-8"
+                    disabled={cols.length === 1}
+                    onClick={() => setCols((l) => l.filter((_, j) => j !== i))}
+                    aria-label={`Remove column ${i + 1}`}
+                  >
+                    <X />
+                  </Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
                   {c.statuses.map((s) => {
@@ -243,13 +327,22 @@ function ColumnsForm({ data, onDone }: { data: CombinedBoardData; onDone: () => 
                       <span key={s} className="inline-flex h-6 items-center gap-1 rounded-md border px-1.5 text-xs">
                         {st ? <StatusIcon category={st.category} color={st.color} className="size-3" /> : null}
                         {s}
-                        <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => toggleStatus(i, s)} aria-label={`Remove ${s} from ${c.name}`}><X className="size-3" /></button>
+                        <button
+                          type="button"
+                          className="text-muted-foreground hover:text-foreground"
+                          onClick={() => toggleStatus(i, s)}
+                          aria-label={`Remove ${s} from ${c.name}`}
+                        >
+                          <X className="size-3" />
+                        </button>
                       </span>
                     );
                   })}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button size="sm" variant="ghost" className="h-6 px-1.5 text-xs text-muted-foreground"><Plus className="size-3" /> Status <ChevronDown className="size-3" /></Button>
+                      <Button size="sm" variant="ghost" className="h-6 px-1.5 text-xs text-muted-foreground">
+                        <Plus className="size-3" /> Status <ChevronDown className="size-3" />
+                      </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="max-h-72 min-w-48 overflow-y-auto">
                       <DropdownMenuLabel className="text-2xs text-muted-foreground">Statuses on this board</DropdownMenuLabel>
@@ -272,27 +365,46 @@ function ColumnsForm({ data, onDone }: { data: CombinedBoardData; onDone: () => 
                 </div>
               </div>
             ))}
-            <Button size="sm" variant="outline" disabled={cols.length >= 12} onClick={() => setCols((l) => [...l, { name: `Column ${l.length + 1}`, statuses: [] }])}><Plus /> Add column</Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={cols.length >= 12}
+              onClick={() => setCols((l) => [...l, { name: `Column ${l.length + 1}`, statuses: [] }])}
+            >
+              <Plus /> Add column
+            </Button>
             {unmapped.length ? (
               <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground" data-testid="unmapped-statuses">
                 Not on the board: {unmapped.join(", ")}. Tickets in these statuses are hidden until you add them to a column.
               </p>
             ) : (
-              <p className="flex items-center gap-1 text-xs text-muted-foreground"><Check className="size-3.5" /> Every status on this board has a column.</p>
+              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Check className="size-3.5" /> Every status on this board has a column.
+              </p>
             )}
           </div>
         ) : null}
       </div>
       <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background px-5 py-3">
-        <Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button>
+        <Button variant="ghost" size="sm" onClick={onDone}>
+          Cancel
+        </Button>
         <PendingButton
           size="sm"
           disabled={!changed || (mode === "own" && cols.some((c) => !c.name.trim()))}
           pending={save.isPending}
-          onClick={() => save.mutate({ version: board.version, columns: nextColumns }, {
-            onSuccess: () => { toast.success("Columns saved"); onDone(); },
-            onError: (e) => toast.error("Couldn't save the columns", { description: errorText(e) }),
-          })}
+          onClick={() =>
+            save.mutate(
+              { version: board.version, columns: nextColumns },
+              {
+                onSuccess: () => {
+                  toast.success("Columns saved");
+                  onDone();
+                },
+                onError: (e) => toast.error("Couldn't save the columns", { description: errorText(e) }),
+              },
+            )
+          }
         >
           Save
         </PendingButton>
@@ -324,22 +436,32 @@ function ShareForm({ board, onDone }: { board: BoardRow; onDone: () => void }) {
         <div className="flex items-start gap-3">
           <Globe className="mt-0.5 size-4 text-muted-foreground" />
           <div className="min-w-0 flex-1">
-            <Label htmlFor="board-share-everyone" className="text-sm font-medium">Everyone in the workspace</Label>
+            <Label htmlFor="board-share-everyone" className="text-sm font-medium">
+              Everyone in the workspace
+            </Label>
             <p className="text-xs text-muted-foreground">They see it read-only, with only the tickets they may see.</p>
           </div>
           <Switch id="board-share-everyone" checked={everyone} onCheckedChange={setEveryone} />
         </div>
       </section>
       <section className="space-y-2 border-b px-5 py-4">
-        <p className="flex items-center gap-2 text-sm font-medium"><Users className="size-4 text-muted-foreground" /> Teams</p>
-        {!teams ? <Skeleton className="h-16 w-full" /> : !teams.length ? <p className="text-xs text-muted-foreground">No teams yet.</p> : (
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <Users className="size-4 text-muted-foreground" /> Teams
+        </p>
+        {!teams ? (
+          <Skeleton className="h-16 w-full" />
+        ) : !teams.length ? (
+          <p className="text-xs text-muted-foreground">No teams yet.</p>
+        ) : (
           <ul className="space-y-1">
             {teams.map((t) => (
               <li key={t.id}>
                 <label className="flex items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted/60">
                   <Checkbox checked={teamIds.includes(t.id)} onCheckedChange={() => setTeamIds((l) => toggle(l, t.id))} />
                   <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                  <span className="text-xs text-muted-foreground">{t.members.length} {t.members.length === 1 ? "person" : "people"}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t.members.length} {t.members.length === 1 ? "person" : "people"}
+                  </span>
                 </label>
               </li>
             ))}
@@ -359,19 +481,35 @@ function ShareForm({ board, onDone }: { board: BoardRow; onDone: () => void }) {
               </label>
             </li>
           ))}
-          {!people ? <li><Skeleton className="h-24 w-full" /></li> : matches.length === 0 ? <li className="px-1 py-2 text-xs text-muted-foreground">No one found.</li> : null}
+          {!people ? (
+            <li>
+              <Skeleton className="h-24 w-full" />
+            </li>
+          ) : matches.length === 0 ? (
+            <li className="px-1 py-2 text-xs text-muted-foreground">No one found.</li>
+          ) : null}
         </ul>
       </section>
       <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-background px-5 py-3">
-        <Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button>
+        <Button variant="ghost" size="sm" onClick={onDone}>
+          Cancel
+        </Button>
         <PendingButton
           size="sm"
           disabled={!changed}
           pending={share.isPending}
-          onClick={() => share.mutate({ everyone, teams: teamIds, people: peopleIds }, {
-            onSuccess: () => { toast.success("Sharing saved"); onDone(); },
-            onError: (e) => toast.error("Couldn't save sharing", { description: errorText(e) }),
-          })}
+          onClick={() =>
+            share.mutate(
+              { everyone, teams: teamIds, people: peopleIds },
+              {
+                onSuccess: () => {
+                  toast.success("Sharing saved");
+                  onDone();
+                },
+                onError: (e) => toast.error("Couldn't save sharing", { description: errorText(e) }),
+              },
+            )
+          }
         >
           Save
         </PendingButton>

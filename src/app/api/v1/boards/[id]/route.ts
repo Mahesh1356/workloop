@@ -10,10 +10,32 @@ import { BOARD_COLS, checkBoardWql, checkProject, patchBody, sharesOf } from "..
 const params = z.object({ id: z.uuid() });
 
 type Row = {
-  id: string; project_id: string; project_key: string; number: number; key: string; title: string; type_id: string; status_id: string;
-  status_category: "todo" | "in_progress" | "done"; priority: string; priority_id: string | null; assignee_id: string | null; parent_id: string | null;
-  sprint_id: string | null; milestone_id: string | null; story_points: number | null; start_date: string | null; due_date: string | null; rank: string;
-  is_blocked: boolean; completed_at: string | null; version: number; label_ids: string[] | null; children: number | null; children_done: number | null; form_id: string | null;
+  id: string;
+  project_id: string;
+  project_key: string;
+  number: number;
+  key: string;
+  title: string;
+  type_id: string;
+  status_id: string;
+  status_category: "todo" | "in_progress" | "done";
+  priority: string;
+  priority_id: string | null;
+  assignee_id: string | null;
+  parent_id: string | null;
+  sprint_id: string | null;
+  milestone_id: string | null;
+  story_points: number | null;
+  start_date: string | null;
+  due_date: string | null;
+  rank: string;
+  is_blocked: boolean;
+  completed_at: string | null;
+  version: number;
+  label_ids: string[] | null;
+  children: number | null;
+  children_done: number | null;
+  form_id: string | null;
 };
 
 /**
@@ -29,7 +51,9 @@ export const GET = route({ auth: "member", params }, async ({ db, params, user }
   const board = found.data;
   const mine = board.owner_id === user.id;
   const shares = mine ? (await sharesOf(db, [board.id])).get(board.id)! : null;
-  const { data: ownerRow } = mine ? { data: null } : await db.from("profiles").select("user_id,display_name,avatar_path").eq("user_id", board.owner_id).maybeSingle();
+  const { data: ownerRow } = mine
+    ? { data: null }
+    : await db.from("profiles").select("user_id,display_name,avatar_path").eq("user_id", board.owner_id).maybeSingle();
   const head = { board: { ...board, mine, shares, owner: ownerRow ?? null } };
 
   let compiled;
@@ -37,7 +61,18 @@ export const GET = route({ auth: "member", params }, async ({ db, params, user }
     compiled = await checkBoardWql(db, user.id, board.wql);
   } catch (e) {
     if (e instanceof ApiError && e.status === 400) {
-      return { ...head, wql_error: { message: e.message, details: e.details ?? null }, items: [], total: 0, truncated: false, statuses: [], projects: [], types: [], labels: [], people: [] };
+      return {
+        ...head,
+        wql_error: { message: e.message, details: e.details ?? null },
+        items: [],
+        total: 0,
+        truncated: false,
+        statuses: [],
+        projects: [],
+        types: [],
+        labels: [],
+        people: [],
+      };
     }
     throw e;
   }
@@ -65,15 +100,44 @@ export const GET = route({ auth: "member", params }, async ({ db, params, user }
   const parents = new Map(((pa.data ?? []) as unknown as { id: string; key: string; title: string }[]).map((p) => [p.id, p]));
 
   const items = rows.map((i) => ({
-    id: i.id, project_id: i.project_id, number: i.number, key: i.key, title: i.title, status_id: i.status_id, category: i.status_category,
-    priority: i.priority, priority_id: i.priority_id, assignee_id: i.assignee_id, story_points: i.story_points, type_id: i.type_id,
-    labels: i.label_ids ?? [], start_date: i.start_date, due_date: i.due_date, is_blocked: i.is_blocked, rank: i.rank, parent_id: i.parent_id,
-    version: i.version, sprint_id: i.sprint_id, milestone_id: i.milestone_id, completed_at: i.completed_at, children: i.children ?? 0,
-    children_done: i.children_done ?? 0, form_id: i.form_id, parent: i.parent_id ? parents.get(i.parent_id) ?? null : null,
+    id: i.id,
+    project_id: i.project_id,
+    number: i.number,
+    key: i.key,
+    title: i.title,
+    status_id: i.status_id,
+    category: i.status_category,
+    priority: i.priority,
+    priority_id: i.priority_id,
+    assignee_id: i.assignee_id,
+    story_points: i.story_points,
+    type_id: i.type_id,
+    labels: i.label_ids ?? [],
+    start_date: i.start_date,
+    due_date: i.due_date,
+    is_blocked: i.is_blocked,
+    rank: i.rank,
+    parent_id: i.parent_id,
+    version: i.version,
+    sprint_id: i.sprint_id,
+    milestone_id: i.milestone_id,
+    completed_at: i.completed_at,
+    children: i.children ?? 0,
+    children_done: i.children_done ?? 0,
+    form_id: i.form_id,
+    parent: i.parent_id ? (parents.get(i.parent_id) ?? null) : null,
   }));
   return {
-    ...head, wql_error: null, items, total, truncated: total > rows.length,
-    statuses: st.data ?? [], projects: pr.data ?? [], types: ty.data ?? [], labels: lb.data ?? [], people: pe.data ?? [],
+    ...head,
+    wql_error: null,
+    items,
+    total,
+    truncated: total > rows.length,
+    statuses: st.data ?? [],
+    projects: pr.data ?? [],
+    types: ty.data ?? [],
+    labels: lb.data ?? [],
+    people: pe.data ?? [],
   };
 });
 

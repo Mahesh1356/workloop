@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_COLUMNS, boardColumns, columnOf, projectsWql, targetStatus, unmappedStatuses, type StatusLite } from "@/lib/shared/combined-board";
 
-const S = (id: string, project_id: string, name: string, category: StatusLite["category"], position: number): StatusLite => ({ id, project_id, name, category, position });
+const S = (id: string, project_id: string, name: string, category: StatusLite["category"], position: number): StatusLite => ({
+  id,
+  project_id,
+  name,
+  category,
+  position,
+});
 const statuses = [
   S("a1", "A", "Backlog", "todo", 0),
   S("a2", "A", "Selected", "todo", 1),

@@ -16,7 +16,14 @@ describe("combined boards", () => {
     dev = await user("member", "board-dev");
     outsider = await user("member", "board-outsider");
     // dev is only in A; lead is in both.
-    A = await makeProject(lead.id, [{ user_id: lead.id, role: "admin" }, { user_id: dev.id, role: "member" }], "BA");
+    A = await makeProject(
+      lead.id,
+      [
+        { user_id: lead.id, role: "admin" },
+        { user_id: dev.id, role: "member" },
+      ],
+      "BA",
+    );
     B = await makeProject(lead.id, [{ user_id: lead.id, role: "admin" }], "BB");
     await addItem(A, lead.id, { title: "A one" });
     await addItem(A, lead.id, { title: "A two", status_id: A.statuses.review });
@@ -66,7 +73,11 @@ describe("combined boards", () => {
 
   it("saves columns and rows with a version check, and reports a query that stopped working", async () => {
     const b = (await lead.api.post("/boards", { name: "Cols", wql: `project = ${A.key}` })).body.board;
-    const columns = [{ name: "Ready", statuses: ["To do"] }, { name: "Review", statuses: ["In review", "In progress"] }, { name: "Shipped", statuses: ["Done"] }];
+    const columns = [
+      { name: "Ready", statuses: ["To do"] },
+      { name: "Review", statuses: ["In review", "In progress"] },
+      { name: "Shipped", statuses: ["Done"] },
+    ];
     const saved = await lead.api.patch(`/boards/${b.id}`, { version: b.version, columns, swimlane: "assignee" });
     expect(saved.status).toBe(200);
     expect(saved.body.board).toMatchObject({ columns, swimlane: "assignee" });

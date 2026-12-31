@@ -31,7 +31,11 @@ export function RecoveryCodesSection() {
   const [codes, setCodes] = useState<string[] | null>(null);
   const make = useMutation({
     mutationFn: () => post<{ codes: string[] }>("/profile/recovery-codes", { password }),
-    onSuccess: (r) => { setCodes(r.codes); setAsking(false); setPassword(""); },
+    onSuccess: (r) => {
+      setCodes(r.codes);
+      setAsking(false);
+      setPassword("");
+    },
     onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: sk.recoveryCodes }), qc.invalidateQueries({ queryKey: qk.me })]),
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -60,22 +64,37 @@ export function RecoveryCodesSection() {
         </div>
       </Section>
 
-      <Dialog open={asking} onOpenChange={(o) => { setAsking(o); if (!o) setPassword(""); }}>
+      <Dialog
+        open={asking}
+        onOpenChange={(o) => {
+          setAsking(o);
+          if (!o) setPassword("");
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{none ? "Make recovery codes" : "Make new recovery codes"}</DialogTitle>
-            <DialogDescription>
-              {none ? "Enter your password to continue." : "Your old codes stop working. Enter your password to continue."}
-            </DialogDescription>
+            <DialogDescription>{none ? "Enter your password to continue." : "Your old codes stop working. Enter your password to continue."}</DialogDescription>
           </DialogHeader>
-          <form id="rc-form" className="grid gap-1.5" onSubmit={(e) => { e.preventDefault(); if (password) make.mutate(); }}>
+          <form
+            id="rc-form"
+            className="grid gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (password) make.mutate();
+            }}
+          >
             <input type="email" autoComplete="username" className="hidden" readOnly value="" />
             <Label htmlFor="rc-password">Current password</Label>
             <Input id="rc-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
           </form>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAsking(false)}>Cancel</Button>
-            <Button form="rc-form" type="submit" disabled={!password || make.isPending}>{make.isPending ? <ButtonSpinner /> : null} Make codes</Button>
+            <Button variant="outline" onClick={() => setAsking(false)}>
+              Cancel
+            </Button>
+            <Button form="rc-form" type="submit" disabled={!password || make.isPending}>
+              {make.isPending ? <ButtonSpinner /> : null} Make codes
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

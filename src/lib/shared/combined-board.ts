@@ -57,9 +57,7 @@ export function columnOf(status: Pick<StatusLite, "name" | "category">, columns:
  * ticket's own project that fits the column. Null when that project has none.
  */
 export function targetStatus<S extends StatusLite>(column: BoardColumn, projectId: string, statuses: S[]): S | null {
-  const fits = statuses
-    .filter((s) => s.project_id === projectId && columnOf(s, [column]) === column.id)
-    .sort((a, b) => a.position - b.position);
+  const fits = statuses.filter((s) => s.project_id === projectId && columnOf(s, [column]) === column.id).sort((a, b) => a.position - b.position);
   return fits[0] ?? null;
 }
 
