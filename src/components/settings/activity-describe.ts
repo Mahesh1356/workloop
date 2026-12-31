@@ -26,6 +26,7 @@ const NOUN: Record<string, string> = {
   attachments: "file",
   app_sessions: "phone",
   oauth_grants: "connected app",
+  recovery_codes: "recovery codes",
 };
 
 export const ENTITY_FILTERS = [
@@ -44,6 +45,7 @@ export const ENTITY_FILTERS = [
   { value: "team_members", label: "Team membership" },
   { value: "app_sessions", label: "Phones" },
   { value: "oauth_grants", label: "Connected AI apps" },
+  { value: "recovery_codes", label: "Recovery codes" },
   { value: "workspace_settings", label: "Workspace settings" },
 ];
 
@@ -133,6 +135,10 @@ export function describeActivity(e: ActivityEntry): { verb: string; target: stri
       deactivated: "turned off an account, which disconnected its AI app",
     };
     return { verb: why[String(after.reason ?? "")] ?? "disconnected an AI app", target: e.label };
+  }
+  if (e.entity_type === "recovery_codes") {
+    if (e.summary === "password_reset_with_recovery_code") return { verb: "reset their password with a recovery code, which signed them out everywhere", target: null };
+    return { verb: "made new recovery codes", target: null };
   }
   if (e.entity_type === "comments") {
     if (e.action === "insert") return { verb: "commented on", target };

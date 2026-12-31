@@ -1211,6 +1211,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"recovery_codes": {
+                  Row: {
+                    "code_hash": string,"created_at": string,"id": string,"used_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code_hash": string,"created_at"?: string,"id"?: string,"used_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "code_hash"?: string,"created_at"?: string,"id"?: string,"used_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"roles": {
                   Row: {
                     "base": string,"created_at": string,"description": string,"id": string,"is_system": boolean,"key": string | null,"name": string,"permissions": (string)[],"position": number,"scope": string,"updated_at": string,"version": number
@@ -2090,6 +2104,12 @@ isOneToOne: false
                            },
 "email_digest_result":
 { Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean,"p_requeue"?: boolean,"p_skipped"?: boolean }; Returns: undefined
+                           },
+"recovery_codes_replace":
+{ Args: { "p_hashes": (string)[],"p_user": string }; Returns: number
+                           },
+"recovery_revoke_access":
+{ Args: { "p_user": string }; Returns: Json
                            },
 "usage_active_counts":
 { Args: { "p_day": string }; Returns: { "d1": number,"d30": number,"d7": number,"source": string }[]

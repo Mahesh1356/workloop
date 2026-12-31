@@ -44,10 +44,11 @@ function cap(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** Sign-in (5 per 15 min per IP) and two-step (5 per 5 min) are rate limited; tests sign in a lot. */
+/** Sign-in (5 per 15 min per IP), two-step (5 per 5 min) and recovery (5 per 15 min) are rate limited; tests sign in a lot. */
 export async function clearSignInLimits() {
   await admin.from("rate_limit_hits").delete().like("key", "signin:%");
   await admin.from("rate_limit_hits").delete().like("key", "mfa:%");
+  await admin.from("rate_limit_hits").delete().like("key", "recover:%");
 }
 
 /** A unique project key, 2–6 uppercase letters. */

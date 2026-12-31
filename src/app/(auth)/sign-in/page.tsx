@@ -2,6 +2,7 @@
 
 import { announceAccount, prepareForNewAccount } from "@/lib/client/account-sync";
 
+import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -95,7 +96,7 @@ function SignInForm() {
           <Button type="submit" disabled={busy} className="w-full">
             {busy ? <Loader2 className="animate-spin" /> : null} Sign in
           </Button>
-          <p className="text-center text-xs text-muted-foreground">Forgot your password? Ask a workspace admin to send you a new invite link.</p>
+          <p className="text-center text-xs text-muted-foreground"><Link href="/forgot-password" className="underline underline-offset-4 hover:text-foreground">Forgot password?</Link></p>
         </form>
       </CardContent>
     </Card>

@@ -8,6 +8,8 @@ import { ApiError } from "./errors";
 export const LIMITS = {
   signin: { limit: 5, window: 15 * 60 },
   mfa: { limit: 5, window: 5 * 60 },
+  /** Forgot password with a recovery code: per address and per email (WL-74). */
+  recover: { limit: 5, window: 15 * 60 },
   api: { limit: 300, window: 60 },
   invite: { limit: 50, window: 60 * 60 },
   invite_email: { limit: 10, window: 60 * 60 },

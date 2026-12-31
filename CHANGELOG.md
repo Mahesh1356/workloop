@@ -10,10 +10,12 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 ### Added
 
 - Combined boards (WL-26): one board for tickets from several projects. Make one from a project's board, from Advanced search (**Save as board**) or from **Boards**. Columns are To do / In progress / Done, or your own columns grouping status names. Each card shows its project and its own status; dropping a card sets the first matching status in the ticket's own project, and clicking the status lets you pick any. Rows by project or assignee, quick filters, stars, and sharing with people, teams or everyone. Boards have their own section in the left menu, and the Boards page has list and card views. See [docs/combined-boards.md](docs/combined-boards.md).
+- Recovery codes for a forgotten password (WL-74): in **Settings › Profile › Recovery codes**, anyone can make 10 one-time codes to copy, download or print. **Forgot password?** on the sign-in page lets you set a new password with one, with no email or admin needed, and signs you out everywhere else. Owners and admins are asked to make theirs. The page also links a step-by-step guide for resetting a password in Supabase when nothing else works.
 
 ### Changed
 
 - Light is the default theme everywhere for new visitors, and the browser bar on phones matches the theme you see instead of your device setting (WL-149). Dark, or System to follow your device, applies once you pick it.
+- The sign-in page's "ask for a new invite link" hint, which didn't work for existing accounts, is now a **Forgot password?** link.
 - Settings › Profile: AI apps are cards that open their setup in a side panel, the same as in Settings › AI connection. A token you just made fills in the steps.
 
 ## [0.4.0] - 2026-12-31
