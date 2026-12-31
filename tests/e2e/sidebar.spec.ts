@@ -19,6 +19,8 @@ test("collapsed sidebar scrolls to icons below the edge on a short window (WL-14
   const last = content.locator('a[href^="/forms/"]').last();
   await expect(last).toBeAttached();
   await expect(last).not.toBeInViewport();
+  // Measure once the sidebar has finished sliding closed.
+  await sidebar.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((x) => x.finished)));
   const footerBefore = await footer.boundingBox();
 
   await content.hover();
