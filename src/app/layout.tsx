@@ -22,10 +22,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f4f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
-  ],
+  // Light by default (WL-149); ThemeColor in providers.tsx switches it when someone picks Dark.
+  themeColor: "#f4f4f5",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

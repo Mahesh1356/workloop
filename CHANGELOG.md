@@ -13,6 +13,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ### Changed
 
+- Light is the default theme everywhere for new visitors, and the browser bar on phones matches the theme you see instead of your device setting (WL-149). Dark, or System to follow your device, applies once you pick it.
 - Settings › Profile: AI apps are cards that open their setup in a side panel, the same as in Settings › AI connection. A token you just made fills in the steps.
 
 ## [0.4.0] - 2026-12-31
