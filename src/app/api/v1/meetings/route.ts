@@ -63,6 +63,15 @@ export const POST = route({ auth: "member", body }, async ({ db, body: b, user, 
     p: { id: b.id, title: b.title, description, ...times, provider: b.provider, external_id: made.externalId, join_url: made.joinUrl },
     p_attendees: ids,
   });
+  if (saved.error?.code === "23505") {
+    // The same request ran twice at once and the other one saved first. The provider handed both
+    // the same event (same id), so keep it: cancelling here would cancel the saved meeting.
+    const first = (await db.rpc("meeting_get", { p_id: b.id })).data as unknown as Meeting | null;
+    if (first?.organizer_id === user.id) return { meeting: first };
+    // Someone else's meeting has this id: the event just made is in my own calendar, so remove it.
+    await cancelEvent(b.provider, token, made.externalId).catch((e) => console.error("[meetings] couldn't undo an event", e));
+    throw conflict("That meeting already exists");
+  }
   if (saved.error) {
     // Don't leave a meeting in people's calendars that Workloop doesn't know about.
     await cancelEvent(b.provider, token, made.externalId).catch((e) => console.error("[meetings] couldn't undo an event", e));

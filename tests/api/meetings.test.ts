@@ -148,6 +148,18 @@ describe("meetings", () => {
     expect((await ben.api.get(`/meetings/${b.id}`)).body.meeting.cancelled_at).toBeTruthy();
   });
 
+  it("the same request sent twice at once makes one meeting and never cancels it", async () => {
+    const b = meeting();
+    const [r1, r2] = await Promise.all([ana.api.post("/meetings", b), ana.api.post("/meetings", b)]);
+    // One made it (201); the other made it too or found it saved (200). Neither fails.
+    for (const r of [r1, r2]) expect([200, 201], JSON.stringify(r.body)).toContain(r.status);
+    expect([r1.status, r2.status]).toContain(201);
+    for (const r of [r1, r2]) expect(r.body.meeting).toMatchObject({ id: b.id, organizer_id: ana.id });
+    expect(google.calls.some((c) => c.method === "DELETE" && c.path.includes(b.id.replaceAll("-", "")))).toBe(false);
+    expect((await admin.from("meetings").select("id,cancelled_at").eq("id", b.id)).data).toEqual([{ id: b.id, cancelled_at: null }]);
+    expect(await notices(ben.id, b.id)).toHaveLength(1);
+  });
+
   it("refuses bad times and people before asking the provider", async () => {
     const before = google.calls.length;
     for (const o of [{ starts_at: at(-2), ends_at: at(-1) }, { starts_at: at(3), ends_at: at(2) }, { attendee_ids: [] }, { attendee_ids: [ana.id] }, { attendee_ids: [guest.id] }, { title: " " }]) {
