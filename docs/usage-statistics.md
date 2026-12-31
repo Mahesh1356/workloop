@@ -73,3 +73,14 @@ no work to normal requests. A failed write or send never breaks the app; it is r
 Tickets record how they were created (`created_via`: `web`, `mobile`, `ai` or
 `automation`). That lets the statistics separate "created by AI, finished by a person" from
 other work.
+
+## For contributors: sending a report by hand
+
+`npm run usage:send-now` sends the pending report straight away instead of waiting for the
+daily run (it refuses to run with `NODE_ENV=production`). In development you can point it at a
+collector on your own machine with `WORKLOOP_USAGE_COLLECTOR_URL=http://localhost:<port>/workloop`;
+only `localhost` addresses are accepted, and production builds ignore the setting.
+
+A day is sent once. The collector replaces a day's report when it gets it again, so the app never
+re-sends a day it already sent; counts that land on such a day (a write racing midnight) move onto
+today and go out with the next report.

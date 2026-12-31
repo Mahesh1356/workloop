@@ -19,6 +19,16 @@ export const USAGE_COLLECTOR_URL = "https://telemetry.seozial.com/workloop";
 export const USAGE_REPORT_URL = `${USAGE_COLLECTOR_URL}/v1/report`;
 export const USAGE_REGISTER_URL = `${USAGE_COLLECTOR_URL}/v1/register`;
 
+/**
+ * Where to send. Always the Workloop collector in production; in development only,
+ * WORKLOOP_USAGE_COLLECTOR_URL may point at a collector on your machine for a local check.
+ */
+export function collectorUrls(e: Record<string, string | undefined> = process.env): { report: string; register: string } {
+  const local = e.NODE_ENV !== "production" ? e.WORKLOOP_USAGE_COLLECTOR_URL?.replace(/\/+$/, "") : undefined;
+  if (local && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(local)) return { report: `${local}/v1/report`, register: `${local}/v1/register` };
+  return { report: USAGE_REPORT_URL, register: USAGE_REGISTER_URL };
+}
+
 type Deployment = (typeof DEPLOYMENTS)[number];
 
 export type UsageReport = {
@@ -177,7 +187,7 @@ async function installKey(db: Db, fetchFn: typeof fetch, id: string, stored: str
       /* WORKLOOP_SECRET changed or the value is damaged: register again */
     }
   }
-  const res = await fetchFn(USAGE_REGISTER_URL, {
+  const res = await fetchFn(collectorUrls().register, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ installation_id: id }),
@@ -218,13 +228,37 @@ const SEND_BUDGET_MS = 25_000;
 /** The collector takes reports for the last 7 days only, so older counts can never be sent. */
 export const MAX_REPORT_AGE_DAYS = 7;
 
-/** Days to send, oldest first: every earlier day still holding counts, plus yesterday. */
-export function daysToSend(counterDays: string[], now: Date): string[] {
+/**
+ * Days to send, oldest first: every earlier day still holding counts, plus yesterday.
+ * A run on day T sends every day before T, so days before `lastSent` went out already and
+ * are never sent again: the collector replaces a day's report, so a second send would wipe it.
+ */
+export function daysToSend(counterDays: string[], now: Date, lastSent: string | null = null): string[] {
   const today = dayOf(now);
   const oldest = daysBefore(now, MAX_REPORT_AGE_DAYS);
-  const days = new Set(counterDays.filter((d) => d < today && d >= oldest));
-  days.add(daysBefore(now, 1));
+  const notSent = (d: string) => !lastSent || d >= lastSent;
+  const days = new Set(counterDays.filter((d) => d < today && d >= oldest && notSent(d)));
+  const yesterday = daysBefore(now, 1);
+  if (notSent(yesterday)) days.add(yesterday);
   return [...days].sort();
+}
+
+/**
+ * Counts that landed on a day already sent (a write racing midnight) move onto today, so they
+ * go out with tomorrow's report instead of replacing the day the collector already has.
+ */
+async function moveLateCounts(db: Db, lastSent: string | null): Promise<void> {
+  if (!lastSent) return;
+  try {
+    const { data, error } = await db.from("usage_counters").select("day,source,event,detail,count").lt("day", lastSent);
+    if (error || !data?.length) return;
+    const events = data.map((r) => ({ source: r.source, event: r.event, detail: r.detail || null, count: r.count }));
+    const moved = await db.rpc("usage_track", { p_events: events, p_active: [] });
+    if (moved.error) return;
+    await db.from("usage_counters").delete().lt("day", lastSent);
+  } catch (e) {
+    console.error("[usage] could not move late counts:", e instanceof Error ? e.message : e);
+  }
 }
 
 /**
@@ -238,10 +272,13 @@ export async function sendUsageStats({
   db,
   fetchFn = fetch,
   now = new Date(),
+  force = false,
 }: {
   db: Db;
   fetchFn?: typeof fetch;
   now?: Date;
+  /** Send now even if already sent today or waiting after a failure (the send-now script). */
+  force?: boolean;
 }): Promise<"sent" | "skipped" | "off" | "retry"> {
   let state: SendState;
   let storedKey: string | null;
@@ -268,10 +305,11 @@ export async function sendUsageStats({
   await flushUsage(db);
   const today = dayOf(now);
   const secret = env.workloopSecret;
-  if (!secret || !shouldSend(state, today, now)) return "skipped";
+  if (!secret || !(force ? state.enabled : shouldSend(state, today, now))) return "skipped";
 
   try {
     await db.rpc("usage_clear", { p_before: daysBefore(now, MAX_REPORT_AGE_DAYS) });
+    await moveLateCounts(db, state.lastSent);
     const { data: rows, error } = await db.from("usage_counters").select("day").lt("day", today);
     if (error) throw new Error(`usage counters: ${error.message}`);
     const id = installationId(secret, env.supabaseUrl ?? "");
@@ -282,11 +320,13 @@ export async function sendUsageStats({
     for (const day of daysToSend(
       (rows ?? []).map((r) => r.day),
       now,
+      state.lastSent,
     )) {
       if (Date.now() > deadline) break;
       const report = await buildReport(db, day, secret);
       const body = JSON.stringify(report);
-      const post = (k: string) => fetchFn(USAGE_REPORT_URL, { method: "POST", headers: signedHeaders(k, body), body, signal: AbortSignal.timeout(10_000) });
+      const post = (k: string) =>
+        fetchFn(collectorUrls().report, { method: "POST", headers: signedHeaders(k, body), body, signal: AbortSignal.timeout(10_000) });
       let res = await post(key);
       if (res.status === 401 && !registeredAgain) {
         // Key missing on their side or changed (e.g. a new master secret): get it again, once.

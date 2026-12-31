@@ -181,3 +181,24 @@ describe("usage statistics: the AI connection", () => {
     spy.mockRestore();
   });
 });
+
+describe("usage statistics: where reports go", () => {
+  it("always uses the Workloop collector in production", async () => {
+    const { collectorUrls } = await import("@/lib/server/usage/report");
+    expect(collectorUrls({ NODE_ENV: "production", WORKLOOP_USAGE_COLLECTOR_URL: "http://localhost:8787/workloop" })).toEqual({
+      report: "https://telemetry.seozial.com/workloop/v1/report",
+      register: "https://telemetry.seozial.com/workloop/v1/register",
+    });
+  });
+
+  it("lets development point at a collector on this machine only", async () => {
+    const { collectorUrls } = await import("@/lib/server/usage/report");
+    expect(collectorUrls({ NODE_ENV: "development", WORKLOOP_USAGE_COLLECTOR_URL: "http://localhost:8787/workloop/" }).report).toBe(
+      "http://localhost:8787/workloop/v1/report",
+    );
+    expect(collectorUrls({ NODE_ENV: "development", WORKLOOP_USAGE_COLLECTOR_URL: "https://evil.example/collect" }).report).toBe(
+      "https://telemetry.seozial.com/workloop/v1/report",
+    );
+    expect(collectorUrls({ NODE_ENV: "development" }).register).toBe("https://telemetry.seozial.com/workloop/v1/register");
+  });
+});

@@ -203,6 +203,12 @@ describe("usage statistics: daily report", () => {
     expect(daysToSend(["2026-12-27", "2026-12-20", "2026-12-23", "2026-12-30"], now)).toEqual(["2026-12-23", "2026-12-27", "2026-12-29"]);
   });
 
+  it("never sends a day that went out already (a run on day T sent every day before T)", () => {
+    const now = new Date("2026-12-30T08:00:00Z");
+    expect(daysToSend(["2026-12-27", "2026-12-29"], now, "2026-12-28")).toEqual(["2026-12-29"]);
+    expect(daysToSend(["2026-12-29"], now, "2026-12-30")).toEqual([]);
+  });
+
   it("turns the snapshot into metrics: exact people counts, ranges for sizes, no names", () => {
     const snap: UsageSnapshot = {
       members: 42,

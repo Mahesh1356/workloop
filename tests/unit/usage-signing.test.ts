@@ -41,11 +41,20 @@ const SNAPSHOT: UsageSnapshot = {
 };
 
 /** A tiny stand-in for the Supabase client: just what the sender calls. */
-function fakeDb(storedKey: string | null = null) {
-  const state = { key: storedKey, deleted: [] as string[], settings: [] as Record<string, unknown>[] };
+function fakeDb(storedKey: string | null = null, { lastSent = null as string | null, days = ["2026-12-29"] } = {}) {
+  const state = {
+    key: storedKey,
+    deleted: [] as string[],
+    deletedBefore: [] as string[],
+    tracked: [] as unknown[],
+    settings: [] as Record<string, unknown>[],
+  };
   const ok = (data: unknown) => Promise.resolve({ data, error: null });
   const db = {
-    rpc: (name: string) => ok(name === "usage_snapshot" ? SNAPSHOT : null),
+    rpc: (name: string, args?: { p_events?: unknown[] }) => {
+      if (name === "usage_track") state.tracked.push(...(args?.p_events ?? []));
+      return ok(name === "usage_snapshot" ? SNAPSHOT : null);
+    },
     from: (table: string) => ({
       select: () => ({
         eq: () =>
@@ -55,16 +64,20 @@ function fakeDb(storedKey: string | null = null) {
                 single: () =>
                   ok({
                     usage_stats_enabled: true,
-                    usage_stats_last_sent: null,
+                    usage_stats_last_sent: lastSent,
                     usage_stats_next_try_at: null,
                     usage_stats_attempts: 0,
                     usage_stats_key: state.key,
                   }),
               }
             : ok([{ source: "web", event: "page_viewed", detail: "board", count: 5 }]),
-        lt: () => ok([{ day: "2026-12-29" }]),
+        lt: (_c: string, before: string) =>
+          ok(days.filter((d) => d < before).map((day) => ({ day, source: "web", event: "page_viewed", detail: "board", count: 3 }))),
       }),
-      delete: () => ({ eq: (_c: string, day: string) => (state.deleted.push(day), ok(null)) }),
+      delete: () => ({
+        eq: (_c: string, day: string) => (state.deleted.push(day), ok(null)),
+        lt: (_c: string, before: string) => (state.deletedBefore.push(before), ok(null)),
+      }),
       update: (v: Record<string, unknown>) => ({
         eq: () => {
           state.settings.push(v);
@@ -135,6 +148,31 @@ describe("usage statistics: sending", () => {
     expect(await sendUsageStats({ db, fetchFn, now: NOW })).toBe("retry");
     expect(state.deleted).toEqual([]);
     expect(state.settings.at(-1)).toMatchObject({ usage_stats_attempts: 1 });
+  });
+
+  it("never sends a day again: late counts for a sent day move onto today", async () => {
+    // Last run was on the 29th, so the 28th went out then. A write racing midnight left 3 more on it.
+    const { db, state } = fakeDb(null, { lastSent: "2026-12-29", days: ["2026-12-28", "2026-12-29"] });
+    const sentDays: string[] = [];
+    const fetchFn = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).endsWith("/register")) return json(200, { key: KEY });
+      sentDays.push(JSON.parse(String(init?.body)).day);
+      return json(200, { ok: true });
+    }) as unknown as typeof fetch;
+
+    expect(await sendUsageStats({ db, fetchFn, now: NOW })).toBe("sent");
+    expect(sentDays).toEqual(["2026-12-29"]);
+    expect(state.tracked).toEqual([{ source: "web", event: "page_viewed", detail: "board", count: 3 }]);
+    expect(state.deletedBefore).toEqual(["2026-12-29"]);
+    expect(state.deleted).toEqual(["2026-12-29"]);
+  });
+
+  it("send-now on a day already sent re-sends nothing (it would replace the collector's copy)", async () => {
+    const { db } = fakeDb(null, { lastSent: "2026-12-30", days: [] });
+    const fetchFn = vi.fn(async () => json(200, { key: KEY })) as unknown as typeof fetch;
+
+    expect(await sendUsageStats({ db, fetchFn, now: NOW, force: true })).toBe("sent");
+    expect(vi.mocked(fetchFn).mock.calls.map((c) => String(c[0]))).not.toContain(USAGE_REPORT_URL);
   });
 
   it("keeps the counts when registration is refused", async () => {
