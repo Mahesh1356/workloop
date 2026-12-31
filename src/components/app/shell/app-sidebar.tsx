@@ -298,13 +298,14 @@ function FormsGroup({ active, close }: { active: (href: string) => boolean; clos
         <SidebarMenu>
           {forms.map((f) => (
             <SidebarMenuItem key={f.id}>
-              <SidebarMenuButton asChild isActive={active(`/forms/${f.id}`)} tooltip={f.title}>
+              {/* The count sits left of the star's slot; the extra padding keeps long titles clear of both (WL-145). */}
+              <SidebarMenuButton asChild isActive={active(`/forms/${f.id}`)} tooltip={f.title} className={cn(f.response_count && "group-has-data-[sidebar=menu-action]/menu-item:pr-18")}>
                 <Link href={`/forms/${f.id}`} onClick={close}>
                   <ClipboardList style={{ color: hueIconColor(f.id) }} />
                   <span className="truncate">{f.title}</span>
                 </Link>
               </SidebarMenuButton>
-              {f.response_count ? <SidebarMenuBadge className={cn("text-muted-foreground tabular-nums md:group-hover/menu-item:opacity-0", sorted.starred.has(f.id) && "hidden")}>{f.response_count}</SidebarMenuBadge> : null}
+              {f.response_count ? <SidebarMenuBadge className="right-7 text-muted-foreground">{f.response_count}</SidebarMenuBadge> : null}
               <StarAction kind="form" id={f.id} name={f.title} starred={sorted.starred.has(f.id)} />
             </SidebarMenuItem>
           ))}
