@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { z, type ZodType } from "zod";
 import { attachMcpAuth, refusal, scopeFor, type McpAuth, type McpScope } from "./mcp-auth";
 import { API_ROUTES } from "./api-registry";
+import { API_GROUPS, firstSentence, groupOf } from "./mcp-tree";
 import { restoreState, fromB64, toB64 } from "@/app/api/v1/docs/_lib/yjs";
 import * as docsRoute from "@/app/api/v1/docs/route";
 import * as docSaveRoute from "@/app/api/v1/docs/[id]/save/route";
@@ -54,7 +55,7 @@ type ToolArgs = {
   assignee?: string; text?: string; include_done?: boolean; key?: string; doc_id?: string; space_id?: string;
   title?: string; description?: string; type?: string; priority?: string; due_date?: string | null;
   story_points?: number | null; parent?: string; parent_id?: string; images?: unknown; search?: string;
-  path?: string; method?: string; body?: unknown;
+  path?: string; method?: string; body?: unknown; group?: string;
 };
 
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -515,7 +516,7 @@ export const TOOLS: Tool[] = [
   {
     name: "create_doc",
     title: "Create a docs page",
-    description: "Create a page in a docs space, optionally under a parent page, with text in plain text or simple Markdown.",
+    description: "Create a page in a docs space, optionally under a parent page, with text in plain text or simple Markdown: headings (#, ##, ###), bullets (- ) and to-dos (- [ ] ) only. Other Markdown such as **bold**, `code`, links and tables shows as typed. For formatting, create the page, then save Tiptap JSON with api_request POST /docs/{id}/content (its inputs list the blocks and marks).",
     scope: "write",
     inputSchema: {
       type: "object",
@@ -545,7 +546,7 @@ export const TOOLS: Tool[] = [
   {
     name: "update_doc",
     title: "Edit a docs page",
-    description: "Replace a page's text (plain text or simple Markdown) and/or rename it. People editing the page live see the change merge in; older versions stay in the page history.",
+    description: "Replace a page's text (plain text or simple Markdown: headings, bullets and to-dos only; for bold, code, links or tables save Tiptap JSON with api_request POST /docs/{id}/content) and/or rename it. People editing the page live see the change merge in; older versions stay in the page history.",
     scope: "write",
     inputSchema: { type: "object", properties: { doc_id: str("Page id"), text: str("New full text of the page"), title: str("New title") }, required: ["doc_id"] },
     run: async (ctx, a) => {
@@ -570,12 +571,14 @@ export const TOOLS: Tool[] = [
     name: "api_reference",
     title: "Workloop API reference",
     description:
-      "List every Workloop action the api_request tool can run (projects, tickets, sprints, milestones, labels, statuses, types, custom fields, docs, spaces, people, invites, teams, media, settings, notifications, dashboards). " +
-      "Call with search to filter, or with path (and method) to get the exact inputs for one action.",
+      "Find the Workloop action to run with api_request, one step at a time to keep answers small: " +
+      "call with no arguments for the groups (tickets, projects, sprints, docs, forms, people…), then with group for that group's actions, then with path (and method) for one action's exact inputs. " +
+      "search jumps straight to actions whose path or description has a word.",
     scope: "read",
     inputSchema: {
       type: "object",
       properties: {
+        group: str("A group id from the list of groups, e.g. tickets, docs, planning"),
         search: str("A word to filter by, e.g. sprint, member, invite, label"),
         path: str("One path from the list, e.g. /projects/[key]/sprints"),
         method: { type: "string", enum: ["GET", "POST", "PATCH", "PUT", "DELETE"] },
@@ -584,7 +587,7 @@ export const TOOLS: Tool[] = [
     run: async (_ctx, a) => {
       if (a.path) {
         const entry = API_ROUTES.find((r) => r.path === a.path);
-        if (!entry) throw new ToolError(`No action at ${a.path}. Call api_reference without a path to see them all.`);
+        if (!entry) throw new ToolError(`No action at ${a.path}. Call api_reference without arguments to find it.`);
         const mod = await entry.load();
         return entry.methods
           .filter((m) => !a.method || m.method === a.method)
@@ -602,9 +605,22 @@ export const TOOLS: Tool[] = [
             };
           });
       }
-      const q = String(a.search ?? "").toLowerCase();
-      return API_ROUTES.flatMap((r) => r.methods.map((m) => ({ method: m.method, path: r.path, what: m.doc })))
-        .filter((x) => !q || x.path.toLowerCase().includes(q) || x.what.toLowerCase().includes(q));
+      const actions = (routes: typeof API_ROUTES) => routes.flatMap((r) => r.methods.map((m) => ({ method: m.method, path: r.path, what: firstSentence(m.doc) })));
+      if (a.group) {
+        const g = API_GROUPS.find((x) => x.id === a.group);
+        if (!g) throw new ToolError(`No group ${a.group}. Call api_reference without arguments to see the groups.`);
+        return { group: g.id, name: g.name, actions: actions(API_ROUTES.filter((r) => groupOf(r.path) === g)), next: "Call api_reference with path (and method) for an action's exact inputs." };
+      }
+      if (a.search) {
+        const q = String(a.search).toLowerCase();
+        return API_ROUTES.flatMap((r) =>
+          r.methods.filter((m) => r.path.toLowerCase().includes(q) || m.doc.toLowerCase().includes(q)).map((m) => ({ method: m.method, path: r.path, what: firstSentence(m.doc) })),
+        );
+      }
+      return {
+        groups: API_GROUPS.map((g) => ({ group: g.id, name: g.name, what: g.what, actions: API_ROUTES.filter((r) => groupOf(r.path) === g).reduce((n, r) => n + r.methods.length, 0) })),
+        next: "Call api_reference with group for that group's actions.",
+      };
     },
   },
   {
