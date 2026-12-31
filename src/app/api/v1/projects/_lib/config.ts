@@ -33,6 +33,15 @@ async function rowOf(db: Db, table: Table, projectId: string, id: string, label:
 }
 
 /** List + create handlers for /projects/[key]/<things>. */
+/** Which part of a project's setup a list belongs to, for usage statistics (WL-55). */
+const CUSTOMISED_PART: Record<string, string> = {
+  statuses: "statuses",
+  work_item_types: "types",
+  labels: "labels",
+  project_priorities: "priorities",
+  custom_fields: "fields",
+};
+
 export function listCreate(spec: Spec) {
   const GET = route({ params: keyParams }, async ({ db, params }) => {
     const ref = await resolveProject(db, params.key);
@@ -41,7 +50,7 @@ export function listCreate(spec: Spec) {
     return { items: must(await q) };
   });
 
-  const POST = route({ params: keyParams, body: spec.create }, async ({ db, params, body }) => {
+  const POST = route({ usage: `project_customised:${CUSTOMISED_PART[spec.table] ?? "fields"}`, params: keyParams, body: spec.create }, async ({ db, params, body }) => {
     const ref = await resolveProject(db, params.key, spec.writeRole);
     const row: Record<string, unknown> = { ...body, project_id: ref.id };
     if (spec.positioned && row.position === undefined) {

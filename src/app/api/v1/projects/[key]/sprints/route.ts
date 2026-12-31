@@ -18,7 +18,7 @@ const body = z.object({
 });
 
 /** Create a sprint. Defaults: "<KEY> Sprint N", starting next week start (or after the last planned sprint). */
-export const POST = route({ params: keyParams, body }, async ({ db, params, body: b }) => {
+export const POST = route({ usage: "sprint_created", params: keyParams, body }, async ({ db, params, body: b }) => {
   const project = await loadProject(db, params.key);
   const sprint = rpcData(await db.rpc("planning_create_sprint", { p_project: project.id, p: b }));
   return Response.json({ sprint }, { status: 201 });

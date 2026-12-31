@@ -3,7 +3,7 @@
 import Link from "@/components/app/link";
 import { NavOutlet, useNavPath } from "@/components/app/shell/nav-pending";
 import type { CSSProperties, ReactNode } from "react";
-import { Activity, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Mail, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
+import { Activity, BarChart3, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Mail, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
 import { useMe } from "@/lib/client/hooks";
 import { can } from "./roles-hooks";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ export const SETTINGS_NAV: NavItem[] = [
   { href: "/settings/chat-apps", label: "Chat apps", icon: MessagesSquare, perm: "settings.manage", group: "workspace" },
   { href: "/settings/email", label: "Email", icon: Mail, perm: "settings.manage", group: "workspace" },
   { href: "/settings/updates", label: "Updates", icon: Download, perm: "settings.manage", group: "workspace" },
+  { href: "/settings/privacy", label: "Privacy", icon: BarChart3, perm: "settings.manage", group: "workspace" },
   { href: "/settings/profile", label: "Profile", icon: CircleUser, group: "account" },
   { href: "/settings/notifications", label: "Notifications", icon: Bell, group: "account" },
   { href: "/settings/about", label: "About", icon: Info, group: "account" },

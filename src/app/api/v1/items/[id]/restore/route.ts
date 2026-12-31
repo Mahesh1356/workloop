@@ -3,7 +3,7 @@ import { ApiError, fromDbError, notFound } from "@/lib/api/errors";
 import { idParam, loadItemRow } from "../../_lib/items";
 
 /** Restore a ticket from Trash (project admins; enforced by a DB trigger). */
-export const POST = route({ params: idParam }, async ({ db, params }) => {
+export const POST = route({ usage: "ticket_restored", params: idParam }, async ({ db, params }) => {
   const r = await db.from("work_items").update({ deleted_at: null }).eq("id", params.id).not("deleted_at", "is", null).select("id");
   if (r.error) throw fromDbError(r.error);
   if (!r.data.length) {

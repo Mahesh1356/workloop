@@ -7,6 +7,7 @@ import { EmailError, openMailer } from "./smtp";
 import { loadEmail, recordEmailResult } from "./store";
 import { unsubscribeLinks } from "./unsubscribe";
 import { weeklyEmail, type WeeklyHighlights } from "./weekly-email";
+import { track } from "@/lib/server/usage/track";
 
 /**
  * Notification emails: group waiting notices into emails (public.email_digest_build),
@@ -84,6 +85,7 @@ export async function flushEmail(limit = 20): Promise<number> {
       mailer?.close();
     }
     if (sent) await recordEmailResult({ ok: true });
+    if (sent) track({ event: "email_sent", source: "server", count: sent });
     return sent;
   } catch (e) {
     console.error("[email] sending failed:", e);
@@ -140,6 +142,7 @@ export async function flushWeekly(limit = 20): Promise<number> {
       mailer?.close();
     }
     if (sent) await recordEmailResult({ ok: true });
+    if (sent) track({ event: "email_sent", source: "server", count: sent });
     return sent;
   } catch (e) {
     console.error("[email] weekly summary failed:", e);

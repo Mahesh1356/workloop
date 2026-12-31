@@ -20,7 +20,7 @@ async function baseUrl(fallback: string) {
  * random token is returned once; only the token's hash is stored, so a new
  * link replaces the old one.
  */
-export const POST = route({ params: idParam, body }, async ({ db, params, body, req }) => {
+export const POST = route({ usage: "doc_shared_publicly", params: idParam, body }, async ({ db, params, body, req }) => {
   const st = await docState(db, params.id, "admin");
   if (st.deleted) throw new ApiError("bad_request", "Restore the page from the trash first");
   const expires = body.expires_at ?? null;

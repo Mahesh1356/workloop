@@ -1541,6 +1541,34 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"usage_active_users": {
+                  Row: {
+                    "active_days": number,"last_active_day": string,"source": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active_days"?: number,"last_active_day": string,"source": string,"user_id": string
+                  }
+                  Update: {
+                    "active_days"?: number,"last_active_day"?: string,"source"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"usage_counters": {
+                  Row: {
+                    "count": number,"day": string,"detail": string,"event": string,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "count"?: number,"day": string,"detail"?: string,"event": string,"source": string
+                  }
+                  Update: {
+                    "count"?: number,"day"?: string,"detail"?: string,"event"?: string,"source"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"watchers": {
                   Row: {
                     "created_at": string,"user_id": string,"work_item_id": string
@@ -1689,14 +1717,14 @@ isOneToOne: false
                   ]
                 },"work_items": {
                   Row: {
-                    "assignee_id": string | null,"completed_at": string | null,"created_at": string,"deleted_at": string | null,"description": Json | null,"description_text": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"form_response_id": string | null,"id": string,"is_blocked": boolean,"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_id": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
+                    "assignee_id": string | null,"completed_at": string | null,"created_at": string,"created_via": string | null,"deleted_at": string | null,"description": Json | null,"description_text": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"form_response_id": string | null,"id": string,"is_blocked": boolean,"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_id": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: Json | null,"description_text"?: string | null,"due_date"?: string | null,"estimate_hours"?: number | null,"form_id"?: string | null,"form_response_id"?: string | null,"id"?: string,"is_blocked"?: boolean,"milestone_id"?: string | null,"number": number,"parent_id"?: string | null,"pr_url"?: string | null,"priority"?: Database["public"]['Enums']["priority"],"priority_id"?: string | null,"project_id": string,"rank": string,"reporter_id"?: string | null,"search_vector"?: never,"sprint_id"?: string | null,"start_date"?: string | null,"status_id": string,"story_points"?: number | null,"title": string,"type_id": string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_via"?: string | null,"deleted_at"?: string | null,"description"?: Json | null,"description_text"?: string | null,"due_date"?: string | null,"estimate_hours"?: number | null,"form_id"?: string | null,"form_response_id"?: string | null,"id"?: string,"is_blocked"?: boolean,"milestone_id"?: string | null,"number": number,"parent_id"?: string | null,"pr_url"?: string | null,"priority"?: Database["public"]['Enums']["priority"],"priority_id"?: string | null,"project_id": string,"rank": string,"reporter_id"?: string | null,"search_vector"?: never,"sprint_id"?: string | null,"start_date"?: string | null,"status_id": string,"story_points"?: number | null,"title": string,"type_id": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: Json | null,"description_text"?: string | null,"due_date"?: string | null,"estimate_hours"?: number | null,"form_id"?: string | null,"form_response_id"?: string | null,"id"?: string,"is_blocked"?: boolean,"milestone_id"?: string | null,"number"?: number,"parent_id"?: string | null,"pr_url"?: string | null,"priority"?: Database["public"]['Enums']["priority"],"priority_id"?: string | null,"project_id"?: string,"rank"?: string,"reporter_id"?: string | null,"search_vector"?: never,"sprint_id"?: string | null,"start_date"?: string | null,"status_id"?: string,"story_points"?: number | null,"title"?: string,"type_id"?: string,"updated_at"?: string,"version"?: number
+                    "assignee_id"?: string | null,"completed_at"?: string | null,"created_at"?: string,"created_via"?: string | null,"deleted_at"?: string | null,"description"?: Json | null,"description_text"?: string | null,"due_date"?: string | null,"estimate_hours"?: number | null,"form_id"?: string | null,"form_response_id"?: string | null,"id"?: string,"is_blocked"?: boolean,"milestone_id"?: string | null,"number"?: number,"parent_id"?: string | null,"pr_url"?: string | null,"priority"?: Database["public"]['Enums']["priority"],"priority_id"?: string | null,"project_id"?: string,"rank"?: string,"reporter_id"?: string | null,"search_vector"?: never,"sprint_id"?: string | null,"start_date"?: string | null,"status_id"?: string,"story_points"?: number | null,"title"?: string,"type_id"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -1769,14 +1797,14 @@ isOneToOne: false
                   ]
                 },"workspace_settings": {
                   Row: {
-                    "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"mcp_enabled": boolean,"mcp_read_only": boolean,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"site_url": string | null,"skipped_version": string | null,"smtp_config": Json | null,"trash_purged_at": string | null,"updated_at": string,"version": number,"week_start": number
+                    "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"mcp_enabled": boolean,"mcp_read_only": boolean,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"site_url": string | null,"skipped_version": string | null,"smtp_config": Json | null,"trash_purged_at": string | null,"updated_at": string,"usage_stats_attempts": number,"usage_stats_enabled": boolean,"usage_stats_key": string | null,"usage_stats_last_sent": string | null,"usage_stats_next_try_at": string | null,"version": number,"week_start": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"site_url"?: string | null,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"version"?: number,"week_start"?: number
+                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"site_url"?: string | null,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"usage_stats_attempts"?: number,"usage_stats_enabled"?: boolean,"usage_stats_key"?: string | null,"usage_stats_last_sent"?: string | null,"usage_stats_next_try_at"?: string | null,"version"?: number,"week_start"?: number
                   }
                   Update: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"site_url"?: string | null,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"version"?: number,"week_start"?: number
+                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"site_url"?: string | null,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"usage_stats_attempts"?: number,"usage_stats_enabled"?: boolean,"usage_stats_key"?: string | null,"usage_stats_last_sent"?: string | null,"usage_stats_next_try_at"?: string | null,"version"?: number,"week_start"?: number
                   }
                   Relationships: [
                     
@@ -2038,6 +2066,18 @@ isOneToOne: false
                            },
 "email_digest_result":
 { Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean,"p_requeue"?: boolean,"p_skipped"?: boolean }; Returns: undefined
+                           },
+"usage_active_counts":
+{ Args: { "p_day": string }; Returns: { "d1": number,"d30": number,"d7": number,"source": string }[]
+                           },
+"usage_clear":
+{ Args: { "p_before"?: string }; Returns: undefined
+                           },
+"usage_snapshot":
+{ Args: { "p_day": string }; Returns: Json
+                           },
+"usage_track":
+{ Args: { "p_active"?: Json,"p_events": Json }; Returns: undefined
                            },
 "weekly_email_claim":
 { Args: { "p_limit"?: number }; Returns: {

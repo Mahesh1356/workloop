@@ -24,7 +24,7 @@ const body = z
  * asks for the bytes through our API (small files) or returns a one-time
  * Storage upload link for one exact path (files over 4 MB).
  */
-export const POST = route({ body, limit: "upload" }, async ({ db, user, body: b }) => {
+export const POST = route({ usage: "file_uploaded", body, limit: "upload" }, async ({ db, user, body: b }) => {
   const mime = (b.mime || "application/octet-stream").toLowerCase();
   const problem = checkUpload({ fileName: b.fileName, size: b.size, mime, kind: b.kind });
   if (problem) throw b.size > 0 && /5 MB|50 MB/.test(problem) ? new ApiError("payload_too_large", problem) : badRequest(problem);

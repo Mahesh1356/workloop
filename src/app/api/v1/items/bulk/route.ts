@@ -29,7 +29,7 @@ const body = z
  * Bulk edit: one UPDATE ... WHERE id IN (...) per kind of change. RLS and
  * triggers check every row; if any row is refused the statement fails as a whole.
  */
-export const POST = route({ body }, async ({ db, body }) => {
+export const POST = route({ usage: "tickets_bulk_edited", body }, async ({ db, body }) => {
   const ids = [...new Set(body.ids)];
   const now = new Date().toISOString();
   let updated = 0;

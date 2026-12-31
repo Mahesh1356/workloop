@@ -1,6 +1,6 @@
 {
   "name": "workloop",
-  "version": "0.3.8",
+  "version": "0.4.0",
   "private": true,
   "engines": {
     "node": ">=22"
@@ -24,7 +24,9 @@
     "test:coverage": "vitest run --config vitest.unit.config.ts --coverage",
     "check:deps": "node scripts/check-deps.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "usage:send-now": "NODE_OPTIONS=--conditions=react-server tsx scripts/usage-send-now.ts",
+    "usage:show": "NODE_OPTIONS=--conditions=react-server tsx scripts/usage-show.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

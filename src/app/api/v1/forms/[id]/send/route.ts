@@ -15,7 +15,7 @@ const body = z.object({
 });
 
 /** Post a form to a Slack or Teams channel with a "Fill form" button. Only the form's managers can. */
-export const POST = route({ params: formParams, body, limit: "invite" }, async ({ db, params, body, user, service }) => {
+export const POST = route({ usage: "form_sent", params: formParams, body, limit: "invite" }, async ({ db, params, body, user, service }) => {
   const form = await loadManagedForm(db, params.id, user);
   if (form.deleted_at) throw badRequest("This form is in the trash.");
   if (!form.published_at) throw conflict("Publish this form before sending it.");

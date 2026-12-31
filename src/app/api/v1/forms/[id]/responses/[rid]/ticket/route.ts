@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { track } from "@/lib/server/usage/track";
 import { route, must } from "@/lib/api/route";
 import { badRequest } from "@/lib/api/errors";
 import { uuid } from "@/lib/shared/schemas";
@@ -16,7 +17,7 @@ const body = z.object({
  * "Create ticket" on one response: a form manager turns it into a ticket by hand,
  * in the form's ticket project or another project they can create tickets in.
  */
-export const POST = route({ params: responseParams, body }, async ({ db, params, body: b, user }) => {
+export const POST = route({ usage: "form_response_to_ticket", params: responseParams, body }, async ({ db, params, body: b, user }) => {
   const form = await loadManagedForm(db, params.id, user);
   const response = must(
     await db.from("form_responses").select("id,number,answers,submitted_by").eq("id", params.rid).eq("form_id", params.id).maybeSingle(),
@@ -31,5 +32,6 @@ export const POST = route({ params: responseParams, body }, async ({ db, params,
     type_id: b.type_id !== undefined ? b.type_id : same ? form.ticket_type_id : null,
   });
   const item = await loadItemRow(db, created.id);
+  track({ event: "ticket_created", source: "automation", detail: "form" });
   return Response.json({ item }, { status: 201 });
 });

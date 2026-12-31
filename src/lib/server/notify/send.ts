@@ -8,6 +8,7 @@ import { createServiceClient } from "@/lib/server/supabase";
 import { unseal } from "@/lib/server/seal";
 import { build, checkUrl, describe, webhookBody, type ChannelKind, type EventPayload } from "./format";
 import { pinnedRequest } from "@/lib/server/pinned-fetch";
+import { track } from "@/lib/server/usage/track";
 
 const TIMEOUT_MS = 10_000;
 
@@ -157,10 +158,12 @@ export function flushNotifications(limit = 25): Promise<number> {
         const status = await deliver({ kind: row.kind as ChannelKind, url, signingSecret: secret }, row.id, row.payload as EventPayload, base);
         await svc.rpc("notification_result", { p_id: row.id, p_ok: true, p_status: status, p_error: "", p_give_up: false });
         sent++;
+        track({ event: row.kind === "slack" ? "slack_message_sent" : row.kind === "teams" ? "teams_message_sent" : "webhook_delivered", source: "server" });
       } catch (e) {
         const se = e instanceof SendError ? e : new SendError(`Workloop couldn't send this: ${errorText(e)}`, null);
         if (!(e instanceof SendError)) console.error("[notify] send failed:", e);
         await svc.rpc("notification_result", { p_id: row.id, p_ok: false, p_status: se.status ?? 0, p_error: se.message, p_give_up: se.permanent });
+        track({ event: "notification_delivery_failed", source: "server" });
       }
     }
     sent += await flushAppOutbox(svc, limit);

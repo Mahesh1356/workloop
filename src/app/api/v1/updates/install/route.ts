@@ -14,7 +14,7 @@ export const GET = route({ auth: "admin", perm: "settings.manage" }, async () =>
 
 /** Install the newest release now: starts "Update Workloop" in the admin's own repository. */
 export const POST = route(
-  { auth: "admin", perm: "settings.manage", body: z.object({ version: z.string().regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/) }) },
+  { usage: "update_installed", auth: "admin", perm: "settings.manage", body: z.object({ version: z.string().regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/) }) },
   async ({ db, body, user }) => {
     const ws = got(
       await db.from("workspace_settings").select("skipped_version,latest_version,latest_checked_at,latest_notes,latest_url,latest_security").eq("id", 1).single(),

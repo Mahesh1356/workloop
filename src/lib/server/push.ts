@@ -3,6 +3,7 @@ import { sendNotification, type PushSubscription, type VapidKeys } from "web-pus
 import { createServiceClient, type Db } from "./supabase";
 import { vapidConfig, type VapidConfig } from "./vapid";
 import { notificationHeadline, notificationUrl, wantsKind } from "@/lib/shared/notification-prefs";
+import { track } from "@/lib/server/usage/track";
 
 /**
  * Browser push (Web Push + VAPID).
@@ -97,6 +98,8 @@ async function deliver(list: Delivery[], vapid: VapidConfig): Promise<SendResult
       }
     }),
   );
+  if (res.ok.length) track({ event: "push_sent", source: "server", count: res.ok.length });
+  if (res.failed) track({ event: "notification_delivery_failed", source: "server", count: res.failed });
   return res;
 }
 

@@ -11,7 +11,7 @@ import { FORM_COLS, fitTicketMap, formParams, loadManagedForm } from "../../_lib
  * changes (title, description, questions) go live. Ticket fields mapped to a
  * question that was removed, or that can't fill that field any more, are unmapped.
  */
-export const POST = route({ params: formParams, body: z.object({ version }).strict() }, async ({ db, params, body, user }) => {
+export const POST = route({ usage: "form_published", params: formParams, body: z.object({ version }).strict() }, async ({ db, params, body, user }) => {
   const cur = await loadManagedForm(db, params.id, user);
   if (cur.published_at && !cur.draft) throw conflict("There are no changes to publish");
   const live = cur.draft ?? { title: cur.title, description: cur.description, fields: cur.fields };

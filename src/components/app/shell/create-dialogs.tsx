@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { trackUsage } from "@/lib/client/usage";
 
 /**
  * Global "create" dialogs (ticket, project, docs space), opened from the sidebar,
@@ -35,6 +36,7 @@ export function CreateDialogsProvider({ children }: { children: ReactNode }) {
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       if (e.key === "c" && !state) {
         e.preventDefault();
+        trackUsage("keyboard_shortcut_used", "new_ticket");
         const m = window.location.pathname.match(/^\/p\/([A-Z0-9]+)/);
         setState({ kind: "item", defaults: m ? { projectKey: m[1] } : undefined });
       }

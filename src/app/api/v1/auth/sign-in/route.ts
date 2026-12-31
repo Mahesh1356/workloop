@@ -4,7 +4,7 @@ import { checkRateLimit } from "@/lib/api/rate-limit";
 import { signInSchema } from "@/lib/shared/schemas";
 
 /** Email + password. Limited to 5 tries per 15 minutes per IP and per email. */
-export const POST = route({ auth: "public", body: signInSchema, limit: "signin" }, async ({ body, db }) => {
+export const POST = route({ usage: "sign_in", auth: "public", body: signInSchema, limit: "signin" }, async ({ body, db }) => {
   await checkRateLimit(db, "signin", `email:${body.email}`);
   const { data, error } = await db.auth.signInWithPassword({ email: body.email, password: body.password });
   if (error || !data.session) throw new ApiError("unauthorized", "Wrong email or password");

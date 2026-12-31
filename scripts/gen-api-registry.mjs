@@ -27,14 +27,14 @@ for (const file of walk(ROOT).sort()) {
   if (EXCLUDE.some((re) => re.test(route))) continue;
   const src = readFileSync(file, "utf8");
   const methods = [];
-  const re = /(\/\*\*([\s\S]*?)\*\/\s*)?export\s+(?:const\s+(GET|POST|PATCH|PUT|DELETE)\s*=|(?:async\s+)?function\s+(GET|POST|PATCH|PUT|DELETE)\b)/g;
+  const re = /(\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?export\s+(?:const\s+(GET|POST|PATCH|PUT|DELETE)\s*=|(?:async\s+)?function\s+(GET|POST|PATCH|PUT|DELETE)\b)/g;
   let m;
   while ((m = re.exec(src))) {
     const doc = (m[2] ?? "").split("\n").map((l) => l.replace(/^\s*\*\s?/, "").trim()).filter(Boolean).join(" ");
     methods.push({ method: m[3] ?? m[4], doc });
   }
   // Shared handlers: export const { GET, POST } = listCreate(...)
-  const destructured = /(\/\*\*([\s\S]*?)\*\/\s*)?export\s+const\s+\{([^}]+)\}\s*=/g;
+  const destructured = /(\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?export\s+const\s+\{([^}]+)\}\s*=/g;
   while ((m = destructured.exec(src))) {
     const doc = (m[2] ?? "").split("\n").map((l) => l.replace(/^\s*\*\s?/, "").trim()).filter(Boolean).join(" ");
     for (const name of m[3].split(",").map((x) => x.trim().split(":")[0].trim())) {

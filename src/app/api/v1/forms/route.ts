@@ -20,7 +20,7 @@ export const GET = route({}, async ({ db, user }) => {
 const createBody = z.object({ title: z.string().trim().min(1).max(200).optional() });
 
 /** New form with one short-text question, shared with workspace members until changed. */
-export const POST = route({ body: createBody, perm: "forms.create" }, async ({ db, body, user }) => {
+export const POST = route({ usage: "form_created", body: createBody, perm: "forms.create" }, async ({ db, body, user }) => {
   const first = { ...emptyField("short_text"), label: "What do you need?", required: true };
   const form = must(
     await db

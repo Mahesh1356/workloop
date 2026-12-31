@@ -13,7 +13,7 @@ const body = z
   .refine((b) => b.target_id || b.target_key, "Pick a ticket to link");
 
 /** Link two tickets. "blocked by" and "duplicated by" are stored as the reverse link. */
-export const POST = route({ params: idParam, body }, async ({ db, params, body, user }) => {
+export const POST = route({ usage: "ticket_linked", params: idParam, body }, async ({ db, params, body, user }) => {
   let target = body.target_id;
   if (!target && body.target_key) {
     const [k, n] = body.target_key.toUpperCase().split("-") as [string, string];

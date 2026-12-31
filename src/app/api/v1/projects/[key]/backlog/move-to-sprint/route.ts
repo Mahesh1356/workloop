@@ -9,7 +9,7 @@ const body = z.object({
 });
 
 /** Bulk move tickets into a sprint (or back to the backlog with sprint_id null). */
-export const POST = route({ params: keyParams, body }, async ({ db, params, body: b }) => {
+export const POST = route({ usage: "backlog_moved_to_sprint", params: keyParams, body }, async ({ db, params, body: b }) => {
   const project = await loadProject(db, params.key);
   requireEditor(project, "You don't have permission to plan sprints in this project");
   if (b.sprint_id) {

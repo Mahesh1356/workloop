@@ -13,6 +13,7 @@ import {
   saveCustomFields,
   updateItemBody,
 } from "../_lib/items";
+import { statusChangeEvents, type TicketState } from "@/lib/server/usage/tickets";
 
 type ItemUpdate = Database["public"]["Tables"]["work_items"]["Update"];
 
@@ -21,8 +22,10 @@ type ItemUpdate = Database["public"]["Tables"]["work_items"]["Update"];
  * from; on conflict we answer 409 version_conflict with the current row so the
  * browser can merge or ask "keep mine or keep theirs".
  */
-export const PATCH = route({ params: idParam, body: updateItemBody }, async ({ db, params, body, user }) => {
+export const PATCH = route({ usage: "ticket_updated", params: idParam, body: updateItemBody }, async ({ db, params, body, user, track }) => {
   const patch: Record<string, unknown> = {};
+  // Usage statistics (WL-55): the status before, so a move into Done counts as completed.
+  const before = body.status_id !== undefined ? await ticketState(db, params.id) : null;
   for (const f of SIMPLE_FIELDS) if (body[f] !== undefined) patch[f] = body[f];
 
   let previousDescription: unknown = undefined;
@@ -44,14 +47,38 @@ export const PATCH = route({ params: idParam, body: updateItemBody }, async ({ d
   await Promise.all([
     body.label_ids !== undefined ? replaceLabels(db, params.id, body.label_ids) : null,
     body.custom_fields !== undefined ? saveCustomFields(db, params.id, body.custom_fields) : null,
-    body.description ? notifyNewMentions(db, params.id, body.description, previousDescription, user.id) : null,
+    body.description
+      ? notifyNewMentions(db, params.id, body.description, previousDescription, user.id).then((n) => n && track("mention_used", undefined, n))
+      : null,
   ]);
   const item = await loadItemRow(db, params.id, body.description !== undefined);
+  if (before) {
+    try {
+      for (const e of statusChangeEvents(before, (item as { status_category?: string | null }).status_category ?? null)) track(e.event, e.detail);
+    } catch {
+      /* statistics only */
+    }
+  }
+  if (body.assignee_id) track("ticket_assigned");
   return { item };
 });
 
+/** A ticket's status group, creation time and creator, for usage statistics. Never throws. */
+async function ticketState(db: Parameters<typeof loadItemRow>[0], id: string): Promise<TicketState | null> {
+  try {
+    const [list, row] = await Promise.all([
+      db.from("work_item_list").select("status_category,created_at").eq("id", id).maybeSingle(),
+      db.from("work_items").select("created_via").eq("id", id).maybeSingle(),
+    ]);
+    if (!list.data) return null;
+    return { category: list.data.status_category ?? null, createdAt: list.data.created_at ?? null, createdVia: row.data?.created_via ?? null };
+  } catch {
+    return null; // statistics only: never stop the update
+  }
+}
+
 /** Move a ticket to Trash (members: only tickets they reported; project admins: any). */
-export const DELETE = route({ params: idParam }, async ({ db, params }) => {
+export const DELETE = route({ usage: "ticket_deleted", params: idParam }, async ({ db, params }) => {
   const r = await db
     .from("work_items")
     .update({ deleted_at: new Date().toISOString() })

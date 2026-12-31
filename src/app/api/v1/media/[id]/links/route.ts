@@ -9,7 +9,7 @@ const body = z
   .refine((b) => !!b.workItemId !== !!b.docId, { message: "Give workItemId or docId" });
 
 /** Reuse a stored file on another ticket or doc (no copy is made). */
-export const POST = route({ params, body }, async ({ db, user, params: p, body: b }) => {
+export const POST = route({ usage: "media_linked", params, body }, async ({ db, user, params: p, body: b }) => {
   const r = await db
     .from("attachment_links")
     .insert({ attachment_id: p.id, work_item_id: b.workItemId ?? null, doc_id: b.docId ?? null, created_by: user.id })

@@ -8,7 +8,13 @@ import { useState, type ReactNode } from "react";
 import { ApiClientError } from "./api";
 import { mutationToastCache } from "./action-toast";
 
-const BUSTER = "workloop-v1";
+// Change to drop every browser's saved data once (v2: saved /me answers with no workspace).
+const BUSTER = "workloop-v2";
+
+/** Never save a /me answer without its workspace: the app shell can't start from it. */
+function isBrokenMe(key: readonly unknown[], data: unknown): boolean {
+  return key[0] === "me" && key.length === 1 && (data as { workspace?: unknown } | undefined)?.workspace == null;
+}
 
 function makeClient() {
   return new QueryClient({
@@ -58,7 +64,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         buster: BUSTER,
         maxAge: 1000 * 60 * 60 * 24 * 7,
         dehydrateOptions: {
-          shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false,
+          shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false && !isBrokenMe(q.queryKey, q.state.data),
         },
       }}
       // Cached data shows at once after a reload, then everything on screen refreshes.

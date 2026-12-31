@@ -40,7 +40,7 @@ const createBody = z.object({
 });
 
 /** Create a project with default types and statuses (rpc create_project, runs as the caller). */
-export const POST = route({ auth: "member", body: createBody }, async ({ db, body }) => {
+export const POST = route({ usage: "project_created", auth: "member", body: createBody }, async ({ db, body }) => {
   const payload = { ...body, point_scale: body.point_scale ? [...body.point_scale].sort((a, b) => a - b) : undefined };
   const { data, error } = await db.rpc("create_project", { p: payload });
   if (error) {

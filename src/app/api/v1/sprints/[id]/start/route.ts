@@ -6,7 +6,7 @@ import { idParams, plainDate, planningError } from "../../_lib/planning";
 const body = z.object({ start_date: plainDate.optional(), end_date: plainDate.optional() }).optional().default({});
 
 /** Start a planned sprint. Only one sprint can run per project (friendly 409). */
-export const POST = route({ params: idParams, body }, async ({ db, params, body: b }) => {
+export const POST = route({ usage: "sprint_started", params: idParams, body }, async ({ db, params, body: b }) => {
   const r = await db.rpc("planning_start_sprint", {
     p_sprint: params.id,
     ...(b.start_date ? { p_start: b.start_date } : {}),

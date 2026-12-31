@@ -17,7 +17,7 @@ const body = z.object({
  * and custom fields (and optionally its members). Tickets, sprints, milestones and
  * integrations are not copied. You become the new project's admin.
  */
-export const POST = route({ auth: "member", params: keyParams, body }, async ({ db, params, body }) => {
+export const POST = route({ usage: "project_duplicated", auth: "member", params: keyParams, body }, async ({ db, params, body }) => {
   const from = await resolveProject(db, params.key);
   const { data, error } = await db.rpc("duplicate_project", { p_from: from.id, p: body });
   if (error) {

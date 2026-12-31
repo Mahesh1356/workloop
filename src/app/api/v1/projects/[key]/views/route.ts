@@ -19,7 +19,7 @@ export const GET = route({ params: keyParam }, async ({ db, params }) => {
   return { views };
 });
 
-export const POST = route({ params: keyParam, body: viewBody }, async ({ db, params, body, user }) => {
+export const POST = route({ usage: "saved_view_created", params: keyParam, body: viewBody }, async ({ db, params, body, user }) => {
   const project = await resolveProject(db, params.key);
   const json = JSON.stringify(body.filters).length + JSON.stringify(body.columns).length;
   if (json > 20_000) return Response.json({ error: { code: "payload_too_large", message: "View is too large" } }, { status: 413 });

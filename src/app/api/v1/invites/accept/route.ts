@@ -11,7 +11,7 @@ const body = z.object({ token: z.string().min(20).max(200), displayName, email, 
  * allowed for invites only), give guests their projects, mark the invite used,
  * then sign the new person in.
  */
-export const POST = route({ auth: "public", body, limit: "invite" }, async ({ body, service, db }) => {
+export const POST = route({ usage: "invite_accepted", auth: "public", body, limit: "invite" }, async ({ body, service, db }) => {
   const svc = service();
   const invite = await usableInvite(svc, body.token);
   if (invite.email && invite.email.toLowerCase() !== body.email) {

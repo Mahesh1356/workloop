@@ -7,7 +7,7 @@ const body = z
   .refine((b) => b.all || b.ids?.length, "Pass ids or all");
 
 /** Mark notifications read (or unread again with unread: true). */
-export const POST = route({ body }, async ({ db, body, user }) => {
+export const POST = route({ usage: "notification_read", body }, async ({ db, body, user }) => {
   let q = db
     .from("notifications")
     .update({ read_at: body.unread ? null : new Date().toISOString() })

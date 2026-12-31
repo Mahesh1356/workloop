@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { track } from "@/lib/server/usage/track";
 import { z } from "zod";
 import { route } from "@/lib/api/route";
 import { ApiError, badRequest } from "@/lib/api/errors";
@@ -21,7 +22,7 @@ const thanks = (message: string, extra: Record<string, unknown> = {}) =>
  * and a per-sender limit keep bots and floods out. When the form makes tickets,
  * the ticket is created right away and the response links to it.
  */
-export const POST = route({ auth: "optional", params: slugParams }, async ({ req, db, service, params, user, ip }) => {
+export const POST = route({ usage: "form_response_received", usageSource: "automation", auth: "optional", params: slugParams }, async ({ req, db, service, params, user, ip }) => {
   const svc = service();
   const form = await findFillableForm(db, svc, params.slug, user, ",ticket_enabled,ticket_project_id,ticket_status_id,ticket_type_id,ticket_map");
   if (!form.accepting) throw new ApiError("conflict", "This form isn't taking responses right now.");
@@ -123,6 +124,8 @@ export const POST = route({ auth: "optional", params: slugParams }, async ({ req
     if (uploaded.length) await svc.storage.from(BUCKET).remove(uploaded);
     throw e;
   }
+  // Usage statistics (WL-55): a ticket made by the form counts as an automation ticket.
+  if (stored.ticket) track({ event: "ticket_created", source: "automation", detail: "form" });
   // Signed-in senders who can see the project get the ticket's key.
   let ticket: { key: string } | null = null;
   if (stored.ticket && user) {

@@ -11,6 +11,7 @@ import { WQL_DOC_COLS, WQL_FORM_COLS, applyWql, compileWql, wqlContext } from "@
  */
 export const GET = route(
   {
+    usage: "wql_query_run",
     query: z.object({
       q: z.string().max(2000).default(""),
       limit: z.coerce.number().int().min(1).max(500).default(50),

@@ -13,6 +13,7 @@ import { useProjects, useSpaces } from "@/lib/client/hooks";
 import { ProjectIcon } from "@/components/common/item-meta";
 import { inboxPanel } from "@/components/notifications/inbox-panel";
 import { useCreateDialogs } from "./create-dialogs";
+import { trackUsage } from "@/lib/client/usage";
 
 type Hit = { type: "work_item" | "doc" | "project"; id: string; key: string | null; title: string; project_key: string | null; space_id: string | null };
 
@@ -54,6 +55,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
+        trackUsage("keyboard_shortcut_used", "search");
         setOpen((o) => !o);
       }
     };
@@ -71,6 +73,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={{ open, setOpen }}>
+      <CommandOpenCounter open={open} />
       {children}
       <CommandDialog open={open} onOpenChange={setOpen} title="Search Workloop" description="Find tickets, docs and projects" shouldFilter={!dq}>
         <CommandInput placeholder="Search tickets by key or title, docs, projects…" value={q} onValueChange={setQ} />
@@ -153,4 +156,12 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
       </CommandDialog>
     </Ctx.Provider>
   );
+}
+
+/** Counts each time the search and commands menu opens (usage statistics, WL-55). */
+function CommandOpenCounter({ open }: { open: boolean }) {
+  useEffect(() => {
+    if (open) trackUsage("command_menu_opened");
+  }, [open]);
+  return null;
 }

@@ -14,7 +14,7 @@ const COMMENT_COLS = "id,body,author_id,parent_id,reply_to_id,edited_at,version,
  * reply to a reply joins the same thread (parent_id is the thread's top comment) and
  * reply_to_id keeps the comment that was answered.
  */
-export const POST = route({ params: idParam, body: z.object({ body: tiptapDoc, parent_id: uuid.optional() }) }, async ({ db, params, body, user }) => {
+export const POST = route({ usage: "comment_added", params: idParam, body: z.object({ body: tiptapDoc, parent_id: uuid.optional() }) }, async ({ db, params, body, user }) => {
   try {
     assertDocSize(body.body, 200_000);
   } catch {

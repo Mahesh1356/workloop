@@ -48,7 +48,7 @@ const createBody = z.object({
 });
 
 /** Create a page (space editors), at the end of its parent or after a sibling. */
-export const POST = route({ body: createBody }, async ({ db, body, user }) => {
+export const POST = route({ usage: "doc_created", body: createBody }, async ({ db, body, user }) => {
   const role = await requireSpaceRole(db, body.space_id);
   if (role === "viewer") throw forbidden("You can only read pages in this space");
   const parent = body.parent_id ?? null;

@@ -203,7 +203,7 @@ export const GET = route({ params: keyParam, query: listQuery }, async ({ db, pa
 });
 
 /** Create a ticket: defaults (status, type, rank) come from one SQL call, the number from create_work_item. */
-export const POST = route({ params: keyParam, body: createItemBody }, async ({ db, params, body, user }) => {
+export const POST = route({ usage: "ticket_created", params: keyParam, body: createItemBody }, async ({ db, params, body, user, source, track }) => {
   const project = await resolveProject(db, params.key);
   const defaults = must(await db.rpc("item_create_defaults", { p_project: project.id })) as {
     status_id: string | null;
@@ -234,6 +234,8 @@ export const POST = route({ params: keyParam, body: createItemBody }, async ({ d
     is_blocked: body.is_blocked ?? false,
     pr_url: body.pr_url ?? null,
     rank: body.rank ?? rankBetween(defaults.last_rank, null),
+    // Who made it: web, mobile or ai (WL-55). Shown in the app and counted in usage statistics.
+    created_via: source,
   };
   const created = must(await db.rpc("create_work_item", { p: payload as unknown as Json })) as { id: string };
 
@@ -247,8 +249,9 @@ export const POST = route({ params: keyParam, body: createItemBody }, async ({ d
           })
       : null,
     body.custom_fields ? saveCustomFields(db, created.id, body.custom_fields) : null,
-    body.description ? notifyNewMentions(db, created.id, body.description, undefined, user.id) : null,
+    body.description ? notifyNewMentions(db, created.id, body.description, undefined, user.id).then((n) => n && track("mention_used", undefined, n)) : null,
   ]);
   const item = await loadItemRow(db, created.id);
+  if (body.assignee_id) track("ticket_assigned");
   return Response.json({ item }, { status: 201 });
 });
