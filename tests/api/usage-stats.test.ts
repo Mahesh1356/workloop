@@ -27,6 +27,7 @@ describe("usage statistics", () => {
   let wasEnabled = true;
 
   beforeAll(async () => {
+    await admin.from("rate_limit_hits").delete().like("key", "signin:%"); // 5 sign-ins per IP per 15 minutes
     r = await createRoleSet();
     const { data } = await admin.from("workspace_settings").select("usage_stats_enabled").eq("id", 1).single();
     wasEnabled = data?.usage_stats_enabled ?? true;
