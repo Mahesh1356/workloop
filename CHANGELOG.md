@@ -5,6 +5,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Added
+
+- Components (WL-28): split a project into its parts, like Authentication or Payments. Project admins make them on the project's new **Components** tab, each with a description, a lead and a default assignee who gets new tickets when nobody else is chosen. Give a ticket one or more components in its details or when you create it, see them on the board, the backlog and as a List column, and filter the List and Board by them (or `component = Payments` in WQL). The Components tab shows how many tickets each one has and opens them. Deleting a component keeps its tickets and can move them to another one.
+
 ## [0.4.1] - 2026-12-31
 
 ### Added

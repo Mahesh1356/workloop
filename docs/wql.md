@@ -46,6 +46,7 @@ The query box shows fields in blue, suggests fields, values (statuses, people, l
 | `priority` | `priority >= High`, or a project's own name: `priority = "P0 Blocker"` |
 | `assignee`, `reporter`, `watcher` | `assignee = me()`, `assignee in ("Priya Raman", sam@example.com)`, `assignee is empty` |
 | `labels` | `labels in (bug, crash)`, `labels is empty` |
+| `component` | `component = Payments`, `component is empty` |
 | `sprint` | `sprint in openSprints()`, `sprint = "Sprint 12"` |
 | `milestone` | `milestone = "v2.0"` |
 | `parent` (`epic`) | `parent = WL-5` |

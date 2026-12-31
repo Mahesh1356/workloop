@@ -20,6 +20,7 @@ export function filtersToQuery(f: ItemFilters): string {
     status: f.status,
     assignee: f.assignee,
     label: f.label,
+    component: f.component,
     priority: f.priority,
     type: f.type,
     sprint: f.sprint,

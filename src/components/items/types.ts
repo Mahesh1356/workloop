@@ -39,6 +39,8 @@ export type ItemRow = {
   updated_at: string;
   deleted_at: string | null;
   label_ids: string[];
+  /** Missing on rows cached before components existed. */
+  component_ids?: string[];
   children: number;
   children_done: number;
   description?: JSONContent | null;
@@ -51,6 +53,8 @@ export type ItemRow = {
 export type Status = { id: string; name: string; category: StatusCategory; color: string | null; position: number; wip_limit: number | null };
 export type ItemType = { id: string; name: string; icon: string; color: string | null; level: Enum<"type_level">; position: number; hidden: boolean };
 export type Label = { id: string; name: string; color: string };
+/** A part of the project (WL-28). */
+export type Component = { id: string; name: string; description: string | null; lead_id: string | null; default_assignee_id: string | null };
 export type Sprint = { id: string; name: string; state: Enum<"sprint_state">; start_at: string | null; end_at: string | null; goal: string | null };
 export type Milestone = { id: string; name: string; state: Enum<"milestone_state">; target_date: string | null };
 export type CustomField = { id: string; name: string; kind: Enum<"field_kind">; options: unknown; position: number };
@@ -72,6 +76,8 @@ export type ProjectMeta = {
   statuses: Status[];
   types: ItemType[];
   labels: Label[];
+  /** Missing in data cached before components existed. */
+  components?: Component[];
   sprints: Sprint[];
   milestones: Milestone[];
   custom_fields: CustomField[];
@@ -137,6 +143,8 @@ export type ItemFilters = {
   status?: string[];
   assignee?: string[];
   label?: string[];
+  /** Component ids or "none". */
+  component?: string[];
   priority?: Priority[];
   type?: string[];
   sprint?: string[];
@@ -177,6 +185,7 @@ export type ItemPatch = Partial<
     | "pr_url"
     | "rank"
     | "label_ids"
+    | "component_ids"
   >
 > & { description?: JSONContent | null; custom_fields?: Record<string, unknown> };
 

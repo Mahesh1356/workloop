@@ -1137,6 +1137,38 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"project_components": {
+                  Row: {
+                    "created_at": string,"default_assignee_id": string | null,"description": string | null,"id": string,"lead_id": string | null,"name": string,"project_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"default_assignee_id"?: string | null,"description"?: string | null,"id"?: string,"lead_id"?: string | null,"name": string,"project_id": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"default_assignee_id"?: string | null,"description"?: string | null,"id"?: string,"lead_id"?: string | null,"name"?: string,"project_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_components_default_assignee_id_fkey"
+      columns: ["default_assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "project_components_lead_id_fkey"
+      columns: ["lead_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "project_components_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"project_priorities": {
                   Row: {
                     "color": string,"created_at": string,"icon": string,"id": string,"level": Database["public"]['Enums']["priority"],"name": string,"position": number,"project_id": string,"updated_at": string,"version": number
@@ -1645,6 +1677,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"work_item_components": {
+                  Row: {
+                    "component_id": string,"created_at": string,"work_item_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "component_id": string,"created_at"?: string,"work_item_id": string
+                  }
+                  Update: {
+                    "component_id"?: string,"created_at"?: string,"work_item_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_item_components_component_id_fkey"
+      columns: ["component_id"]
+isOneToOne: false
+      referencedRelation: "project_components"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_components_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_components_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_components_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"work_item_labels": {
                   Row: {
                     "created_at": string,"label_id": string,"work_item_id": string
@@ -1918,7 +1988,7 @@ isOneToOne: false
                   ]
                 },"planning_cards": {
                   Row: {
-                    "assignee_id": string | null,"category": Database["public"]['Enums']["status_category"],"children": number,"children_done": number,"completed_at": string | null,"due_date": string | null,"form_id": string | null,"id": string,"is_blocked": boolean,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_id": string,"rank": string,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"type_level": Database["public"]['Enums']["type_level"],"updated_at": string,"version": number
+                    "assignee_id": string | null,"category": Database["public"]['Enums']["status_category"],"children": number,"children_done": number,"completed_at": string | null,"component_ids": (string)[],"due_date": string | null,"form_id": string | null,"id": string,"is_blocked": boolean,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_id": string,"rank": string,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"type_level": Database["public"]['Enums']["type_level"],"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1986,7 +2056,7 @@ isOneToOne: false
                   ]
                 },"work_item_list": {
                   Row: {
-                    "assignee_id": string | null,"children": number | null,"children_done": number | null,"completed_at": string | null,"created_at": string,"deleted_at": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"id": string,"is_blocked": boolean,"key": string | null,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_active": boolean | null,"project_color": string | null,"project_icon": string | null,"project_id": string,"project_key": string,"project_name": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"sprint_state": Database["public"]['Enums']["sprint_state"] | null,"start_date": string | null,"status_category": Database["public"]['Enums']["status_category"],"status_id": string,"status_position": number,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
+                    "assignee_id": string | null,"children": number | null,"children_done": number | null,"completed_at": string | null,"component_ids": (string)[],"created_at": string,"deleted_at": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"id": string,"is_blocked": boolean,"key": string | null,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_active": boolean | null,"project_color": string | null,"project_icon": string | null,"project_id": string,"project_key": string,"project_name": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"sprint_state": Database["public"]['Enums']["sprint_state"] | null,"start_date": string | null,"status_category": Database["public"]['Enums']["status_category"],"status_id": string,"status_position": number,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2379,6 +2449,15 @@ isOneToOne: false
                            },
 "duplicate_project":
 { Args: { "p": Json,"p_from": string }; Returns: Database["public"]["Tables"]["projects"]["Row"]
+                           },
+"project_component_list":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"delete_component":
+{ Args: { "p_component": string,"p_target"?: string }; Returns: number
+                           },
+"component_default_assignee":
+{ Args: { "p_components": (string)[],"p_project": string }; Returns: string
                            },
 "delete_priority":
 { Args: { "p_priority": string,"p_target"?: string }; Returns: number

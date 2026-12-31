@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight, CircleDot, Link2, Paperclip, Pencil, Plus, Tag, Trash2, Undo2, UserRound, FileText, GitBranch, ClipboardList } from "lucide-react";
+import { ArrowRight, CircleDot, Component, Link2, Paperclip, Pencil, Plus, Tag, Trash2, Undo2, UserRound, FileText, GitBranch, ClipboardList } from "lucide-react";
 import { PRIORITY_META, StatusIcon } from "@/components/common/item-meta";
 import { SystemAvatar, UserAvatar } from "@/components/common/user-avatar";
 import type { PersonLite } from "@/lib/client/types";
@@ -131,6 +131,13 @@ export function activityLines(a: Activity, ctx: Ctx): ActivityLine[] {
     const name = <B>{l?.name ?? "a label"}</B>;
     if (a.action === "insert") return [{ id: a.id, ...base, icon: icon(<Tag />), text: <>added label {name}</> }];
     if (a.action === "delete") return [{ id: a.id, ...base, icon: icon(<Tag />), text: <>removed label {name}</> }];
+    return [];
+  }
+  if (a.entity_type === "work_item_components") {
+    const cid = (a.after?.component_id ?? a.before?.component_id) as string | undefined;
+    const name = <B>{ctx.meta?.components?.find((x) => x.id === cid)?.name ?? "a removed component"}</B>;
+    if (a.action === "insert") return [{ id: a.id, ...base, icon: icon(<Component />), text: <>added component {name}</> }];
+    if (a.action === "delete") return [{ id: a.id, ...base, icon: icon(<Component />), text: <>removed component {name}</> }];
     return [];
   }
   if (a.entity_type === "work_item_links") {

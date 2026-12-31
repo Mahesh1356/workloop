@@ -16,7 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PriorityIcon, StatusIcon, TypeIcon } from "@/components/common/item-meta";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { cn } from "@/lib/utils";
-import { DueChip, LabelDots, PointsChip, type CardLookups } from "../card";
+import { DueChip, CardComponents, LabelDots, PointsChip, type CardLookups } from "../card";
 import { errorText, useDeleteSprint } from "../hooks";
 import { CompleteSprintDialog, SprintFormDialog, StartSprintDialog } from "../sprint-dialogs";
 import { type BacklogSprint, type Card } from "../types";
@@ -296,6 +296,7 @@ export function Row({
       <span className={cn("min-w-0 flex-1 truncate font-medium", done && "text-muted-foreground")}>{card.title}</span>
       <PendingDot show={saving} />
       {card.is_blocked ? <TriangleAlert className="size-3.5 shrink-0 text-destructive" aria-label="Blocked" /> : null}
+      <span className="hidden lg:inline-flex"><CardComponents ids={card.components} components={lookups.components} max={1} /></span>
       <span className="hidden md:inline-flex"><LabelDots ids={card.labels} labels={lookups.labels} max={2} /></span>
       {showStatus && status ? <Chip className="hidden bg-transparent font-normal lg:inline-flex">{status.name}</Chip> : null}
       <span className="hidden sm:inline-flex"><DueChip due={card.due_date} done={done} /></span>

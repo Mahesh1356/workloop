@@ -21,6 +21,8 @@ const NOUN: Record<string, string> = {
   work_item_types: "ticket type",
   labels: "label",
   work_item_labels: "ticket label",
+  project_components: "component",
+  work_item_components: "ticket component",
   custom_fields: "custom field",
   work_item_links: "ticket link",
   attachments: "file",

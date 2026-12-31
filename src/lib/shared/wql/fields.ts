@@ -8,7 +8,7 @@ export type WqlKind = "ticket" | "doc" | "form";
 
 /** What a field holds, which decides its operators and how values are read. */
 export type FieldType =
-  | "project" | "status" | "category" | "type" | "priority" | "user" | "labels" | "sprint" | "milestone"
+  | "project" | "status" | "category" | "type" | "priority" | "user" | "labels" | "components" | "sprint" | "milestone"
   | "ticket" | "date" | "datetime" | "number" | "bool" | "text" | "space" | "formstate" | "access" | "form" | "key"
   /** A project custom field, written by name in quotes: "Customer" = Acme. */
   | "custom";
@@ -22,7 +22,7 @@ const TEXT: Operator[] = ["~", "!~", "is empty", "is not empty"];
 export const OPS_FOR: Record<FieldType, Operator[]> = {
   project: ["=", "!=", "in", "not in"],
   status: EQ, category: ["=", "!=", "in", "not in"], type: ["=", "!=", "in", "not in"], priority: [...CMP, "in", "not in"],
-  user: EQ, labels: EQ, sprint: EQ, milestone: EQ, ticket: EQ, key: ["=", "!=", "in", "not in", ">", ">=", "<", "<="],
+  user: EQ, labels: EQ, components: EQ, sprint: EQ, milestone: EQ, ticket: EQ, key: ["=", "!=", "in", "not in", ">", ">=", "<", "<="],
   date: CMP, datetime: CMP, number: CMP, bool: ["=", "!="], text: TEXT,
   space: ["=", "!=", "in", "not in"], formstate: ["=", "!="], access: ["=", "!=", "in", "not in"], form: EQ,
   custom: ["=", "!=", "in", "not in", "~", "!~", "is empty", "is not empty"],
@@ -39,6 +39,7 @@ export const TICKET_FIELDS: FieldDef[] = [
   { name: "reporter", aliases: ["creator"], type: "user", hint: "Who created it", order: true },
   { name: "watcher", aliases: ["watchers"], type: "user", hint: "Someone watching the ticket" },
   { name: "labels", aliases: ["label"], type: "labels", hint: "Label name" },
+  { name: "component", aliases: ["components"], type: "components", hint: "Component name" },
   { name: "sprint", type: "sprint", hint: "Sprint name, openSprints(), closedSprints(), futureSprints()" },
   { name: "milestone", aliases: ["fixVersion"], type: "milestone", hint: "Milestone name" },
   { name: "parent", aliases: ["epic"], type: "ticket", hint: "Parent ticket key" },

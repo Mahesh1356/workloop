@@ -6,7 +6,7 @@ import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mar
 import { can } from "@/components/settings/roles-hooks";
 import { useTheme } from "next-themes";
 import {
-  BookOpen, ChevronRight, ClipboardList, Columns3, ListFilter, ChevronsUpDown, CircleUser, FolderKanban, LayoutDashboard, LogOut, Monitor, Moon,
+  BookOpen, ChevronRight, ClipboardList, Columns3, Component, ListFilter, ChevronsUpDown, CircleUser, FolderKanban, LayoutDashboard, LogOut, Monitor, Moon,
   Plus, Search, Settings, Sun, Target, ListTodo, Rows3, GanttChart, UsersRound, Kanban, Zap, Flag, Lightbulb, Gauge, Star, MoreHorizontal,
 } from "lucide-react";
 import {
@@ -49,6 +49,7 @@ const PROJECT_VIEWS = [
   { slug: "backlog", label: "Backlog", icon: ListTodo },
   { slug: "sprints", label: "Sprints", icon: Zap, scrumOnly: true },
   { slug: "milestones", label: "Milestones", icon: Flag },
+  { slug: "components", label: "Components", icon: Component },
 ];
 
 export function AppSidebar() {

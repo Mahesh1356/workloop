@@ -63,6 +63,7 @@ class Names {
   statuses = () => this.once<{ id: string; name: string }[]>("statuses", () => this.db.from("statuses").select("id,name"));
   types = () => this.once<{ id: string; name: string }[]>("types", () => this.db.from("work_item_types").select("id,name"));
   labels = () => this.once<{ id: string; name: string }[]>("labels", () => this.db.from("labels").select("id,name"));
+  components = () => this.once<{ id: string; name: string }[]>("components", () => this.db.from("project_components").select("id,name"));
   sprints = () => this.once<{ id: string; name: string }[]>("sprints", () => this.db.from("sprints").select("id,name"));
   milestones = () => this.once<{ id: string; name: string }[]>("milestones", () => this.db.from("milestones").select("id,name"));
   priorities = () => this.once<{ id: string; name: string }[]>("priorities", () => this.db.from("project_priorities").select("id,name"));
@@ -204,6 +205,10 @@ export async function compileWql(db: Db, src: string, ctx: WqlContext): Promise<
         const ids = byName(await names.labels(), texts);
         return ids.length ? `label_ids.ov.${arr(ids)}` : NONE;
       }
+      case "components": {
+        const ids = byName(await names.components(), texts);
+        return ids.length ? `component_ids.ov.${arr(ids)}` : NONE;
+      }
       case "sprint": {
         const parts: string[] = [];
         const plain: string[] = [];
@@ -296,6 +301,7 @@ export async function compileWql(db: Db, src: string, ctx: WqlContext): Promise<
     }
     switch (c.def.type) {
       case "labels": return "label_ids.eq.{}";
+      case "components": return "component_ids.eq.{}";
       case "user": return c.def.name === "watcher" ? "wql_watchers.eq.{}" : `${TICKET_COL[c.def.name]}.is.null`;
       case "sprint": return "sprint_id.is.null";
       case "milestone": return "milestone_id.is.null";

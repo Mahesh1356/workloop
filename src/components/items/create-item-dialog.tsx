@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { useCreateItem, useProjectMeta, useUpdateItem } from "./hooks";
 import { useItemSheet } from "./item-sheet";
 import { useStagedImages } from "./staged-images";
-import { AssigneePicker, DatePicker, LabelsPicker, MilestonePicker, Picker, PointsPicker, PriorityPicker, PropButton, SprintPicker, StatusPicker, TypePicker } from "./pickers";
+import { AssigneePicker, ComponentsPicker, DatePicker, LabelsPicker, MilestonePicker, Picker, PointsPicker, PriorityPicker, PropButton, SprintPicker, StatusPicker, TypePicker } from "./pickers";
 import type { ItemRow, Priority } from "./types";
 
 type Fields = {
@@ -30,6 +30,7 @@ type Fields = {
   priority_id?: string;
   assignee_id: string | null;
   label_ids: string[];
+  component_ids: string[];
   story_points: number | null;
   due_date: string | null;
   sprint_id: string | null;
@@ -42,7 +43,7 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 /**
  * Quick create (Plane-style). Opened with useCreateDialogs().open("item", defaults);
  * defaults may carry projectKey, title, status_id, type_id, priority, assignee_id,
- * label_ids, sprint_id, milestone_id, parent_id. Cmd/Ctrl + Enter submits.
+ * label_ids, component_ids, sprint_id, milestone_id, parent_id. Cmd/Ctrl + Enter submits.
  */
 export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogProps) {
   const { data: projects } = useProjects();
@@ -59,6 +60,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
     priority: (str(defaults?.priority) as Priority) ?? "none",
     assignee_id: str(defaults?.assignee_id),
     label_ids: Array.isArray(defaults?.label_ids) ? (defaults!.label_ids as string[]) : [],
+    component_ids: Array.isArray(defaults?.component_ids) ? (defaults!.component_ids as string[]) : [],
     story_points: typeof defaults?.story_points === "number" ? defaults.story_points : null,
     due_date: str(defaults?.due_date),
     sprint_id: str(defaults?.sprint_id),
@@ -66,6 +68,8 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
     parent_id: str(defaults?.parent_id),
   });
   const [f, setF] = useState<Fields>(initial);
+  /** False until someone picks an assignee; until then a component's default assignee fills it in. */
+  const [assigneePicked, setAssigneePicked] = useState(!!str(defaults?.assignee_id));
   const [title, setTitle] = useState(str(defaults?.title) ?? "");
   const [desc, setDesc] = useState<JSONContent | null>(null);
   const [more, setMore] = useState(false);
@@ -90,11 +94,16 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
     meta?.types.find((t) => t.level === "standard" && !t.hidden)?.id ??
     null;
 
+  const setComponents = (component_ids: string[]) => {
+    const byDefault = component_ids.map((id) => meta?.components?.find((c) => c.id === id)?.default_assignee_id).find(Boolean) ?? null;
+    setF({ ...f, component_ids, ...(assigneePicked ? {} : { assignee_id: byDefault }) });
+  };
+
   const switchProject = (k: string) => {
     if (k === key) return;
     setProjectKey(k);
-    // statuses, types, labels, sprints and milestones belong to a project
-    setF((x) => ({ ...x, type_id: null, status_id: null, priority_id: undefined, label_ids: [], sprint_id: null, milestone_id: null, parent_id: null }));
+    // statuses, types, labels, components, sprints and milestones belong to a project
+    setF((x) => ({ ...x, type_id: null, status_id: null, priority_id: undefined, label_ids: [], component_ids: [], sprint_id: null, milestone_id: null, parent_id: null, ...(assigneePicked ? {} : { assignee_id: null }) }));
   };
 
   useEffect(() => {
@@ -124,6 +133,7 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
         priority_id: f.priority_id,
         assignee_id: f.assignee_id,
         label_ids: f.label_ids.length ? f.label_ids : undefined,
+        component_ids: f.component_ids.length ? f.component_ids : undefined,
         story_points: f.story_points,
         due_date: f.due_date,
         sprint_id: f.sprint_id,
@@ -240,8 +250,16 @@ export function CreateItemDialog({ open, onOpenChange, defaults }: CreateDialogP
         <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3 pb-4">
           <StatusPicker meta={meta} value={statusId} onChange={(status_id) => setF({ ...f, status_id })} variant="chip" />
           <PriorityPicker value={f.priority} priorityId={f.priority_id} projectId={project?.id} onChange={(v) => setF({ ...f, priority: v.priority, priority_id: v.priority_id })} variant="chip" />
-          <AssigneePicker value={f.assignee_id} onChange={(assignee_id) => setF({ ...f, assignee_id })} variant="chip" />
+          <AssigneePicker
+            value={f.assignee_id}
+            onChange={(assignee_id) => {
+              setAssigneePicked(true);
+              setF({ ...f, assignee_id });
+            }}
+            variant="chip"
+          />
           {key ? <LabelsPicker meta={meta} projectKey={key} value={f.label_ids} onChange={(label_ids) => setF({ ...f, label_ids })} variant="chip" /> : null}
+          {meta?.components?.length ? <ComponentsPicker meta={meta} value={f.component_ids} onChange={setComponents} variant="chip" /> : null}
           {points ? <PointsPicker meta={meta} value={f.story_points} onChange={(story_points) => setF({ ...f, story_points })} variant="chip" /> : null}
           <DatePicker value={f.due_date} onChange={(due_date) => setF({ ...f, due_date })} variant="chip" />
           {scrum && meta?.sprints.some((s) => s.state !== "closed") ? <SprintPicker meta={meta} value={f.sprint_id} onChange={(sprint_id) => setF({ ...f, sprint_id })} variant="chip" /> : null}

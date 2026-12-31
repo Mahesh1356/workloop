@@ -13,8 +13,10 @@ import {
   descriptionPatch,
   keyParam,
   loadItemRow,
+  newItemComponents,
   notifyNewMentions,
   prefixTsQuery,
+  replaceComponents,
   resolveProject,
   saveCustomFields,
 } from "../../../items/_lib/items";
@@ -28,6 +30,8 @@ const listQuery = z.object({
   status: z.string().max(4000).optional(),
   assignee: z.string().max(4000).optional(),
   label: z.string().max(4000).optional(),
+  /** Component ids, or "none" (no component). */
+  component: z.string().max(4000).optional(),
   priority: z.string().max(200).optional(),
   type: z.string().max(4000).optional(),
   sprint: z.string().max(4000).optional(),
@@ -104,6 +108,15 @@ export const GET = route({ params: keyParam, query: listQuery }, async ({ db, pa
   if (query.label) {
     const lids = ids(csv(query.label), "label");
     if (lids.length) qb = qb.overlaps("label_ids", lids);
+  }
+  if (query.component) {
+    const vals = csv(query.component);
+    const cids = ids(vals.filter((v) => v !== "none"), "component");
+    const parts = [
+      ...(cids.length ? [`component_ids.ov.{${cids.map((c) => `"${c}"`).join(",")}}`] : []),
+      ...(vals.includes("none") ? ["component_ids.eq.{}"] : []),
+    ];
+    if (parts.length) orGroups.push(parts.join(","));
   }
   if (query.priority) {
     const ps = csv(query.priority).filter((p) => PRIORITIES.has(p)) as ("none" | "low" | "medium" | "high" | "urgent")[];
@@ -215,6 +228,10 @@ export const POST = route({ usage: "ticket_created", params: keyParam, body: cre
   const type_id = body.type_id ?? (body.parent_id && defaults.subtask_type_id ? defaults.subtask_type_id : defaults.type_id);
   if (!status_id || !type_id) throw badRequest("This project has no statuses or ticket types yet");
 
+  // Nobody chosen (not even "no assignee"): a component's default assignee gets the ticket.
+  const byComponent = body.component_ids?.length ? await newItemComponents(db, project.id, body.component_ids, body.assignee_id === undefined) : null;
+  const assignee_id = body.assignee_id ?? byComponent;
+
   const payload = {
     project_id: project.id,
     title: body.title,
@@ -223,7 +240,7 @@ export const POST = route({ usage: "ticket_created", params: keyParam, body: cre
     status_id,
     priority: body.priority ?? "none",
     priority_id: body.priority_id ?? null,
-    assignee_id: body.assignee_id ?? null,
+    assignee_id,
     parent_id: body.parent_id ?? null,
     sprint_id: body.sprint_id ?? null,
     milestone_id: body.milestone_id ?? null,
@@ -248,10 +265,11 @@ export const POST = route({ usage: "ticket_created", params: keyParam, body: cre
             if (r.error) throw fromDbError(r.error);
           })
       : null,
+    body.component_ids?.length ? replaceComponents(db, created.id, body.component_ids) : null,
     body.custom_fields ? saveCustomFields(db, created.id, body.custom_fields) : null,
     body.description ? notifyNewMentions(db, created.id, body.description, undefined, user.id).then((n) => n && track("mention_used", undefined, n)) : null,
   ]);
   const item = await loadItemRow(db, created.id);
-  if (body.assignee_id) track("ticket_assigned");
+  if (assignee_id) track("ticket_assigned");
   return Response.json({ item }, { status: 201 });
 });

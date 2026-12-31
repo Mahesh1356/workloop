@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Component } from "lucide-react";
 import { formatPlainDate, isOverdue } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
 import { PriorityIcon, usePriorityName } from "./item-meta";
@@ -119,6 +119,22 @@ export function LabelChipList({ labels, max = 3, className }: { labels: LabelLik
         <LabelChip key={l.id} label={l} />
       ))}
       {labels.length > max ? <span className="text-2xs text-muted-foreground tabular-nums">+{labels.length - max}</span> : null}
+    </span>
+  );
+}
+
+/** Up to `max` components as square grey chips (labels are the round coloured ones). */
+export function ComponentChipList({ components, max = 2, className }: { components: { id: string; name: string }[]; max?: number; className?: string }) {
+  if (!components.length) return null;
+  return (
+    <span className={cn("inline-flex min-w-0 items-center gap-1", className)}>
+      {components.slice(0, max).map((c) => (
+        <Chip key={c.id} className="max-w-36" title={`Component: ${c.name}`}>
+          <Component aria-hidden />
+          <span className="truncate">{c.name}</span>
+        </Chip>
+      ))}
+      {components.length > max ? <span className="text-2xs text-muted-foreground tabular-nums">+{components.length - max}</span> : null}
     </span>
   );
 }

@@ -9,6 +9,7 @@ import {
   idParam,
   loadItemRow,
   notifyNewMentions,
+  replaceComponents,
   replaceLabels,
   saveCustomFields,
   updateItemBody,
@@ -37,15 +38,16 @@ export const PATCH = route({ usage: "ticket_updated", params: idParam, body: upd
   }
   const touchOnly = Object.keys(patch).length === 0;
   if (touchOnly) {
-    if (body.label_ids === undefined && body.custom_fields === undefined) throw new ApiError("bad_request", "Nothing to change");
-    // Labels and custom values live in other tables; bump the ticket's version so other screens see a change.
+    if (body.label_ids === undefined && body.component_ids === undefined && body.custom_fields === undefined) throw new ApiError("bad_request", "Nothing to change");
+    // Labels, components and custom values live in other tables; bump the ticket's version so other screens see a change.
     patch.updated_at = new Date().toISOString();
   }
 
-  await updateVersioned(db, "work_items", params.id, body.version, patch as ItemUpdate, `${ITEM_TABLE_COLS},description,labels:work_item_labels(label_id)`);
+  await updateVersioned(db, "work_items", params.id, body.version, patch as ItemUpdate, `${ITEM_TABLE_COLS},description,labels:work_item_labels(label_id),components:work_item_components(component_id)`);
 
   await Promise.all([
     body.label_ids !== undefined ? replaceLabels(db, params.id, body.label_ids) : null,
+    body.component_ids !== undefined ? replaceComponents(db, params.id, body.component_ids) : null,
     body.custom_fields !== undefined ? saveCustomFields(db, params.id, body.custom_fields) : null,
     body.description
       ? notifyNewMentions(db, params.id, body.description, previousDescription, user.id).then((n) => n && track("mention_used", undefined, n))

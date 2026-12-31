@@ -14,6 +14,7 @@ export type WqlNames = {
   statuses: string[];
   types: string[];
   labels: string[];
+  components?: string[];
   sprints: string[];
   milestones: string[];
   spaces: string[];
@@ -35,6 +36,7 @@ export function namesFromMeta(m: ProjectMeta | undefined): WqlNames | undefined 
     statuses: m.statuses.map((s) => s.name),
     types: m.types.map((t) => t.name),
     labels: m.labels.map((l) => l.name),
+    components: (m.components ?? []).map((c) => c.name),
     sprints: m.sprints.filter((s) => s.state !== "closed").map((s) => s.name),
     milestones: m.milestones.map((x) => x.name),
     spaces: [],
@@ -55,6 +57,7 @@ export function useValueSource(names: WqlNames | undefined, people: PersonLite[]
         case "status": return names.statuses.map((label) => ({ label }));
         case "type": return names.types.map((label) => ({ label }));
         case "labels": return names.labels.map((label) => ({ label }));
+        case "components": return (names.components ?? []).map((label) => ({ label }));
         case "sprint": return names.sprints.map((label) => ({ label }));
         case "milestone": return names.milestones.map((label) => ({ label }));
         case "space": return names.spaces.map((label) => ({ label }));
@@ -90,6 +93,11 @@ export function filtersToWql(f: ItemFilters, m: ProjectMeta | undefined, people:
     if (ors.length) parts.push(ors.length > 1 ? `(${ors.join(" OR ")})` : ors[0]);
   }
   if (f.label?.length) { const v = pick(f.label.map((l) => q(name(m?.labels, l)))); if (v.length) parts.push(list("labels", v)); }
+  if (f.component?.length) {
+    const v = pick(f.component.map((c) => (c === "none" ? null : q(name(m?.components, c)))));
+    const ors = [...(v.length ? [list("component", v)] : []), ...(f.component.includes("none") ? ["component is EMPTY"] : [])];
+    if (ors.length) parts.push(ors.length > 1 ? `(${ors.join(" OR ")})` : ors[0]);
+  }
   if (f.priority?.length) parts.push(list("priority", f.priority.map((p) => p[0].toUpperCase() + p.slice(1))));
   if (f.type?.length) { const v = pick(f.type.map((t) => q(name(m?.types, t)))); if (v.length) parts.push(list("type", v)); }
   if (f.sprint?.length) {

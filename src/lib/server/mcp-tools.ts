@@ -31,12 +31,12 @@ import { mcpImagesSchema, parseMcpImages } from "./mcp-images";
 
 // The app's own API shapes, as much of each response as the tools read.
 type Named = { id: string; name: string };
-type Meta = { statuses: (Named & { category?: string })[]; types: (Named & { hidden?: boolean })[]; labels: Named[]; sprints: Named[]; milestones: Named[] };
+type Meta = { statuses: (Named & { category?: string })[]; types: (Named & { hidden?: boolean })[]; labels: Named[]; components?: Named[]; sprints: Named[]; milestones: Named[] };
 type Person = { user_id: string; email: string; display_name: string };
 type ItemRow = {
   id: string; key: string; title: string; type_id: string; status_id: string; priority: string;
   assignee_id: string | null; story_points?: number | null; due_date?: string | null; sprint_id?: string | null;
-  is_blocked?: boolean; updated_at: string; version: number; label_ids?: string[]; milestone_id?: string | null;
+  is_blocked?: boolean; updated_at: string; version: number; label_ids?: string[]; component_ids?: string[]; milestone_id?: string | null;
   reporter_id?: string | null; start_date?: string | null; created_at?: string; description?: unknown;
 };
 type ItemDetail = {
@@ -325,6 +325,7 @@ export const TOOLS: Tool[] = [
       return {
         ...(await summarize(ctx, d.item, meta)),
         labels: meta.labels.filter((l) => d.item.label_ids?.includes(l.id)).map((l) => l.name),
+        components: (meta.components ?? []).filter((c) => d.item.component_ids?.includes(c.id)).map((c) => c.name),
         milestone: meta.milestones.find((m) => m.id === d.item.milestone_id)?.name ?? null,
         reporter: await ctx.personName(d.item.reporter_id),
         start_date: d.item.start_date ?? null,

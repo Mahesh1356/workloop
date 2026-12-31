@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, CircleDashed, ClipboardList, Columns3, Filter, Layers, ListFilter, Milestone as MilestoneIcon, Search, SignalHigh, Tag, UserRound, X, Zap, Shapes } from "lucide-react";
+import { CalendarDays, CircleDashed, ClipboardList, Columns3, Component, Filter, Layers, ListFilter, Milestone as MilestoneIcon, Search, SignalHigh, Tag, UserRound, X, Zap, Shapes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -35,6 +35,7 @@ export const ALL_COLUMNS: { id: ColumnId; label: string }[] = [
   { id: "assignee", label: "Assignee" },
   { id: "reporter", label: "Reporter" },
   { id: "labels", label: "Labels" },
+  { id: "components", label: "Components" },
   { id: "points", label: "Estimate" },
   { id: "sprint", label: "Sprint" },
   { id: "milestone", label: "Milestone" },
@@ -45,7 +46,7 @@ export const ALL_COLUMNS: { id: ColumnId; label: string }[] = [
 ];
 export const DEFAULT_COLUMNS: ColumnId[] = ["status", "priority", "assignee", "reporter", "labels", "points", "due"];
 
-type ListDim = "status" | "assignee" | "priority" | "label" | "type" | "sprint" | "milestone" | "form";
+type ListDim = "status" | "assignee" | "priority" | "label" | "component" | "type" | "sprint" | "milestone" | "form";
 const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low", "none"];
 
 type DueKey = "overdue" | "today" | "week";
@@ -86,6 +87,14 @@ function useDimOptions(meta: ProjectMeta | undefined) {
     },
     priority: { label: "Priority", icon: <SignalHigh />, options: PRIORITIES.map((p) => ({ value: p, label: PRIORITY_META[p].label, icon: <PriorityIcon priority={p} /> })) },
     label: { label: "Label", icon: <Tag />, options: (meta?.labels ?? []).map((l) => ({ value: l.id, label: l.name, icon: <LabelDot color={l.color} className="mx-1" /> })) },
+    component: {
+      label: "Component",
+      icon: <Component />,
+      // Nothing to pick until the project has components.
+      options: meta?.components?.length
+        ? [{ value: "none", label: "No component", icon: <Component className="opacity-50" /> }, ...meta.components.map((c) => ({ value: c.id, label: c.name, icon: <Component /> }))]
+        : [],
+    },
     type: { label: "Type", icon: <Shapes />, options: (meta?.types ?? []).map((t) => ({ value: t.id, label: t.name, icon: <TypeIcon icon={t.icon} color={t.color} /> })) },
     sprint: {
       label: "Sprint",
@@ -114,7 +123,7 @@ function useDimOptions(meta: ProjectMeta | undefined) {
   return opts;
 }
 
-const DIMS: ListDim[] = ["status", "assignee", "priority", "label", "type", "sprint", "milestone", "form"];
+const DIMS: ListDim[] = ["status", "assignee", "priority", "label", "component", "type", "sprint", "milestone", "form"];
 
 export function countFilters(f: ItemFilters) {
   return DIMS.reduce((n, d) => n + ((f[d] as string[] | undefined)?.length ? 1 : 0), 0) + (f.due_before || f.due_after ? 1 : 0);
