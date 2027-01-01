@@ -56,6 +56,7 @@ Runs on your own Vercel and Supabase in about ten minutes, and your data stays i
 - **Chat notifications:** ticket, sprint and doc updates in Slack, Microsoft Teams, Discord or Google Chat, or signed JSON to your own webhook, with retries and a delivery log ([notifications](docs/integrations.md#chat-and-webhook-notifications))
 - **Slack, Teams and Intercom apps:** create tickets from messages and conversations, see ticket previews, and keep Intercom conversations told about status changes ([chat apps](docs/integrations.md#chat-apps-slack-microsoft-teams-and-intercom-two-way))
 - **AI connection (MCP):** let Claude, ChatGPT, Claude Code, Grok Build (Cursor), VS Code, Antigravity and other AI apps read and update tickets and docs as you. They sign in with Workloop in the browser, with one-click install links where the app has them; personal tokens remain as a fallback. An admin can switch it off or make it read-only ([AI connection](docs/ai-connection.md))
+- **Automations:** flows on a visual canvas with triggers, conditions, actions, approvals and waits, a templates gallery, test runs, run logs and loop protection; your own Claude or ChatGPT can build them too ([automations](docs/automations.md))
 - **Works offline (read-only)** and installs like an app
 - **Updates on your terms:** a banner tells admins about new releases; one click runs the update in your own GitHub repo
 
@@ -162,6 +163,7 @@ npm run typecheck && npm run lint && npm run test:unit
 | [Configuration](docs/configuration.md) | Every environment variable and setting |
 | [Roles and permissions](docs/roles.md) | Default roles, custom roles and how permissions are checked |
 | [Integrations](docs/integrations.md) | GitHub and Bitbucket, chat notifications, and the Slack, Teams and Intercom apps |
+| [Automations](docs/automations.md) | Flows, templates, approvals, webhooks, due date reminders, Ask AI and REST tokens |
 | [AI connection (MCP)](docs/ai-connection.md) | Connect Claude, ChatGPT, Claude Code, Grok Build (Cursor), VS Code, Antigravity and other AI apps |
 | [Updating](docs/updating.md) | How releases reach your deploy, and the one-click update |
 | [Updating by hand](docs/manual-update.md) | Back up, update from your computer or another host, check, and go back |

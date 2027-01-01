@@ -5,6 +5,24 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Added
+
+- Automations (WL-32): each project has an **Automations** tab with flows built on a visual canvas: a trigger (ticket created or changed, status changed, assigned, comment, form submitted, due soon, overdue, not changed for a while, all sub-tasks done, pull request activity, sprint started or completed, a schedule, an incoming webhook, or by hand from a ticket's **More actions**), then conditions, actions, approvals and waits. **Test** shows what a flow would do without changing anything. Flows start switched off. Changes show in history as **Workloop · flow name**. See [docs/automations.md](docs/automations.md).
+- A templates gallery of ready-made flows teams copy into their project, and **Save as template** for their own.
+- Loop protection: a flow that would start itself again on the same ticket stops for that run only, and project admins get a notice. Flows running more than 100 times an hour keep running and admins hear about it. Failed steps are retried, and every run has a step-by-step log, kept 30 days by default.
+- A **Manage automations** permission for project roles (Project admin has it; Developer doesn't), and **Settings › Automations** for admins: pause all flows, **Let AI turn flows on** (off by default) and how long run logs are kept.
+- Due date reminders: a personal switch in **Settings › Notifications**, and a project template.
+- Approvals: a flow can wait for a person's yes or no, shown on the ticket and in their notifications.
+- WQL charts: the **WQL chart** widget groups the tickets a query finds by status, priority, type, project, assignee, label, sprint, milestone or week, as a bar chart, donut, line, table or one number, counting tickets, story points or hours. Eight ready-made charts are in **Add widget**.
+- AI connection tools to build, change, test and switch flows, read run logs, use templates, check WQL queries, count tickets by a field and add or change dashboard widgets, as the person. Dashboards refresh by themselves when they're changed elsewhere.
+- **Ask AI**: a button on every page that opens Claude or ChatGPT in a new tab with a ready prompt for the page you're on.
+- Personal access tokens now also work with the REST API (`/api/v1`) for scripts, n8n, Make and Zapier, with the same permissions and switches as the AI connection.
+- Chat and webhook channels can follow **Ticket changed (any field)** and **Ticket deleted**, and webhook bodies carry more ticket fields (id, type, labels, dates, points, sprint, parent, reporter).
+
+### Changed
+
+- Notification settings have switches for due date reminders, approvals and automation notices.
+
 ## [0.4.2] - 2027-01-01
 
 ### Changed
