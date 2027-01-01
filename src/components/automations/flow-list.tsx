@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import Link from "@/components/app/link";
 import { ViewHeader } from "@/components/common/page";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -119,9 +120,10 @@ export function FlowList({ projectKey }: { projectKey: string }) {
 
 function Notice({ tone, icon: I, text }: { tone: "warning"; icon: typeof AlertTriangle; text: string }) {
   return (
-    <div className="tint flex items-start gap-2 rounded-lg px-3 py-2 text-ui [--tint:var(--tone-yellow)]" data-tone={tone}>
-      <I className="mt-0.5 size-4 shrink-0" /> {text}
-    </div>
+    <Alert variant={tone} className="py-2">
+      <I />
+      <AlertDescription>{text}</AlertDescription>
+    </Alert>
   );
 }
 

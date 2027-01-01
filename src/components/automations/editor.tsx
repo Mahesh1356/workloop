@@ -43,6 +43,10 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -484,14 +488,14 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
 
       {/* Notices */}
       {changedElsewhere ? (
-        <Banner tone="var(--tone-yellow)">
+        <Banner variant="warning">
           This flow was changed somewhere else while you were editing.
           <Button size="xs" variant="outline" onClick={() => { setDirty(false); setBaseVersion(null); }}>Reload</Button>
           <Button size="xs" variant="ghost" onClick={() => doSave()}>Keep mine</Button>
         </Banner>
       ) : null}
       {flow.draft_graph ? (
-        <Banner tone="var(--tone-blue)">
+        <Banner variant="info">
           <Bot className="size-4" /> A change made through the AI connection is waiting. The flow keeps running as it was until someone uses it.
           <Button size="xs" variant="outline" onClick={() => setShowDraft((v) => !v)}>{showDraft ? "Show current" : "Preview"}</Button>
           {canManage ? (
@@ -503,7 +507,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
         </Banner>
       ) : null}
       {hookUrl ? (
-        <Banner tone="var(--tone-green)">
+        <Banner variant="success">
           <Webhook className="size-4" /> This flow&apos;s address (shown once):
           <code className="max-w-[50vw] truncate rounded bg-background px-1.5 py-0.5 text-xs">{hookUrl}</code>
           <Button size="xs" variant="outline" onClick={() => navigator.clipboard.writeText(hookUrl).then(() => toast.success("Address copied"))}>Copy</Button>
@@ -532,23 +536,24 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
               <div className="flex w-14 shrink-0 flex-col items-center gap-1 border-r bg-background py-3">
                 {ADDABLE.map((g, gi) => (
                   <div key={g.group} className="flex flex-col items-center gap-1">
-                    {gi > 0 ? <span aria-hidden className="my-1.5 h-px w-6 bg-border" /> : null}
+                    {gi > 0 ? <Separator className="my-1.5 w-6!" /> : null}
                     {g.types.map((t) => (
                       <Tooltip key={t}>
                         <TooltipTrigger asChild>
-                          <button
-                            type="button"
+                          <Button
+                            variant="ghost"
+                            size="icon-lg"
                             draggable
                             onDragStart={(e) => {
                               e.dataTransfer.setData("application/x-workloop-step", t);
                               e.dataTransfer.effectAllowed = "move";
                             }}
                             onClick={() => addStep(t)}
-                            className="flex size-10 cursor-grab items-center justify-center rounded-lg transition-colors hover:bg-accent active:cursor-grabbing"
+                            className="cursor-grab active:cursor-grabbing"
                             aria-label={`Add ${PALETTE_NAME[t]}`}
                           >
                             <TypeIcon type={t} />
-                          </button>
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent side="right" className="max-w-56">
                           <div className="font-medium">{PALETTE_NAME[t]}</div>
@@ -610,22 +615,27 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                 </ReactFlow>
               </CanvasContext.Provider>
               {shown.nodes.length === 1 && !readOnly ? (
-                <div className="pointer-events-none absolute top-4 left-1/2 z-10 -translate-x-1/2 rounded-xl border bg-card/95 px-4 py-3 text-center shadow-sm backdrop-blur">
-                  <p className="text-sm font-medium">Now add what happens next</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Press + under the trigger, or pick a step from the icons on the left.</p>
-                </div>
+                <Card className="pointer-events-none absolute top-4 left-1/2 z-10 -translate-x-1/2 gap-0 py-3 text-center">
+                  <CardHeader className="gap-1 px-4">
+                    <CardTitle className="text-sm">Now add what happens next</CardTitle>
+                    <CardDescription className="text-xs">Press + under the trigger, or pick a step from the icons on the left.</CardDescription>
+                  </CardHeader>
+                </Card>
               ) : null}
               {allProblems.length ? (
-                <div className="absolute top-3 left-1/2 z-10 max-w-[70%] -translate-x-1/2 rounded-lg border bg-card px-3 py-2 text-xs shadow-lg">
-                  <div className="mb-1 flex items-center gap-1.5 font-medium text-[color:var(--tone-red)]">
-                    <AlertTriangle className="size-3.5" /> {allProblems.length} {allProblems.length === 1 ? "thing" : "things"} to fix before this can be saved
-                  </div>
-                  <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
-                    {allProblems.slice(0, 4).map((p, i) => (
-                      <li key={i}>{p.message}</li>
-                    ))}
-                  </ul>
-                </div>
+                <Alert variant="destructive" className="absolute top-3 left-1/2 z-10 w-auto max-w-[70%] -translate-x-1/2 bg-card">
+                  <AlertTriangle />
+                  <AlertTitle>
+                    {allProblems.length} {allProblems.length === 1 ? "thing" : "things"} to fix before this can be saved
+                  </AlertTitle>
+                  <AlertDescription>
+                    <ul className="list-disc pl-4">
+                      {allProblems.slice(0, 4).map((p, i) => (
+                        <li key={i}>{p.message}</li>
+                      ))}
+                    </ul>
+                  </AlertDescription>
+                </Alert>
               ) : null}
             </div>
             {/* About this flow, tucked away in the corner. */}
@@ -652,7 +662,8 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
             </Popover>
             {/* Side panel: only while a step is selected or a dry run is shown. */}
             {dryResult || selNode ? (
-            <div className="w-80 shrink-0 overflow-y-auto border-l bg-background p-4">
+            <ScrollArea className="w-80 shrink-0 border-l bg-background">
+            <div className="p-4">
               {dryResult && !selNode ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -663,11 +674,11 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   </div>
                   <p className="text-xs text-muted-foreground">Nothing was changed. This is what the flow would do now.</p>
                   <StepList steps={dryResult.steps} graph={shown} />
-                  {dryResult.error ? <p className="text-xs text-[color:var(--tone-red)]">{dryResult.error}</p> : null}
+                  {dryResult.error ? <p className="text-xs text-destructive">{dryResult.error}</p> : null}
                 </div>
               ) : selNode ? (
                 <div className="space-y-4">
-                  <div className="flex items-start gap-3 border-b pb-3">
+                  <div className="flex items-start gap-3">
                     <TypeIcon type={selNode.type} />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs text-muted-foreground">
@@ -680,6 +691,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                       <X />
                     </Button>
                   </div>
+                  <Separator />
                   <NodeSettings node={selNode} o={options} triggerKind={trig?.kind} disabled={readOnly} onChange={(n) => edit((g) => ({ ...g, nodes: g.nodes.map((x) => (x.id === n.id ? n : x)) }))} />
                   {!readOnly && selNode.type !== "trigger" ? (
                     <Button variant="outline" size="sm" className="w-full text-destructive hover:text-destructive" onClick={() => onNodesChange(new NodeChangeset<StepNode>([{ type: "remove", id: selNode.id }]))}>
@@ -689,6 +701,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                 </div>
               ) : null}
             </div>
+            </ScrollArea>
             ) : null}
           </div>
         </>
@@ -720,10 +733,10 @@ function FitOnce({ count }: { count: number }) {
   return null;
 }
 
-function Banner({ tone, children }: { tone: string; children: React.ReactNode }) {
+function Banner({ variant, children }: { variant: "warning" | "info" | "success"; children: React.ReactNode }) {
   return (
-    <div className="tint flex flex-wrap items-center gap-2 border-b px-4 py-2 text-ui" style={{ "--tint": tone } as React.CSSProperties}>
+    <Alert variant={variant} className="flex flex-wrap items-center gap-2 rounded-none border-x-0 border-t-0 px-4 py-2">
       {children}
-    </div>
+    </Alert>
   );
 }

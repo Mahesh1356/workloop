@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 import { Check, CircleDashed, Clock, Loader2, RotateCcw, Square, X } from "lucide-react";
@@ -103,7 +104,11 @@ function RunDetail({ runId, flowId, projectKey, canManage }: { runId: string; fl
           </Button>
         ) : null}
       </div>
-      {r.error ? <p className="tint rounded-md px-3 py-2 text-ui [--tint:var(--tone-red)]">{r.error}</p> : null}
+      {r.error ? (
+        <Alert variant="destructive" className="py-2">
+          <AlertDescription>{r.error}</AlertDescription>
+        </Alert>
+      ) : null}
       {r.status === "waiting" && r.wait_until ? (
         <p className="text-xs text-muted-foreground">
           {r.wait_kind === "approval" ? "Waiting for an answer" : r.wait_kind === "condition" ? "Waiting for the ticket to match" : "Waiting"} · looks again {formatDistanceToNowStrict(new Date(r.wait_until), { addSuffix: true })}

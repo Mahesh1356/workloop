@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Hand, Loader2, Workflow, X } from "lucide-react";
 import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,7 +62,7 @@ export function ItemApprovals({ itemId }: { itemId: string }) {
       {data.approvals.map((a) => {
         const mine = a.assignee_id === me?.user.user_id;
         return (
-          <div key={a.id} className="tint rounded-lg p-3 [--tint:var(--tone-yellow)]">
+          <Alert key={a.id} variant="warning" className="block p-3">
             <div className="flex items-start gap-2">
               <Hand className="mt-0.5 size-4 shrink-0" />
               <div className="min-w-0 flex-1 space-y-2">
@@ -85,7 +86,7 @@ export function ItemApprovals({ itemId }: { itemId: string }) {
                 ) : null}
               </div>
             </div>
-          </div>
+          </Alert>
         );
       })}
     </div>

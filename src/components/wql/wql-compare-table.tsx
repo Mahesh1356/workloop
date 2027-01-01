@@ -5,7 +5,10 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, Columns3, GitCompareArrows, Minus } from "lucide-react";
 import { Widget, WidgetError } from "@/components/dashboard/widgets";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,19 +45,23 @@ export function compareOf(w: DashboardWidget) {
   };
 }
 const A_COLOR = "var(--chart-1)";
-const B_COLOR = "color-mix(in oklab, var(--foreground) 30%, transparent)";
+const B_COLOR = "var(--chart-2)";
 
-function Change({ a, b, big }: { a: number; b: number; big?: boolean }) {
+function Change({ a, b }: { a: number; b: number }) {
   const pct = changePct(a, b);
   const up = a > b;
   const same = a === b;
   const Icon = same ? Minus : up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium tabular-nums", big ? "text-xs" : "text-[11px]", same ? "bg-muted text-muted-foreground" : "tint")} style={same ? undefined : ({ "--tint": up ? "var(--tone-blue)" : "var(--tone-yellow)" } as React.CSSProperties)}>
-      <Icon className="size-3" />
+    <Badge variant={same ? "secondary" : up ? "info" : "warning"} className="tabular-nums">
+      <Icon />
       {pct === null ? (same ? "same" : `${a - b > 0 ? "+" : ""}${Math.round((a - b) * 100) / 100}`) : `${pct > 0 ? "+" : ""}${pct}%`}
-    </span>
+    </Badge>
   );
+}
+
+function Dot({ color }: { color: string }) {
+  return <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />;
 }
 
 /** Two queries side by side: two big numbers and the change, or person by person with two bars each. */
@@ -88,15 +95,21 @@ export function WqlCompareWidget({ w, label }: { w: DashboardWidget; label: stri
                 { name: c.labelA, v: qa.data.total, q: c.a, color: A_COLOR },
                 { name: c.labelB, v: qb.data.total, q: c.b, color: B_COLOR },
               ].map((side, i) => (
-                <Link key={i} href={`/search?wql=${encodeURIComponent(side.q)}`} className="rounded-lg border p-3 transition-colors hover:bg-accent/50">
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className="size-2 rounded-full" style={{ background: side.color }} /> {side.name}
-                  </div>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-3xl font-semibold tabular-nums">{side.v}</span>
-                    {i === 0 ? <Change a={qa.data.total} b={qb.data.total} big /> : null}
-                  </div>
-                  <div className="text-[11px] text-muted-foreground">{unit}</div>
+                <Link key={i} href={`/search?wql=${encodeURIComponent(side.q)}`} className="rounded-xl">
+                  <Card className="gap-1 py-3 shadow-none transition-colors hover:bg-accent/50">
+                    <CardHeader className="px-3">
+                      <CardDescription className="flex items-center gap-1.5 text-xs">
+                        <Dot color={side.color} /> {side.name}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="px-3">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-3xl font-semibold tabular-nums">{side.v}</span>
+                        {i === 0 ? <Change a={qa.data.total} b={qb.data.total} /> : null}
+                      </div>
+                      <div className="text-xs text-muted-foreground">{unit}</div>
+                    </CardContent>
+                  </Card>
                 </Link>
               ))}
             </div>
@@ -105,8 +118,8 @@ export function WqlCompareWidget({ w, label }: { w: DashboardWidget; label: stri
           ) : (
             <div className="space-y-2.5">
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: A_COLOR }} /> {c.labelA} · {qa.data.total}</span>
-                <span className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: B_COLOR }} /> {c.labelB} · {qb.data.total}</span>
+                <span className="flex items-center gap-1.5"><Dot color={A_COLOR} /> {c.labelA} · {qa.data.total}</span>
+                <span className="flex items-center gap-1.5"><Dot color={B_COLOR} /> {c.labelB} · {qb.data.total}</span>
                 <span className="ml-auto"><Change a={qa.data.total} b={qb.data.total} /></span>
               </div>
               <ul className="space-y-2">
@@ -117,8 +130,8 @@ export function WqlCompareWidget({ w, label }: { w: DashboardWidget; label: stri
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.a} · {r.b}</span>
                     </div>
                     <div className="space-y-0.5">
-                      <div className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${(r.a / max) * 100}%`, background: A_COLOR }} /></div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${(r.b / max) * 100}%`, background: B_COLOR }} /></div>
+                      <Progress value={(r.a / max) * 100} color={A_COLOR} aria-label={`${c.labelA}: ${r.a}`} />
+                      <Progress value={(r.b / max) * 100} color={B_COLOR} aria-label={`${c.labelB}: ${r.b}`} />
                     </div>
                   </li>
                 ))}
@@ -152,7 +165,7 @@ export function WqlCompareMenu({ w, onChange }: { w: DashboardWidget; onChange: 
         {(["a", "b"] as const).map((side) => (
           <div key={side} className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="size-2.5 rounded-full" style={{ background: side === "a" ? A_COLOR : B_COLOR }} />
+              <Dot color={side === "a" ? A_COLOR : B_COLOR} />
               <Input
                 defaultValue={side === "a" ? c.labelA : c.labelB}
                 onBlur={(e) => onChange({ ...w, [side === "a" ? "label" : "label2"]: e.target.value.trim().slice(0, 40) || undefined })}
