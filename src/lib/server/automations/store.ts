@@ -65,7 +65,8 @@ export async function validateGraph(svc: Db, projectId: string, raw: unknown, pe
   let g = parsed.data;
   // Flows made without positions (by AI) get a tidy layout.
   if (g.nodes.length > 1 && g.nodes.every((n) => n.position.x === 0 && n.position.y === 0)) g = autoLayout(g);
-  const problems = checkGraph(g);
+  // A new flow may be saved with just its trigger (it stays off until it has a step).
+  const problems = checkGraph(g).filter((p) => !(g.nodes.length === 1 && p.message === "Connect the trigger to a next step"));
 
   // WQL must parse.
   for (const n of g.nodes) {
@@ -234,6 +235,9 @@ export async function updateFlow(
     }
     if (body.enabled && cur.draft_graph && !viaAi) {
       // Turning on uses what's live; a pending AI draft stays a draft.
+    }
+    if (body.enabled && ((patch.graph as FlowGraph | undefined) ?? (cur.graph as unknown as FlowGraph)).nodes.length < 2) {
+      throw badRequest("Add at least one step after the trigger before turning the flow on.");
     }
     patch.enabled = body.enabled;
     if (body.enabled) {

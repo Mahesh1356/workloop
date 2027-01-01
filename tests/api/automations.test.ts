@@ -232,7 +232,16 @@ describe("automations", () => {
     expect((await owner.api.patch(`/projects/${key}/automations/settings`, { paused: false })).status).toBe(200);
     await off(f);
   });
+  it("saves a new flow with only its trigger, but won't turn it on until it has a step", async () => {
+    const c = await owner.api.post(`/projects/${key}/automations`, { name: "Empty", graph: { nodes: [trig({ kind: "item.created" })], edges: [] } });
+    expect(c.status, JSON.stringify(c.body)).toBe(201);
+    const on = await owner.api.patch(`/automations/${c.body.flow.id}`, { version: c.body.flow.version, enabled: true });
+    expect(on.status).toBe(400);
+    expect(on.body.error.message).toMatch(/at least one step/);
+    await owner.api.del(`/automations/${c.body.flow.id}`);
+  });
 });
+
 
 /** WQL grouping (1.0.0): counts for chart widgets and AI tools, with the person's own access. */
 describe("WQL grouping", () => {
