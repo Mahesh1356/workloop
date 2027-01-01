@@ -208,7 +208,7 @@ export async function runAction(a: ActionSpec, env: ActEnv): Promise<string> {
       must(
         await env.db
           .from("comments")
-          .insert({ work_item_id: t.id, author_id: null, author_label: "automation", automation_rule_id: env.ruleId, body: textToTiptap(text) as never, body_text: text } as never)
+          .insert({ work_item_id: t.id, author_id: null, author_label: "automation", author_detail: env.ruleName.slice(0, 120), automation_rule_id: env.ruleId, body: textToTiptap(text) as never, body_text: text } as never)
           .select("id")
           .single(),
       );

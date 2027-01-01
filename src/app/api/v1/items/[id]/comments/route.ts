@@ -7,7 +7,7 @@ import { assertDocSize, toPlainText } from "@/lib/shared/tiptap";
 import type { Json } from "@/lib/db/types";
 import { idParam, notifyNewMentions } from "../../_lib/items";
 
-const COMMENT_COLS = "id,body,author_id,parent_id,reply_to_id,edited_at,version,created_at,author:profiles!comments_author_id_fkey(user_id,display_name,avatar_path,email)";
+const COMMENT_COLS = "id,body,author_id,author_label,author_detail,parent_id,reply_to_id,edited_at,version,created_at,author:profiles!comments_author_id_fkey(user_id,display_name,avatar_path,email)";
 
 /**
  * Comment on a ticket, or reply to one of its comments with parent_id. Viewers may

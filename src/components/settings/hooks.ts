@@ -126,6 +126,7 @@ export type ActivityEntry = {
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
   actor_label?: string | null;
+  actor_detail?: string | null;
   actor: { user_id: string; display_name: string; avatar_path: string | null } | null;
   project: { id: string; key: string; name: string } | null;
   item: { id: string; number: number; title: string } | null;

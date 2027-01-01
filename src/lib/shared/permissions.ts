@@ -41,6 +41,7 @@ export const PROJECT_PERMISSIONS: PermissionInfo[] = [
   { key: "project.settings", label: "Change project settings", hint: "Details, workflow, types, fields and labels.", area: "Project" },
   { key: "project.members", label: "Manage members", hint: "Add people and teams, change their roles.", area: "Project" },
   { key: "project.integrations", label: "Manage integrations", hint: "GitHub, Bitbucket and the client portal.", area: "Project" },
+  { key: "automations.manage", label: "Manage automations", hint: "Create, change and turn on the project's flows.", area: "Project" },
 ];
 
 const ALL_WS = WORKSPACE_PERMISSIONS.map((p) => p.key);

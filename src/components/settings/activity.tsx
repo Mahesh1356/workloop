@@ -135,10 +135,10 @@ function Row({ e }: { e: ActivityEntry }) {
   const href = e.item && e.project ? `/p/${e.project.key}/items/${e.item.number}` : e.entity_type === "projects" && e.project ? `/p/${e.project.key}` : null;
   const time = new Date(e.created_at);
   // Rows written by server jobs (setup, accepting an invite) have no actor; a new profile "joins" by itself.
-  const actorName = e.actor?.display_name ?? (e.actor_label === "github" ? "GitHub" : e.actor_label === "bitbucket" ? "Bitbucket" : e.actor_label === "form" ? "A form" : null) ?? (e.entity_type === "profiles" && e.action === "insert" && e.label ? e.label : "Workloop");
+  const actorName = e.actor?.display_name ?? (e.actor_label === "github" ? "GitHub" : e.actor_label === "bitbucket" ? "Bitbucket" : e.actor_label === "form" ? "A form" : e.actor_label === "automation" ? (e.actor_detail ? `Workloop · ${e.actor_detail}` : "Workloop") : null) ?? (e.entity_type === "profiles" && e.action === "insert" && e.label ? e.label : "Workloop");
   return (
     <li className="flex items-start gap-3 px-4 py-2 text-sm">
-      {e.actor || e.actor_label || actorName !== "Workloop" ? <UserAvatar user={e.actor ?? { display_name: actorName, user_id: e.entity_id ?? "system" }} size="sm" className="mt-0.5" /> : <SystemAvatar size="sm" className="mt-0.5" />}
+      {e.actor || (e.actor_label && e.actor_label !== "automation") || (actorName !== "Workloop" && e.actor_label !== "automation") ? <UserAvatar user={e.actor ?? { display_name: actorName, user_id: e.entity_id ?? "system" }} size="sm" className="mt-0.5" /> : <SystemAvatar size="sm" className="mt-0.5" />}
       <p className="min-w-0 flex-1 leading-relaxed">
         <span className="font-medium">{actorName}</span>{" "}
         <span className="text-muted-foreground">{verb}</span>

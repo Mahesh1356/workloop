@@ -6,7 +6,6 @@ import {
   TICKETLESS_TRIGGERS,
   graphSchema,
   nextNode,
-  nodeTitle,
   triggerOf,
   waitMinutes,
   type FlowGraph,
@@ -18,7 +17,7 @@ import { createServiceClient, type Db } from "@/lib/server/supabase";
 import { siteBase } from "@/lib/server/notify/send";
 import { ActionError, resolvePerson, runAction, type ActEnv } from "./actions";
 import { checkGroup } from "./conditions";
-import { flowClient, loadProject, loadTicket, renderSmart, type Project, type RunContext, type Ticket } from "./context";
+import { flowClient, loadProject, loadTicket, renderSmart, type RunContext, type Ticket } from "./context";
 
 /**
  * The automation engine (WL-123 to WL-128).

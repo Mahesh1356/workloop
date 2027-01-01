@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CornerUpLeft, Link as LinkIcon, MoreHorizontal, Pencil, Reply, Trash2 } from "lucide-react";
 import { RichTextEditor, RichTextView, isEmptyDoc, type RichTextEditorProps } from "@/components/editor/rich-text-editor";
 import { EditorActions } from "@/components/editor/editor-actions";
-import { UserAvatar } from "@/components/common/user-avatar";
+import { SystemAvatar, UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useMe } from "@/lib/client/hooks";
@@ -101,7 +101,11 @@ export function CommentCard({
           : "gap-2.5 py-2",
       )}
     >
-      <UserAvatar user={comment.author} size={reply ? "xs" : "sm"} className={cn("relative mt-0.5", !reply && "z-10 ring-4 ring-background")} />
+      {comment.author_label === "automation" ? (
+        <SystemAvatar size={reply ? "xs" : "sm"} className={cn("relative mt-0.5", !reply && "z-10 ring-4 ring-background")} />
+      ) : (
+        <UserAvatar user={comment.author} size={reply ? "xs" : "sm"} className={cn("relative mt-0.5", !reply && "z-10 ring-4 ring-background")} />
+      )}
       <div
         data-highlighted={(!reply && highlighted) || undefined}
         className={cn(
@@ -111,7 +115,9 @@ export function CommentCard({
         )}
       >
         <div className={cn("flex items-center gap-2 text-ui", !reply && "px-3 pt-2")}>
-          <span className="font-medium">{comment.author?.display_name ?? "Former member"}</span>
+          <span className="font-medium">
+            {comment.author_label === "automation" ? `Workloop${comment.author_detail ? ` · ${comment.author_detail}` : ""}` : (comment.author?.display_name ?? "Former member")}
+          </span>
           <time dateTime={comment.created_at} title={formatMoment(comment.created_at)} className="text-muted-foreground">
             {relativeTime(comment.created_at)}
           </time>

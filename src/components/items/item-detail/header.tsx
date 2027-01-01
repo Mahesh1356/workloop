@@ -14,6 +14,7 @@ import { ProjectIcon } from "@/components/common/item-meta";
 import { cn } from "@/lib/utils";
 import { useRestoreItem, useTrashItem, useWatch } from "../hooks";
 import { FormBadge } from "@/components/forms/form-source";
+import { RunAutomationMenu } from "@/components/automations/item-automations";
 import type { ItemDetail, ProjectMeta } from "../types";
 import type { Props } from "./main";
 
@@ -94,6 +95,7 @@ export function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: 
           <DropdownMenuItem onSelect={() => copy(url, "Link")}>
             <LinkIcon /> Copy link
           </DropdownMenuItem>
+          <RunAutomationMenu itemId={item.id} canEdit={(role === "admin" || role === "member") && !item.deleted_at} />
           {(role === "admin" || role === "member") && !item.deleted_at ? (
             <>
               <DropdownMenuSeparator />

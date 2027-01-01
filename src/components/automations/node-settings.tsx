@@ -1,0 +1,697 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Check, ChevronsUpDown, Plus, Trash2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { priorities } from "@/lib/shared/schemas";
+import {
+  ACTIONS,
+  CONDITION_FIELDS,
+  SMART_VALUES,
+  TRIGGERS,
+  needsValue,
+  type ActionSpec,
+  type Condition,
+  type ConditionGroup,
+  type FlowNode,
+  type PersonRef,
+  type TriggerSpec,
+} from "@/lib/shared/automations/graph";
+
+/** What the settings panel can pick from: this project's statuses, people and so on. */
+export type Options = {
+  statuses: { id: string; name: string; category: string }[];
+  types: { id: string; name: string }[];
+  labels: { id: string; name: string }[];
+  people: { id: string; name: string }[];
+  sprints: { id: string; name: string; state: string }[];
+  fields: { id: string; name: string; kind: string }[];
+  channels: { id: string; name: string }[];
+  forms: { id: string; title: string }[];
+};
+
+type Opt = { value: string; label: string };
+type FieldCond = Extract<Condition, { kind: "field" }>;
+
+// ------------------------------------------------------------------ small controls
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
+      {children}
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+
+function Choice({ value, options, onChange, placeholder = "Pick…", disabled }: { value: string | undefined; options: Opt[]; onChange: (v: string) => void; placeholder?: string; disabled?: boolean }) {
+  return (
+    <Select value={value ?? ""} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger className="h-8 w-full text-ui">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function MultiChoice({ value, options, onChange, placeholder = "Any", disabled }: { value: string[]; options: Opt[]; onChange: (v: string[]) => void; placeholder?: string; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const names = value.map((v) => options.find((o) => o.value === v)?.label ?? "Removed");
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild disabled={disabled}>
+        <Button variant="outline" size="sm" className="h-auto min-h-8 w-full justify-between gap-2 py-1 text-left font-normal">
+          <span className={cn("truncate", !names.length && "text-muted-foreground")}>{names.length ? names.join(", ") : placeholder}</span>
+          <ChevronsUpDown className="size-3.5 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="max-h-72 w-64 overflow-y-auto p-1" align="start">
+        {options.length ? (
+          options.map((o) => {
+            const on = value.includes(o.value);
+            return (
+              <button
+                key={o.value}
+                type="button"
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-ui hover:bg-accent"
+                onClick={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])}
+              >
+                <span className={cn("flex size-4 items-center justify-center rounded-sm border", on && "bg-primary text-primary-foreground")}>{on ? <Check className="size-3" /> : null}</span>
+                {o.label}
+              </button>
+            );
+          })
+        ) : (
+          <p className="px-2 py-3 text-xs text-muted-foreground">Nothing to pick in this project yet.</p>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function SmartText({ value, onChange, rows = 3, placeholder }: { value: string; onChange: (v: string) => void; rows?: number; placeholder?: string }) {
+  return (
+    <div className="space-y-1">
+      <Textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows} placeholder={placeholder} className="text-ui" />
+      <Popover>
+        <PopoverTrigger asChild>
+          <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline">
+            Insert a smart value
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="max-h-72 w-72 overflow-y-auto p-1" align="start">
+          {SMART_VALUES.map((s) => (
+            <button key={s.value} type="button" className="flex w-full flex-col rounded-sm px-2 py-1.5 text-left hover:bg-accent" onClick={() => onChange(`${value}${value && !value.endsWith(" ") ? " " : ""}${s.value}`)}>
+              <code className="text-xs">{s.value}</code>
+              <span className="text-xs text-muted-foreground">{s.hint}</span>
+            </button>
+          ))}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+const PERSON_KINDS: Opt[] = [
+  { value: "assignee", label: "The assignee" },
+  { value: "reporter", label: "The reporter" },
+  { value: "lead", label: "The project lead" },
+  { value: "trigger_user", label: "Whoever made the change" },
+  { value: "approver", label: "The approver (after an approval)" },
+];
+
+function PersonPick({ value, onChange, o }: { value: PersonRef | undefined; onChange: (v: PersonRef) => void; o: Options }) {
+  const key = value ? (value.kind === "user" ? `user:${value.userId}` : value.kind) : undefined;
+  return (
+    <Choice
+      value={key}
+      onChange={(v) => onChange(v.startsWith("user:") ? { kind: "user", userId: v.slice(5) } : ({ kind: v } as PersonRef))}
+      options={[...PERSON_KINDS, ...o.people.map((p) => ({ value: `user:${p.id}`, label: p.name }))]}
+    />
+  );
+}
+
+function PeoplePick({ value, onChange, o }: { value: PersonRef[]; onChange: (v: PersonRef[]) => void; o: Options }) {
+  return (
+    <div className="space-y-1.5">
+      {value.map((p, i) => (
+        <div key={i} className="flex items-center gap-1.5">
+          <div className="flex-1">
+            <PersonPick value={p} o={o} onChange={(np) => onChange(value.map((x, j) => (j === i ? np : x)))} />
+          </div>
+          <Button variant="ghost" size="icon-sm" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Remove">
+            <X />
+          </Button>
+        </div>
+      ))}
+      <Button variant="outline" size="xs" onClick={() => onChange([...value, { kind: "assignee" }])}>
+        <Plus /> Add person
+      </Button>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ conditions
+
+const OPS_FOR_TYPE: Record<string, Opt[]> = {
+  choice: [
+    { value: "is", label: "is" },
+    { value: "is_not", label: "isn't" },
+    { value: "is_empty", label: "is empty" },
+    { value: "is_not_empty", label: "isn't empty" },
+  ],
+  text: [
+    { value: "contains", label: "contains" },
+    { value: "not_contains", label: "doesn't contain" },
+    { value: "is_empty", label: "is empty" },
+    { value: "is_not_empty", label: "isn't empty" },
+  ],
+  number: [
+    { value: "is", label: "is" },
+    { value: "gt", label: "is more than" },
+    { value: "lt", label: "is less than" },
+    { value: "is_empty", label: "is empty" },
+  ],
+  date: [
+    { value: "before_days", label: "is before today + days" },
+    { value: "after_days", label: "is after today + days" },
+    { value: "is_empty", label: "is empty" },
+    { value: "is_not_empty", label: "isn't empty" },
+  ],
+  bool: [{ value: "is", label: "is" }],
+};
+
+function fieldKind(field: string, o: Options): string {
+  if (field.startsWith("custom:")) {
+    const k = o.fields.find((f) => f.id === field.slice(7))?.kind;
+    return k === "number" ? "number" : k === "date" ? "date" : k === "checkbox" ? "bool" : "text";
+  }
+  const t = CONDITION_FIELDS.find((f) => f.value === field)?.type;
+  return t === "text" ? "text" : t === "number" ? "number" : t === "date" ? "date" : t === "bool" ? "bool" : "choice";
+}
+
+function choicesFor(field: string, o: Options): Opt[] {
+  switch (field) {
+    case "status":
+      return o.statuses.map((s) => ({ value: s.id, label: s.name }));
+    case "category":
+      return [
+        { value: "todo", label: "To do" },
+        { value: "in_progress", label: "In progress" },
+        { value: "done", label: "Done" },
+      ];
+    case "priority":
+      return priorities.map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1) }));
+    case "type":
+      return o.types.map((t) => ({ value: t.id, label: t.name }));
+    case "assignee":
+    case "reporter":
+      return o.people.map((p) => ({ value: p.id, label: p.name }));
+    case "labels":
+      return o.labels.map((l) => ({ value: l.id, label: l.name }));
+    case "sprint":
+      return o.sprints.map((s) => ({ value: s.id, label: s.name }));
+    default:
+      return [];
+  }
+}
+
+function ConditionRow({ c, onChange, onRemove, o, allowChanged }: { c: Condition; onChange: (c: Condition) => void; onRemove: () => void; o: Options; allowChanged: boolean }) {
+  const fields: Opt[] = [...CONDITION_FIELDS.map((f) => ({ value: f.value, label: f.label })), ...o.fields.map((f) => ({ value: `custom:${f.id}`, label: f.name }))];
+  return (
+    <div className="space-y-2 rounded-md border bg-background p-2.5">
+      <div className="flex items-center gap-1.5">
+        <div className="flex-1">
+          <Choice
+            value={c.kind}
+            onChange={(k) =>
+              onChange(
+                k === "field"
+                  ? { kind: "field", field: "status", op: "is", value: [] }
+                  : k === "changed"
+                    ? { kind: "changed", field: "status" }
+                    : k === "actor"
+                      ? { kind: "actor", is: "person" }
+                      : { kind: "wql", query: "statusCategory != Done" },
+              )
+            }
+            options={[
+              { value: "field", label: "A field" },
+              ...(allowChanged ? [{ value: "changed", label: "What changed" }] : []),
+              { value: "actor", label: "Who made the change" },
+              { value: "wql", label: "Matches a WQL query" },
+            ]}
+          />
+        </div>
+        <Button variant="ghost" size="icon-sm" onClick={onRemove} aria-label="Remove condition">
+          <Trash2 />
+        </Button>
+      </div>
+      {c.kind === "field" ? (
+        <>
+          <Choice value={c.field} options={fields} onChange={(f) => onChange({ ...c, field: f, op: OPS_FOR_TYPE[fieldKind(f, o)][0].value as FieldCond["op"], value: undefined })} />
+          <Choice value={c.op} options={OPS_FOR_TYPE[fieldKind(c.field, o)]} onChange={(op) => onChange({ ...c, op: op as typeof c.op })} />
+          {needsValue(c.op) ? <ValueInput field={c.field} value={c.value} onChange={(v) => onChange({ ...c, value: v })} o={o} /> : null}
+        </>
+      ) : c.kind === "changed" ? (
+        <>
+          <Choice value={c.field} options={fields.filter((f) => !["category", "reporter", "blocked"].includes(f.value))} onChange={(f) => onChange({ kind: "changed", field: f })} />
+          {choicesFor(c.field, o).length ? (
+            <>
+              <Field label="From (optional)">
+                <Choice value={typeof c.from === "string" ? c.from : undefined} options={[{ value: "__any", label: "Anything" }, ...choicesFor(c.field, o)]} onChange={(v) => onChange({ ...c, from: v === "__any" ? undefined : v })} />
+              </Field>
+              <Field label="To (optional)">
+                <Choice value={typeof c.to === "string" ? c.to : undefined} options={[{ value: "__any", label: "Anything" }, ...choicesFor(c.field, o)]} onChange={(v) => onChange({ ...c, to: v === "__any" ? undefined : v })} />
+              </Field>
+            </>
+          ) : null}
+        </>
+      ) : c.kind === "actor" ? (
+        <>
+          <Choice
+            value={`${c.not ? "not:" : ""}${c.is ?? "person"}`}
+            onChange={(v) => onChange({ kind: "actor", not: v.startsWith("not:"), is: v.replace("not:", "") as NonNullable<typeof c.is> })}
+            options={[
+              { value: "person", label: "A person" },
+              { value: "not:automation", label: "Not a flow" },
+              { value: "automation", label: "A flow" },
+              { value: "ai", label: "An AI app" },
+              { value: "github", label: "GitHub" },
+              { value: "bitbucket", label: "Bitbucket" },
+            ]}
+          />
+          <MultiChoice value={c.userIds ?? []} options={o.people.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => onChange({ ...c, userIds: v })} placeholder="Any person" />
+        </>
+      ) : (
+        <Input value={c.query} onChange={(e) => onChange({ ...c, query: e.target.value })} className="h-8 font-mono text-xs" placeholder="priority = High and labels = customer" />
+      )}
+    </div>
+  );
+}
+
+function ValueInput({ field, value, onChange, o }: { field: string; value: unknown; onChange: (v: FieldCond["value"]) => void; o: Options }) {
+  const kind = fieldKind(field, o);
+  const choices = choicesFor(field, o);
+  if (choices.length) return <MultiChoice value={Array.isArray(value) ? (value as string[]) : typeof value === "string" ? [value] : []} options={choices} onChange={(v) => onChange(v)} placeholder="Pick one or more" />;
+  if (kind === "bool") return <Choice value={String(value ?? "true")} options={[{ value: "true", label: "Yes" }, { value: "false", label: "No" }]} onChange={(v) => onChange(v === "true")} />;
+  if (kind === "number" || kind === "date") return <Input type="number" className="h-8" value={value === undefined || value === null ? "" : String(value)} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />;
+  return <Input className="h-8" value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value)} />;
+}
+
+function ConditionsEditor({ value, onChange, o, allowChanged }: { value: ConditionGroup; onChange: (v: ConditionGroup) => void; o: Options; allowChanged: boolean }) {
+  return (
+    <div className="space-y-2">
+      {value.rules.length > 1 ? (
+        <Choice
+          value={value.match}
+          onChange={(m) => onChange({ ...value, match: m as "all" | "any" })}
+          options={[
+            { value: "all", label: "All of these are true" },
+            { value: "any", label: "Any of these is true" },
+          ]}
+        />
+      ) : null}
+      {value.rules.map((c, i) => (
+        <ConditionRow key={i} c={c} o={o} allowChanged={allowChanged} onChange={(nc) => onChange({ ...value, rules: value.rules.map((x, j) => (j === i ? nc : x)) })} onRemove={() => onChange({ ...value, rules: value.rules.filter((_, j) => j !== i) })} />
+      ))}
+      <Button variant="outline" size="xs" onClick={() => onChange({ ...value, rules: [...value.rules, { kind: "field", field: "priority", op: "is", value: ["high"] }] })}>
+        <Plus /> Add condition
+      </Button>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ per step type
+
+export function NodeSettings({ node, onChange, o, triggerKind, disabled }: { node: FlowNode; onChange: (n: FlowNode) => void; o: Options; triggerKind: string | undefined; disabled?: boolean }) {
+  const changedOk = !!triggerKind && ["item.updated", "status.changed", "item.assigned"].includes(triggerKind);
+  return (
+    <fieldset disabled={disabled} className="space-y-4">
+      <Field label="Step name (optional)">
+        <Input className="h-8" value={node.label ?? ""} onChange={(e) => onChange({ ...node, label: e.target.value || undefined })} placeholder="Shown on the canvas" />
+      </Field>
+      {node.type === "trigger" ? <TriggerSettings t={node.trigger} o={o} onChange={(t) => onChange({ ...node, trigger: t })} /> : null}
+      {node.type === "condition" || node.type === "branch" ? (
+        <Field label={node.type === "branch" ? "Take the Yes path when" : "Carry on only when"} hint={node.type === "condition" ? "If this isn't true, the flow stops here." : undefined}>
+          <ConditionsEditor value={node.conditions} o={o} allowChanged={changedOk} onChange={(c) => onChange({ ...node, conditions: c })} />
+        </Field>
+      ) : null}
+      {node.type === "action" ? <ActionSettings a={node.action} o={o} onChange={(a) => onChange({ ...node, action: a })} /> : null}
+      {node.type === "approval" ? (
+        <>
+          <Field label="Ask">
+            <PersonPick value={node.approval.approver} o={o} onChange={(p) => onChange({ ...node, approval: { ...node.approval, approver: p } })} />
+          </Field>
+          <Field label="Question">
+            <SmartText rows={2} value={node.approval.question} onChange={(q) => onChange({ ...node, approval: { ...node.approval, question: q } })} />
+          </Field>
+          <Field label="Take the Timeout path after (hours)" hint="Empty waits up to 30 days.">
+            <Input type="number" min={1} className="h-8" value={node.approval.timeoutHours ?? ""} onChange={(e) => onChange({ ...node, approval: { ...node.approval, timeoutHours: e.target.value ? Number(e.target.value) : undefined } })} />
+          </Field>
+        </>
+      ) : null}
+      {node.type === "wait" ? (
+        <>
+          <Field label="Wait">
+            <Choice
+              value={node.wait.mode}
+              onChange={(m) => onChange({ ...node, wait: m === "duration" ? { mode: "duration", amount: 1, unit: "days" } : { mode: "condition", conditions: { match: "all", rules: [] }, timeoutHours: 72 } })}
+              options={[
+                { value: "duration", label: "For a while" },
+                { value: "condition", label: "Until the ticket matches" },
+              ]}
+            />
+          </Field>
+          {node.wait.mode === "duration" ? (
+            <div className="flex gap-2">
+              <Input type="number" min={1} className="h-8 w-24" value={node.wait.amount ?? ""} onChange={(e) => onChange({ ...node, wait: { ...node.wait, amount: e.target.value ? Number(e.target.value) : undefined } })} />
+              <div className="flex-1">
+                <Choice value={node.wait.unit} onChange={(u) => onChange({ ...node, wait: { ...node.wait, unit: u as "minutes" | "hours" | "days" } })} options={[{ value: "minutes", label: "minutes" }, { value: "hours", label: "hours" }, { value: "days", label: "days" }]} />
+              </div>
+            </div>
+          ) : (
+            <>
+              <ConditionsEditor value={node.wait.conditions ?? { match: "all", rules: [] }} o={o} allowChanged={false} onChange={(c) => onChange({ ...node, wait: { ...node.wait, conditions: c } })} />
+              <Field label="Take the Timeout path after (hours)">
+                <Input type="number" min={1} className="h-8" value={node.wait.timeoutHours ?? ""} onChange={(e) => onChange({ ...node, wait: { ...node.wait, timeoutHours: e.target.value ? Number(e.target.value) : undefined } })} />
+              </Field>
+            </>
+          )}
+        </>
+      ) : null}
+      {node.type === "end" ? <p className="text-ui text-muted-foreground">The flow stops here.</p> : null}
+    </fieldset>
+  );
+}
+
+const FIELD_OPTS: Opt[] = [
+  { value: "title", label: "Title" },
+  { value: "description", label: "Description" },
+  { value: "status", label: "Status" },
+  { value: "priority", label: "Priority" },
+  { value: "assignee", label: "Assignee" },
+  { value: "sprint", label: "Sprint" },
+  { value: "due_date", label: "Due date" },
+  { value: "points", label: "Story points" },
+  { value: "labels", label: "Labels" },
+  { value: "type", label: "Type" },
+  { value: "blocked", label: "Blocked" },
+];
+
+function TriggerSettings({ t, o, onChange }: { t: TriggerSpec; o: Options; onChange: (t: TriggerSpec) => void }) {
+  const groups = [...new Set(TRIGGERS.map((x) => x.group))];
+  return (
+    <div className="space-y-4">
+      <Field label="Start when" hint={TRIGGERS.find((x) => x.kind === t.kind)?.hint}>
+        <Select value={t.kind} onValueChange={(k) => onChange({ kind: k as TriggerSpec["kind"], ...(k === "due.soon" ? { before: { amount: 1, unit: "days" } } : k === "item.stale" ? { days: 5 } : k === "schedule" ? { every: "day", time: "09:00" } : {}) })}>
+          <SelectTrigger className="h-8 w-full text-ui">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {groups.map((g) =>
+              TRIGGERS.filter((x) => x.group === g).map((x) => (
+                <SelectItem key={x.kind} value={x.kind}>
+                  {x.label}
+                </SelectItem>
+              )),
+            )}
+          </SelectContent>
+        </Select>
+      </Field>
+      {t.kind === "item.updated" ? (
+        <Field label="Only these fields">
+          <MultiChoice value={t.fields ?? []} options={[...FIELD_OPTS, ...o.fields.map((f) => ({ value: `custom:${f.id}`, label: f.name }))]} onChange={(v) => onChange({ ...t, fields: v as TriggerSpec["fields"] })} placeholder="Any field" />
+        </Field>
+      ) : null}
+      {t.kind === "status.changed" ? (
+        <>
+          <Field label="To these statuses">
+            <MultiChoice value={t.toStatusIds ?? []} options={o.statuses.map((s) => ({ value: s.id, label: s.name }))} onChange={(v) => onChange({ ...t, toStatusIds: v })} placeholder="Any status" />
+          </Field>
+          <Field label="Or to a status group">
+            <Choice value={t.toCategory ?? "__any"} onChange={(v) => onChange({ ...t, toCategory: v === "__any" ? undefined : (v as "todo") })} options={[{ value: "__any", label: "Any group" }, ...choicesFor("category", o)]} />
+          </Field>
+        </>
+      ) : null}
+      {t.kind === "item.assigned" ? (
+        <Field label="Only to these people">
+          <MultiChoice value={t.assigneeIds ?? []} options={o.people.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => onChange({ ...t, assigneeIds: v })} placeholder="Anyone" />
+        </Field>
+      ) : null}
+      {t.kind === "due.soon" ? (
+        <Field label="How long before the due date">
+          <div className="flex gap-2">
+            <Input type="number" min={1} className="h-8 w-24" value={t.before?.amount ?? 1} onChange={(e) => onChange({ ...t, before: { amount: Math.max(1, Number(e.target.value) || 1), unit: t.before?.unit ?? "days" } })} />
+            <div className="flex-1">
+              <Choice value={t.before?.unit ?? "days"} onChange={(u) => onChange({ ...t, before: { amount: t.before?.amount ?? 1, unit: u as "days" } })} options={[{ value: "hours", label: "hours" }, { value: "days", label: "days" }]} />
+            </div>
+          </div>
+        </Field>
+      ) : null}
+      {t.kind === "item.stale" ? (
+        <>
+          <Field label="Days without a change">
+            <Input type="number" min={1} className="h-8" value={t.days ?? 5} onChange={(e) => onChange({ ...t, days: Math.max(1, Number(e.target.value) || 1) })} />
+          </Field>
+          <Field label="Only in these statuses">
+            <MultiChoice value={t.statusIds ?? []} options={o.statuses.map((s) => ({ value: s.id, label: s.name }))} onChange={(v) => onChange({ ...t, statusIds: v })} placeholder="Any open status" />
+          </Field>
+        </>
+      ) : null}
+      {t.kind === "schedule" ? (
+        <>
+          <Field label="How often">
+            <Choice value={t.every} onChange={(v) => onChange({ ...t, every: v as "day" })} options={[{ value: "hour", label: "Every hour" }, { value: "day", label: "Every day" }, { value: "weekday", label: "Weekdays" }, { value: "week", label: "Every week" }]} />
+          </Field>
+          {t.every === "week" ? (
+            <Field label="Day">
+              <Choice value={String(t.weekday ?? 1)} onChange={(v) => onChange({ ...t, weekday: Number(v) })} options={["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => ({ value: String(i), label: d }))} />
+            </Field>
+          ) : null}
+          {t.every !== "hour" ? (
+            <Field label="Time" hint="In your own time zone.">
+              <Input type="time" className="h-8" value={t.time ?? "09:00"} onChange={(e) => onChange({ ...t, time: e.target.value })} />
+            </Field>
+          ) : null}
+          <Field label="For tickets matching (optional WQL)" hint="Empty runs once. With a query, the tickets are listed in {{schedule.list}}.">
+            <Input className="h-8 font-mono text-xs" value={t.wql ?? ""} onChange={(e) => onChange({ ...t, wql: e.target.value || undefined })} placeholder="assignee is empty and due <= endOfWeek()" />
+          </Field>
+          {t.wql ? (
+            <label className="flex items-center justify-between gap-2 text-ui">
+              One run for each ticket
+              <Switch checked={!!t.perTicket} onCheckedChange={(v) => onChange({ ...t, perTicket: v })} />
+            </label>
+          ) : null}
+        </>
+      ) : null}
+      {t.kind === "form.submitted" ? (
+        <Field label="Form">
+          <Choice value={t.formId ?? "__any"} onChange={(v) => onChange({ ...t, formId: v === "__any" ? undefined : v })} options={[{ value: "__any", label: "Any form" }, ...o.forms.map((f) => ({ value: f.id, label: f.title }))]} />
+        </Field>
+      ) : null}
+      {t.kind === "pr.activity" ? (
+        <Field label="When a pull request is">
+          <Choice value={t.prState ?? "any"} onChange={(v) => onChange({ ...t, prState: v as "merged" })} options={[{ value: "any", label: "Anything" }, { value: "opened", label: "Opened" }, { value: "merged", label: "Merged" }, { value: "closed", label: "Closed" }]} />
+        </Field>
+      ) : null}
+      {t.kind === "webhook" ? <p className="text-xs text-muted-foreground">Save the flow to get its address. Other apps POST JSON to it; send &quot;ticket&quot;: &quot;KEY-12&quot; to run it on a ticket.</p> : null}
+      {t.kind === "manual" ? <p className="text-xs text-muted-foreground">People run it from a ticket&apos;s More actions menu, under Run automation.</p> : null}
+    </div>
+  );
+}
+
+function defaultAction(kind: ActionSpec["kind"], o: Options): ActionSpec {
+  switch (kind) {
+    case "set_status":
+      return { kind, statusId: o.statuses[0]?.id ?? "" };
+    case "assign":
+      return { kind, mode: "lead" };
+    case "set_priority":
+      return { kind, priority: "high" };
+    case "set_due_date":
+      return { kind, mode: "in_days", days: 3 };
+    case "set_field":
+      return { kind, field: "points", value: 1 };
+    case "add_labels":
+    case "remove_labels":
+      return { kind, labelIds: o.labels[0] ? [o.labels[0].id] : [] };
+    case "comment":
+      return { kind, text: "" };
+    case "create_item":
+      return { kind, title: "Follow up on {{ticket.key}}", asSubtask: true };
+    case "move_sprint":
+      return { kind, mode: "active" };
+    case "move_unfinished":
+      return { kind };
+    case "add_watchers":
+      return { kind, people: [{ kind: "lead" }] };
+    case "notify":
+      return { kind, people: [{ kind: "assignee" }], message: "{{ticket.key}} {{ticket.title}}" };
+    case "post_channel":
+      return { kind, channelId: o.channels[0]?.id ?? "", message: "{{ticket.key}} {{ticket.title}}" };
+    case "webhook":
+      return { kind, url: "https://" };
+  }
+}
+export { defaultAction };
+
+function ActionSettings({ a, o, onChange }: { a: ActionSpec; o: Options; onChange: (a: ActionSpec) => void }) {
+  return (
+    <div className="space-y-4">
+      <Field label="Do this">
+        <Choice value={a.kind} onChange={(k) => onChange(defaultAction(k as ActionSpec["kind"], o))} options={ACTIONS.map((x) => ({ value: x.kind, label: x.label }))} />
+      </Field>
+      {a.kind === "set_status" ? (
+        <Field label="Status">
+          <Choice value={a.statusId} options={o.statuses.map((s) => ({ value: s.id, label: s.name }))} onChange={(v) => onChange({ ...a, statusId: v })} />
+        </Field>
+      ) : null}
+      {a.kind === "assign" ? (
+        <>
+          <Field label="Assign to">
+            <Choice
+              value={a.mode}
+              onChange={(m) => onChange({ kind: "assign", mode: m as typeof a.mode })}
+              options={[
+                { value: "user", label: "A person" },
+                { value: "lead", label: "The project lead" },
+                { value: "reporter", label: "The reporter" },
+                { value: "trigger_user", label: "Whoever made the change" },
+                { value: "round_robin", label: "Take turns (round robin)" },
+                { value: "unassign", label: "Nobody (unassign)" },
+              ]}
+            />
+          </Field>
+          {a.mode === "user" ? <Choice value={a.userId} options={o.people.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => onChange({ ...a, userId: v })} /> : null}
+          {a.mode === "round_robin" ? <MultiChoice value={a.userIds ?? []} options={o.people.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => onChange({ ...a, userIds: v })} placeholder="Pick people" /> : null}
+        </>
+      ) : null}
+      {a.kind === "set_priority" ? (
+        <Field label="Priority">
+          <Choice value={a.priority} options={choicesFor("priority", o)} onChange={(v) => onChange({ ...a, priority: v as typeof a.priority })} />
+        </Field>
+      ) : null}
+      {a.kind === "set_due_date" ? (
+        <>
+          <Field label="Due date">
+            <Choice value={a.mode} onChange={(m) => onChange({ kind: "set_due_date", mode: m as "date", ...(m === "in_days" ? { days: 3 } : {}) })} options={[{ value: "in_days", label: "Days from the run" }, { value: "date", label: "A date" }, { value: "clear", label: "Remove it" }]} />
+          </Field>
+          {a.mode === "in_days" ? <Input type="number" className="h-8" value={a.days ?? 0} onChange={(e) => onChange({ ...a, days: Number(e.target.value) || 0 })} /> : null}
+          {a.mode === "date" ? <Input type="date" className="h-8" value={a.date ?? ""} onChange={(e) => onChange({ ...a, date: e.target.value })} /> : null}
+        </>
+      ) : null}
+      {a.kind === "set_field" ? (
+        <>
+          <Field label="Field">
+            <Choice
+              value={a.field}
+              onChange={(f) => onChange({ ...a, field: f as typeof a.field, value: null })}
+              options={[{ value: "title", label: "Title" }, { value: "points", label: "Story points" }, { value: "hours", label: "Hours estimate" }, { value: "blocked", label: "Blocked" }, { value: "start_date", label: "Start date" }, ...o.fields.map((f) => ({ value: `custom:${f.id}`, label: f.name }))]}
+            />
+          </Field>
+          <Field label="Value" hint="Smart values work in text fields.">
+            {a.field === "blocked" ? (
+              <Choice value={String(a.value ?? "true")} options={[{ value: "true", label: "Yes" }, { value: "false", label: "No" }]} onChange={(v) => onChange({ ...a, value: v === "true" })} />
+            ) : (
+              <Input className="h-8" value={a.value === null || a.value === undefined ? "" : String(a.value)} onChange={(e) => onChange({ ...a, value: e.target.value })} />
+            )}
+          </Field>
+        </>
+      ) : null}
+      {a.kind === "add_labels" || a.kind === "remove_labels" ? (
+        <Field label="Labels">
+          <MultiChoice value={a.labelIds} options={o.labels.map((l) => ({ value: l.id, label: l.name }))} onChange={(v) => onChange({ ...a, labelIds: v })} placeholder="Pick labels" />
+        </Field>
+      ) : null}
+      {a.kind === "comment" ? (
+        <Field label="Comment">
+          <SmartText value={a.text} onChange={(v) => onChange({ ...a, text: v })} placeholder="Shown as written by Workloop" />
+        </Field>
+      ) : null}
+      {a.kind === "create_item" ? (
+        <>
+          <Field label="Title">
+            <Input className="h-8" value={a.title} onChange={(e) => onChange({ ...a, title: e.target.value })} />
+          </Field>
+          <label className="flex items-center justify-between gap-2 text-ui">
+            As a sub-task of the ticket
+            <Switch checked={!!a.asSubtask} onCheckedChange={(v) => onChange({ ...a, asSubtask: v })} />
+          </label>
+          <Field label="Type">
+            <Choice value={a.typeId ?? "__first"} options={[{ value: "__first", label: "The first type" }, ...o.types.map((t) => ({ value: t.id, label: t.name }))]} onChange={(v) => onChange({ ...a, typeId: v === "__first" ? undefined : v })} />
+          </Field>
+          <Field label="Assign to (optional)">
+            <PersonPick value={a.assignee} o={o} onChange={(p) => onChange({ ...a, assignee: p })} />
+          </Field>
+          <Field label="Description (optional)">
+            <SmartText value={a.description ?? ""} onChange={(v) => onChange({ ...a, description: v || undefined })} />
+          </Field>
+        </>
+      ) : null}
+      {a.kind === "move_sprint" ? (
+        <>
+          <Field label="Move to">
+            <Choice value={a.mode} onChange={(m) => onChange({ kind: "move_sprint", mode: m as "active" })} options={[{ value: "active", label: "The running sprint" }, { value: "next", label: "The next planned sprint" }, { value: "backlog", label: "The backlog" }, { value: "sprint", label: "A sprint" }]} />
+          </Field>
+          {a.mode === "sprint" ? <Choice value={a.sprintId} options={o.sprints.filter((s) => s.state !== "closed").map((s) => ({ value: s.id, label: s.name }))} onChange={(v) => onChange({ ...a, sprintId: v })} /> : null}
+        </>
+      ) : null}
+      {a.kind === "add_watchers" ? (
+        <Field label="Watchers">
+          <PeoplePick value={a.people} o={o} onChange={(v) => onChange({ ...a, people: v })} />
+        </Field>
+      ) : null}
+      {a.kind === "notify" ? (
+        <>
+          <Field label="Who">
+            <PeoplePick value={a.people} o={o} onChange={(v) => onChange({ ...a, people: v })} />
+          </Field>
+          <Field label="Message">
+            <SmartText value={a.message} onChange={(v) => onChange({ ...a, message: v })} />
+          </Field>
+          <label className="flex items-center justify-between gap-2 text-ui">
+            Also by email
+            <Switch checked={!!a.email} onCheckedChange={(v) => onChange({ ...a, email: v })} />
+          </label>
+        </>
+      ) : null}
+      {a.kind === "post_channel" ? (
+        <>
+          <Field label="Channel" hint={o.channels.length ? undefined : "Add a Slack, Teams, Discord or Google Chat channel in Integrations first."}>
+            <Choice value={a.channelId} options={o.channels.map((c) => ({ value: c.id, label: c.name }))} onChange={(v) => onChange({ ...a, channelId: v })} />
+          </Field>
+          <Field label="Message">
+            <SmartText value={a.message} onChange={(v) => onChange({ ...a, message: v })} />
+          </Field>
+        </>
+      ) : null}
+      {a.kind === "webhook" ? (
+        <>
+          <Field label="Address" hint="A public https address. Workloop waits up to 10 seconds.">
+            <Input className="h-8" value={a.url} onChange={(e) => onChange({ ...a, url: e.target.value })} />
+          </Field>
+          <Field label="JSON body (optional)" hint="Empty sends the ticket, the project and what started the flow.">
+            <SmartText rows={5} value={a.body ?? ""} onChange={(v) => onChange({ ...a, body: v || undefined })} placeholder={'{"text": "{{ticket.key}} is done"}'} />
+          </Field>
+        </>
+      ) : null}
+      {a.kind === "move_unfinished" ? <p className="text-xs text-muted-foreground">Unfinished tickets in the completed sprint move to the next planned sprint, or to the backlog if there is none.</p> : null}
+    </div>
+  );
+}

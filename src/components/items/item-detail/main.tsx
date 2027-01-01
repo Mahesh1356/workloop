@@ -17,6 +17,7 @@ import type { ItemDetail, ItemPatch, ProjectMeta } from "../types";
 import { fxRef } from "@/components/feedback/celebrate";
 import { DetailHeader, TitleEditor, TrashBanner } from "./header";
 import { DescriptionEditor, PropertiesPanel } from "./panels";
+import { ItemApprovals } from "@/components/automations/item-automations";
 import { Timeline } from "./timeline";
 import { trackUsage } from "@/lib/client/usage";
 
@@ -111,6 +112,7 @@ export function Loaded({ detail, meta, mode, onClose, onOpen }: { detail: ItemDe
             <div className="@3xl:hidden">
               <div className="rounded-xl border bg-muted/20 p-2">{props}</div>
             </div>
+            <ItemApprovals itemId={item.id} />
             <FromFormBlock itemId={item.id} formId={item.form_id} />
             <LinksSection detail={detail} canEdit={canEdit} onOpen={onOpen} />
             <FileAttachments target={{ workItemId: item.id }} canEdit={canEdit} />

@@ -102,11 +102,11 @@ function describeField(ctx: Ctx, key: string, before: unknown, after: unknown): 
   }
 }
 
-export type ActivityLine = { id: string; at: string; actorId: string | null; actorLabel?: string | null; icon: ReactNode; text: ReactNode };
+export type ActivityLine = { id: string; at: string; actorId: string | null; actorLabel?: string | null; actorDetail?: string | null; icon: ReactNode; text: ReactNode };
 
 /** Turn raw activity rows into display lines (empty array when nothing is worth showing). */
 export function activityLines(a: Activity, ctx: Ctx): ActivityLine[] {
-  const base = { at: a.created_at, actorId: a.actor_id, actorLabel: a.actor_label ?? (a.action === "github" ? "github" : null) };
+  const base = { at: a.created_at, actorId: a.actor_id, actorLabel: a.actor_label ?? (a.action === "github" ? "github" : null), actorDetail: a.actor_detail ?? null };
   const icon = (n: ReactNode) => <span className="flex size-5 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-3">{n}</span>;
   if (a.entity_type === "work_items") {
     if (a.action === "insert") return [{ id: a.id, ...base, icon: icon(<Plus />), text: <>created the ticket</> }];
@@ -183,7 +183,7 @@ export function ActivityRow({ line, people }: { line: ActivityLine; people: Pers
         ) : (
           <span className="mr-1 inline-flex items-center gap-1 align-middle">
             <SystemAvatar size="xs" className="size-4 [&_svg]:size-2.5" />
-            <B>Workloop</B>
+            <B>{line.actorLabel === "automation" && line.actorDetail ? `Workloop · ${line.actorDetail}` : "Workloop"}</B>
           </span>
         )}{" "}
         {line.text}

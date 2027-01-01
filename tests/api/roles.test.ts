@@ -36,7 +36,8 @@ describe("roles", () => {
     expect(sorted(role("workspace", "member").permissions)).toEqual(sorted(MEMBER_DEFAULT));
     expect(sorted(role("workspace", "guest").permissions)).toEqual(sorted(ALLOWED.workspace.guest));
     expect(sorted(role("project", "project_admin").permissions)).toEqual(sorted(ALLOWED.project.admin));
-    expect(sorted(role("project", "developer").permissions)).toEqual(sorted(ALLOWED.project.member));
+    // Developer holds everything a member may hold except "Manage automations" (given through a custom role, WL-32).
+    expect(sorted(role("project", "developer").permissions)).toEqual(sorted(ALLOWED.project.member.filter((k) => k !== "automations.manage")));
     // Everyone was moved to the matching default role.
     const { data } = await admin.from("profiles").select("user_id,role_id,workspace_role").in("user_id", [owner.id, adminUser.id, dev.id]);
     for (const p of data!) expect(p.role_id).toBe(role("workspace", p.workspace_role).id);

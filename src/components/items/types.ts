@@ -88,7 +88,10 @@ export type ItemLink = {
 export type Comment = {
   id: string;
   body: JSONContent;
-  author_id: string;
+  author_id: string | null;
+  /** "automation" when a flow wrote it (author_detail is the flow's name). */
+  author_label?: string | null;
+  author_detail?: string | null;
   /** Set on a reply: the top-level comment it belongs to. */
   parent_id: string | null;
   /** Set on a reply: the comment it answers (the top comment or another reply). */
@@ -104,6 +107,8 @@ export type Activity = {
   actor_id: string | null;
   /** Who acted when no person did, e.g. "github" for a push or pull request. */
   actor_label?: string | null;
+  /** The flow's name when actor_label is "automation". */
+  actor_detail?: string | null;
   action: string;
   entity_type: string;
   entity_id: string | null;
