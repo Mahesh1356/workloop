@@ -144,6 +144,7 @@ describe("calendar sync: join links", () => {
 
   it("turns HTML descriptions into plain text", () => {
     expect(plainText("<p>Agenda</p><ul><li>One &amp; two</li></ul><br>Bye")).toBe("Agenda\nOne & two\n\nBye");
+    expect(plainText("<<b>script>x")).toBe("script>x");
     expect(plainText("   ")).toBeNull();
     expect(plainText("x".repeat(3000))).toHaveLength(2000);
   });

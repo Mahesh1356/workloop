@@ -21,7 +21,11 @@ function fake(port: number, answer: (c: Call) => Answer) {
       res.writeHead(a.status ?? 200, { "content-type": "application/json" }).end(JSON.stringify(a.json ?? {}));
     });
   });
-  return { calls, start: () => new Promise<void>((ok) => server.listen(port, "127.0.0.1", () => ok())), stop: () => new Promise<void>((ok) => server.close(() => ok())) };
+  return {
+    calls,
+    start: () => new Promise<void>((ok) => server.listen(port, "127.0.0.1", () => ok())),
+    stop: () => new Promise<void>((ok) => server.close(() => ok())),
+  };
 }
 
 const idToken = (email: string) => `x.${Buffer.from(JSON.stringify({ email })).toString("base64url")}.x`;
@@ -32,7 +36,15 @@ describe("meetings", () => {
   let linkReady = 0;
   const google = fake(4560, (c) => {
     if (c.path === "/token") {
-      return { json: { access_token: "g-access", refresh_token: "g-refresh", expires_in: 3600, scope: "openid https://www.googleapis.com/auth/calendar.events.owned", id_token: idToken("ana@gmail.test") } };
+      return {
+        json: {
+          access_token: "g-access",
+          refresh_token: "g-refresh",
+          expires_in: 3600,
+          scope: "openid https://www.googleapis.com/auth/calendar.events.owned",
+          id_token: idToken("ana@gmail.test"),
+        },
+      };
     }
     if (c.path.startsWith("/calendars/primary/events") && c.method === "POST") return { json: { id: JSON.parse(c.body).id } };
     if (c.path.startsWith("/calendars/primary/events/") && c.method === "GET") {
@@ -50,7 +62,16 @@ describe("meetings", () => {
   });
 
   const at = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
-  const meeting = (o: Record<string, unknown> = {}) => ({ id: randomUUID(), title: "Design review", description: "Bring sketches", starts_at: at(2), ends_at: at(3), provider: "google", attendee_ids: [ben.id], ...o });
+  const meeting = (o: Record<string, unknown> = {}) => ({
+    id: randomUUID(),
+    title: "Design review",
+    description: "Bring sketches",
+    starts_at: at(2),
+    ends_at: at(3),
+    provider: "google",
+    attendee_ids: [ben.id],
+    ...o,
+  });
   const setUp = async (provider: string, client_id: string) => {
     const apps = (await owner.api.get("/admin/calendar-apps")).body.apps;
     const version = apps.find((a: any) => a.provider === provider).version;
@@ -66,10 +87,17 @@ describe("meetings", () => {
     expect(back.status).toBe(302);
     return { to, back: new URL(back.headers.get("location")!) };
   };
-  const notices = async (id: string, about: string) => (await admin.from("notifications").select("kind,changes,title").eq("user_id", id).eq("entity_id", about).order("created_at")).data ?? [];
+  const notices = async (id: string, about: string) =>
+    (await admin.from("notifications").select("kind,changes,title").eq("user_id", id).eq("entity_id", about).order("created_at")).data ?? [];
 
   beforeAll(async () => {
-    [owner, ana, ben, cleo, guest] = await Promise.all([user("owner", "mowner"), user("member", "mana"), user("member", "mben"), user("member", "mcleo"), user("guest", "mguest")]);
+    [owner, ana, ben, cleo, guest] = await Promise.all([
+      user("owner", "mowner"),
+      user("member", "mana"),
+      user("member", "mben"),
+      user("member", "mcleo"),
+      user("guest", "mguest"),
+    ]);
     await Promise.all([google.start(), microsoft.start()]);
   });
   afterAll(async () => {
@@ -108,12 +136,19 @@ describe("meetings", () => {
     expect(forged.headers.get("location")).toContain("connect_error=");
     const { to, back } = await connect(ana, "google");
     expect(to.origin + to.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
-    expect(to.searchParams.get("scope")).toBe("openid email https://www.googleapis.com/auth/calendar.events.owned");
+    expect(to.searchParams.get("scope")).toBe(
+      "openid email https://www.googleapis.com/auth/calendar.events.owned https://www.googleapis.com/auth/calendar.events.readonly",
+    );
     expect(to.searchParams.get("code_challenge_method")).toBe("S256");
     expect(back.search).toBe("?connected=google");
     const state = (await ana.api.get("/calendar")).body;
     // An older Google permission (no calendar reading): connected for meetings, but not shown on the Calendar.
-    expect(state.providers[0]).toMatchObject({ provider: "google", available: true, connected: { email: "ana@gmail.test", expired: false, can_read: false }, calendar: null });
+    expect(state.providers[0]).toMatchObject({
+      provider: "google",
+      available: true,
+      connected: { email: "ana@gmail.test", expired: false, can_read: false },
+      calendar: null,
+    });
     expect(JSON.stringify(state)).not.toContain("g-refresh");
     const saved = (await admin.from("calendar_connections").select("sealed").eq("user_id", ana.id).single()).data!;
     expect(saved.sealed).not.toContain("g-refresh");
@@ -165,7 +200,14 @@ describe("meetings", () => {
 
   it("refuses bad times and people before asking the provider", async () => {
     const before = google.calls.length;
-    for (const o of [{ starts_at: at(-2), ends_at: at(-1) }, { starts_at: at(3), ends_at: at(2) }, { attendee_ids: [] }, { attendee_ids: [ana.id] }, { attendee_ids: [guest.id] }, { title: " " }]) {
+    for (const o of [
+      { starts_at: at(-2), ends_at: at(-1) },
+      { starts_at: at(3), ends_at: at(2) },
+      { attendee_ids: [] },
+      { attendee_ids: [ana.id] },
+      { attendee_ids: [guest.id] },
+      { title: " " },
+    ]) {
       expect((await ana.api.post("/meetings", meeting(o))).status, JSON.stringify(o)).toBe(400);
     }
     expect(google.calls.length).toBe(before);
@@ -181,7 +223,11 @@ describe("meetings", () => {
     const r = await ben.api.post("/meetings", b);
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     expect(r.body.meeting.join_url).toBe("https://teams.microsoft.com/l/meetup-join/1");
-    expect(JSON.parse(microsoft.calls.find((c) => c.path === "/me/events")!.body)).toMatchObject({ isOnlineMeeting: true, onlineMeetingProvider: "teamsForBusiness", transactionId: b.id });
+    expect(JSON.parse(microsoft.calls.find((c) => c.path === "/me/events")!.body)).toMatchObject({
+      isOnlineMeeting: true,
+      onlineMeetingProvider: "teamsForBusiness",
+      transactionId: b.id,
+    });
     expect((await ben.api.del(`/meetings/${b.id}`)).status).toBe(200);
     expect(microsoft.calls.some((c) => c.path === `/me/events/${encodeURIComponent("AAMk/ms=1")}/cancel`)).toBe(true);
   });

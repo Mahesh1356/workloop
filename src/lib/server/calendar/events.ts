@@ -62,10 +62,13 @@ const link = (url: string | null | undefined, ...texts: (string | null | undefin
 /** Plain text from a description that may hold HTML (Google), cut to what the Calendar keeps. */
 export function plainText(s: string | null | undefined, max = 2000): string | null {
   if (!s) return null;
-  const t = s
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|li)>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
+  let t = s.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li)>/gi, "\n");
+  // Strip tags until none are left, so "<<b>script>" can't leave a tag behind.
+  for (let prev = ""; prev !== t;) {
+    prev = t;
+    t = t.replace(/<[^>]*>/g, "");
+  }
+  t = t
     .replace(/&nbsp;/g, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
