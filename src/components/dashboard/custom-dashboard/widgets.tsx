@@ -14,6 +14,7 @@ import { useDashPeople } from "../hooks";
 import type { Overdue, ProjectHealth, Throughput, WorkloadRow } from "../types";
 import { AgeingWidget, BreakdownWidget, CfdWidget, CycleTimeWidget, SprintsWidget, groupLabel } from "../flow-widgets";
 import { WqlWidget } from "@/components/wql/wql-widget";
+import { WqlChartWidget } from "@/components/wql/wql-chart";
 import { HEALTH_RULE, HealthGrid, KpiRow, OverdueList, ThroughputChart, Widget, WidgetError, WorkloadTable } from "../widgets";
 import { useWidgetPerms } from "./main";
 import { ExtraWidgets, NoAccess, useOwnFilterText } from "./grid";
@@ -32,6 +33,7 @@ export function WidgetBody({ w, filter }: { w: DashboardWidget; filter: Analytic
     case "overdue": return <OverdueWidget w={w} filter={filter} label={label} />;
     case "workload": return <WorkloadWidget w={w} filter={filter} label={label} />;
     case "wql": return <WqlWidget w={w} label={label} />;
+    case "wql_chart": return <WqlChartWidget w={w} label={label} />;
     default: return <FlowBody w={w} filter={filter} label={label} />;
   }
 }

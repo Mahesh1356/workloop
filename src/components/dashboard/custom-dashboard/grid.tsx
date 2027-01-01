@@ -18,6 +18,8 @@ import { formatPlainDate } from "@/lib/shared/dates";
 import { mergeFilters, rangeLabel, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
 import { DASHBOARD_KINDS, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, isPageCard, newWidgetId, widgetDef, type DashboardWidget, type WidgetDef, type WidgetKind, type WidgetSize } from "@/lib/shared/dashboard-widgets";
 import { WqlWidgetMenu } from "@/components/wql/wql-widget";
+import { WqlChartMenu } from "@/components/wql/wql-chart";
+import { CHART_TEMPLATES } from "@/lib/shared/wql/group";
 import { Widget } from "../widgets";
 import { SPAN, useWidgetPerms } from "./main";
 import { GroupMenu, WidgetBody } from "./widgets";
@@ -76,6 +78,33 @@ export function AddWidget({ dash, onAdd, kinds = DASHBOARD_KINDS, where = "dashb
             );
           })}
         </ul>
+        {kinds.includes("wql_chart") && canUseWidget("wql_chart", perms) ? (
+          <div className="border-t">
+            <p className="px-5 pt-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">Ready-made charts</p>
+            <ul className="divide-y">
+              {CHART_TEMPLATES.map((t) => (
+                <li key={t.key} className="flex items-start gap-3 px-5 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">{t.title}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{t.description}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={full}
+                    aria-label={`Add ${t.title}`}
+                    onClick={() => {
+                      onAdd({ id: newWidgetId(), kind: "wql_chart", size: t.chart === "number" ? "s" : "m", title: t.title, wql: t.wql, by: t.group, measure: t.measure, chart: t.chart });
+                      setOpen(false);
+                    }}
+                  >
+                    <Plus /> Add
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {full ? <p className="px-5 py-3 text-xs text-muted-foreground">A {where} holds up to {MAX_WIDGETS} widgets. Remove one to add another.</p> : null}
       </SheetContent>
     </Sheet>
@@ -183,8 +212,9 @@ export function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWid
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{label}</span>
           {w.kind === "breakdown" ? <GroupMenu w={w} onChange={onChange} /> : null}
           {w.kind === "wql" ? <WqlWidgetMenu w={w} onChange={onChange} /> : null}
+          {w.kind === "wql_chart" ? <WqlChartMenu w={w} onChange={onChange} /> : null}
           {/* A WQL card's query is its whole filter, so the dashboard filter doesn't apply to it. */}
-          {isPageCard(w.kind) || w.kind === "wql" ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
+          {isPageCard(w.kind) || w.kind === "wql" || w.kind === "wql_chart" ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
           <SizeMenu w={w} def={def} onChange={onChange} />
           <Tooltip>
             <TooltipTrigger asChild>

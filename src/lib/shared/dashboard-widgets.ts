@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { conditionSchema, rangeSchema } from "./analytics-filter";
 import { myWorkViewOptionsSchema } from "./my-work";
+import { WQL_CHART_VALUES, WQL_GROUP_VALUES, WQL_MEASURE_VALUES } from "./wql/group";
 
 /**
  * WL-19: the widgets a dashboard can hold. Each person arranges their own: which widgets,
@@ -49,6 +50,7 @@ export const WIDGETS = [
   { kind: "sprints", label: "Sprint report", description: "Per sprint: committed at the start, added, removed, done and carried over. Filter by sprint to pick sprints.", sizes: ["m", "l", "xl"], defaultSize: "xl" },
   { kind: "breakdown", label: "Breakdown", description: "Open and done tickets grouped by any field: status, priority, type, project, assignee, label, sprint, milestone or a custom field.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
   { kind: "wql", label: "WQL query", description: "Tickets that match a WQL query (like Jira's JQL), across every project you can see. Write the query once; the list stays up to date.", sizes: ["m", "l", "xl"], defaultSize: "l" },
+  { kind: "wql_chart", label: "WQL chart", description: "A chart of the tickets a WQL query finds, grouped by any field: bar, donut, line, table or one number. Start from a ready-made chart or write your own.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
   // Project overview cards: each person arranges the overview, the same on every project.
   { kind: "ov_stats", label: "Ticket counts", description: "Total, open, in progress, done and overdue tickets in this project.", sizes: ["l", "xl"], defaultSize: "xl", place: "project" },
   { kind: "ov_sprint", label: "Active sprint", description: "The running sprint: goal, days left and progress. Scrum projects only.", sizes: ["m", "l", "xl"], defaultSize: "m", place: "project" },
@@ -105,6 +107,10 @@ export const widgetSchema = z
     group: z.string().regex(/^(status|status_category|priority|type|project|assignee|label|sprint|milestone|field:[0-9a-f-]{36})$/).optional(),
     /** WQL query widget: the query (WL-31). */
     wql: z.string().trim().max(2000).optional(),
+    /** WQL chart: how to group, what to count and how to draw it. */
+    by: z.enum(WQL_GROUP_VALUES).optional(),
+    measure: z.enum(WQL_MEASURE_VALUES).optional(),
+    chart: z.enum(WQL_CHART_VALUES).optional(),
     /** My work ticket list: which tickets, filters, grouping and order. */
     options: myWorkViewOptionsSchema.optional(),
     /** Added to the dashboard's filter: its own dates win, conditions are added. */
@@ -139,7 +145,7 @@ export const DASHBOARD_KINDS: readonly string[] = (WIDGETS as readonly WidgetDef
 /** Kinds My work can hold: its own cards, plus charts that show only your tickets. */
 export const MY_WORK_KINDS: readonly string[] = [
   ...(WIDGETS as readonly WidgetDef[]).filter((w) => w.place === "me").map((w) => w.kind),
-  "throughput", "cycle_time", "ageing", "cfd", "breakdown", "wql",
+  "throughput", "cycle_time", "ageing", "cfd", "breakdown", "wql", "wql_chart",
 ];
 
 /** A card drawn by its page (overview or My work), not a dashboard widget. */

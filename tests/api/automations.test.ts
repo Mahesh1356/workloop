@@ -233,3 +233,30 @@ describe("automations", () => {
     await off(f);
   });
 });
+
+/** WQL grouping (1.0.0): counts for chart widgets and AI tools, with the person's own access. */
+describe("WQL grouping", () => {
+  it("groups the tickets a query finds by status and by week, and refuses bad input", async () => {
+    const owner = await user("owner", "wqlg");
+    const key = uniqueKey("WG");
+    expect((await owner.api.post("/projects", { key, name: `Group ${key}`, visibility: "private", method: "kanban" })).status).toBe(201);
+    const meta = await owner.api.get(`/projects/${key}/items/meta`);
+    const todo = meta.body.statuses.find((s: any) => s.name === "To do")?.id ?? meta.body.statuses[0].id;
+    const type = meta.body.types[0].id;
+    for (const t of ["a", "b", "c"]) expect((await owner.api.post(`/projects/${key}/items`, { title: t, type_id: type, status_id: todo, story_points: 2 })).status).toBe(201);
+
+    const q = encodeURIComponent(`project = ${key}`);
+    const r = await owner.api.get(`/wql/group?q=${q}&by=status`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.matched).toBe(3);
+    expect(r.body.rows[0]).toMatchObject({ label: "To do", value: 3, tickets: 3 });
+
+    const pts = await owner.api.get(`/wql/group?q=${q}&by=created_week&measure=points`);
+    expect(pts.body.total).toBe(6);
+    expect(pts.body.rows).toHaveLength(1);
+
+    expect((await owner.api.get(`/wql/group?q=${encodeURIComponent("status = ")}&by=status`)).status).toBe(400);
+    expect((await owner.api.get(`/wql/group?q=${q}&by=colour`)).status).toBe(400);
+    expect((await owner.api.get(`/wql/group?q=${encodeURIComponent("kind = doc")}&by=status`)).status).toBe(400);
+  });
+});
