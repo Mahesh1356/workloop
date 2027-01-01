@@ -3,7 +3,8 @@ import { after, connection, NextResponse, type NextRequest } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { z, type ZodType } from "zod";
 import { createUserClient, createServiceClient, type CookieToSet, type Db } from "@/lib/server/supabase";
-import { mcpAuthFor, refusal as mcpRefusal, PAT_PREFIX } from "@/lib/server/mcp-auth";
+import { McpAuthError, mcpAuthFor, refusal as mcpRefusal, resolvePat, PAT_PREFIX, type McpAuth } from "@/lib/server/mcp-auth";
+import { tokenMayCall } from "@/lib/server/token-routes";
 import { bearerToken, createBearerClient, looksLikeAppToken } from "@/lib/server/app-auth";
 import { env, missingEnv } from "@/lib/server/env";
 import { ApiError, fromDbError, forbidden, unauthorized } from "./errors";
@@ -102,13 +103,22 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
       if (missing.length) throw new ApiError("setup_required", "Workloop is not configured yet", { missing });
 
       // Requests made inside /api/mcp already carry a checked access token (see mcp-auth.ts).
-      const mcp = mcpAuthFor(req);
+      let mcp: McpAuth | undefined = mcpAuthFor(req);
       const auth: Auth = opts.auth ?? "user";
       // The phone app sends its access token instead of cookies. Public routes
       // (sign-in, refresh, server info) ignore it, so an expired token never gets in their way.
-      const bearer = !mcp && auth !== "public" ? bearerToken(req) : null;
+      let bearer = !mcp && auth !== "public" ? bearerToken(req) : null;
       if (bearer && bearer.startsWith(PAT_PREFIX)) {
-        throw unauthorized("Personal access tokens only work with the AI connection (/api/mcp). The app signs in with /api/v1/auth/app/sign-in.");
+        // Personal access tokens also work over plain REST (scripts, n8n, Make, Zapier), with the
+        // same permissions, switches and routes as the AI connection.
+        if (!tokenMayCall(req.nextUrl.pathname, req.method)) throw forbidden("Personal access tokens can't use this action. Sign in to Workloop to do it.");
+        try {
+          mcp = await resolvePat(req.headers.get("authorization"));
+        } catch (e) {
+          if (e instanceof McpAuthError) throw e.status === 401 ? unauthorized(e.message) : e.status === 403 ? forbidden(e.message) : new ApiError("setup_required", e.message);
+          throw e;
+        }
+        bearer = null;
       }
       if (bearer && bearer.startsWith("wl_oat_")) {
         throw unauthorized("Tokens from AI apps that signed in with Workloop only work with the AI connection (/api/mcp).");

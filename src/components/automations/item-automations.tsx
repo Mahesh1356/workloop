@@ -16,7 +16,7 @@ import { useAnswerApproval, useItemAutomations, useRunManual } from "./hooks";
 export function RunAutomationMenu({ itemId, canEdit }: { itemId: string; canEdit: boolean }) {
   const { data } = useItemAutomations(canEdit ? itemId : undefined);
   const run = useRunManual(itemId);
-  if (!canEdit || !data?.manual.length) return null;
+  if (!canEdit || !data?.manual?.length) return null;
   return (
     <>
       <DropdownMenuSeparator />
@@ -55,7 +55,7 @@ export function ItemApprovals({ itemId }: { itemId: string }) {
   const { data: me } = useMe();
   const answer = useAnswerApproval(itemId);
   const [note, setNote] = useState<Record<string, string>>({});
-  if (!data?.approvals.length) return null;
+  if (!data?.approvals?.length) return null;
   return (
     <div className="space-y-2">
       {data.approvals.map((a) => {

@@ -243,6 +243,23 @@ describe("AI connection (MCP)", () => {
     expect(removed.isError).toBe(false);
   });
 
+  it("personal tokens work over plain REST too, with the same permissions (1.0.0)", async () => {
+    await setMcp({ mcp_enabled: true });
+    const call = (path: string, init: RequestInit = {}, t = token) =>
+      fetch(`${BASE}/api/v1${path}`, { ...init, headers: { authorization: `Bearer ${t}`, "content-type": "application/json", ...(init.headers ?? {}) } });
+    const me = await call("/me");
+    expect(me.status).toBe(200);
+    expect((await me.json()).user.email).toBe(r.member.email);
+    // Sign-in, tokens and secrets stay out of reach.
+    expect((await call("/profile/tokens")).status).toBe(403);
+    // A read-only token can't change anything.
+    const ro = await r.member.api.post("/profile/tokens", { name: "Reports", scopes: ["read"] });
+    const key = uniqueKey("RT");
+    expect((await call("/projects", { method: "POST", body: JSON.stringify({ key, name: "x", visibility: "private", method: "kanban" }) }, ro.body.secret)).status).toBe(403);
+    expect((await call("/me", {}, "wl_pat_notarealtokennotarealtoken12345")).status).toBe(401);
+    await r.member.api.del(`/profile/tokens/${ro.body.token.id}`);
+  });
+
   it("workspace read-only mode keeps the tool list but refuses changes", async () => {
     await setMcp({ mcp_read_only: true });
     const tools = await rpc(token, "tools/list");
