@@ -5,6 +5,10 @@ import { dispatchPendingPush } from "@/lib/server/push";
 import { flushWeekly } from "@/lib/server/email/deliver";
 import { sendUsageStats } from "@/lib/server/usage/report";
 import { createServiceClient } from "@/lib/server/supabase";
+import { flushAutomations, tick } from "@/lib/server/automations/engine";
+
+/** WL-99: a time limit for the tick, which now also runs automations. */
+export const maxDuration = 60;
 
 /**
  * Sends due chat, webhook, email and browser notifications, including retries. Workloop already
@@ -20,6 +24,14 @@ export async function GET(req: NextRequest) {
   try {
     let sent = 0;
     for (let i = 0; i < 4; i++) {
+      const n = await flushNotifications(50);
+      sent += n;
+      if (n < 50) break;
+    }
+    // Automations (WL-32): time triggers, due reminders, then events and due runs.
+    await tick().catch((e) => console.error("[cron] automation tick failed:", e));
+    await flushAutomations().catch((e) => console.error("[cron] automations failed:", e));
+    for (let i = 0; i < 2; i++) {
       const n = await flushNotifications(50);
       sent += n;
       if (n < 50) break;

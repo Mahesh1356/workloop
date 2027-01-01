@@ -7,17 +7,37 @@ export type Database = {
           Tables: {
             "activity_log": {
                   Row: {
-                    "action": string,"actor_id": string | null,"actor_label": string | null,"after": Json | null,"before": Json | null,"created_at": string,"entity_id": string | null,"entity_type": string,"id": string,"ip_hash": string | null,"project_id": string | null,"space_id": string | null,"summary": string | null,"work_item_id": string | null
+                    "action": string,"actor_detail": string | null,"actor_id": string | null,"actor_label": string | null,"after": Json | null,"before": Json | null,"created_at": string,"entity_id": string | null,"entity_type": string,"id": string,"ip_hash": string | null,"project_id": string | null,"space_id": string | null,"summary": string | null,"work_item_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"actor_id"?: string | null,"actor_label"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"entity_id"?: string | null,"entity_type": string,"id"?: string,"ip_hash"?: string | null,"project_id"?: string | null,"space_id"?: string | null,"summary"?: string | null,"work_item_id"?: string | null
+                    "action": string,"actor_detail"?: string | null,"actor_id"?: string | null,"actor_label"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"entity_id"?: string | null,"entity_type": string,"id"?: string,"ip_hash"?: string | null,"project_id"?: string | null,"space_id"?: string | null,"summary"?: string | null,"work_item_id"?: string | null
                   }
                   Update: {
-                    "action"?: string,"actor_id"?: string | null,"actor_label"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"entity_id"?: string | null,"entity_type"?: string,"id"?: string,"ip_hash"?: string | null,"project_id"?: string | null,"space_id"?: string | null,"summary"?: string | null,"work_item_id"?: string | null
+                    "action"?: string,"actor_detail"?: string | null,"actor_id"?: string | null,"actor_label"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"entity_id"?: string | null,"entity_type"?: string,"id"?: string,"ip_hash"?: string | null,"project_id"?: string | null,"space_id"?: string | null,"summary"?: string | null,"work_item_id"?: string | null
                   }
                   Relationships: [
                     
+                  ]
+                },"analytics_filters": {
+                  Row: {
+                    "created_at": string,"filter": Json,"id": string,"name": string,"owner_id": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"name": string,"owner_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"name"?: string,"owner_id"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "analytics_filters_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"app_handoff_codes": {
                   Row: {
@@ -47,14 +67,14 @@ isOneToOne: false
                   ]
                 },"app_outbox": {
                   Row: {
-                    "attempts": number,"created_at": string,"id": string,"kind": string,"last_error": string | null,"next_attempt_at": string,"payload": NonNullable<Json>,"provider": string,"sent_at": string | null,"status": string
+                    "attempts": number,"created_at": string,"id": string,"kind": string,"last_error": string | null,"next_attempt_at": string,"payload": Json,"provider": string,"sent_at": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"created_at"?: string,"id"?: string,"kind": string,"last_error"?: string | null,"next_attempt_at"?: string,"payload": NonNullable<Json>,"provider": string,"sent_at"?: string | null,"status"?: string
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"kind": string,"last_error"?: string | null,"next_attempt_at"?: string,"payload": Json,"provider": string,"sent_at"?: string | null,"status"?: string
                   }
                   Update: {
-                    "attempts"?: number,"created_at"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payload"?: NonNullable<Json>,"provider"?: string,"sent_at"?: string | null,"status"?: string
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payload"?: Json,"provider"?: string,"sent_at"?: string | null,"status"?: string
                   }
                   Relationships: [
                     
@@ -205,6 +225,306 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"automation_approvals": {
+                  Row: {
+                    "answered_at": string | null,"answered_by": string | null,"assignee_id": string | null,"created_at": string,"expires_at": string | null,"id": string,"item_id": string | null,"node_id": string,"note": string | null,"project_id": string,"question": string,"rule_id": string,"run_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string | null,"answered_by"?: string | null,"assignee_id"?: string | null,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"item_id"?: string | null,"node_id": string,"note"?: string | null,"project_id": string,"question": string,"rule_id": string,"run_id": string,"status"?: string
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"answered_by"?: string | null,"assignee_id"?: string | null,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"item_id"?: string | null,"node_id"?: string,"note"?: string | null,"project_id"?: string,"question"?: string,"rule_id"?: string,"run_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_approvals_answered_by_fkey"
+      columns: ["answered_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "automation_approvals_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "automation_approvals_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_approvals_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_approvals_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_approvals_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_approvals_rule_id_fkey"
+      columns: ["rule_id"]
+isOneToOne: false
+      referencedRelation: "automation_rules"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_approvals_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: false
+      referencedRelation: "automation_runs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"automation_events": {
+                  Row: {
+                    "actor_id": string | null,"actor_kind": string,"attempts": number,"claimed_until": string | null,"created_at": string,"data": Json,"id": string,"item_id": string | null,"kind": string,"processed_at": string | null,"project_id": string,"rule_id": string | null,"run_id": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"actor_kind"?: string,"attempts"?: number,"claimed_until"?: string | null,"created_at"?: string,"data"?: Json,"id"?: string,"item_id"?: string | null,"kind": string,"processed_at"?: string | null,"project_id": string,"rule_id"?: string | null,"run_id"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"actor_kind"?: string,"attempts"?: number,"claimed_until"?: string | null,"created_at"?: string,"data"?: Json,"id"?: string,"item_id"?: string | null,"kind"?: string,"processed_at"?: string | null,"project_id"?: string,"rule_id"?: string | null,"run_id"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_events_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_events_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_events_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_events_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"automation_fired": {
+                  Row: {
+                    "created_at": string,"item_id": string,"rule_id": string,"slot": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"item_id"?: string,"rule_id": string,"slot": string
+                  }
+                  Update: {
+                    "created_at"?: string,"item_id"?: string,"rule_id"?: string,"slot"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_fired_rule_id_fkey"
+      columns: ["rule_id"]
+isOneToOne: false
+      referencedRelation: "automation_rules"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"automation_rules": {
+                  Row: {
+                    "busy_notified_at": string | null,"created_at": string,"created_by": string | null,"description": string,"draft_at": string | null,"draft_by": string | null,"draft_graph": Json | null,"enabled": boolean,"graph": Json,"health": string,"health_detail": Json | null,"id": string,"last_run_at": string | null,"loop_notified_at": string | null,"made_by_ai": boolean,"name": string,"project_id": string,"rr_counter": number,"template_key": string | null,"trigger_kind": string,"updated_at": string,"updated_by": string | null,"version": number,"webhook_token_hash": string | null,"webhook_token_prefix": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "busy_notified_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"draft_at"?: string | null,"draft_by"?: string | null,"draft_graph"?: Json | null,"enabled"?: boolean,"graph": Json,"health"?: string,"health_detail"?: Json | null,"id"?: string,"last_run_at"?: string | null,"loop_notified_at"?: string | null,"made_by_ai"?: boolean,"name": string,"project_id": string,"rr_counter"?: number,"template_key"?: string | null,"trigger_kind": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"webhook_token_hash"?: string | null,"webhook_token_prefix"?: string | null
+                  }
+                  Update: {
+                    "busy_notified_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"draft_at"?: string | null,"draft_by"?: string | null,"draft_graph"?: Json | null,"enabled"?: boolean,"graph"?: Json,"health"?: string,"health_detail"?: Json | null,"id"?: string,"last_run_at"?: string | null,"loop_notified_at"?: string | null,"made_by_ai"?: boolean,"name"?: string,"project_id"?: string,"rr_counter"?: number,"template_key"?: string | null,"trigger_kind"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"webhook_token_hash"?: string | null,"webhook_token_prefix"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_rules_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "automation_rules_draft_by_fkey"
+      columns: ["draft_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "automation_rules_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_rules_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"automation_run_steps": {
+                  Row: {
+                    "created_at": string,"error": string | null,"id": string,"ms": number,"node_id": string,"node_type": string,"run_id": string,"status": string,"summary": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"ms"?: number,"node_id": string,"node_type": string,"run_id": string,"status": string,"summary"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"ms"?: number,"node_id"?: string,"node_type"?: string,"run_id"?: string,"status"?: string,"summary"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_run_steps_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: false
+      referencedRelation: "automation_runs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"automation_runs": {
+                  Row: {
+                    "attempts": number,"chain": Json,"context": Json,"created_at": string,"current_node": string | null,"error": string | null,"event_id": string | null,"finished_at": string | null,"graph": Json,"id": string,"item_id": string | null,"next_attempt_at": string,"project_id": string,"rule_id": string,"rule_version": number,"source": string,"started_at": string | null,"started_by": string | null,"status": string,"trigger": Json,"wait_kind": string | null,"wait_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"chain"?: Json,"context"?: Json,"created_at"?: string,"current_node"?: string | null,"error"?: string | null,"event_id"?: string | null,"finished_at"?: string | null,"graph": Json,"id"?: string,"item_id"?: string | null,"next_attempt_at"?: string,"project_id": string,"rule_id": string,"rule_version"?: number,"source"?: string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string,"trigger"?: Json,"wait_kind"?: string | null,"wait_until"?: string | null
+                  }
+                  Update: {
+                    "attempts"?: number,"chain"?: Json,"context"?: Json,"created_at"?: string,"current_node"?: string | null,"error"?: string | null,"event_id"?: string | null,"finished_at"?: string | null,"graph"?: Json,"id"?: string,"item_id"?: string | null,"next_attempt_at"?: string,"project_id"?: string,"rule_id"?: string,"rule_version"?: number,"source"?: string,"started_at"?: string | null,"started_by"?: string | null,"status"?: string,"trigger"?: Json,"wait_kind"?: string | null,"wait_until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_runs_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_runs_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_runs_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_runs_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_runs_rule_id_fkey"
+      columns: ["rule_id"]
+isOneToOne: false
+      referencedRelation: "automation_rules"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "automation_runs_started_by_fkey"
+      columns: ["started_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"automation_templates": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"description": string,"graph": Json,"id": string,"name": string,"source_project_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string,"graph": Json,"id"?: string,"name": string,"source_project_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string,"graph"?: Json,"id"?: string,"name"?: string,"source_project_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_templates_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "automation_templates_source_project_id_fkey"
+      columns: ["source_project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"board_shares": {
+                  Row: {
+                    "board_id": string,"created_at": string,"target": string,"target_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "board_id": string,"created_at"?: string,"target": string,"target_id"?: string | null
+                  }
+                  Update: {
+                    "board_id"?: string,"created_at"?: string,"target"?: string,"target_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_shares_board_id_fkey"
+      columns: ["board_id"]
+isOneToOne: false
+      referencedRelation: "boards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"boards": {
+                  Row: {
+                    "columns": Json | null,"created_at": string,"id": string,"name": string,"owner_id": string,"project_id": string | null,"swimlane": string,"updated_at": string,"version": number,"wql": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "columns"?: Json | null,"created_at"?: string,"id"?: string,"name": string,"owner_id"?: string,"project_id"?: string | null,"swimlane"?: string,"updated_at"?: string,"version"?: number,"wql"?: string
+                  }
+                  Update: {
+                    "columns"?: Json | null,"created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"project_id"?: string | null,"swimlane"?: string,"updated_at"?: string,"version"?: number,"wql"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "boards_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "boards_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"capacity": {
                   Row: {
                     "created_at": string,"hours": number | null,"id": string,"points": number | null,"project_id": string,"sprint_id": string | null,"updated_at": string,"user_id": string,"version": number
@@ -257,52 +577,16 @@ isOneToOne: true
       referencedColumns: ["provider"]
     }
                   ]
-                },"email_connection": {
+                },"chat_apps": {
                   Row: {
-                    "created_at": string,"enabled": boolean,"failing_since": string | null,"from_address": string,"from_name": string,"host": string,"id": boolean,"last_checked_at": string | null,"last_error": string | null,"port": number,"preset": string,"status": string,"updated_at": string,"updated_by": string | null,"username": string,"version": number
+                    "config": Json,"created_at": string,"enabled": boolean,"last_event_at": string | null,"provider": string,"updated_at": string,"updated_by": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"enabled"?: boolean,"failing_since"?: string | null,"from_address": string,"from_name": string,"host": string,"id"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"port": number,"preset"?: string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"username": string,"version"?: number
+                    "config"?: Json,"created_at"?: string,"enabled"?: boolean,"last_event_at"?: string | null,"provider": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"enabled"?: boolean,"failing_since"?: string | null,"from_address"?: string,"from_name"?: string,"host"?: string,"id"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"port"?: number,"preset"?: string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"username"?: string,"version"?: number
-                  }
-                  Relationships: []
-                },"email_connection_secrets": {
-                  Row: {
-                    "id": boolean,"sealed": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "id"?: boolean,"sealed": string
-                  }
-                  Update: {
-                    "id"?: boolean,"sealed"?: string
-                  }
-                  Relationships: []
-},"email_digests": {
-                  Row: {
-                    "attempts": number,"created_at": string,"id": string,"last_error": string | null,"next_attempt_at": string,"notification_ids": string[],"sent_at": string | null,"status": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"notification_ids": string[],"sent_at"?: string | null,"status"?: string,"user_id": string
-                  }
-                  Update: {
-                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"notification_ids"?: string[],"sent_at"?: string | null,"status"?: string,"user_id"?: string
-                  }
-                  Relationships: []
-},"chat_apps": {
-                  Row: {
-                    "config": NonNullable<Json>,"created_at": string,"enabled": boolean,"last_event_at": string | null,"provider": string,"updated_at": string,"updated_by": string | null,"version": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "config"?: NonNullable<Json>,"created_at"?: string,"enabled"?: boolean,"last_event_at"?: string | null,"provider": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
-                  }
-                  Update: {
-                    "config"?: NonNullable<Json>,"created_at"?: string,"enabled"?: boolean,"last_event_at"?: string | null,"provider"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "config"?: Json,"created_at"?: string,"enabled"?: boolean,"last_event_at"?: string | null,"provider"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -329,14 +613,14 @@ isOneToOne: false
                   ]
                 },"comments": {
                   Row: {
-                    "author_id": string,"body": NonNullable<Json>,"body_text": string | null,"created_at": string,"deleted_at": string | null,"edited_at": string | null,"id": string,"parent_id": string | null,"reply_to_id": string | null,"updated_at": string,"version": number,"work_item_id": string
+                    "author_id": string | null,"author_label": string | null,"automation_rule_id": string | null,"body": Json,"body_text": string | null,"created_at": string,"deleted_at": string | null,"edited_at": string | null,"id": string,"parent_id": string | null,"reply_to_id": string | null,"updated_at": string,"version": number,"work_item_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"body": NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"reply_to_id"?: string | null,"updated_at"?: string,"version"?: number,"work_item_id": string
+                    "author_id"?: string | null,"author_label"?: string | null,"automation_rule_id"?: string | null,"body": Json,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"reply_to_id"?: string | null,"updated_at"?: string,"version"?: number,"work_item_id": string
                   }
                   Update: {
-                    "author_id"?: string,"body"?: NonNullable<Json>,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"reply_to_id"?: string | null,"updated_at"?: string,"version"?: number,"work_item_id"?: string
+                    "author_id"?: string | null,"author_label"?: string | null,"automation_rule_id"?: string | null,"body"?: Json,"body_text"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"id"?: string,"parent_id"?: string | null,"reply_to_id"?: string | null,"updated_at"?: string,"version"?: number,"work_item_id"?: string
                   }
                   Relationships: [
                     {
@@ -345,6 +629,18 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "comments_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "comments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_reply_to_id_fkey"
+      columns: ["reply_to_id"]
+isOneToOne: false
+      referencedRelation: "comments"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "comments_work_item_id_fkey"
       columns: ["work_item_id"]
@@ -405,14 +701,14 @@ isOneToOne: false
                   ]
                 },"custom_fields": {
                   Row: {
-                    "created_at": string,"id": string,"kind": Database["public"]['Enums']["field_kind"],"name": string,"options": NonNullable<Json>,"position": number,"project_id": string,"updated_at": string,"version": number
+                    "created_at": string,"id": string,"kind": Database["public"]['Enums']["field_kind"],"name": string,"options": Json,"position": number,"project_id": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["field_kind"],"name": string,"options"?: NonNullable<Json>,"position"?: number,"project_id": string,"updated_at"?: string,"version"?: number
+                    "created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["field_kind"],"name": string,"options"?: Json,"position"?: number,"project_id": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["field_kind"],"name"?: string,"options"?: NonNullable<Json>,"position"?: number,"project_id"?: string,"updated_at"?: string,"version"?: number
+                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["field_kind"],"name"?: string,"options"?: Json,"position"?: number,"project_id"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -421,6 +717,72 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "projects"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"dashboard_prefs": {
+                  Row: {
+                    "current_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "current_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "current_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dashboard_prefs_current_id_fkey"
+      columns: ["current_id"]
+isOneToOne: false
+      referencedRelation: "dashboards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dashboard_prefs_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"dashboard_shares": {
+                  Row: {
+                    "created_at": string,"dashboard_id": string,"target": string,"target_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dashboard_id": string,"target": string,"target_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"dashboard_id"?: string,"target"?: string,"target_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dashboard_shares_dashboard_id_fkey"
+      columns: ["dashboard_id"]
+isOneToOne: false
+      referencedRelation: "dashboards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dashboards": {
+                  Row: {
+                    "created_at": string,"filter": Json,"id": string,"is_default": boolean,"name": string,"owner_id": string,"updated_at": string,"version": number,"widgets": Json
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"is_default"?: boolean,"name": string,"owner_id"?: string,"updated_at"?: string,"version"?: number,"widgets"?: Json
+                  }
+                  Update: {
+                    "created_at"?: string,"filter"?: Json,"id"?: string,"is_default"?: boolean,"name"?: string,"owner_id"?: string,"updated_at"?: string,"version"?: number,"widgets"?: Json
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dashboards_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
     }
                   ]
                 },"doc_links": {
@@ -519,16 +881,114 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"form_responses": {
+                },"due_reminders_sent": {
                   Row: {
-                    "answers": NonNullable<Json>,"created_at": string,"form_id": string,"id": string,"ip_hash": string | null,"number": number,"source": string,"source_meta": NonNullable<Json>,"submitted_by": string | null,"ticket_created_at": string | null,"ticket_created_by": string | null,"work_item_id": string | null
+                    "created_at": string,"due_date": string,"item_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answers"?: NonNullable<Json>,"created_at"?: string,"form_id": string,"id"?: string,"ip_hash"?: string | null,"number": number,"source"?: string,"source_meta"?: NonNullable<Json>,"submitted_by"?: string | null,"ticket_created_at"?: string | null,"ticket_created_by"?: string | null,"work_item_id"?: string | null
+                    "created_at"?: string,"due_date": string,"item_id": string,"user_id": string
                   }
                   Update: {
-                    "answers"?: NonNullable<Json>,"created_at"?: string,"form_id"?: string,"id"?: string,"ip_hash"?: string | null,"number"?: number,"source"?: string,"source_meta"?: NonNullable<Json>,"submitted_by"?: string | null,"ticket_created_at"?: string | null,"ticket_created_by"?: string | null,"work_item_id"?: string | null
+                    "created_at"?: string,"due_date"?: string,"item_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "due_reminders_sent_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "due_reminders_sent_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "due_reminders_sent_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "due_reminders_sent_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"email_connection": {
+                  Row: {
+                    "created_at": string,"enabled": boolean,"failing_since": string | null,"from_address": string,"from_name": string,"host": string,"id": boolean,"last_checked_at": string | null,"last_error": string | null,"port": number,"preset": string,"status": string,"updated_at": string,"updated_by": string | null,"username": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"enabled"?: boolean,"failing_since"?: string | null,"from_address": string,"from_name": string,"host": string,"id"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"port": number,"preset"?: string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"username": string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"enabled"?: boolean,"failing_since"?: string | null,"from_address"?: string,"from_name"?: string,"host"?: string,"id"?: boolean,"last_checked_at"?: string | null,"last_error"?: string | null,"port"?: number,"preset"?: string,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"username"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_connection_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"email_connection_secrets": {
+                  Row: {
+                    "id": boolean,"sealed": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"sealed": string
+                  }
+                  Update: {
+                    "id"?: boolean,"sealed"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_connection_secrets_id_fkey"
+      columns: ["id"]
+isOneToOne: true
+      referencedRelation: "email_connection"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"email_digests": {
+                  Row: {
+                    "attempts": number,"created_at": string,"id": string,"last_error": string | null,"next_attempt_at": string,"notification_ids": (string)[],"sent_at": string | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"notification_ids": (string)[],"sent_at"?: string | null,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"notification_ids"?: (string)[],"sent_at"?: string | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_digests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"form_responses": {
+                  Row: {
+                    "answers": Json,"created_at": string,"form_id": string,"id": string,"ip_hash": string | null,"number": number,"source": string,"source_meta": Json,"submitted_by": string | null,"ticket_created_at": string | null,"ticket_created_by": string | null,"work_item_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answers"?: Json,"created_at"?: string,"form_id": string,"id"?: string,"ip_hash"?: string | null,"number": number,"source"?: string,"source_meta"?: Json,"submitted_by"?: string | null,"ticket_created_at"?: string | null,"ticket_created_by"?: string | null,"work_item_id"?: string | null
+                  }
+                  Update: {
+                    "answers"?: Json,"created_at"?: string,"form_id"?: string,"id"?: string,"ip_hash"?: string | null,"number"?: number,"source"?: string,"source_meta"?: Json,"submitted_by"?: string | null,"ticket_created_at"?: string | null,"ticket_created_by"?: string | null,"work_item_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -571,14 +1031,14 @@ isOneToOne: false
                   ]
                 },"forms": {
                   Row: {
-                    "accepting": boolean,"access": string,"access_project_id": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"description": string,"fields": NonNullable<Json>,"id": string,"last_response_at": string | null,"response_count": number,"slug": string,"thank_you": string,"ticket_enabled": boolean,"ticket_map": NonNullable<Json>,"ticket_project_id": string | null,"ticket_status_id": string | null,"ticket_type_id": string | null,"title": string,"updated_at": string,"version": number
+                    "accepting": boolean,"access": string,"access_project_id": string | null,"access_project_ids": (string)[],"created_at": string,"created_by": string | null,"deleted_at": string | null,"description": string,"draft": Json | null,"fields": Json,"id": string,"last_response_at": string | null,"published_at": string | null,"response_count": number,"slug": string,"thank_you": string,"ticket_enabled": boolean,"ticket_map": Json,"ticket_project_id": string | null,"ticket_status_id": string | null,"ticket_type_id": string | null,"title": string,"updated_at": string,"version": number,"wql_text": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "wql_text"
                   Insert: {
-                    "accepting"?: boolean,"access"?: string,"access_project_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string,"fields"?: NonNullable<Json>,"id"?: string,"last_response_at"?: string | null,"response_count"?: number,"slug"?: string,"thank_you"?: string,"ticket_enabled"?: boolean,"ticket_map"?: NonNullable<Json>,"ticket_project_id"?: string | null,"ticket_status_id"?: string | null,"ticket_type_id"?: string | null,"title": string,"updated_at"?: string,"version"?: number
+                    "accepting"?: boolean,"access"?: string,"access_project_id"?: string | null,"access_project_ids"?: (string)[],"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string,"draft"?: Json | null,"fields"?: Json,"id"?: string,"last_response_at"?: string | null,"published_at"?: string | null,"response_count"?: number,"slug"?: string,"thank_you"?: string,"ticket_enabled"?: boolean,"ticket_map"?: Json,"ticket_project_id"?: string | null,"ticket_status_id"?: string | null,"ticket_type_id"?: string | null,"title": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "accepting"?: boolean,"access"?: string,"access_project_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string,"fields"?: NonNullable<Json>,"id"?: string,"last_response_at"?: string | null,"response_count"?: number,"slug"?: string,"thank_you"?: string,"ticket_enabled"?: boolean,"ticket_map"?: NonNullable<Json>,"ticket_project_id"?: string | null,"ticket_status_id"?: string | null,"ticket_type_id"?: string | null,"title"?: string,"updated_at"?: string,"version"?: number
+                    "accepting"?: boolean,"access"?: string,"access_project_id"?: string | null,"access_project_ids"?: (string)[],"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string,"draft"?: Json | null,"fields"?: Json,"id"?: string,"last_response_at"?: string | null,"published_at"?: string | null,"response_count"?: number,"slug"?: string,"thank_you"?: string,"ticket_enabled"?: boolean,"ticket_map"?: Json,"ticket_project_id"?: string | null,"ticket_status_id"?: string | null,"ticket_type_id"?: string | null,"title"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -610,6 +1070,26 @@ isOneToOne: false
       columns: ["ticket_type_id"]
 isOneToOne: false
       referencedRelation: "work_item_types"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"git_branch_merges": {
+                  Row: {
+                    "branch": string,"connection_id": string,"merged_at": string,"repo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch": string,"connection_id": string,"merged_at"?: string,"repo"?: string
+                  }
+                  Update: {
+                    "branch"?: string,"connection_id"?: string,"merged_at"?: string,"repo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "git_branch_merges_connection_id_fkey"
+      columns: ["connection_id"]
+isOneToOne: false
+      referencedRelation: "github_connections"
       referencedColumns: ["id"]
     }
                   ]
@@ -895,14 +1375,14 @@ isOneToOne: false
                   ]
                 },"notification_outbox": {
                   Row: {
-                    "attempts": number,"channel_id": string,"created_at": string,"event": string,"id": string,"last_error": string | null,"next_attempt_at": string,"payload": NonNullable<Json>,"response_status": number | null,"sent_at": string | null,"status": string
+                    "attempts": number,"channel_id": string,"created_at": string,"event": string,"id": string,"last_error": string | null,"next_attempt_at": string,"payload": Json,"response_status": number | null,"sent_at": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"channel_id": string,"created_at"?: string,"event": string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payload": NonNullable<Json>,"response_status"?: number | null,"sent_at"?: string | null,"status"?: string
+                    "attempts"?: number,"channel_id": string,"created_at"?: string,"event": string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payload": Json,"response_status"?: number | null,"sent_at"?: string | null,"status"?: string
                   }
                   Update: {
-                    "attempts"?: number,"channel_id"?: string,"created_at"?: string,"event"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payload"?: NonNullable<Json>,"response_status"?: number | null,"sent_at"?: string | null,"status"?: string
+                    "attempts"?: number,"channel_id"?: string,"created_at"?: string,"event"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payload"?: Json,"response_status"?: number | null,"sent_at"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
@@ -915,14 +1395,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"changes": string[],"created_at": string,"emailed_at": string | null,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"title": string,"user_id": string
+                    "actor_id": string | null,"changes": (string)[],"created_at": string,"emailed_at": string | null,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"changes"?: string[],"created_at"?: string,"emailed_at"?: string | null,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"title": string,"user_id": string
+                    "actor_id"?: string | null,"changes"?: (string)[],"created_at"?: string,"emailed_at"?: string | null,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"title": string,"user_id": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"changes"?: string[],"created_at"?: string,"emailed_at"?: string | null,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                    "actor_id"?: string | null,"changes"?: (string)[],"created_at"?: string,"emailed_at"?: string | null,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1021,14 +1501,14 @@ isOneToOne: false
                   ]
                 },"personal_access_tokens": {
                   Row: {
-                    "created_at": string,"expires_at": string | null,"id": string,"last_used_at": string | null,"name": string,"prefix": string,"revoked_at": string | null,"scopes": (string)[],"token_hash": string,"user_id": string
+                    "created_at": string,"expires_at": string,"id": string,"last_used_at": string | null,"name": string,"prefix": string,"revoked_at": string | null,"scopes": (string)[],"token_hash": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"last_used_at"?: string | null,"name": string,"prefix": string,"revoked_at"?: string | null,"scopes"?: (string)[],"token_hash": string,"user_id": string
+                    "created_at"?: string,"expires_at": string,"id"?: string,"last_used_at"?: string | null,"name": string,"prefix": string,"revoked_at"?: string | null,"scopes"?: (string)[],"token_hash": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"last_used_at"?: string | null,"name"?: string,"prefix"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"token_hash"?: string,"user_id"?: string
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"last_used_at"?: string | null,"name"?: string,"prefix"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"token_hash"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1041,14 +1521,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"date_format": string | null,"deactivated_at": string | null,"display_name": string,"email": string,"notification_prefs": NonNullable<Json>,"project_access": string,"role_id": string | null,"time_zone": string,"updated_at": string,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
+                    "avatar_path": string | null,"created_at": string,"date_format": string | null,"deactivated_at": string | null,"display_name": string,"email": string,"notification_prefs": Json,"project_access": string,"role_id": string | null,"time_zone": string,"updated_at": string,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name": string,"email": string,"notification_prefs"?: NonNullable<Json>,"project_access"?: string,"role_id"?: string | null,"time_zone"?: string,"updated_at"?: string,"user_id": string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
+                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name": string,"email": string,"notification_prefs"?: Json,"project_access"?: string,"role_id"?: string | null,"time_zone"?: string,"updated_at"?: string,"user_id": string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name"?: string,"email"?: string,"notification_prefs"?: NonNullable<Json>,"project_access"?: string,"role_id"?: string | null,"time_zone"?: string,"updated_at"?: string,"user_id"?: string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
+                    "avatar_path"?: string | null,"created_at"?: string,"date_format"?: string | null,"deactivated_at"?: string | null,"display_name"?: string,"email"?: string,"notification_prefs"?: Json,"project_access"?: string,"role_id"?: string | null,"time_zone"?: string,"updated_at"?: string,"user_id"?: string,"version"?: number,"workspace_role"?: Database["public"]['Enums']["workspace_role"]
                   }
                   Relationships: [
                     {
@@ -1159,14 +1639,14 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "archived_at": string | null,"client_portal_enabled": boolean,"color": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"description": string | null,"estimate_type": Database["public"]['Enums']["estimate_type"],"icon": string | null,"id": string,"key": string,"lead_id": string | null,"method": Database["public"]['Enums']["project_method"],"name": string,"point_scale": (number)[],"sprint_days": number,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
+                    "archived_at": string | null,"automations_paused": boolean,"client_portal_enabled": boolean,"color": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"description": string | null,"estimate_type": Database["public"]['Enums']["estimate_type"],"icon": string | null,"id": string,"key": string,"lead_id": string | null,"method": Database["public"]['Enums']["project_method"],"name": string,"point_scale": (number)[],"sprint_days": number,"updated_at": string,"version": number,"visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"client_portal_enabled"?: boolean,"color"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"estimate_type"?: Database["public"]['Enums']["estimate_type"],"icon"?: string | null,"id"?: string,"key": string,"lead_id"?: string | null,"method"?: Database["public"]['Enums']["project_method"],"name": string,"point_scale"?: (number)[],"sprint_days"?: number,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "archived_at"?: string | null,"automations_paused"?: boolean,"client_portal_enabled"?: boolean,"color"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"estimate_type"?: Database["public"]['Enums']["estimate_type"],"icon"?: string | null,"id"?: string,"key": string,"lead_id"?: string | null,"method"?: Database["public"]['Enums']["project_method"],"name": string,"point_scale"?: (number)[],"sprint_days"?: number,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Update: {
-                    "archived_at"?: string | null,"client_portal_enabled"?: boolean,"color"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"estimate_type"?: Database["public"]['Enums']["estimate_type"],"icon"?: string | null,"id"?: string,"key"?: string,"lead_id"?: string | null,"method"?: Database["public"]['Enums']["project_method"],"name"?: string,"point_scale"?: (number)[],"sprint_days"?: number,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
+                    "archived_at"?: string | null,"automations_paused"?: boolean,"client_portal_enabled"?: boolean,"color"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"estimate_type"?: Database["public"]['Enums']["estimate_type"],"icon"?: string | null,"id"?: string,"key"?: string,"lead_id"?: string | null,"method"?: Database["public"]['Enums']["project_method"],"name"?: string,"point_scale"?: (number)[],"sprint_days"?: number,"updated_at"?: string,"version"?: number,"visibility"?: Database["public"]['Enums']["visibility"]
                   }
                   Relationships: [
                     {
@@ -1211,6 +1691,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"recent_items": {
+                  Row: {
+                    "kind": string,"target_id": string,"user_id": string,"visited_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"target_id": string,"user_id": string,"visited_at"?: string
+                  }
+                  Update: {
+                    "kind"?: string,"target_id"?: string,"user_id"?: string,"visited_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recent_items_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"recovery_codes": {
                   Row: {
                     "code_hash": string,"created_at": string,"id": string,"used_at": string | null,"user_id": string
@@ -1241,14 +1741,14 @@ isOneToOne: false
                   ]
                 },"saved_views": {
                   Row: {
-                    "columns": NonNullable<Json>,"created_at": string,"filters": NonNullable<Json>,"id": string,"name": string,"owner_id": string,"project_id": string | null,"shared": boolean,"updated_at": string,"version": number,"view_type": string
+                    "columns": Json,"created_at": string,"filters": Json,"id": string,"name": string,"owner_id": string,"project_id": string | null,"shared": boolean,"updated_at": string,"version": number,"view_type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "columns"?: NonNullable<Json>,"created_at"?: string,"filters"?: NonNullable<Json>,"id"?: string,"name": string,"owner_id": string,"project_id"?: string | null,"shared"?: boolean,"updated_at"?: string,"version"?: number,"view_type"?: string
+                    "columns"?: Json,"created_at"?: string,"filters"?: Json,"id"?: string,"name": string,"owner_id": string,"project_id"?: string | null,"shared"?: boolean,"updated_at"?: string,"version"?: number,"view_type"?: string
                   }
                   Update: {
-                    "columns"?: NonNullable<Json>,"created_at"?: string,"filters"?: NonNullable<Json>,"id"?: string,"name"?: string,"owner_id"?: string,"project_id"?: string | null,"shared"?: boolean,"updated_at"?: string,"version"?: number,"view_type"?: string
+                    "columns"?: Json,"created_at"?: string,"filters"?: Json,"id"?: string,"name"?: string,"owner_id"?: string,"project_id"?: string | null,"shared"?: boolean,"updated_at"?: string,"version"?: number,"view_type"?: string
                   }
                   Relationships: [
                     {
@@ -1365,6 +1865,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"starred_items": {
+                  Row: {
+                    "created_at": string,"kind": string,"target_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"kind": string,"target_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"kind"?: string,"target_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "starred_items_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"statuses": {
                   Row: {
                     "category": Database["public"]['Enums']["status_category"],"color": string | null,"created_at": string,"id": string,"name": string,"position": number,"project_id": string,"updated_at": string,"version": number,"wip_limit": number | null
@@ -1385,114 +1905,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"dashboards": {
-                  Row: {
-                    "created_at": string,"filter": Json,"id": string,"name": string,"owner_id": string,"is_default": boolean,"updated_at": string,"version": number,"widgets": Json
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"filter"?: Json,"id"?: string,"name": string,"owner_id"?: string,"is_default"?: boolean,"updated_at"?: string,"version"?: number,"widgets"?: Json
-                  }
-                  Update: {
-                    "created_at"?: string,"filter"?: Json,"id"?: string,"name"?: string,"owner_id"?: string,"is_default"?: boolean,"updated_at"?: string,"version"?: number,"widgets"?: Json
-                  }
-                  Relationships: []
-                },"dashboard_prefs": {
-                  Row: {
-                    "current_id": string | null,"updated_at": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "current_id"?: string | null,"updated_at"?: string,"user_id"?: string
-                  }
-                  Update: {
-                    "current_id"?: string | null,"updated_at"?: string,"user_id"?: string
-                  }
-                  Relationships: []
-                },"ui_layouts": {
-                  Row: {
-                    "my_work": Json | null,"project_overview": Json | null,"project_tabs": string[] | null,"updated_at": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "my_work"?: Json | null,"project_overview"?: Json | null,"project_tabs"?: string[] | null,"updated_at"?: string,"user_id": string
-                  }
-                  Update: {
-                    "my_work"?: Json | null,"project_overview"?: Json | null,"project_tabs"?: string[] | null,"updated_at"?: string,"user_id"?: string
-                  }
-                  Relationships: []
-                },"starred_items": {
-                  Row: {
-                    "created_at": string,"kind": string,"target_id": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"kind": string,"target_id": string,"user_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"kind"?: string,"target_id"?: string,"user_id"?: string
-                  }
-                  Relationships: []
-                },"recent_items": {
-                  Row: {
-                    "kind": string,"target_id": string,"user_id": string,"visited_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "kind": string,"target_id": string,"user_id": string,"visited_at"?: string
-                  }
-                  Update: {
-                    "kind"?: string,"target_id"?: string,"user_id"?: string,"visited_at"?: string
-                  }
-                  Relationships: []
-                },"boards": {
-                  Row: {
-                    "columns": Json | null,"created_at": string,"id": string,"name": string,"owner_id": string,"project_id": string | null,"swimlane": string,"updated_at": string,"version": number,"wql": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "columns"?: Json | null,"created_at"?: string,"id"?: string,"name": string,"owner_id"?: string,"project_id"?: string | null,"swimlane"?: string,"updated_at"?: string,"version"?: number,"wql"?: string
-                  }
-                  Update: {
-                    "columns"?: Json | null,"created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"project_id"?: string | null,"swimlane"?: string,"updated_at"?: string,"version"?: number,"wql"?: string
-                  }
-                  Relationships: []
-                },"board_shares": {
-                  Row: {
-                    "board_id": string,"created_at": string,"target": string,"target_id": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "board_id": string,"created_at"?: string,"target": string,"target_id"?: string | null
-                  }
-                  Update: {
-                    "board_id"?: string,"created_at"?: string,"target"?: string,"target_id"?: string | null
-                  }
-                  Relationships: []
-                },"dashboard_shares": {
-                  Row: {
-                    "created_at": string,"dashboard_id": string,"target": string,"target_id": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"dashboard_id": string,"target": string,"target_id"?: string | null
-                  }
-                  Update: {
-                    "created_at"?: string,"dashboard_id"?: string,"target"?: string,"target_id"?: string | null
-                  }
-                  Relationships: []
-                },"analytics_filters": {
-                  Row: {
-                    "created_at": string,"filter": Json,"id": string,"name": string,"owner_id": string,"updated_at": string,"version": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"filter"?: Json,"id"?: string,"name": string,"owner_id"?: string,"updated_at"?: string,"version"?: number
-                  }
-                  Update: {
-                    "created_at"?: string,"filter"?: Json,"id"?: string,"name"?: string,"owner_id"?: string,"updated_at"?: string,"version"?: number
-                  }
-                  Relationships: []
                 },"team_members": {
                   Row: {
                     "created_at": string,"is_lead": boolean,"team_id": string,"user_id": string
@@ -1549,6 +1961,26 @@ isOneToOne: false
       foreignKeyName: "time_off_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"ui_layouts": {
+                  Row: {
+                    "my_work": Json | null,"project_overview": Json | null,"project_tabs": (string)[] | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "my_work"?: Json | null,"project_overview"?: Json | null,"project_tabs"?: (string)[] | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "my_work"?: Json | null,"project_overview"?: Json | null,"project_tabs"?: (string)[] | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ui_layouts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["user_id"]
     }
@@ -1639,6 +2071,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "watchers_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"weekly_emails": {
+                  Row: {
+                    "attempts": number,"created_at": string,"last_error": string | null,"next_try_at": string | null,"sent_at": string | null,"status": string,"user_id": string,"week": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"last_error"?: string | null,"next_try_at"?: string | null,"sent_at"?: string | null,"status"?: string,"user_id": string,"week": string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"last_error"?: string | null,"next_try_at"?: string | null,"sent_at"?: string | null,"status"?: string,"user_id"?: string,"week"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "weekly_emails_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"work_item_events": {
+                  Row: {
+                    "actor_id": string | null,"at": string,"from_id": string | null,"id": number,"kind": string,"to_category": Database["public"]['Enums']["status_category"] | null,"to_id": string | null,"work_item_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"at"?: string,"from_id"?: string | null,"id"?: never,"kind": string,"to_category"?: Database["public"]['Enums']["status_category"] | null,"to_id"?: string | null,"work_item_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"at"?: string,"from_id"?: string | null,"id"?: never,"kind"?: string,"to_category"?: Database["public"]['Enums']["status_category"] | null,"to_id"?: string | null,"work_item_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_item_events_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "planning_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_events_work_item_id_fkey"
+      columns: ["work_item_id"]
+isOneToOne: false
+      referencedRelation: "work_item_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_item_events_work_item_id_fkey"
       columns: ["work_item_id"]
 isOneToOne: false
       referencedRelation: "work_items"
@@ -1802,6 +2286,12 @@ isOneToOne: false
       referencedRelation: "work_items"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "work_items_priority_id_fkey"
+      columns: ["priority_id"]
+isOneToOne: false
+      referencedRelation: "project_priorities"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "work_items_project_id_fkey"
       columns: ["project_id"]
 isOneToOne: false
@@ -1835,14 +2325,14 @@ isOneToOne: false
                   ]
                 },"workspace_settings": {
                   Row: {
-                    "created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"mcp_enabled": boolean,"mcp_read_only": boolean,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"site_url": string | null,"skipped_version": string | null,"smtp_config": Json | null,"trash_purged_at": string | null,"updated_at": string,"usage_stats_attempts": number,"usage_stats_enabled": boolean,"usage_stats_key": string | null,"usage_stats_last_sent": string | null,"usage_stats_next_try_at": string | null,"version": number,"week_start": number
+                    "automation_log_days": number,"automations_ai_can_enable": boolean,"automations_enabled": boolean,"automations_tick_at": string | null,"created_at": string,"date_format": string,"default_point_scale": (number)[],"default_sprint_days": number,"id": number,"installed_version": string | null,"latest_checked_at": string | null,"latest_notes": string | null,"latest_security": boolean,"latest_url": string | null,"latest_version": string | null,"logo_path": string | null,"mcp_enabled": boolean,"mcp_read_only": boolean,"name": string,"onboarded": boolean,"record_history": boolean,"require_mfa": boolean,"site_url": string | null,"skipped_version": string | null,"smtp_config": Json | null,"trash_purged_at": string | null,"updated_at": string,"usage_stats_attempts": number,"usage_stats_enabled": boolean,"usage_stats_key": string | null,"usage_stats_last_sent": string | null,"usage_stats_next_try_at": string | null,"version": number,"week_start": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"site_url"?: string | null,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"usage_stats_attempts"?: number,"usage_stats_enabled"?: boolean,"usage_stats_key"?: string | null,"usage_stats_last_sent"?: string | null,"usage_stats_next_try_at"?: string | null,"version"?: number,"week_start"?: number
+                    "automation_log_days"?: number,"automations_ai_can_enable"?: boolean,"automations_enabled"?: boolean,"automations_tick_at"?: string | null,"created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"site_url"?: string | null,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"usage_stats_attempts"?: number,"usage_stats_enabled"?: boolean,"usage_stats_key"?: string | null,"usage_stats_last_sent"?: string | null,"usage_stats_next_try_at"?: string | null,"version"?: number,"week_start"?: number
                   }
                   Update: {
-                    "created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"site_url"?: string | null,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"usage_stats_attempts"?: number,"usage_stats_enabled"?: boolean,"usage_stats_key"?: string | null,"usage_stats_last_sent"?: string | null,"usage_stats_next_try_at"?: string | null,"version"?: number,"week_start"?: number
+                    "automation_log_days"?: number,"automations_ai_can_enable"?: boolean,"automations_enabled"?: boolean,"automations_tick_at"?: string | null,"created_at"?: string,"date_format"?: string,"default_point_scale"?: (number)[],"default_sprint_days"?: number,"id"?: number,"installed_version"?: string | null,"latest_checked_at"?: string | null,"latest_notes"?: string | null,"latest_security"?: boolean,"latest_url"?: string | null,"latest_version"?: string | null,"logo_path"?: string | null,"mcp_enabled"?: boolean,"mcp_read_only"?: boolean,"name"?: string,"onboarded"?: boolean,"record_history"?: boolean,"require_mfa"?: boolean,"site_url"?: string | null,"skipped_version"?: string | null,"smtp_config"?: Json | null,"trash_purged_at"?: string | null,"updated_at"?: string,"usage_stats_attempts"?: number,"usage_stats_enabled"?: boolean,"usage_stats_key"?: string | null,"usage_stats_last_sent"?: string | null,"usage_stats_next_try_at"?: string | null,"version"?: number,"week_start"?: number
                   }
                   Relationships: [
                     
@@ -1892,7 +2382,7 @@ isOneToOne: false
                   ]
                 },"my_notifications": {
                   Row: {
-                    "actor_avatar_path": string | null,"actor_id": string | null,"actor_name": string | null,"changes": string[] | null,"created_at": string,"doc_space_id": string | null,"entity_id": string,"entity_type": string,"id": string,"item_number": number | null,"item_title": string | null,"kind": string,"project_key": string | null,"read_at": string | null,"title": string,"user_id": string
+                    "actor_avatar_path": string | null,"actor_id": string | null,"actor_name": string | null,"changes": (string)[],"created_at": string,"doc_space_id": string | null,"entity_id": string,"entity_type": string,"id": string,"item_number": number | null,"item_title": string | null,"kind": string,"project_key": string | null,"read_at": string | null,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1918,7 +2408,7 @@ isOneToOne: false
                   ]
                 },"planning_cards": {
                   Row: {
-                    "assignee_id": string | null,"category": Database["public"]['Enums']["status_category"],"children": number,"children_done": number,"completed_at": string | null,"due_date": string | null,"form_id": string | null,"id": string,"is_blocked": boolean,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_id": string,"rank": string,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"type_level": Database["public"]['Enums']["type_level"],"updated_at": string,"version": number
+                    "assignee_id": string | null,"category": Database["public"]['Enums']["status_category"],"children": number,"children_done": number,"completed_at": string | null,"due_date": string | null,"form_id": string | null,"id": string,"is_blocked": boolean,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"parent_key": string | null,"parent_title": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_id": string,"rank": string,"sprint_id": string | null,"start_date": string | null,"status_id": string,"story_points": number | null,"title": string,"type_id": string,"type_level": Database["public"]['Enums']["type_level"],"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1957,6 +2447,12 @@ isOneToOne: false
       columns: ["parent_id"]
 isOneToOne: false
       referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_priority_id_fkey"
+      columns: ["priority_id"]
+isOneToOne: false
+      referencedRelation: "project_priorities"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "work_items_project_id_fkey"
@@ -1986,9 +2482,9 @@ isOneToOne: false
                   ]
                 },"work_item_list": {
                   Row: {
-                    "assignee_id": string | null,"children": number | null,"children_done": number | null,"completed_at": string | null,"created_at": string,"deleted_at": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"id": string,"is_blocked": boolean,"key": string | null,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_active": boolean | null,"project_color": string | null,"project_icon": string | null,"project_id": string,"project_key": string,"project_name": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"sprint_state": Database["public"]['Enums']["sprint_state"] | null,"start_date": string | null,"status_category": Database["public"]['Enums']["status_category"],"status_id": string,"status_position": number,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number
+                    "assignee_id": string | null,"children": number | null,"children_done": number | null,"completed_at": string | null,"created_at": string,"deleted_at": string | null,"due_date": string | null,"estimate_hours": number | null,"form_id": string | null,"id": string,"is_blocked": boolean,"key": string | null,"label_ids": (string)[],"milestone_id": string | null,"number": number,"parent_id": string | null,"pr_url": string | null,"priority": Database["public"]['Enums']["priority"],"priority_id": string | null,"project_active": boolean | null,"project_color": string | null,"project_icon": string | null,"project_id": string,"project_key": string,"project_name": string,"rank": string,"reporter_id": string | null,"search_vector": unknown,"sprint_id": string | null,"sprint_state": Database["public"]['Enums']["sprint_state"] | null,"start_date": string | null,"status_category": Database["public"]['Enums']["status_category"],"status_id": string,"status_position": number,"story_points": number | null,"title": string,"type_id": string,"updated_at": string,"version": number,"wql_comments": unknown,"wql_custom": string | null,"wql_description": string | null,"wql_parent_key": string | null,"wql_watchers": (string)[] | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "wql_comments" | "wql_custom" | "wql_description" | "wql_parent_key" | "wql_watchers"
                   Relationships: [
                     {
       foreignKeyName: "work_items_assignee_id_fkey"
@@ -2025,6 +2521,12 @@ isOneToOne: false
       columns: ["parent_id"]
 isOneToOne: false
       referencedRelation: "work_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_items_priority_id_fkey"
+      columns: ["priority_id"]
+isOneToOne: false
+      referencedRelation: "project_priorities"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "work_items_project_id_fkey"
@@ -2069,6 +2571,15 @@ isOneToOne: false
               "avatar_path": string,"created_at": string,"deactivated_at": string,"display_name": string,"email": string,"last_sign_in_at": string,"mfa_enabled": boolean,"team_count": number,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
             }[]
                            },
+"analytics_flow":
+{ Args: { "p_from"?: string,"p_group"?: string,"p_kind": string,"p_limit"?: number,"p_to"?: string,"p_where"?: Json }; Returns: Json
+                           },
+"analytics_options":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"analytics_query":
+{ Args: { "p_from"?: string,"p_kind": string,"p_limit"?: number,"p_to"?: string,"p_where"?: Json }; Returns: Json
+                           },
 "app_handoff_take":
 { Args: { "p_hash": string }; Returns: Json
                            },
@@ -2080,7 +2591,7 @@ isOneToOne: false
 "kind": string,
 "last_error": string | null,
 "next_attempt_at": string,
-"payload": NonNullable<Json>,
+"payload": Json,
 "provider": string,
 "sent_at": string | null,
 "status": string
@@ -2093,46 +2604,6 @@ isOneToOne: false
       } },
 "app_outbox_result":
 { Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean }; Returns: undefined
-                           },
-"email_digest_build":
-{ Args: { "p_limit"?: number,"p_window"?: unknown }; Returns: number
-                           },
-"email_digest_claim":
-{ Args: { "p_limit"?: number }; Returns: {
-              "attempts": number,"display_name": string,"email": string,"id": string,"items": Json,"prefs": Json,"user_id": string
-            }[]
-                           },
-"email_digest_result":
-{ Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean,"p_requeue"?: boolean,"p_skipped"?: boolean }; Returns: undefined
-                           },
-"recovery_codes_replace":
-{ Args: { "p_hashes": (string)[],"p_user": string }; Returns: number
-                           },
-"recovery_revoke_access":
-{ Args: { "p_user": string }; Returns: Json
-                           },
-"usage_active_counts":
-{ Args: { "p_day": string }; Returns: { "d1": number,"d30": number,"d7": number,"source": string }[]
-                           },
-"usage_clear":
-{ Args: { "p_before"?: string }; Returns: undefined
-                           },
-"usage_snapshot":
-{ Args: { "p_day": string }; Returns: Json
-                           },
-"usage_track":
-{ Args: { "p_active"?: Json,"p_events": Json }; Returns: undefined
-                           },
-"weekly_email_claim":
-{ Args: { "p_limit"?: number }; Returns: {
-              "display_name": string,"email": string,"highlights": Json,"user_id": string,"week": string
-            }[]
-                           },
-"weekly_email_result":
-{ Args: { "p_error"?: string,"p_give_up"?: boolean,"p_ok": boolean,"p_requeue"?: boolean,"p_user": string,"p_week": string }; Returns: undefined
-                           },
-"email_unsubscribe":
-{ Args: { "p_user": string }; Returns: undefined
                            },
 "app_session_check":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2179,9 +2650,155 @@ isOneToOne: false
 "attachments_discard":
 { Args: { "p_ids": (string)[] }; Returns: string[]
                            },
+"automation_admins":
+{ Args: { "p_project": string }; Returns: string[]
+                           },
+"automation_claim_events":
+{ Args: { "p_limit"?: number }; Returns: {
+              "actor_id": string | null,
+"actor_kind": string,
+"attempts": number,
+"claimed_until": string | null,
+"created_at": string,
+"data": Json,
+"id": string,
+"item_id": string | null,
+"kind": string,
+"processed_at": string | null,
+"project_id": string,
+"rule_id": string | null,
+"run_id": string | null,
+"status": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "automation_events"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"automation_claim_run":
+{ Args: { "p_id": string }; Returns: {
+              "attempts": number,
+"chain": Json,
+"context": Json,
+"created_at": string,
+"current_node": string | null,
+"error": string | null,
+"event_id": string | null,
+"finished_at": string | null,
+"graph": Json,
+"id": string,
+"item_id": string | null,
+"next_attempt_at": string,
+"project_id": string,
+"rule_id": string,
+"rule_version": number,
+"source": string,
+"started_at": string | null,
+"started_by": string | null,
+"status": string,
+"trigger": Json,
+"wait_kind": string | null,
+"wait_until": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "automation_runs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"automation_claim_runs":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,
+"chain": Json,
+"context": Json,
+"created_at": string,
+"current_node": string | null,
+"error": string | null,
+"event_id": string | null,
+"finished_at": string | null,
+"graph": Json,
+"id": string,
+"item_id": string | null,
+"next_attempt_at": string,
+"project_id": string,
+"rule_id": string,
+"rule_version": number,
+"source": string,
+"started_at": string | null,
+"started_by": string | null,
+"status": string,
+"trigger": Json,
+"wait_kind": string | null,
+"wait_until": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "automation_runs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"automation_cleanup":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"automation_create_item":
+{ Args: { "p": Json }; Returns: {
+              "assignee_id": string | null,
+"completed_at": string | null,
+"created_at": string,
+"created_via": string | null,
+"deleted_at": string | null,
+"description": Json | null,
+"description_text": string | null,
+"due_date": string | null,
+"estimate_hours": number | null,
+"form_id": string | null,
+"form_response_id": string | null,
+"id": string,
+"is_blocked": boolean,
+"milestone_id": string | null,
+"number": number,
+"parent_id": string | null,
+"pr_url": string | null,
+"priority": Database["public"]['Enums']["priority"],
+"priority_id": string | null,
+"project_id": string,
+"rank": string,
+"reporter_id": string | null,
+"search_vector": unknown,
+"sprint_id": string | null,
+"start_date": string | null,
+"status_id": string,
+"story_points": number | null,
+"title": string,
+"type_id": string,
+"updated_at": string,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_items"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"automation_next_turn":
+{ Args: { "p_rule": string }; Returns: number
+                           },
+"automation_people_in_project":
+{ Args: { "p_project": string,"p_users": (string)[] }; Returns: (string)[]
+                           },
+"automation_run_counts":
+{ Args: { "p_project": string }; Returns: {
+              "failed": number,"rule_id": string,"runs": number,"waiting": number
+            }[]
+                           },
+"board_set_shares":
+{ Args: { "p_everyone": boolean,"p_id": string,"p_teams": (string)[],"p_users": (string)[] }; Returns: Json
+                           },
 "change_project_key":
 { Args: { "p_key": string,"p_project": string }; Returns: {
               "archived_at": string | null,
+"automations_paused": boolean,
 "client_portal_enabled": boolean,
 "color": string | null,
 "created_at": string,
@@ -2209,7 +2826,7 @@ isOneToOne: false
       } },
 "claim_push_batch":
 { Args: { "p_limit"?: number }; Returns: {
-              "actor_name": string,"changes": string[],"created_at": string,"doc_space_id": string,"entity_id": string,"entity_type": string,"id": string,"item_number": number,"kind": string,"prefs": Json,"project_key": string,"subscriptions": Json,"title": string,"user_id": string
+              "actor_name": string,"changes": (string)[],"created_at": string,"doc_space_id": string,"entity_id": string,"entity_type": string,"id": string,"item_number": number,"kind": string,"prefs": Json,"project_key": string,"subscriptions": Json,"title": string,"user_id": string
             }[]
                            },
 "complete_sprint":
@@ -2234,9 +2851,16 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"copy_project_config":
+{ Args: { "p_from": string,"p_kind": string,"p_project": string }; Returns: number
+                           },
+"copy_project_labels":
+{ Args: { "p_from": string,"p_project": string }; Returns: number
+                           },
 "create_project":
 { Args: { "p": Json }; Returns: {
               "archived_at": string | null,
+"automations_paused": boolean,
 "client_portal_enabled": boolean,
 "color": string | null,
 "created_at": string,
@@ -2287,6 +2911,7 @@ isOneToOne: false
               "assignee_id": string | null,
 "completed_at": string | null,
 "created_at": string,
+"created_via": string | null,
 "deleted_at": string | null,
 "description": Json | null,
 "description_text": string | null,
@@ -2301,6 +2926,7 @@ isOneToOne: false
 "parent_id": string | null,
 "pr_url": string | null,
 "priority": Database["public"]['Enums']["priority"],
+"priority_id": string | null,
 "project_id": string,
 "rank": string,
 "reporter_id": string | null,
@@ -2320,41 +2946,26 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"dashboard_create_first":
+{ Args: { "p_filter": Json,"p_name": string,"p_widgets": Json }; Returns: string
+                           },
 "dashboard_health":
 { Args: { "p_project"?: string }; Returns: Json
                            },
 "dashboard_me":
 { Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
                            },
-"dashboard_create_first":
-{ Args: { "p_filter": Json,"p_name": string,"p_widgets": Json }; Returns: string | null
+"dashboard_overdue":
+{ Args: { "p_limit"?: number,"p_person"?: string,"p_project"?: string }; Returns: Json
+                           },
+"dashboard_people":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "dashboard_set_default":
 { Args: { "p_id": string | null }; Returns: undefined
                            },
-"board_set_shares":
-{ Args: { "p_everyone": boolean,"p_id": string,"p_teams": string[],"p_users": string[] }; Returns: Json
-                           },
 "dashboard_set_shares":
-{ Args: { "p_everyone": boolean,"p_id": string,"p_teams": string[],"p_users": string[] }; Returns: Json
-                           },
-"analytics_flow":
-{ Args: { "p_from"?: string,"p_group"?: string,"p_kind": string,"p_limit"?: number,"p_to"?: string,"p_where"?: Json }; Returns: Json
-                           },
-"analytics_options":
-{ Args: never; Returns: Json
-                           },
-"analytics_query":
-{ Args: { "p_from"?: string,"p_kind": string,"p_limit"?: number,"p_to"?: string,"p_where"?: Json }; Returns: Json
-                           },
-"person_report":
-{ Args: { "p_from"?: string,"p_group"?: string,"p_to"?: string,"p_user": string,"p_where"?: Json }; Returns: Json
-                           },
-"dashboard_people":
-{ Args: never; Returns: Json
-                           },
-"dashboard_overdue":
-{ Args: { "p_limit"?: number,"p_person"?: string,"p_project"?: string }; Returns: Json
+{ Args: { "p_everyone": boolean,"p_id": string,"p_teams": (string)[],"p_users": (string)[] }; Returns: Json
                            },
 "dashboard_throughput":
 { Args: { "p_from"?: string,"p_person"?: string,"p_project"?: string,"p_to"?: string }; Returns: Json
@@ -2365,23 +2976,11 @@ isOneToOne: false
 "delete_item_type":
 { Args: { "p_target"?: string,"p_type": string }; Returns: number
                            },
-"delete_role":
-{ Args: { "p_replace"?: string,"p_role": string }; Returns: undefined
-                           },
-"copy_project_labels":
-{ Args: { "p_from": string,"p_project": string }; Returns: number
-                           },
-"touch_recent":
-{ Args: { "p_kind": string,"p_target": string }; Returns: undefined
-                           },
-"copy_project_config":
-{ Args: { "p_from": string,"p_kind": string,"p_project": string }; Returns: number
-                           },
-"duplicate_project":
-{ Args: { "p": Json,"p_from": string }; Returns: Database["public"]["Tables"]["projects"]["Row"]
-                           },
 "delete_priority":
 { Args: { "p_priority": string,"p_target"?: string }; Returns: number
+                           },
+"delete_role":
+{ Args: { "p_replace"?: string,"p_role": string }; Returns: undefined
                            },
 "delete_status":
 { Args: { "p_status": string,"p_target"?: string }; Returns: number
@@ -2394,6 +2993,52 @@ isOneToOne: false
               "deleted": boolean,"my_role": Database["public"]['Enums']["project_role"],"state": string,"version": number
             }[]
                            },
+"due_reminders_run":
+{ Args: { "p_limit"?: number }; Returns: number
+                           },
+"duplicate_project":
+{ Args: { "p": Json,"p_from": string }; Returns: {
+              "archived_at": string | null,
+"automations_paused": boolean,
+"client_portal_enabled": boolean,
+"color": string | null,
+"created_at": string,
+"created_by": string | null,
+"deleted_at": string | null,
+"description": string | null,
+"estimate_type": Database["public"]['Enums']["estimate_type"],
+"icon": string | null,
+"id": string,
+"key": string,
+"lead_id": string | null,
+"method": Database["public"]['Enums']["project_method"],
+"name": string,
+"point_scale": (number)[],
+"sprint_days": number,
+"updated_at": string,
+"version": number,
+"visibility": Database["public"]['Enums']["visibility"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "projects"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"email_digest_build":
+{ Args: { "p_limit"?: number,"p_window"?: string }; Returns: number
+                           },
+"email_digest_claim":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,"display_name": string,"email": string,"id": string,"items": Json,"prefs": Json,"user_id": string
+            }[]
+                           },
+"email_digest_result":
+{ Args: { "p_error": string,"p_give_up"?: boolean,"p_id": string,"p_ok": boolean,"p_requeue"?: boolean,"p_skipped"?: boolean }; Returns: undefined
+                           },
+"email_unsubscribe":
+{ Args: { "p_user": string }; Returns: undefined
+                           },
 "form_summary":
 { Args: { "p_form": string }; Returns: Json
                            },
@@ -2402,6 +3047,7 @@ isOneToOne: false
               "assignee_id": string | null,
 "completed_at": string | null,
 "created_at": string,
+"created_via": string | null,
 "deleted_at": string | null,
 "description": Json | null,
 "description_text": string | null,
@@ -2416,6 +3062,7 @@ isOneToOne: false
 "parent_id": string | null,
 "pr_url": string | null,
 "priority": Database["public"]['Enums']["priority"],
+"priority_id": string | null,
 "project_id": string,
 "rank": string,
 "reporter_id": string | null,
@@ -2467,6 +3114,11 @@ isOneToOne: false
 "item_git_refs_list":
 { Args: { "p_item": string }; Returns: Json
                            },
+"item_work_time":
+{ Args: { "p_item": string }; Returns: {
+              "done_at": string,"in_progress": boolean,"minutes": number,"started_at": string,"time_zone": string
+            }[]
+                           },
 "items_etag":
 { Args: { "p_project": string }; Returns: string
                            },
@@ -2489,11 +3141,6 @@ isOneToOne: false
                            },
 "media_list":
 { Args: { "p"?: Json }; Returns: Json
-                           },
-"item_work_time":
-{ Args: { "p_item": string }; Returns: {
-              "minutes": number,"started_at": string | null,"done_at": string | null,"in_progress": boolean,"time_zone": string
-            }[]
                            },
 "my_permissions":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -2548,6 +3195,9 @@ isOneToOne: false
                            },
 "oauth_purge_expired":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"person_report":
+{ Args: { "p_from"?: string,"p_group"?: string,"p_to"?: string,"p_user": string,"p_where"?: Json }; Returns: Json
                            },
 "planning_backlog":
 { Args: { "p_key": string }; Returns: Json
@@ -2652,6 +3302,7 @@ isOneToOne: false
 "project_by_key":
 { Args: { "p_key": string }; Returns: {
               "archived_at": string | null,
+"automations_paused": boolean,
 "client_portal_enabled": boolean,
 "color": string | null,
 "created_at": string,
@@ -2703,6 +3354,12 @@ isOneToOne: false
                            },
 "quick_search":
 { Args: { "lim"?: number,"q": string }; Returns: Json
+                           },
+"recovery_codes_replace":
+{ Args: { "p_hashes": (string)[],"p_user": string }; Returns: number
+                           },
+"recovery_revoke_access":
+{ Args: { "p_user": string }; Returns: Json
                            },
 "register_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent": string }; Returns: string
@@ -2759,14 +3416,14 @@ isOneToOne: false
                            },
 "submit_form_response":
 { Args: { "p_answers": Json,"p_form": string,"p_ip_hash"?: string,"p_meta"?: Json,"p_source"?: string,"p_user": string }; Returns: {
-              "answers": NonNullable<Json>,
+              "answers": Json,
 "created_at": string,
 "form_id": string,
 "id": string,
 "ip_hash": string | null,
 "number": number,
 "source": string,
-"source_meta": NonNullable<Json>,
+"source_meta": Json,
 "submitted_by": string | null,
 "ticket_created_at": string | null,
 "ticket_created_by": string | null,
@@ -2781,6 +3438,9 @@ isOneToOne: false
 "teams_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"touch_recent":
+{ Args: { "p_kind": string,"p_target": string }; Returns: undefined
+                           },
 "trash_doc":
 { Args: { "p_doc": string,"p_trash": boolean }; Returns: number
                            },
@@ -2794,6 +3454,46 @@ isOneToOne: false
 { Args: { "p_days"?: number }; Returns: {
               "path": string
             }[]
+                           },
+"usage_active_counts":
+{ Args: { "p_day": string }; Returns: {
+              "d1": number,"d30": number,"d7": number,"source": string
+            }[]
+                           },
+"usage_clear":
+{ Args: { "p_before"?: string }; Returns: undefined
+                           },
+"usage_snapshot":
+{ Args: { "p_day": string }; Returns: Json
+                           },
+"usage_track":
+{ Args: { "p_active"?: Json,"p_events": Json }; Returns: undefined
+                           },
+"weekly_email_claim":
+{ Args: { "p_limit"?: number }; Returns: {
+              "display_name": string,"email": string,"highlights": Json,"user_id": string,"week": string
+            }[]
+                           },
+"weekly_email_result":
+{ Args: { "p_error"?: string,"p_give_up"?: boolean,"p_ok": boolean,"p_requeue"?: boolean,"p_user": string,"p_week": string }; Returns: undefined
+                           },
+"wql_comments":
+{ Args: { "r": Omit<Database["public"]['Views']["work_item_list"]['Row'], Database["public"]['Views']["work_item_list"]['ComputedFields']> }; Returns: unknown
+                           },
+"wql_custom":
+{ Args: { "r": Omit<Database["public"]['Views']["work_item_list"]['Row'], Database["public"]['Views']["work_item_list"]['ComputedFields']> }; Returns: string
+                           },
+"wql_description":
+{ Args: { "r": Omit<Database["public"]['Views']["work_item_list"]['Row'], Database["public"]['Views']["work_item_list"]['ComputedFields']> }; Returns: string
+                           },
+"wql_parent_key":
+{ Args: { "r": Omit<Database["public"]['Views']["work_item_list"]['Row'], Database["public"]['Views']["work_item_list"]['ComputedFields']> }; Returns: string
+                           },
+"wql_text":
+{ Args: { "r": Omit<Database["public"]['Tables']["forms"]['Row'], Database["public"]['Tables']["forms"]['ComputedFields']> }; Returns: string
+                           },
+"wql_watchers":
+{ Args: { "r": Omit<Database["public"]['Views']["work_item_list"]['Row'], Database["public"]['Views']["work_item_list"]['ComputedFields']> }; Returns: (string)[]
                            }
           }
           Enums: {

@@ -39,6 +39,10 @@ export type EventPayload = {
   sprint?: { name: string; goal?: string | null; ends?: string | null; tickets?: number; done?: number; path: string };
   space?: { id: string; name: string };
   doc?: { title: string; path: string };
+  /** automation.message: a flow's own message (title is the ticket or the flow). */
+  message?: string;
+  title?: string;
+  flow?: { id: string; name: string };
   test?: boolean;
 };
 
@@ -81,6 +85,8 @@ export function describe(p: EventPayload, appUrl: string): Message {
       const s = p.sprint!;
       return { title: `Sprint completed: ${s.name}`, body: `${who} completed ${s.name}${where}: ${s.done ?? 0} of ${s.tickets ?? 0} tickets done.`, url: link(s.path), threadKey: null };
     }
+    case "automation.message":
+      return { title: t ? `${t.key} ${t.title}` : (p.title ?? p.flow?.name ?? "Workloop"), body: p.message ?? "", url: link(t?.path), threadKey: t?.key ?? null };
     case "doc.created":
       return { title: p.doc!.title, body: `${who} created a doc in ${p.space?.name ?? "a docs space"}.`, url: link(p.doc!.path), threadKey: null };
     default:

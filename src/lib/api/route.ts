@@ -208,6 +208,7 @@ export function route<P = Record<string, never>, Q = Record<string, never>, B = 
     if (WRITE.has(req.method) && res.status < 400) {
       schedulePush(req);
       scheduleNotifications();
+      scheduleAutomations();
     }
     countUsage({
       req,
@@ -287,6 +288,19 @@ function scheduleNotifications() {
       import("@/lib/server/notify/send")
         .then((m) => m.flushNotifications())
         .catch((e) => console.error("[notify] flush failed:", e)),
+    );
+  } catch {
+    /* outside a request scope (tests): skip */
+  }
+}
+
+/** After a successful write, match the events it queued against flows and run what's due (WL-32). */
+function scheduleAutomations() {
+  try {
+    after(() =>
+      import("@/lib/server/automations/engine")
+        .then((m) => m.flushAutomations())
+        .catch((e) => console.error("[automations] flush failed:", e)),
     );
   } catch {
     /* outside a request scope (tests): skip */

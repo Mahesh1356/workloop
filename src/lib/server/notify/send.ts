@@ -114,6 +114,39 @@ export async function deliver(target: Target, deliveryId: string, p: EventPayloa
   throw new SendError(`The app answered ${status}${text ? `: ${text}` : ""}`, status, permanent);
 }
 
+/**
+ * A flow's "Call a webhook" step: POST this JSON body to a public https address, with
+ * the same address checks, pinning and 10-second limit as channel webhooks.
+ */
+export async function postWebhook(rawUrl: string, body: string, headers: Record<string, string> = {}): Promise<number> {
+  const checked = checkUrl("webhook", rawUrl);
+  if (!checked.ok) throw new SendError(checked.message, null, true);
+  if (body.length > 64_000) throw new SendError("The body is over 64 KB.", null, true);
+  const url = checked.url;
+  const addresses = await assertPublic(url);
+  const all = { "User-Agent": "Workloop-Automations/1", "Content-Type": "application/json", ...headers };
+  let status: number;
+  let text: string;
+  try {
+    if (addresses) {
+      const r = await pinnedRequest(url, addresses, { method: "POST", headers: all, body, timeoutMs: TIMEOUT_MS, maxBytes: 4096 });
+      status = r.status;
+      text = r.text;
+    } else {
+      const res = await fetch(url, { method: "POST", headers: all, body, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+      status = res.status;
+      text = status >= 200 && status < 300 ? "" : await res.text().catch(() => "");
+      await res.body?.cancel().catch(() => {});
+    }
+  } catch (e) {
+    const name = (e as Error).name;
+    throw new SendError(name === "TimeoutError" ? "The app didn't answer within 10 seconds." : "Couldn't reach the address.", null);
+  }
+  if (status >= 200 && status < 300) return status;
+  text = text.slice(0, 200).replace(/\s+/g, " ").trim();
+  throw new SendError(`The app answered ${status}${text ? `: ${text}` : ""}`, status, status === 404 || status === 410);
+}
+
 /** HMAC-SHA256 over "<timestamp>.<raw body>", hex. Receivers should reject timestamps older than 5 minutes. */
 export function signWebhook(secret: string, timestamp: string, body: string): string {
   return createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
