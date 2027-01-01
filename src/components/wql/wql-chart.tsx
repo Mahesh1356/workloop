@@ -64,7 +64,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
           <TableRow>
             <TableHead>{WQL_GROUPS.find((g) => g.value === data.group)?.label}</TableHead>
             <TableHead className="text-right">{WQL_MEASURES.find((m) => m.value === measure)?.label}</TableHead>
-            {measure !== "count" ? <TableHead className="text-right">Tickets</TableHead> : null}
+            {measure !== "count" && !compact ? <TableHead className="text-right">Tickets</TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -72,7 +72,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
             <TableRow key={r.key}>
               <TableCell className="max-w-0 truncate">{isTime ? formatPlainDate(r.label) : r.label}</TableCell>
               <TableCell className="text-right tabular-nums">{r.value}</TableCell>
-              {measure !== "count" ? <TableCell className="text-right tabular-nums">{r.tickets}</TableCell> : null}
+              {measure !== "count" && !compact ? <TableCell className="text-right tabular-nums">{r.tickets}</TableCell> : null}
             </TableRow>
           ))}
         </TableBody>

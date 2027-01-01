@@ -372,7 +372,7 @@ function DueReminderSection() {
         ) : (
           <span className="flex items-center gap-2">
             <PendingDot show={save.isPending && !!save.variables?.due_reminder} />
-            <Switch checked={dr.on} onCheckedChange={(v) => save.mutate({ due_reminder: { on: v, days: dr.days } })} aria-label="Due date reminders" />
+            <Switch checked={dr.on} onCheckedChange={(v) => save.mutate({ due_reminder: { on: v, days: dr.days } })} aria-label="Remind me before my tickets are due" />
           </span>
         )}
       </label>

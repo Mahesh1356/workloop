@@ -524,7 +524,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   setSelectedEdge(null);
                 }}
                 fitView
-                fitViewOptions={{ padding: 0.3, maxZoom: 1 }}
+                fitViewOptions={{ padding: "40px", maxZoom: 1 }}
                 deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
                 nodesConnectable={!readOnly}
                 proOptions={{ hideAttribution: true }}
@@ -600,7 +600,7 @@ function FitOnce({ count }: { count: number }) {
     if (!ready || done || !count) return;
     // Fit once the steps are measured, and again after the page has settled (banners and
     // the side panel can change the canvas size in the first moments).
-    const fit = () => void fitView({ padding: 0.15, maxZoom: 1, duration: 0 });
+    const fit = () => void fitView({ padding: "40px", maxZoom: 1, duration: 0 });
     const t1 = setTimeout(fit, 250);
     const t2 = setTimeout(() => {
       fit();
