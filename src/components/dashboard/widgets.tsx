@@ -1,6 +1,7 @@
 "use client";
 
 import { StatCard } from "@/components/common/stat-card";
+import { ClipRows } from "./fit-rows";
 import Link from "@/components/app/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -155,15 +156,24 @@ export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[]
   if (!rows?.length) return <p className="py-6 text-center text-sm text-muted-foreground">No active projects in this view.</p>;
   const counts = rows.reduce((a, r) => ({ ...a, [r.health]: (a[r.health] ?? 0) + 1 }), {} as Record<Health, number>);
   return (
-    <div className="@container space-y-3">
+    <div className="@container flex min-h-0 flex-1 flex-col space-y-3">
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" data-testid="health-summary">
         {(Object.keys(HEALTH) as Health[]).map((h) => (
           <span key={h} className="inline-flex items-center gap-1.5"><span className={cn("size-2 rounded-full", HEALTH[h].dot)} />{HEALTH[h].label} <b className="font-semibold text-foreground tabular-nums">{counts[h] ?? 0}</b></span>
         ))}
       </div>
-      <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">
-        {(all ? rows : rows.slice(0, limit)).map((r) => <HealthCard key={r.project.id} r={r} />)}
-      </ul>
+      {all ? (
+        <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">
+          {rows.map((r) => <HealthCard key={r.project.id} r={r} />)}
+        </ul>
+      ) : (
+        // As many whole rows of projects as fit the card; on its own, the first few.
+        <ClipRows base={limit}>
+          <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @7xl:grid-cols-4">
+            {rows.slice(0, 48).map((r) => <HealthCard key={r.project.id} r={r} fit />)}
+          </ul>
+        </ClipRows>
+      )}
       {rows.length > limit ? (
         <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setAll((v) => !v)}>
           {all ? "Show fewer" : `Show all ${rows.length} projects`}
@@ -175,11 +185,11 @@ export function HealthGrid({ rows, loading, limit = 6 }: { rows: ProjectHealth[]
 
 const HEALTH_COLOR: Record<Health, string> = { on_track: "var(--status-done)", at_risk: "var(--tone-yellow)", slipping: "var(--destructive)" };
 
-function HealthCard({ r }: { r: ProjectHealth }) {
+function HealthCard({ r, fit }: { r: ProjectHealth; fit?: boolean }) {
   const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
   const color = HEALTH_COLOR[r.health];
   return (
-    <li className="relative flex flex-col gap-3 rounded-xl border bg-card p-3.5 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-accent/40">
+    <li data-fit-row={fit ? "" : undefined} className="relative flex flex-col gap-3 rounded-xl border bg-card p-3.5 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-accent/40">
       <div className="flex items-center gap-2.5">
         <ProjectBadge icon={r.project.icon} color={r.project.color} label={r.project.key} size="sm" />
         <Link href={`/p/${r.project.key}`} className="min-w-0 flex-1 truncate text-ui font-semibold outline-none after:absolute after:inset-0 after:rounded-xl">{r.project.name}</Link>
@@ -273,7 +283,7 @@ export function WorkloadTable({ rows, loading }: { rows: WorkloadRow[] | undefin
         </TableHeader>
         <TableBody>
           {rows.map((r) => (
-            <TableRow key={r.user_id}>
+            <TableRow key={r.user_id} data-fit-row>
               <TableCell className="pl-4 md:pl-5">
                 <span className="flex min-w-0 items-center gap-2">
                   <UserAvatar user={r} size="sm" />
@@ -332,7 +342,7 @@ export function OverdueList({ data, loading, showAssignee = true, footer }: {
     <div>
       <ul className="-mx-2 divide-y">
         {data.items.map((i) => (
-          <li key={i.id}>
+          <li key={i.id} data-fit-row>
             <Link href={`/p/${i.project_key}/items/${i.number}`} className="flex items-center gap-2.5 rounded-md px-2 py-2 text-ui hover:bg-muted/60">
               <PriorityIcon priority={i.priority} className="size-3.5 shrink-0" />
               <span className="w-14 shrink-0 truncate font-mono text-2xs text-muted-foreground sm:w-16">{i.key}</span>

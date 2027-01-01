@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ClipRows } from "@/components/dashboard/fit-rows";
 
 import { StatCard } from "@/components/common/stat-card";
 import Link from "@/components/app/link";
@@ -262,19 +263,20 @@ export function MilestonesCard({ milestones, projectKey }: { milestones: Project
           <Button asChild size="xs" variant="ghost"><Link href={`/p/${projectKey}/milestones`}>All</Link></Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="px-4 md:px-5">
+      <CardContent className="flex min-h-0 flex-1 flex-col px-4 md:px-5">
         {milestones.length === 0 ? (
           <div className="flex items-center gap-3 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
             <Target className="size-5 shrink-0" />
             <span>No milestones yet. Group epics and tickets into releases with target dates.</span>
           </div>
         ) : (
+          <ClipRows base={Infinity} after={(hidden) => (hidden ? <p className="mt-3 text-xs text-muted-foreground">{hidden} more · <Link href={`/p/${projectKey}/milestones`} className="text-primary hover:underline">see all</Link></p> : null)}>
           <ul className="space-y-4">
             {milestones.map((m) => {
               const pct = m.total ? Math.round((m.done / m.total) * 100) : 0;
               const late = m.state === "open" && m.target_date && m.target_date < today;
               return (
-                <li key={m.id} className="space-y-1.5">
+                <li key={m.id} data-fit-row className="space-y-1.5">
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <span className="flex min-w-0 items-center gap-2">
                       {m.state === "done" ? <CheckCircle2 className="size-4 shrink-0 text-status-done" /> : <Flag className="size-4 shrink-0 text-muted-foreground" />}
@@ -292,6 +294,7 @@ export function MilestonesCard({ milestones, projectKey }: { milestones: Project
               );
             })}
           </ul>
+          </ClipRows>
         )}
       </CardContent>
     </Card>
@@ -310,15 +313,16 @@ export function WorkloadCard({ workload, estimates }: { workload: ProjectSummary
         <CardTitle className="text-sm">Workload</CardTitle>
         <CardDescription className="text-xs">Open tickets per person</CardDescription>
       </CardHeader>
-      <CardContent className="px-4 md:px-5">
+      <CardContent className="flex min-h-0 flex-1 flex-col px-4 md:px-5">
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">No open work assigned yet.</p>
         ) : (
+          <ClipRows base={Infinity} after={(hidden) => (hidden ? <p className="mt-2 text-xs text-muted-foreground">{hidden} more {hidden === 1 ? "person" : "people"}</p> : null)}>
           <ul className="space-y-3">
             {rows.map((w) => {
               const open = w.todo + w.in_progress;
               return (
-                <li key={w.assignee_id ?? "none"} className="flex items-center gap-3">
+                <li key={w.assignee_id ?? "none"} data-fit-row className="flex items-center gap-3">
                   <UserAvatar user={w.assignee_id ? { user_id: w.assignee_id, display_name: w.display_name, avatar_path: w.avatar_path } : null} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2 text-sm">
@@ -336,6 +340,7 @@ export function WorkloadCard({ workload, estimates }: { workload: ProjectSummary
               );
             })}
           </ul>
+          </ClipRows>
         )}
         {rows.length ? (
           <div className="mt-4 flex gap-4 text-2xs text-muted-foreground">

@@ -6,6 +6,7 @@
  */
 
 import type { ReactNode } from "react";
+import { ClipRows, FIT_FETCH, FitRows } from "./fit-rows";
 import Link from "@/components/app/link";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -109,24 +110,26 @@ export function CycleTimeWidget({ filter, label, description }: { filter: Analyt
 /* ------------------------------------------------------------------ ageing work */
 
 export function AgeingWidget({ filter, label, description }: { filter: AnalyticsFilter; label: string; description: (base: ReactNode) => ReactNode }) {
-  const q = useAnalytics<Ageing>("ageing", filter, { limit: 10 });
+  const q = useAnalytics<Ageing>("ageing", filter, { limit: FIT_FETCH });
   const a = q.data;
   const loading = q.isPending || q.isPlaceholderData;
   const base = a
     ? `${a.total} in progress${a.p85 != null ? ` · ${a.over_p85} older than ${d1(a.p85)}, how long 85% of finished work took` : ""}`
     : "Tickets in progress, oldest first";
   return (
-    <Widget title={label} description={description(base)} refreshing={q.isPlaceholderData}>
+    <Widget title={label} description={description(base)} refreshing={q.isPlaceholderData} fill>
       {q.error ? <WidgetError error={q.error} /> : loading && !a ? (
         <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
       ) : !a?.items.length ? (
         <Empty>Nothing in progress.</Empty>
       ) : (
+        <FitRows items={a.items} base={10}>
+          {(shown) => (
         <ul className="-mx-2 divide-y">
-          {a.items.map((i) => {
+          {shown.map((i) => {
             const late = a.p85 != null && i.days > a.p85;
             return (
-              <li key={i.id}>
+              <li key={i.id} data-fit-row>
                 <TicketLink
                   i={i}
                   right={
@@ -145,6 +148,8 @@ export function AgeingWidget({ filter, label, description }: { filter: Analytics
             );
           })}
         </ul>
+          )}
+        </FitRows>
       )}
     </Widget>
   );
@@ -273,7 +278,7 @@ export function groupLabel(group: string | undefined, fields?: { id: string; nam
 export function BreakdownWidget({ filter, label, group, groupName, description }: {
   filter: AnalyticsFilter; label: string; group: string; groupName: string; description: (base: ReactNode) => ReactNode;
 }) {
-  const q = useAnalytics<Breakdown>("breakdown", filter, { limit: 12, group });
+  const q = useAnalytics<Breakdown>("breakdown", filter, { limit: 40, group });
   const b = q.data;
   const loading = q.isPending || q.isPlaceholderData;
   const max = Math.max(1, ...(b?.rows ?? []).map((r) => r.open + r.done));
@@ -282,15 +287,26 @@ export function BreakdownWidget({ filter, label, group, groupName, description }
       title={`${label} by ${groupName.toLowerCase()}`}
       description={description(b && b.total_groups > b.rows.length ? `Open now and done in the period. Top ${b.rows.length} of ${b.total_groups}.` : "Open now and done in the period")}
       refreshing={q.isPlaceholderData}
+      fill
     >
       {q.error ? <WidgetError error={q.error} /> : loading && !b ? (
         <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-6 w-full" />)}</div>
       ) : !b?.rows.length ? (
         <Empty>No tickets in this view.</Empty>
       ) : (
+        <ClipRows
+          base={12}
+          after={(hidden) => (
+            <p className="flex flex-wrap items-center gap-3 pt-3 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: BLUE }} /> Open</span>
+              <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-[var(--chart-1)]" /> Done in period</span>
+              {hidden ? <span className="ml-auto">{hidden} more</span> : null}
+            </p>
+          )}
+        >
         <ul className="space-y-2">
           {b.rows.map((r) => (
-            <li key={r.key} className="text-ui">
+            <li key={r.key} data-fit-row className="text-ui">
               <div className="mb-1 flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 truncate">{r.label}</span>
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.open} open · {r.done} done</span>
@@ -301,11 +317,8 @@ export function BreakdownWidget({ filter, label, group, groupName, description }
               </div>
             </li>
           ))}
-          <li className="flex items-center gap-3 pt-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: BLUE }} /> Open</span>
-            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-[var(--chart-1)]" /> Done in period</span>
-          </li>
         </ul>
+        </ClipRows>
       )}
     </Widget>
   );

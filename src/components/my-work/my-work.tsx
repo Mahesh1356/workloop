@@ -1,6 +1,7 @@
 "use client";
 
 import { ExportMyWorkButton } from "@/components/items/export-tickets";
+import { ClipRows } from "@/components/dashboard/fit-rows";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   AlarmClock, ArrowRight, CalendarDays, CalendarRange, Check, CheckCircle2, Inbox as InboxIcon, LayoutGrid, ListFilter, RotateCcw, Search, Sun,
@@ -165,6 +166,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
       title={w.title || scopeLabel}
       description={`${shown.length} ${shown.length === 1 ? "ticket" : "tickets"}${view.done_days ? `, with ones done in the last ${view.done_days} days` : ", open"}${n ? ` · ${n} ${n === 1 ? "filter" : "filters"}` : ""}`}
       refreshing={isPlaceholderData}
+      fill
     >
       <div className="flex flex-wrap items-center gap-1.5 border-b pb-3">
         <Select value={view.scope} onValueChange={(v) => set({ scope: v as MyWorkView["scope"] })}>
@@ -186,7 +188,8 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
         </Select>
         <div className="order-6 sm:order-none"><ExportMyWorkButton rows={shown} title={w.title || scopeLabel} /></div>
       </div>
-      <div className="space-y-4 pt-3">
+      <ClipRows base={Infinity} className="pt-3" after={(hidden) => (hidden ? <p className="mt-2 text-xs text-muted-foreground">{hidden} more {hidden === 1 ? "ticket" : "tickets"}. Make the card taller to see them.</p> : null)}>
+      <div className="space-y-4">
         {isPending ? (
           <TicketRowsSkeleton rows={6} rowClassName="py-2.5" />
         ) : !shown.length ? (
@@ -207,7 +210,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
             return (
               <section key={g.key}>
                 {view.group !== "none" ? (
-                  <h3 className={cn("mb-2 flex items-center gap-2 text-ui font-medium", look?.tone)}>
+                  <h3 data-fit-row data-fit-extra className={cn("mb-2 flex items-center gap-2 text-ui font-medium", look?.tone)}>
                     {look ? <look.icon className="size-4" /> : null}
                     {g.label}
                     <span className="text-xs font-normal text-muted-foreground tabular-nums">{g.rows.length}</span>
@@ -219,7 +222,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
                   ))}
                 </div>
                 {!open ? (
-                  <Button variant="ghost" size="sm" className="mt-1 text-muted-foreground" onClick={() => setExpanded((e) => ({ ...e, [g.key]: true }))}>
+                  <Button data-fit-row data-fit-extra variant="ghost" size="sm" className="mt-1 text-muted-foreground" onClick={() => setExpanded((e) => ({ ...e, [g.key]: true }))}>
                     Show all {g.rows.length}
                   </Button>
                 ) : null}
@@ -228,6 +231,7 @@ function TicketListCard({ w, onOptions }: { w: DashboardWidget; onOptions: (o: P
           })
         )}
       </div>
+      </ClipRows>
     </Widget>
   );
 }
@@ -237,6 +241,7 @@ function TicketRow({ it, today, onOpen }: { it: ItemRow; today: string; onOpen: 
   return (
     <button
       type="button"
+      data-fit-row
       onClick={onOpen}
       className="flex w-full items-center gap-2.5 border-t px-3 py-2.5 text-left text-ui transition-colors first:border-t-0 hover:bg-accent/50 sm:gap-3"
     >
@@ -323,10 +328,10 @@ function FiltersButton({ view, set, projects, count }: {
 function InboxCard() {
   const { data, isLoading } = useNotifications();
   const sheet = useItemSheet();
-  const list = (data?.pages[0]?.notifications ?? []).slice(0, 8);
+  const list = data?.pages[0]?.notifications ?? [];
   const unread = data?.pages[0]?.unread ?? 0;
   return (
-    <section className="min-w-0 rounded-xl border bg-card shadow-xs">
+    <section className="flex min-w-0 flex-col rounded-xl border bg-card shadow-xs">
       <div className="flex items-center gap-2 border-b px-4 pt-4 pb-3 md:px-5">
         <InboxIcon className="size-4 text-muted-foreground" />
         <span className="text-sm font-medium">Notifications</span>
@@ -338,10 +343,12 @@ function InboxCard() {
       {isLoading ? (
         <TicketRowsSkeleton rows={4} className="px-3" />
       ) : list.length ? (
+        <ClipRows base={8}>
         <div>
           {list.map((n) => (
             <button
               key={n.id}
+              data-fit-row
               type="button"
               disabled={!n.project_key || !n.item_number}
               onClick={() => n.project_key && n.item_number && sheet.open(n.project_key, n.item_number)}
@@ -359,6 +366,7 @@ function InboxCard() {
             </button>
           ))}
         </div>
+        </ClipRows>
       ) : (
         <p className="px-3 py-6 text-center text-sm text-muted-foreground">No notifications yet.</p>
       )}

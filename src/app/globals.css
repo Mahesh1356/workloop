@@ -524,8 +524,11 @@
 @layer components {
   .wl-grid-body > section { height: 100%; }
   .wl-grid-body > section > div:last-child { flex: 1 1 0%; min-height: 0; overflow: auto; }
-  .wl-grid .react-grid-item { transition: transform 200ms ease, width 200ms ease, height 200ms ease; }
-  .wl-grid .react-grid-item.react-draggable-dragging, .wl-grid .react-grid-item.resizing { transition: none; z-index: 20; }
+  /* Cards settle into place without motion when their content loads; they only glide while you edit. */
+  .wl-grid .react-grid-layout { transition: none !important; }
+  .wl-grid .react-grid-item { transition: none !important; }
+  .wl-grid-editing .react-grid-item { transition: transform 200ms ease, width 200ms ease, height 200ms ease !important; }
+  .wl-grid .react-grid-item.react-draggable-dragging, .wl-grid .react-grid-item.resizing { transition: none !important; z-index: 20; }
   .wl-grid .react-grid-item.react-draggable-dragging > .wl-grid-item, .wl-grid .react-grid-item.resizing > .wl-grid-item { filter: drop-shadow(0 12px 24px color-mix(in oklab, var(--foreground) 14%, transparent)); }
   /* Each grid cell keeps the gap as padding on its right and bottom, so the placeholder and the handles sit inside it. */
   .wl-grid .react-grid-item.react-grid-placeholder { background: transparent; opacity: 1; }
@@ -537,5 +540,9 @@
   .wl-grid-editing .react-grid-item:hover > .react-resizable-handle { opacity: 1; }
   .wl-grid .react-grid-item > .react-resizable-handle::after { border-color: var(--muted-foreground); }
   .wl-grid-item { height: 100%; }
-  @media (prefers-reduced-motion: reduce) { .wl-grid .react-grid-item { transition: none; } }
+  /* A card with a height set by hand: its list shrinks to whatever fits, down to one row. */
+  .wl-grid-body .wl-fit-rows { min-height: 0 !important; }
+  /* Rows of a list that don't fit its card whole. */
+  [data-fit-clipped] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .wl-grid-editing .react-grid-item { transition: none !important; } }
 }

@@ -21,6 +21,7 @@ import { useItemSheet } from "@/components/items/item-sheet";
 import { usePeople } from "@/lib/client/hooks";
 import { ApiClientError, get } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
+import { FIT_FETCH, FitRows } from "@/components/dashboard/fit-rows";
 import { formatPlainDate, relativeTime } from "@/lib/shared/dates";
 import type { Enum } from "@/lib/client/types";
 import type { DashboardWidget } from "@/lib/shared/dashboard-widgets";
@@ -221,7 +222,8 @@ const PRIORITY_RANK: Record<string, number> = { urgent: 4, high: 3, medium: 2, l
 export function WqlTableWidget({ w, label }: { w: DashboardWidget; label: string }) {
   const q = w.wql?.trim() || "statusCategory != Done ORDER BY updated DESC";
   const cols: TableColumn[] = w.columns?.length ? w.columns : DEFAULT_TABLE_COLUMNS;
-  const limit = w.size === "m" ? 10 : 25;
+  const base = w.size === "m" ? 10 : 25;
+  const limit = FIT_FETCH;
   const res = useQuery({ queryKey: ["wql", "table", q, limit], queryFn: ({ signal }) => get<Answer>(`/wql?q=${encodeURIComponent(q)}&limit=${limit}`, signal), retry: false, refetchInterval: 60_000 });
   const sheet = useItemSheet();
   const { data: people } = usePeople();
@@ -246,8 +248,8 @@ export function WqlTableWidget({ w, label }: { w: DashboardWidget; label: string
   if (sort) items.sort((x, y) => { const a = valueOf(x, sort.col); const b = valueOf(y, sort.col); return (a < b ? -1 : a > b ? 1 : 0) * (sort.asc ? 1 : -1); });
   const open = `/search?wql=${encodeURIComponent(q)}`;
   return (
-    <Widget title={label} description={<span className="block truncate" title={q}>{d?.kind === "ticket" ? `${items.length === 1 ? "1 ticket" : `${items.length} tickets`}` : "Tickets"}</span>} refreshing={res.isFetching && !res.isLoading} actions={<Button asChild variant="ghost" size="sm" className="h-7 text-xs"><Link href={open}>Open all</Link></Button>}>
-      <div data-testid="wql-table" className="-mx-1 overflow-x-auto">
+    <Widget title={label} description={<span className="block truncate" title={q}>{d?.kind === "ticket" ? `${d.total === 1 ? "1 ticket" : `${d.total} tickets`}` : "Tickets"}</span>} refreshing={res.isFetching && !res.isLoading} actions={<Button asChild variant="ghost" size="sm" className="h-7 text-xs"><Link href={open}>Open all</Link></Button>} fill>
+      <div data-testid="wql-table" className="-mx-1 flex min-h-0 flex-1 flex-col">
         {res.isLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : res.error ? (
@@ -257,6 +259,12 @@ export function WqlTableWidget({ w, label }: { w: DashboardWidget; label: string
         ) : items.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">No tickets match.</p>
         ) : (
+          <FitRows
+            items={items}
+            base={base}
+            after={(n) => (d.total > n ? <p className="mt-2 px-1 text-xs text-muted-foreground tabular-nums">{n} of {d.total} · <Link href={open} className="text-primary hover:underline">see all</Link></p> : null)}
+          >
+            {(shown) => (
           <Table>
             <TableHeader>
               <TableRow>
@@ -271,11 +279,11 @@ export function WqlTableWidget({ w, label }: { w: DashboardWidget; label: string
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((r) => {
+              {shown.map((r) => {
                 const st = status.get(r.status_id);
                 const a = r.assignee_id ? person.get(r.assignee_id) : null;
                 return (
-                  <TableRow key={r.id} className="cursor-pointer" onClick={() => sheet.open(r.project_key, r.number)}>
+                  <TableRow key={r.id} data-fit-row className="cursor-pointer" onClick={() => sheet.open(r.project_key, r.number)}>
                     {cols.map((c) => (
                       <TableCell key={c} className={cn("py-1.5 text-ui", c === "title" && "max-w-[22rem] truncate", c === "points" && "text-right tabular-nums")}>
                         {c === "key" ? <ItemKey done={r.status_category === "done"}>{r.key}</ItemKey>
@@ -294,8 +302,9 @@ export function WqlTableWidget({ w, label }: { w: DashboardWidget; label: string
               })}
             </TableBody>
           </Table>
+            )}
+          </FitRows>
         )}
-        {d?.kind === "ticket" && d.total > items.length ? <p className="mt-2 px-1 text-xs text-muted-foreground tabular-nums">{items.length} of {d.total} · <Link href={open} className="text-primary hover:underline">see all</Link></p> : null}
       </div>
     </Widget>
   );

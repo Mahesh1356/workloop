@@ -187,11 +187,12 @@ export function rowsFor(px: number): number {
 }
 
 /**
- * Where every card goes, in grid rows. Cards placed by hand keep their columns and order;
- * the rest follow in list order at their size's width. Each card is as tall as its content
- * (measured, or guessed until measured) unless its height was set by hand, and the cards
- * are packed upward like photos. A card whose neighbour is taller stretches to close the
- * gap it would leave, so there are no holes.
+ * Where every card goes, in grid rows. Each card is as tall as its content (measured, or
+ * guessed until measured) unless its height was set by hand. On a dashboard nobody has
+ * arranged, cards follow in list order at their size's width, in rows that line up like the
+ * classic grid. Once cards are placed by hand they keep their columns and order and pack
+ * upward like photos; a card whose neighbour is taller stretches to close the gap it would
+ * leave, so there are no holes.
  */
 export function arrangeGrid(
   widgets: readonly DashboardWidget[],
@@ -215,6 +216,28 @@ export function arrangeGrid(
     if (cursor + cols > GRID.cols) cursor = 0;
     items.push({ id: w.id, x: placed.length ? -1 : cursor, w: cols, ...heightOf(w) });
     cursor += cols;
+  }
+  // An untouched dashboard: rows like the classic grid, each row as tall as its tallest card
+  // and every card in it stretched to match, so the rows line up and nothing leaves a hole.
+  if (!placed.length) {
+    const out = new Map<string, GridPlace>();
+    let y = 0;
+    let row: Item[] = [];
+    let used = 0;
+    const close = () => {
+      const h = Math.max(0, ...row.map((r) => r.h));
+      for (const r of row) out.set(r.id, { x: r.x, y, w: r.w, h: r.fit ? h : r.h });
+      y += h;
+      row = [];
+      used = 0;
+    };
+    for (const it of items) {
+      if (used + it.w > GRID.cols || it.x < used) close();
+      row.push(it);
+      used = it.x + it.w;
+    }
+    if (row.length) close();
+    return out;
   }
   // Pack upward: each card starts below whatever already sits in its columns.
   const sky = new Array<number>(GRID.cols).fill(0);

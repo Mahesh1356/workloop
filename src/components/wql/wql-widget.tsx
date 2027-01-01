@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FIT_FETCH, FitRows } from "@/components/dashboard/fit-rows";
 import { useQuery } from "@tanstack/react-query";
 import { SquareCode } from "lucide-react";
 import { Widget, WidgetError } from "@/components/dashboard/widgets";
@@ -29,7 +30,8 @@ type Answer = { kind: "ticket"; items: Row[]; total: number; statuses: { id: str
 /** WL-31: a dashboard / My work card with the tickets a WQL query finds. */
 export function WqlWidget({ w, label }: { w: DashboardWidget; label: string }) {
   const q = w.wql?.trim() || DEFAULT_WIDGET_WQL;
-  const limit = w.size === "m" ? 8 : 15;
+  const base = w.size === "m" ? 8 : 15;
+  const limit = FIT_FETCH;
   const res = useQuery({
     queryKey: ["wql", "widget", q, limit],
     queryFn: ({ signal }) => get<Answer>(`/wql?q=${encodeURIComponent(q)}&limit=${limit}`, signal),
@@ -54,8 +56,9 @@ export function WqlWidget({ w, label }: { w: DashboardWidget; label: string }) {
       }
       refreshing={res.isFetching && !res.isLoading}
       actions={<Button asChild variant="ghost" size="sm" className="h-7 text-xs"><Link href={open}>Open all</Link></Button>}
+      fill
     >
-      <div data-testid="wql-widget">
+      <div data-testid="wql-widget" className="flex min-h-0 flex-1 flex-col">
         {res.isLoading ? (
           <TicketRowsSkeleton />
         ) : res.error ? (
@@ -69,13 +72,23 @@ export function WqlWidget({ w, label }: { w: DashboardWidget; label: string }) {
         ) : d.items.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">No tickets match.</p>
         ) : (
-          <>
+          <FitRows
+            items={d.items}
+            base={base}
+            after={(n) => (
+              <p className="mt-2 text-xs text-muted-foreground tabular-nums">
+                {n} of {d.total}
+                {d.total > n ? <> · <Link href={open} className="text-primary hover:underline">see all</Link></> : null}
+              </p>
+            )}
+          >
+            {(shown) => (
             <ul className="divide-y">
-              {d.items.map((it) => {
+              {shown.map((it) => {
                 const st = d.statuses.find((s) => s.id === it.status_id);
                 const a = it.assignee_id ? person.get(it.assignee_id) : null;
                 return (
-                  <li key={it.id}>
+                  <li key={it.id} data-fit-row>
                     <button type="button" onClick={() => sheet.open(it.project_key, it.number)} className="flex w-full min-w-0 items-center gap-2 py-1.5 text-left text-sm hover:text-foreground">
                       {st ? <StatusIcon category={st.category} color={st.color} className="shrink-0" /> : null}
                       <ItemKey done={it.status_category === "done"} className="shrink-0">{it.key}</ItemKey>
@@ -86,11 +99,8 @@ export function WqlWidget({ w, label }: { w: DashboardWidget; label: string }) {
                 );
               })}
             </ul>
-            <p className="mt-2 text-xs text-muted-foreground tabular-nums">
-              {d.items.length} of {d.total}
-              {d.total > d.items.length ? <> · <Link href={open} className="text-primary hover:underline">see all</Link></> : null}
-            </p>
-          </>
+            )}
+          </FitRows>
         )}
       </div>
     </Widget>

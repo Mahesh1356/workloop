@@ -18,6 +18,7 @@ import { WqlChartWidget } from "@/components/wql/wql-chart";
 import { WqlCompareWidget, WqlTableWidget } from "@/components/wql/wql-compare-table";
 import { HEALTH_RULE, HealthGrid, KpiRow, OverdueList, ThroughputChart, Widget, WidgetError, WorkloadTable } from "../widgets";
 import { useWidgetPerms } from "./main";
+import { FIT_FETCH, FitRows } from "../fit-rows";
 import { ExtraWidgets, NoAccess, useOwnFilterText } from "./grid";
 
 export function WidgetBody({ w, filter }: { w: DashboardWidget; filter: AnalyticsFilter }) {
@@ -72,6 +73,7 @@ export function HealthWidget({ w, filter, label }: { w: DashboardWidget; filter:
       description={withOwn(personFiltered ? "Health covers whole projects, not the people filtered." : "Milestone projections, or overdue share where there's no target date.", own)}
       info={HEALTH_RULE}
       refreshing={q.isPlaceholderData}
+      fill
     >
       {q.error ? <WidgetError error={q.error} /> : <HealthGrid rows={q.data} loading={q.isPending || q.isPlaceholderData} />}
     </Widget>
@@ -128,20 +130,24 @@ export function ShowAllSheet({ open, onOpenChange, title, description, total, sh
 }
 
 export function OverdueWidget({ w, filter, label }: { w: DashboardWidget; filter: AnalyticsFilter; label: string }) {
-  const q = useAnalytics<Overdue>("overdue", filter, { limit: SHOWN });
+  const q = useAnalytics<Overdue>("overdue", filter, { limit: FIT_FETCH });
   const own = useOwnFilterText(w);
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const all = useAnalytics<Overdue>("overdue", filter, { limit: ALL_LIMIT, enabled: open });
   const total = q.data?.total ?? 0;
   return (
-    <Widget title={label} description={withOwn(q.data ? `${total} open past their due date` : "Open past their due date", own)} refreshing={q.isPlaceholderData}>
-      {q.error ? <WidgetError error={q.error} /> : (
-        <OverdueList
-          data={q.data}
-          loading={q.isPending || q.isPlaceholderData}
-          footer={total > SHOWN ? <ShowAllButton count={total} noun="overdue" onClick={() => { setShown(PAGE); setOpen(true); }} /> : null}
-        />
+    <Widget title={label} description={withOwn(q.data ? `${total} open past their due date` : "Open past their due date", own)} refreshing={q.isPlaceholderData} fill>
+      {q.error ? <WidgetError error={q.error} /> : !q.data?.items.length ? (
+        <OverdueList data={q.data} loading={q.isPending || q.isPlaceholderData} />
+      ) : (
+        <FitRows
+          items={q.data.items}
+          base={SHOWN}
+          after={(n) => (total > n ? <ShowAllButton count={total} noun="overdue" onClick={() => { setShown(PAGE); setOpen(true); }} /> : null)}
+        >
+          {(items) => <OverdueList data={{ ...q.data!, items: [...items] }} loading={false} footer={null} />}
+        </FitRows>
       )}
       <ShowAllSheet
         open={open}
@@ -181,14 +187,17 @@ export function WorkloadWidget({ w, filter, label }: { w: DashboardWidget; filte
     </span>
   );
   return (
-    <Widget title={label} description={withOwn(note, own)} refreshing={q.isPlaceholderData}>
-      {q.error ? <WidgetError error={q.error} /> : (
-        <>
-          <WorkloadTable rows={people?.slice(0, SHOWN)} loading={q.isPending || q.isPlaceholderData} />
-          {people && people.length > SHOWN ? (
-            <ShowAllButton count={people.length} noun="people" onClick={() => { setShown(PAGE); setOpen(true); }} />
-          ) : null}
-        </>
+    <Widget title={label} description={withOwn(note, own)} refreshing={q.isPlaceholderData} fill>
+      {q.error ? <WidgetError error={q.error} /> : !people?.length ? (
+        <WorkloadTable rows={people} loading={q.isPending || q.isPlaceholderData} />
+      ) : (
+        <FitRows
+          items={people}
+          base={SHOWN}
+          after={(n) => (people.length > n ? <ShowAllButton count={people.length} noun="people" onClick={() => { setShown(PAGE); setOpen(true); }} /> : null)}
+        >
+          {(rows) => <WorkloadTable rows={[...rows]} loading={false} />}
+        </FitRows>
       )}
       <ShowAllSheet
         open={open}
