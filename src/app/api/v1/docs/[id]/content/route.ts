@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { route, must } from "@/lib/api/route";
 import { ApiError } from "@/lib/api/errors";
 import { tiptapDoc } from "@/lib/shared/schemas";
+import { TIPTAP_GUIDE } from "@/lib/shared/tiptap-guide";
 import { docState, idParam, saveMerged } from "../../_lib/docs";
 import { contentState, fromB64 } from "../../_lib/yjs";
 import { broadcastDocUpdate } from "../../_lib/broadcast";
@@ -10,14 +11,16 @@ import * as Y from "yjs";
 
 const body = z.object({
   /** The whole page as Tiptap JSON (what GET /docs/{id} answers in doc.content). */
-  content: tiptapDoc,
+  content: tiptapDoc.describe(`The whole page as ${TIPTAP_GUIDE}`),
   /** The page version the client started editing from (doc.version). */
   version: z.number().int().min(0),
   title: z.string().trim().min(1).max(300).optional(),
 });
 
 /**
- * Save a page's text from a client without Yjs (the phone app). The server
+ * Save a page's content as Tiptap JSON, from a client without Yjs: the phone app, or an AI app
+ * that wants formatting the docs tools' plain text can't carry (bold, code, links, tables).
+ * Read the page first (GET /docs/{id}) for doc.version and doc.content. The server
  * turns the text into a live-editing edit and merges it, so people with the
  * page open see it within a second or so, history, @mentions and snapshots
  * work as usual, and nobody's text is overwritten. If the page changed since

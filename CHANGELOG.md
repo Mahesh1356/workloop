@@ -7,6 +7,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ### Changed
 
+- The AI connection finds actions step by step: first the groups (tickets, docs, sprints and so on), then one group's actions, then one action's inputs. A lookup now costs AI apps about 80% fewer tokens than loading every action at once. It also explains how to write formatted docs pages, ticket descriptions and comments (bold, code, links, tables) by saving Tiptap content.
 - Board columns, on project boards and combined boards, are at most 300px wide on every screen, so they no longer stretch across wide screens.
 - The Forms page keeps trashed forms in their own **Trash** section below the others, closed until you open it. Each one shows the date it will be deleted for good, next to **Restore** (WL-146).
 

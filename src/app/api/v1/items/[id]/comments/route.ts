@@ -2,6 +2,7 @@ import { z } from "zod";
 import { route, must } from "@/lib/api/route";
 import { ApiError, badRequest, fromDbError } from "@/lib/api/errors";
 import { tiptapDoc, uuid } from "@/lib/shared/schemas";
+import { TIPTAP_GUIDE } from "@/lib/shared/tiptap-guide";
 import { assertDocSize, toPlainText } from "@/lib/shared/tiptap";
 import type { Json } from "@/lib/db/types";
 import { idParam, notifyNewMentions } from "../../_lib/items";
@@ -14,7 +15,7 @@ const COMMENT_COLS = "id,body,author_id,parent_id,reply_to_id,edited_at,version,
  * reply to a reply joins the same thread (parent_id is the thread's top comment) and
  * reply_to_id keeps the comment that was answered.
  */
-export const POST = route({ usage: "comment_added", params: idParam, body: z.object({ body: tiptapDoc, parent_id: uuid.optional() }) }, async ({ db, params, body, user }) => {
+export const POST = route({ usage: "comment_added", params: idParam, body: z.object({ body: tiptapDoc.describe(`The comment as ${TIPTAP_GUIDE}`), parent_id: uuid.optional() }) }, async ({ db, params, body, user }) => {
   try {
     assertDocSize(body.body, 200_000);
   } catch {
