@@ -73,6 +73,11 @@ function tidy(d: Dashboard): Dashboard {
   return { ...d, filter: { range: f.range ?? EMPTY_FILTER.range, where: f.where ?? [] }, widgets: Array.isArray(d.widgets) ? d.widgets : [] };
 }
 
+/** When this tab last changed a dashboard; live refresh waits until its saves are done. */
+let lastLocalEdit = 0;
+let savesRunning = 0;
+const LIVE_REFRESH_MS = 10_000;
+
 export function useDashboards(enabled = true) {
   return useQuery({
     queryKey: dk.list,
@@ -82,6 +87,10 @@ export function useDashboards(enabled = true) {
     // Edits are saved in the background; a refetch mid-edit would bring back the old layout.
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+    // Changes made elsewhere (another tab, or someone's own AI through the AI connection)
+    // show up by themselves, but never while this tab has edits waiting to save.
+    refetchInterval: () => (savesRunning > 0 || Date.now() - lastLocalEdit < LIVE_REFRESH_MS ? false : LIVE_REFRESH_MS),
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -172,6 +181,7 @@ function createSaver(qc: QueryClient, setSaving: (v: boolean) => void) {
     const cur = qc.getQueryData<DashboardList>(dk.list)?.dashboards.find((d) => d.id === id);
     if (!cur) return;
     inflight.add(id);
+    savesRunning++;
     setSaving(true);
     try {
       const { dashboard } = await patch<{ dashboard: Dashboard }>(`/dashboards/${id}`, { version: cur.version, ...fields });
@@ -186,6 +196,8 @@ function createSaver(qc: QueryClient, setSaving: (v: boolean) => void) {
       await qc.invalidateQueries({ queryKey: dk.list });
     } finally {
       inflight.delete(id);
+      savesRunning--;
+      lastLocalEdit = Date.now();
       setSaving(inflight.size > 0);
       if (pending.has(id)) void flush(id);
     }
@@ -193,6 +205,8 @@ function createSaver(qc: QueryClient, setSaving: (v: boolean) => void) {
 
   return {
     change(id: string, fields: Editable) {
+      lastLocalEdit = Date.now();
+      void qc.cancelQueries({ queryKey: dk.list });
       writeDash(qc, id, (d) => ({ ...d, ...fields }));
       pending.set(id, { ...pending.get(id), ...fields });
       clearTimeout(timers.get(id));
