@@ -156,7 +156,7 @@ function FlowCard({ flow, projectKey, canManage, counts }: { flow: Flow; project
         {flow.draft_graph ? <Badge variant="warning">Draft waiting</Badge> : null}
         {counts?.waiting ? <Badge variant="secondary">{counts.waiting} waiting</Badge> : null}
         <span className="ml-auto tabular-nums">
-          {counts?.runs ? `${counts.runs} runs this week` : flow.last_run_at ? `Ran ${formatDistanceToNowStrict(new Date(flow.last_run_at))} ago` : "Hasn't run yet"}
+          {counts?.runs ? `${counts.runs} ${counts.runs === 1 ? "run" : "runs"} this week` : flow.last_run_at ? `Ran ${formatDistanceToNowStrict(new Date(flow.last_run_at))} ago` : "Hasn't run yet"}
         </span>
       </div>
     </div>

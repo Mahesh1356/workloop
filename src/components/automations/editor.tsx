@@ -598,11 +598,18 @@ function FitOnce({ count }: { count: number }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!ready || done || !count) return;
-    const t = setTimeout(() => {
-      void fitView({ padding: 0.15, maxZoom: 1, duration: 0 });
+    // Fit once the steps are measured, and again after the page has settled (banners and
+    // the side panel can change the canvas size in the first moments).
+    const fit = () => void fitView({ padding: 0.15, maxZoom: 1, duration: 0 });
+    const t1 = setTimeout(fit, 250);
+    const t2 = setTimeout(() => {
+      fit();
       setDone(true);
-    }, 250);
-    return () => clearTimeout(t);
+    }, 900);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
   }, [ready, done, fitView, count]);
   return null;
 }

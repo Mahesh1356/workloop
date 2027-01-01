@@ -148,22 +148,24 @@ export function AskAiButton() {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && ready) go(app);
             }}
           />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             {(app === "chatgpt" ? [...APPS].reverse() : APPS).map((a, i) => (
               <Button key={a.id} size="sm" variant={i === 0 ? "default" : "outline"} disabled={!ready} onClick={() => go(a.id)}>
                 Open in {a.name} <ArrowUpRight />
               </Button>
             ))}
             <Button
-              size="sm"
+              size="icon"
               variant="ghost"
-              className="ml-auto"
+              className="ml-auto size-8"
               disabled={!ready}
+              aria-label="Copy the prompt"
+              title="Copy the prompt, to paste into another AI app"
               onClick={() => {
                 void navigator.clipboard.writeText(prompt).then(() => toast.success("Prompt copied"), () => toast.error("Couldn't copy"));
               }}
             >
-              <Copy /> Copy
+              <Copy />
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
