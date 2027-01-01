@@ -1,9 +1,8 @@
 "use client";
 
-import { createContext, useState, type ReactNode } from "react";
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { createContext, useMemo, useState, type ReactNode } from "react";
+import ReactGridLayout, { useContainerWidth, type Layout } from "react-grid-layout";
+import "react-grid-layout/css/styles.css";
 import { Filter, GripVertical, LayoutGrid, Lock, Maximize2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,13 +15,13 @@ import { useAnalyticsOptions } from "@/components/analytics/hooks";
 import { cn } from "@/lib/utils";
 import { formatPlainDate } from "@/lib/shared/dates";
 import { mergeFilters, rangeLabel, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
-import { DASHBOARD_KINDS, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, isPageCard, newWidgetId, widgetDef, type DashboardWidget, type WidgetDef, type WidgetKind, type WidgetSize } from "@/lib/shared/dashboard-widgets";
+import { DASHBOARD_KINDS, GRID, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, isPageCard, newWidgetId, packLayout, sizeForCols, widgetDef, type DashboardWidget, type WidgetDef, type WidgetKind, type WidgetSize } from "@/lib/shared/dashboard-widgets";
 import { WqlWidgetMenu } from "@/components/wql/wql-widget";
 import { WqlChartMenu } from "@/components/wql/wql-chart";
 import { WqlCompareMenu, WqlTableMenu } from "@/components/wql/wql-compare-table";
 import { CHART_TEMPLATES } from "@/lib/shared/wql/group";
 import { Widget } from "../widgets";
-import { SPAN, useWidgetPerms } from "./main";
+import { useWidgetPerms } from "./main";
 import { GroupMenu, WidgetBody } from "./widgets";
 
 /** What the grid needs: a dashboard, or a project overview with a project filter. */
@@ -116,28 +115,40 @@ export function AddWidget({ dash, onAdd, kinds = DASHBOARD_KINDS, where = "dashb
 
 /* ------------------------------------------------------------------ the grid */
 
+/**
+ * The dashboard as a free grid (react-grid-layout): cards of any width and height, like a
+ * photo grid. In Customise, drag a card by its handle and pull its edges to resize; each
+ * card's place is saved with it. Phones show one column in the same order.
+ */
 export function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit, emptyText }: {
   dash: Board; editing: boolean; onWidgets: (w: DashboardWidget[]) => void; onEdit: () => void; canEdit: boolean; emptyText?: string;
 }) {
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
-  const [activeId, setActiveId] = useState<string | null>(null);
-  // The new order shows at once on drop, before the save comes back, so the card
-  // doesn't jump to its old place first. A fresh list from the server replaces it.
+  const { width, containerRef, mounted } = useContainerWidth();
+  // Show a drop or resize at once, before the save comes back. A fresh list from the server replaces it.
   const [pending, setPending] = useState<{ base: DashboardWidget[]; list: DashboardWidget[] } | null>(null);
   const widgets = pending && pending.base === dash.widgets ? pending.list : dash.widgets;
-  const active = widgets.find((w) => w.id === activeId);
-  const onDragEnd = (e: DragEndEvent) => {
-    setActiveId(null);
-    if (!e.over || e.active.id === e.over.id) return;
-    const from = widgets.findIndex((w) => w.id === e.active.id);
-    const to = widgets.findIndex((w) => w.id === e.over!.id);
-    if (from < 0 || to < 0) return;
-    const next = arrayMove(widgets, from, to);
-    setPending({ base: dash.widgets, list: next });
-    onWidgets(next);
+  const places = useMemo(() => packLayout(widgets), [widgets]);
+  const layout: Layout = useMemo(
+    () =>
+      widgets.map((w) => {
+        const p = places.get(w.id)!;
+        const def = widgetDef(w.kind);
+        const minCols = Math.min(...((def?.sizes ?? ["m"]) as readonly WidgetSize[]).map((sz) => ({ s: 3, m: 6, l: 9, xl: 12 })[sz]));
+        return { i: w.id, ...p, minW: Math.max(2, Math.min(minCols, 3)), minH: 3 };
+      }),
+    [widgets, places],
+  );
+  const save = (next: Layout) => {
+    const byId = new Map(next.map((l) => [l.i, l]));
+    const list = widgets.map((w) => {
+      const l = byId.get(w.id);
+      if (!l) return w;
+      const place = { x: l.x, y: l.y, w: l.w, h: l.h };
+      return { ...w, layout: place, size: sizeForCols(w.kind, l.w) };
+    });
+    if (JSON.stringify(list.map((w) => w.layout)) === JSON.stringify(widgets.map((w) => w.layout))) return;
+    setPending({ base: dash.widgets, list });
+    onWidgets(list);
   };
   const update = (id: string, next: DashboardWidget | null) =>
     onWidgets(next ? widgets.map((w) => (w.id === id ? next : w)) : widgets.filter((w) => w.id !== id));
@@ -155,59 +166,54 @@ export function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit, emptyTex
     );
   }
 
+  const phone = mounted && width < 768;
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(e) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
-      <SortableContext items={widgets.map((w) => w.id)} strategy={rectSortingStrategy} disabled={!editing}>
-        {editing ? (
-          <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-(--brand)/25 bg-(--brand-soft) px-3.5 py-2.5 text-sm" role="status" data-testid="layout-editing">
-            <LayoutGrid className="size-4 shrink-0 text-(--brand)" aria-hidden />
-            <p className="min-w-0"><span className="font-medium">Editing layout.</span> <span className="text-muted-foreground">Drag a card by its handle, change its size or filter, or remove it. Press Done when you&apos;re finished.</span></p>
-          </div>
-        ) : null}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {widgets.map((w) => (
-            <SortableWidget key={w.id} w={w} dash={dash} editing={editing} onChange={(n) => update(w.id, n)} />
+    <div ref={containerRef} className={cn("wl-grid", editing && "wl-grid-editing")}>
+      {editing ? (
+        <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-(--brand)/25 bg-(--brand-soft) px-3.5 py-2.5 text-sm" role="status" data-testid="layout-editing">
+          <LayoutGrid className="size-4 shrink-0 text-(--brand)" aria-hidden />
+          <p className="min-w-0"><span className="font-medium">Editing layout.</span> <span className="text-muted-foreground">Drag a card by its handle, pull its corner or edges to resize, change its filter, or remove it. Press Done when you&apos;re finished.</span></p>
+        </div>
+      ) : null}
+      {!mounted ? null : phone ? (
+        <div className="flex flex-col gap-4">
+          {[...widgets].sort((a, b) => places.get(a.id)!.y - places.get(b.id)!.y || places.get(a.id)!.x - places.get(b.id)!.x).map((w) => (
+            <div key={w.id} className="wl-grid-item" style={{ height: places.get(w.id)!.h * GRID.rowHeight + (places.get(w.id)!.h - 1) * GRID.gap }}>
+              <GridCard w={w} dash={dash} editing={editing} onChange={(n) => update(w.id, n)} />
+            </div>
           ))}
         </div>
-      </SortableContext>
-      {/* What you're moving follows the pointer; its old spot shows where it will land. */}
-      <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" }}>
-        {active ? (
-          <div className="pointer-events-none flex h-full flex-col overflow-hidden rounded-2xl border bg-card p-2 opacity-95 shadow-2xl ring-2 ring-(--brand)/40" style={{ transform: "rotate(1deg)" }}>
-            <div className="mb-2 flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
-              <GripVertical className="size-4" aria-hidden />
-              <span className="truncate">{active.title || widgetDef(active.kind)?.label || active.kind}</span>
+      ) : (
+        <ReactGridLayout
+          width={width}
+          layout={layout}
+          gridConfig={{ cols: GRID.cols, rowHeight: GRID.rowHeight, margin: [GRID.gap, GRID.gap], containerPadding: [0, 0] }}
+          dragConfig={{ enabled: editing, handle: ".wl-drag", threshold: 4 }}
+          resizeConfig={{ enabled: editing, handles: ["se", "e", "s"] }}
+          onDragStop={(next) => save(next)}
+          onResizeStop={(next) => save(next)}
+        >
+          {widgets.map((w) => (
+            <div key={w.id} className="wl-grid-item">
+              <GridCard w={w} dash={dash} editing={editing} onChange={(n) => update(w.id, n)} />
             </div>
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden *:flex-1">
-              <WidgetBody w={active} filter={mergeFilters(dash.filter, active.filter)} />
-            </div>
-          </div>
-        ) : null}
-      </DragOverlay>
-    </DndContext>
+          ))}
+        </ReactGridLayout>
+      )}
+    </div>
   );
 }
 
-export function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWidget; dash: Board; editing: boolean; onChange: (w: DashboardWidget | null) => void }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: w.id, disabled: !editing });
+export function GridCard({ w, dash, editing, onChange }: { w: DashboardWidget; dash: Board; editing: boolean; onChange: (w: DashboardWidget | null) => void }) {
   const def = widgetDef(w.kind);
   const label = w.title || def?.label || w.kind;
   return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn("flex min-w-0 flex-col", SPAN[w.size], editing && "rounded-2xl border border-dashed border-(--brand)/40 bg-(--brand-soft)/50 p-2", isDragging && "border-2 border-(--brand)/70 bg-(--brand-soft) [&>*]:invisible")}
-      data-widget={w.kind}
-      data-drop-target={isDragging ? "" : undefined}
-    >
+    <div className={cn("flex h-full min-w-0 flex-col", editing && "rounded-2xl border border-dashed border-(--brand)/40 bg-(--brand-soft)/50 p-2")} data-widget={w.kind}>
       {editing ? (
         <div className="mb-2 flex items-center gap-1 rounded-lg bg-background/80 px-1 py-0.5">
           <button
             type="button"
-            ref={setActivatorNodeRef}
-            {...attributes}
-            {...listeners}
-            className="inline-flex size-7 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground active:cursor-grabbing"
+            className="wl-drag inline-flex size-7 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground active:cursor-grabbing"
             aria-label={`Move ${label}`}
           >
             <GripVertical className="size-4" />
@@ -220,7 +226,6 @@ export function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWid
           {w.kind === "wql_table" ? <WqlTableMenu w={w} onChange={onChange} /> : null}
           {/* A WQL card's query is its whole filter, so the dashboard filter doesn't apply to it. */}
           {isPageCard(w.kind) || w.kind.startsWith("wql") ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
-          <SizeMenu w={w} def={def} onChange={onChange} />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" className="size-7" aria-label={`Remove ${label}`} onClick={() => onChange(null)}><X /></Button>
@@ -229,7 +234,7 @@ export function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWid
           </Tooltip>
         </div>
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col *:flex-1">
+      <div className="wl-grid-body flex min-h-0 flex-1 flex-col *:flex-1">
         <WidgetBody w={w} filter={mergeFilters(dash.filter, w.filter)} />
       </div>
     </div>

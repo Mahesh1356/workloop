@@ -125,6 +125,11 @@ export const widgetSchema = z
     options: myWorkViewOptionsSchema.optional(),
     /** Added to the dashboard's filter: its own dates win, conditions are added. */
     filter: z.object({ range: rangeSchema.optional(), where: z.array(conditionSchema).max(30).optional() }).optional(),
+    /** Where the card sits on the 12-column grid and how big it is (rows of 36px). Missing: placed by size. */
+    layout: z
+      .object({ x: z.number().int().min(0).max(11), y: z.number().int().min(0).max(500), w: z.number().int().min(2).max(12), h: z.number().int().min(3).max(30) })
+      .refine((l) => l.x + l.w <= 12, { message: "The card doesn't fit in 12 columns" })
+      .optional(),
   })
   .refine((w) => (widgetDef(w.kind)!.sizes as readonly string[]).includes(w.size), { message: "That size isn't available for this widget", path: ["size"] });
 export type DashboardWidget = z.infer<typeof widgetSchema>;
@@ -133,6 +138,65 @@ export const widgetsSchema = z
   .array(widgetSchema)
   .max(MAX_WIDGETS, `A dashboard holds up to ${MAX_WIDGETS} widgets`)
   .refine((ws) => new Set(ws.map((w) => w.id)).size === ws.length, { message: "Each widget needs its own id" });
+
+/* ------------------------------------------------------------------ grid layout */
+
+/** The dashboard grid: 12 columns of rows this tall, with this gap between cards. */
+export const GRID = { cols: 12, rowHeight: 36, gap: 16 } as const;
+export type WidgetLayout = { x: number; y: number; w: number; h: number };
+const SIZE_COLS: Record<WidgetSize, number> = { s: 3, m: 6, l: 9, xl: 12 };
+
+/** A sensible height in rows for a card that hasn't been sized by hand. */
+export function defaultRows(w: Pick<DashboardWidget, "kind" | "chart" | "by" | "size">): number {
+  if (w.kind === "wql_chart" && w.chart === "number") return 4;
+  if (w.kind === "kpis" || w.kind === "ov_stats") return 4;
+  if (w.kind === "wql_compare") return w.chart === "bar" ? 8 : 5;
+  if (w.kind === "wql_table" || w.kind === "wql" || w.kind === "sprints" || w.kind === "workload") return 9;
+  if (w.kind === "wql_chart" && (w.chart === "donut" || w.chart === "pie")) return 7;
+  return 8;
+}
+
+/** The widest size a card's width (in columns) can be, among the sizes its kind allows. */
+export function sizeForCols(kind: string, cols: number): WidgetSize {
+  const def = widgetDef(kind);
+  const allowed = (def?.sizes ?? ["m"]) as readonly WidgetSize[];
+  let best = allowed[0];
+  for (const s of allowed) if (Math.abs(SIZE_COLS[s] - cols) < Math.abs(SIZE_COLS[best] - cols)) best = s;
+  return best;
+}
+
+/**
+ * Every card's place on the grid: kept where it was placed by hand, and cards without a
+ * place go in the first gap that fits, left to right and top to bottom, at their size's width.
+ */
+export function packLayout(widgets: readonly DashboardWidget[]): Map<string, WidgetLayout> {
+  const out = new Map<string, WidgetLayout>();
+  const taken: WidgetLayout[] = [];
+  const hits = (a: WidgetLayout) => taken.some((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
+  for (const w of widgets) if (w.layout) { out.set(w.id, w.layout); taken.push(w.layout); }
+  for (const w of widgets) {
+    if (w.layout) continue;
+    const cols = Math.min(GRID.cols, SIZE_COLS[w.size] ?? 6);
+    const h = defaultRows(w);
+    let placed: WidgetLayout | null = null;
+    for (let y = 0; !placed && y < 1000; y++) {
+      for (let x = 0; x + cols <= GRID.cols; x++) {
+        const c = { x, y, w: cols, h };
+        if (!hits(c)) { placed = c; break; }
+      }
+    }
+    placed ??= { x: 0, y: 0, w: cols, h };
+    out.set(w.id, placed);
+    taken.push(placed);
+  }
+  return out;
+}
+
+/** The same widgets with every place written down (for saving after a drag, or when AI adds one). */
+export function withLayout(widgets: readonly DashboardWidget[]): DashboardWidget[] {
+  const pos = packLayout(widgets);
+  return widgets.map((w) => ({ ...w, layout: pos.get(w.id)! }));
+}
 
 /** A short random id for a new widget. */
 export function newWidgetId(): string {

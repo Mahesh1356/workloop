@@ -52,8 +52,8 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
   const isTime = TIME_GROUPS.includes(data.group);
   if (chart === "number") {
     return (
-      <div className="flex flex-col items-start justify-center py-2">
-        <span className="text-5xl font-semibold tracking-tight tabular-nums">{unit(measure, data.total)}</span>
+      <div className="flex h-full min-h-20 flex-col items-start justify-center py-1">
+        <span className="text-6xl font-semibold tracking-tighter tabular-nums">{unit(measure, data.total)}</span>
         <span className="mt-1 text-xs text-muted-foreground">{data.matched === 1 ? "1 ticket" : `${data.matched} tickets`}</span>
       </div>
     );
@@ -85,7 +85,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
     const config: ChartConfig = Object.fromEntries(rows.map((r, i) => [r.key, { label: r.label, color: colorAt(i, r.tone) }]));
     const top = rows.slice(0, 8);
     return (
-      <div className="flex items-center gap-4">
+      <div className="flex h-full items-center gap-5">
         <ChartContainer config={config} className="aspect-square h-40 shrink-0">
           <PieChart>
             <ChartTooltip content={<ChartTooltipContent nameKey="key" hideLabel />} />
@@ -119,8 +119,8 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
       ...(chart === "stacked" ? Object.fromEntries(series.map((p, i) => [`s${i}`, r.parts?.find((x) => x.key === p.key)?.value ?? 0])) : { value: r.value }),
     }));
     return (
-      <div>
-        <ChartContainer config={config} className="aspect-auto h-52 w-full">
+      <div className="flex h-full min-h-0 flex-col">
+        <ChartContainer config={config} className="aspect-auto min-h-40 w-full flex-1">
           <BarChart data={points} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeOpacity={0.35} />
             <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={8} fontSize={11} interval="preserveStartEnd" />
@@ -151,7 +151,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
     const config: ChartConfig = { value: { label: WQL_MEASURES.find((m) => m.value === measure)?.label, color: "var(--chart-1)" } };
     const points = rows.map((r) => ({ label: isTime ? formatPlainDate(r.key) : r.label, value: r.value }));
     return (
-      <ChartContainer config={config} className="aspect-auto h-48 w-full">
+      <ChartContainer config={config} className="aspect-auto h-full min-h-40 w-full">
         <AreaChart data={points} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} strokeOpacity={0.35} />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} fontSize={11} />
@@ -190,17 +190,19 @@ export function WqlChartWidget({ w, label }: { w: DashboardWidget; label: string
     <Widget
       title={label}
       description={
-        <span className="block truncate" title={c.wql}>
-          {res.data ? `${res.data.matched === 1 ? "1 ticket" : `${res.data.matched} tickets`}` : "Tickets"}
-          {c.chart !== "number" ? ` · by ${groupName}` : ""}
-        </span>
+        c.chart === "number" ? undefined : (
+          <span className="block truncate" title={c.wql}>
+            {res.data ? `${res.data.matched === 1 ? "1 ticket" : `${res.data.matched} tickets`}` : "Tickets"} · by {groupName}
+          </span>
+        )
       }
       refreshing={res.isFetching && !res.isLoading}
-      actions={<Button asChild variant="ghost" size="sm" className="h-7 text-xs"><Link href={open}>Open all</Link></Button>}
+      fill
+      actions={<Button asChild variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground"><Link href={open}>Open all</Link></Button>}
     >
-      <div data-testid="wql-chart">
+      <div data-testid="wql-chart" className="flex min-h-0 flex-1 flex-col">
         {res.isLoading ? (
-          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-full min-h-40 w-full rounded-lg" />
         ) : res.error ? (
           res.error instanceof ApiClientError && res.error.status === 400 ? (
             <p className="text-sm text-destructive">{res.error.message} Choose Customise, then the chart button, to fix it.</p>

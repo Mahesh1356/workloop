@@ -7,7 +7,6 @@ import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, Columns3, GitCompareA
 import { Widget, WidgetError } from "@/components/dashboard/widgets";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,7 +43,7 @@ export function compareOf(w: DashboardWidget) {
   };
 }
 const A_COLOR = "var(--chart-1)";
-const B_COLOR = "var(--chart-2)";
+const B_COLOR = "color-mix(in oklab, var(--chart-1) 38%, var(--card))";
 
 function Change({ a, b }: { a: number; b: number }) {
   const pct = changePct(a, b);
@@ -119,7 +118,7 @@ export function WqlCompareWidget({ w, label }: { w: DashboardWidget; label: stri
     for (const r of qb.data.rows) keys.set(r.key, { ...(keys.get(r.key) ?? { label: r.label, a: 0 }), b: r.value });
     return [...keys.entries()].map(([key, v]) => ({ key, ...v })).sort((x, y) => y.a + y.b - (x.a + x.b)).slice(0, w.size === "s" ? 5 : 10);
   }, [c.by, qa.data, qb.data, w.size]);
-  const max = Math.max(1, ...rows.flatMap((r) => [r.a, r.b]));
+  const maxTotal = Math.max(1, ...rows.map((r) => r.a + r.b));
   return (
     <Widget title={label} description={<span>{c.labelA} <span className="text-muted-foreground/70">vs</span> {c.labelB}{c.by ? ` · by ${WQL_GROUPS.find((g) => g.value === c.by)?.label.toLowerCase()}` : ""}</span>} refreshing={(qa.isFetching || qb.isFetching) && !loading} fill>
       <div data-testid="wql-compare" className="flex min-h-0 flex-1 flex-col">
@@ -133,25 +132,31 @@ export function WqlCompareWidget({ w, label }: { w: DashboardWidget; label: stri
           ) : rows.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">No tickets match.</p>
           ) : (
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5"><Dot color={A_COLOR} /> {c.labelA} · {qa.data.total}</span>
-                <span className="flex items-center gap-1.5"><Dot color={B_COLOR} /> {c.labelB} · {qb.data.total}</span>
+            <div className="space-y-3">
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1.5"><Dot color={A_COLOR} /> {c.labelA} <span className="font-medium text-foreground tabular-nums">{qa.data.total}</span></span>
+                <span className="flex items-center gap-1.5"><Dot color={B_COLOR} /> {c.labelB} <span className="font-medium text-foreground tabular-nums">{qb.data.total}</span></span>
                 <span className="ml-auto"><Change a={qa.data.total} b={qb.data.total} /></span>
               </div>
-              <ul className="space-y-2">
-                {rows.map((r) => (
-                  <li key={r.key} className="text-ui">
-                    <div className="mb-1 flex items-baseline gap-2">
-                      <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{r.a} · {r.b}</span>
-                    </div>
-                    <div className="space-y-0.5">
-                      <Progress value={(r.a / max) * 100} color={A_COLOR} aria-label={`${c.labelA}: ${r.a}`} />
-                      <Progress value={(r.b / max) * 100} color={B_COLOR} aria-label={`${c.labelB}: ${r.b}`} />
-                    </div>
-                  </li>
-                ))}
+              {/* One bar per row, split into the two sides, so each person reads as one total. */}
+              <ul className="space-y-2.5">
+                {rows.map((r) => {
+                  const total = r.a + r.b;
+                  return (
+                    <li key={r.key} className="group/row">
+                      <div className="mb-1 flex items-baseline gap-2 text-sm">
+                        <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                          <span className="font-medium text-foreground">{total}</span> · {r.a} {c.labelA.toLowerCase()}, {r.b} {c.labelB.toLowerCase()}
+                        </span>
+                      </div>
+                      <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label={`${r.label}: ${r.a} ${c.labelA}, ${r.b} ${c.labelB}`}>
+                        <span className="h-full transition-[width] duration-300" style={{ width: `${(r.a / maxTotal) * 100}%`, background: A_COLOR }} />
+                        <span className="h-full transition-[width] duration-300" style={{ width: `${(r.b / maxTotal) * 100}%`, background: B_COLOR }} />
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )

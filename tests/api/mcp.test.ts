@@ -237,8 +237,14 @@ describe("AI connection (MCP)", () => {
     const added = await tool(token, "add_widget", { dashboard_id: mine.id, template: "open_by_assignee" });
     expect(added.isError, added.text).toBe(false);
     expect(added.data.added).toMatchObject({ kind: "wql_chart", by: "assignee" });
-    const changed = await tool(token, "update_widget", { dashboard_id: mine.id, widget_id: added.data.added.id, chart: "donut" });
-    expect(changed.data.updated.chart).toBe("donut");
+    // Every widget gets a place on the 12-column grid; a given place is kept.
+    expect(added.data.added.layout).toMatchObject({ w: 6 });
+    const tile = await tool(token, "add_widget", { dashboard_id: mine.id, kind: "wql_chart", chart: "number", wql: `project = ${key}`, layout: { x: 9, y: 0, w: 3, h: 4 } });
+    expect(tile.isError, tile.text).toBe(false);
+    expect(tile.data.added).toMatchObject({ layout: { x: 9, y: 0, w: 3, h: 4 }, size: "s" });
+    const changed = await tool(token, "update_widget", { dashboard_id: mine.id, widget_id: added.data.added.id, chart: "donut", layout: { x: 0, y: 0, w: 12, h: 8 } });
+    expect(changed.data.updated).toMatchObject({ chart: "donut", size: "xl", layout: { w: 12 } });
+    await tool(token, "update_widget", { dashboard_id: mine.id, widget_id: tile.data.added.id, remove: true });
     const removed = await tool(token, "update_widget", { dashboard_id: mine.id, widget_id: added.data.added.id, remove: true });
     expect(removed.isError).toBe(false);
   });

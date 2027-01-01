@@ -42,7 +42,16 @@ import * as dashboardsRoute from "@/app/api/v1/dashboards/route";
 import * as dashboardRoute from "@/app/api/v1/dashboards/[id]/route";
 import { ACTIONS, CONDITION_FIELDS, CONDITION_OPS, SMART_VALUES, TRIGGERS, graphSchema } from "@/lib/shared/automations/graph";
 import { CHART_TEMPLATES, TABLE_COLUMN_VALUES, WQL_CHART_VALUES, WQL_GROUP_VALUES, WQL_MEASURE_VALUES } from "@/lib/shared/wql/group";
-import { DASHBOARD_KINDS, WIDGETS, WIDGET_SIZES, newWidgetId, type DashboardWidget } from "@/lib/shared/dashboard-widgets";
+import { DASHBOARD_KINDS, WIDGETS, WIDGET_SIZES, newWidgetId, sizeForCols, withLayout, type DashboardWidget, type WidgetLayout } from "@/lib/shared/dashboard-widgets";
+
+/** A grid place the AI gave, kept inside the 12 columns, or null. */
+function layoutArg(v: unknown): WidgetLayout | null {
+  if (!v || typeof v !== "object") return null;
+  const l = v as Record<string, unknown>;
+  const n = (x: unknown, d: number) => (typeof x === "number" && Number.isFinite(x) ? Math.round(x) : d);
+  const w = Math.min(12, Math.max(2, n(l.w, 6)));
+  return { x: Math.min(12 - w, Math.max(0, n(l.x, 0))), y: Math.max(0, n(l.y, 0)), w, h: Math.min(30, Math.max(3, n(l.h, 8))) };
+}
 
 
 // The app's own API shapes, as much of each response as the tools read.
@@ -74,7 +83,7 @@ type ToolArgs = {
   flow_id?: string; run_id?: string; name?: string; graph?: unknown; enabled?: boolean; confirm?: boolean; ticket?: string;
   template?: string; by?: string; measure?: string; chart?: string; dashboard_id?: string; widget_id?: string;
   kind?: string; size?: string; widget_order?: string[]; remove?: boolean;
-  split?: string; wql2?: string; label?: string; label2?: string; columns?: string[];
+  split?: string; wql2?: string; label?: string; label2?: string; columns?: string[]; layout?: unknown;
 };
 
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -864,7 +873,7 @@ export const TOOLS: Tool[] = [
   {
     name: "add_widget",
     title: "Add a widget",
-    description: "Add a widget to one of this person's dashboards. Give a chart template key (see widget_reference), or kind with its settings. The open dashboard page shows it within a few seconds.",
+    description: "Add a widget to one of this person's dashboards. Give a chart template key (see widget_reference), or kind with its settings. It gets a sensible size and the first free place on the grid unless you give layout. Small number tiles suit w 3, charts w 6, tables w 6 to 12. The open dashboard page shows it within a few seconds.",
     scope: "write",
     inputSchema: {
       type: "object",
@@ -884,6 +893,11 @@ export const TOOLS: Tool[] = [
         label2: str("For wql_compare: the name of the second side"),
         columns: { type: "array", items: { type: "string", enum: TABLE_COLUMN_VALUES }, description: "For wql_table: the columns, in order" },
         group: str("For breakdown: what to group by"),
+        layout: {
+          type: "object",
+          description: "Optional place on the 12-column grid: x (0-11), y (row), w (columns, 2-12), h (rows of 36px, 3-30). Leave out to place it in the first gap that fits.",
+          properties: { x: { type: "integer" }, y: { type: "integer" }, w: { type: "integer" }, h: { type: "integer" } },
+        },
       },
       required: ["dashboard_id"],
     },
@@ -902,15 +916,18 @@ export const TOOLS: Tool[] = [
         if (!def || !DASHBOARD_KINDS.includes(def.kind)) throw new ToolError(`"${a.kind}" can't go on a dashboard. See widget_reference.`);
         w = { kind: a.kind, size: a.size ?? def.defaultSize, title: a.title || undefined, wql: a.wql || undefined, by: a.by || undefined, measure: a.measure || undefined, chart: a.chart || undefined, group: a.group || undefined, split: a.split || undefined, wql2: a.wql2 || undefined, label: a.label || undefined, label2: a.label2 || undefined, columns: a.columns?.length ? a.columns : undefined };
       }
-      const widget = { id: newWidgetId(), ...Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined)) };
-      const r = await ctx.api.call<{ dashboard: { widgets: DashboardWidget[] } }>(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: [...cur.dashboard.widgets, widget] });
-      return { added: widget, widgets: r.dashboard.widgets.length };
+      const place = layoutArg(a.layout);
+      if (place) w.size = sizeForCols(String(w.kind), place.w);
+      const widget = { id: newWidgetId(), ...Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined)), ...(place ? { layout: place } : {}) } as DashboardWidget;
+      const all = withLayout([...cur.dashboard.widgets, widget]);
+      const r = await ctx.api.call<{ dashboard: { widgets: DashboardWidget[] } }>(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: all });
+      return { added: all[all.length - 1], widgets: r.dashboard.widgets.length };
     },
   },
   {
     name: "update_widget",
     title: "Change or remove a widget",
-    description: "Change a widget's title, size or settings (wql, by, measure, chart, group), or remove it with remove true.",
+    description: "Change a widget's title, size, place on the grid (layout) or settings (wql, by, measure, chart, group), or remove it with remove true.",
     scope: "write",
     inputSchema: {
       type: "object",
@@ -930,6 +947,11 @@ export const TOOLS: Tool[] = [
         label2: str("For wql_compare: the name of the second side"),
         columns: { type: "array", items: { type: "string", enum: TABLE_COLUMN_VALUES } },
         group: str("For breakdown: what to group by"),
+        layout: {
+          type: "object",
+          description: "Optional place on the 12-column grid: x (0-11), y (row), w (columns, 2-12), h (rows of 36px, 3-30). Leave out to place it in the first gap that fits.",
+          properties: { x: { type: "integer" }, y: { type: "integer" }, w: { type: "integer" }, h: { type: "integer" } },
+        },
       },
       required: ["dashboard_id", "widget_id"],
     },
@@ -943,16 +965,22 @@ export const TOOLS: Tool[] = [
         : cur.dashboard.widgets.map((w) =>
             w.id !== a.widget_id
               ? w
-              : ({ ...w, ...Object.fromEntries(Object.entries({ title: a.title, size: a.size, wql: a.wql, by: a.by, measure: a.measure, chart: a.chart, group: a.group, split: a.split, wql2: a.wql2, label: a.label, label2: a.label2, columns: a.columns }).filter(([, v]) => v !== undefined)) } as DashboardWidget),
+              : ({
+                  ...w,
+                  ...Object.fromEntries(Object.entries({ title: a.title, size: a.size, wql: a.wql, by: a.by, measure: a.measure, chart: a.chart, group: a.group, split: a.split, wql2: a.wql2, label: a.label, label2: a.label2, columns: a.columns }).filter(([, v]) => v !== undefined)),
+                  // A new size without a place: let the grid find room for the new width.
+                  ...(layoutArg(a.layout) ? { layout: layoutArg(a.layout), size: sizeForCols(w.kind, layoutArg(a.layout)!.w) } : a.size ? { layout: undefined } : {}),
+                } as DashboardWidget),
           );
-      await ctx.api.call(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: next });
-      return a.remove ? { removed: a.widget_id } : { updated: next.find((w) => w.id === a.widget_id) };
+      const laid = withLayout(next);
+      await ctx.api.call(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: laid });
+      return a.remove ? { removed: a.widget_id } : { updated: laid.find((w) => w.id === a.widget_id) };
     },
   },
   {
     name: "arrange_dashboard",
     title: "Rename or reorder a dashboard",
-    description: "Rename a dashboard, or put its widgets in a new order by listing widget ids (widgets you leave out keep their place at the end).",
+    description: "Rename a dashboard, or put its widgets in a new order by listing widget ids (widgets you leave out keep their place at the end). A new order lays the grid out again from the top, in that order, keeping each widget's size.",
     scope: "write",
     inputSchema: { type: "object", properties: { dashboard_id: str("Dashboard id"), name: str("New name"), widget_order: { type: "array", items: { type: "string" }, description: "Widget ids in the new order" } }, required: ["dashboard_id"] },
     run: async (ctx, a) => {
@@ -963,7 +991,10 @@ export const TOOLS: Tool[] = [
       if (Array.isArray(a.widget_order)) {
         const order = a.widget_order.map(String);
         const first = order.map((wid) => cur.dashboard.widgets.find((w) => w.id === wid)).filter((w): w is DashboardWidget => !!w);
-        body.widgets = [...first, ...cur.dashboard.widgets.filter((w) => !order.includes(w.id))];
+        const keepSize = (w: DashboardWidget) => ({ ...w, layout: undefined, ...(w.layout ? { size: sizeForCols(w.kind, w.layout.w) } : {}) });
+        const ordered = [...first, ...cur.dashboard.widgets.filter((w) => !order.includes(w.id))].map(keepSize) as DashboardWidget[];
+        const heights = new Map(cur.dashboard.widgets.map((w) => [w.id, w.layout?.h]));
+        body.widgets = withLayout(ordered).map((w) => (heights.get(w.id) ? { ...w, layout: { ...w.layout!, h: heights.get(w.id)! } } : w));
       }
       if (Object.keys(body).length === 1) throw new ToolError("Give a name or widget_order.");
       const r = await ctx.api.call<{ dashboard: { name: string; widgets: DashboardWidget[] } }>(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, body);
