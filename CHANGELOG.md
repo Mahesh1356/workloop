@@ -5,6 +5,8 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+## [0.4.2] - 2027-01-01
+
 ### Changed
 
 - The AI connection finds actions step by step: first the groups (tickets, docs, sprints and so on), then one group's actions, then one action's inputs. A lookup now costs AI apps about 80% fewer tokens than loading every action at once. It also explains how to write formatted docs pages, ticket descriptions and comments (bold, code, links, tables) by saving Tiptap content.
