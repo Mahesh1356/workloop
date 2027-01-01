@@ -151,13 +151,16 @@ describe("notification preferences API", () => {
   it("defaults to everything on, saves partial changes, rejects unknown kinds", async () => {
     const g = await u.api.get("/notifications/prefs");
     expect(g.status).toBe(200);
-    expect(g.body.prefs).toEqual({ sounds: true, kinds: { assigned: true, mentioned: true, commented: true, watched_changed: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true }, weekly: true });
+    expect(g.body.prefs).toEqual({ sounds: true, kinds: { assigned: true, mentioned: true, commented: true, watched_changed: true, due_soon: true, approval: true, automation: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true, due_soon: true, approval: true, automation: true }, weekly: true, dueReminder: { on: false, days: 1 } });
     const p = await u.api.patch("/notifications/prefs", { sounds: false, kinds: { commented: false } });
     expect(p.status).toBe(200);
-    expect(p.body.prefs).toEqual({ sounds: false, kinds: { assigned: true, mentioned: true, commented: false, watched_changed: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true }, weekly: true });
+    expect(p.body.prefs).toEqual({ sounds: false, kinds: { assigned: true, mentioned: true, commented: false, watched_changed: true, due_soon: true, approval: true, automation: true }, email: true, emailKinds: { assigned: true, mentioned: true, commented: true, watched_changed: true, due_soon: true, approval: true, automation: true }, weekly: true, dueReminder: { on: false, days: 1 } });
     const p2 = await u.api.patch("/notifications/prefs", { kinds: { mentioned: false } });
     expect(p2.body.prefs.kinds).toMatchObject({ commented: false, mentioned: false, assigned: true });
     expect(p2.body.prefs.sounds).toBe(false);
+    const dr = await u.api.patch("/notifications/prefs", { due_reminder: { on: true, days: 3 } });
+    expect(dr.body.prefs.dueReminder).toEqual({ on: true, days: 3 });
+    expect((await u.api.patch("/notifications/prefs", { due_reminder: { days: 40 } })).status).toBe(400);
     expect((await u.api.patch("/notifications/prefs", { kinds: { bogus: true } })).status).toBe(400);
     expect((await u.api.patch("/notifications/prefs", {})).status).toBe(400);
     const live = await u.api.post("/notifications/live-token");

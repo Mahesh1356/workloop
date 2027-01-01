@@ -101,9 +101,12 @@ describe("app sign-in with tokens", () => {
     expect(cookieCall.status).toBe(403);
   });
 
-  it("refuses garbage tokens, personal access tokens and expired tokens", async () => {
+  it("refuses garbage tokens, unknown personal access tokens and expired tokens", async () => {
     expect((await phone(() => "not-a-token").get("/me")).status).toBe(401);
-    expect((await phone(() => "wl_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").get("/me")).body.error.message).toMatch(/AI connection/);
+    // Personal access tokens work over REST too (1.0.0), so an unknown one is simply not valid.
+    const pat = await phone(() => "wl_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").get("/me");
+    expect(pat.status).toBe(401);
+    expect(pat.body.error.message).toMatch(/not valid/);
     const [h, , s] = t.accessToken.split(".");
     const payload = JSON.parse(Buffer.from(t.accessToken.split(".")[1]!, "base64url").toString());
     const forged = `${h}.${Buffer.from(JSON.stringify({ ...payload, exp: 1 })).toString("base64url")}.${s}`;
