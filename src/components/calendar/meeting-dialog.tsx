@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorText } from "@/lib/client/action-toast";
 import { useMe, usePeople } from "@/lib/client/hooks";
-import { PROVIDER_NAME, peopleIn, type Meeting } from "@/lib/shared/meetings";
+import { CALENDAR_NAME, PROVIDER_NAME, isCalendarProvider, peopleIn, type Meeting } from "@/lib/shared/meetings";
 import { useCancelMeeting, useMeeting } from "./hooks";
 
 function when(m: Meeting) {
@@ -29,10 +29,20 @@ export function MeetingDialog({ id, onClose }: { id: string | null; onClose: () 
   return (
     <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
-        {q.data ? <Details key={q.data.id} m={q.data} onClose={onClose} /> : (
+        {q.data ? (
+          <Details key={q.data.id} m={q.data} onClose={onClose} />
+        ) : (
           <DialogHeader>
             <DialogTitle>{q.error ? "Meeting not found" : "Meeting"}</DialogTitle>
-            <DialogDescription asChild>{q.error ? <p>{errorText(q.error, "It may have been removed.")}</p> : <div><Skeleton className="h-24 w-full" /></div>}</DialogDescription>
+            <DialogDescription asChild>
+              {q.error ? (
+                <p>{errorText(q.error, "It may have been removed.")}</p>
+              ) : (
+                <div>
+                  <Skeleton className="h-24 w-full" />
+                </div>
+              )}
+            </DialogDescription>
           </DialogHeader>
         )}
       </DialogContent>
@@ -52,7 +62,10 @@ function Details({ m, onClose }: { m: Meeting; onClose: () => void }) {
     cancel.mutate(m.id, {
       onSuccess: (r) => {
         if (r.provider_cancelled) toast.success("Meeting cancelled", { description: "Everyone invited was told." });
-        else toast.warning("Cancelled in Workloop only", { description: `Your account isn't connected any more, so also delete it in ${m.provider === "google" ? "Google Calendar" : "Outlook"}.` });
+        else
+          toast.warning("Cancelled in Workloop only", {
+            description: `Your account isn't connected any more, so also delete it in ${isCalendarProvider(m.provider) ? CALENDAR_NAME[m.provider] : "Zoom and your calendar"}.`,
+          });
         onClose();
       },
       onError: (e) => toast.error("Couldn't cancel the meeting", { description: errorText(e) }),
@@ -60,10 +73,19 @@ function Details({ m, onClose }: { m: Meeting; onClose: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="pr-6 break-words">{m.title}</DialogTitle>
-        <DialogDescription>{when(m)}<br />{PROVIDER_NAME[m.provider]}</DialogDescription>
+        <DialogTitle className="pr-6 break-words">{m.title ?? "Meeting"}</DialogTitle>
+        <DialogDescription>
+          {when(m)}
+          <br />
+          {PROVIDER_NAME[m.provider]}
+        </DialogDescription>
       </DialogHeader>
-      {m.cancelled_at ? <Badge variant="danger" className="w-fit">Cancelled</Badge> : null}
+      {m.cancelled_at ? (
+        <Badge variant="danger" className="w-fit">
+          Cancelled
+        </Badge>
+      ) : null}
+      {!m.in_it ? <p className="text-xs text-muted-foreground">Only the people in this meeting see its title and details.</p> : null}
       {m.description ? <p className="max-h-40 overflow-y-auto text-ui break-words whitespace-pre-line">{m.description}</p> : null}
       <section>
         <h3 className="mb-2 text-2xs font-semibold tracking-wider text-muted-foreground uppercase">In this meeting</h3>
@@ -83,16 +105,33 @@ function Details({ m, onClose }: { m: Meeting; onClose: () => void }) {
       {m.cancelled_at || over ? null : (
         <DialogFooter>
           {mine ? (
-            sure ? <PendingButton variant="destructive" pending={cancel.isPending} onClick={run}>Yes, cancel it for everyone</PendingButton>
-              : <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setSure(true)}>Cancel meeting</Button>
+            sure ? (
+              <PendingButton variant="destructive" pending={cancel.isPending} onClick={run}>
+                Yes, cancel it for everyone
+              </PendingButton>
+            ) : (
+              <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setSure(true)}>
+                Cancel meeting
+              </Button>
+            )
           ) : null}
           {m.join_url && !sure ? (
             <>
-              <Button variant="outline" onClick={() => copyText(m.join_url!, "Link copied")}>Copy link</Button>
-              <Button asChild><a href={m.join_url} target="_blank" rel="noreferrer"><Video /> Join</a></Button>
+              <Button variant="outline" onClick={() => copyText(m.join_url!, "Link copied")}>
+                Copy link
+              </Button>
+              <Button asChild>
+                <a href={m.join_url} target="_blank" rel="noreferrer">
+                  <Video /> Join
+                </a>
+              </Button>
             </>
           ) : null}
-          {sure ? <Button variant="outline" onClick={() => setSure(false)}>Keep it</Button> : null}
+          {sure ? (
+            <Button variant="outline" onClick={() => setSure(false)}>
+              Keep it
+            </Button>
+          ) : null}
         </DialogFooter>
       )}
     </>

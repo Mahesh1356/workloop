@@ -18,7 +18,14 @@ import { useMe, usePeople } from "@/lib/client/hooks";
 import { PROVIDER_NAME, type MeetingProvider } from "@/lib/shared/meetings";
 import { useCalendarState, useCreateMeeting } from "./hooks";
 
-const LENGTHS = [[15, "15 minutes"], [30, "30 minutes"], [45, "45 minutes"], [60, "1 hour"], [90, "1.5 hours"], [120, "2 hours"]] as const;
+const LENGTHS = [
+  [15, "15 minutes"],
+  [30, "30 minutes"],
+  [45, "45 minutes"],
+  [60, "1 hour"],
+  [90, "1.5 hours"],
+  [120, "2 hours"],
+] as const;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The next half hour, as the date and time inputs want it. */
@@ -29,7 +36,7 @@ function nextSlot() {
 
 type Props = { open: boolean; onOpenChange: (o: boolean) => void; onReconnect: () => void };
 
-/** New Google Meet or Microsoft Teams meeting with people from the workspace. */
+/** New Google Meet, Microsoft Teams or Zoom meeting with people from the workspace. */
 export function ScheduleDialog({ open, onOpenChange, onReconnect }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -55,6 +62,8 @@ function ScheduleForm({ onDone, onReconnect }: { onDone: () => void; onReconnect
   const [who, setWho] = useState<string[]>([]);
   const [description, setDescription] = useState("");
   const provider = picked ?? usable[0]?.provider ?? null;
+  // Zoom sends no invitations: a connected Google or Outlook calendar does it for the meeting.
+  const inviter = usable.some((p) => p.provider !== "zoom");
   const others = (people ?? []).filter((p) => p.workspace_role !== "guest" && p.user_id !== me?.user.user_id);
   const ready = !!title.trim() && !!date && !!start && !!provider && who.length > 0;
 
@@ -72,7 +81,8 @@ function ScheduleForm({ onDone, onReconnect }: { onDone: () => void; onReconnect
         provider,
         attendee_ids: who,
       });
-      toast.success("Meeting scheduled", { description: `${who.length === 1 ? "1 person was" : `${who.length} people were`} invited.` });
+      const count = who.length === 1 ? "1 person was" : `${who.length} people were`;
+      toast.success("Meeting scheduled", { description: provider === "zoom" && !inviter ? `${count} told in Workloop.` : `${count} invited.` });
       onDone();
     } catch (err) {
       toast.error("Couldn't schedule the meeting", { description: errorText(err) });
@@ -84,7 +94,7 @@ function ScheduleForm({ onDone, onReconnect }: { onDone: () => void; onReconnect
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
         <DialogTitle>New meeting</DialogTitle>
-        <DialogDescription>Everyone you pick is notified in Workloop and gets an invitation by email.</DialogDescription>
+        <DialogDescription>Everyone you pick is notified in Workloop and gets an invitation from your calendar.</DialogDescription>
       </DialogHeader>
       <div className="grid gap-2">
         <Label htmlFor="meeting-title">Title</Label>
@@ -102,8 +112,16 @@ function ScheduleForm({ onDone, onReconnect }: { onDone: () => void; onReconnect
         <div className="grid gap-2">
           <Label htmlFor="meeting-length">Length</Label>
           <Select value={minutes} onValueChange={setMinutes}>
-            <SelectTrigger id="meeting-length" className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>{LENGTHS.map(([m, l]) => <SelectItem key={m} value={String(m)}>{l}</SelectItem>)}</SelectContent>
+            <SelectTrigger id="meeting-length" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LENGTHS.map(([m, l]) => (
+                <SelectItem key={m} value={String(m)}>
+                  {l}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </div>
       </div>
@@ -130,18 +148,39 @@ function ScheduleForm({ onDone, onReconnect }: { onDone: () => void; onReconnect
         <div className="grid gap-2">
           <Label htmlFor="meeting-provider">Where</Label>
           <Select value={provider ?? undefined} onValueChange={(v) => setPicked(v as MeetingProvider)}>
-            <SelectTrigger id="meeting-provider" className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>{usable.map((p) => <SelectItem key={p.provider} value={p.provider}>{PROVIDER_NAME[p.provider]}</SelectItem>)}</SelectContent>
+            <SelectTrigger id="meeting-provider" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {usable.map((p) => (
+                <SelectItem key={p.provider} value={p.provider}>
+                  {PROVIDER_NAME[p.provider]}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </div>
-      ) : provider ? <p className="text-xs text-muted-foreground">On {PROVIDER_NAME[provider]}</p> : null}
+      ) : provider ? (
+        <p className="text-xs text-muted-foreground">On {PROVIDER_NAME[provider]}</p>
+      ) : null}
+      {provider === "zoom" && !inviter ? (
+        <p className="text-xs text-muted-foreground">
+          Zoom doesn&apos;t email invitations. People are told in Workloop; connect Google or Microsoft too, to also send them an invitation.
+        </p>
+      ) : null}
       <div className="grid gap-2">
-        <Label htmlFor="meeting-description">Description <span className="font-normal text-muted-foreground">(optional)</span></Label>
+        <Label htmlFor="meeting-description">
+          Description <span className="font-normal text-muted-foreground">(optional)</span>
+        </Label>
         <Textarea id="meeting-description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} className="min-h-16" />
       </div>
       <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-        <PendingButton type="submit" pending={create.isPending} disabled={!ready}>Schedule</PendingButton>
+        <Button type="button" variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+        <PendingButton type="submit" pending={create.isPending} disabled={!ready}>
+          Schedule
+        </PendingButton>
       </DialogFooter>
     </form>
   );

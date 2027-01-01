@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { route, must } from "@/lib/api/route";
 import { badRequest, conflict } from "@/lib/api/errors";
-import { cancelEvent, createEvent } from "@/lib/server/calendar/providers";
-import { accessToken } from "@/lib/server/calendar/store";
-import { MEETING_PROVIDERS, type Meeting } from "@/lib/shared/meetings";
+import { cancelEvent, createEvent, createZoomMeeting, type NewMeeting } from "@/lib/server/calendar/providers";
+import { accessToken, invitingCalendar } from "@/lib/server/calendar/store";
+import { MEETING_PROVIDERS, type CalendarProvider, type Meeting, type MeetingProvider } from "@/lib/shared/meetings";
 import { asApiError } from "../calendar/_lib";
 
 const moment = z.iso.datetime({ offset: true });
@@ -29,7 +29,40 @@ const body = z
   })
   .strict();
 
-/** Schedule a Google Meet or Microsoft Teams meeting from my connected account. Everyone invited is notified. */
+type Made = { externalId: string; joinUrl: string; icalUid: string | null; calendarProvider: CalendarProvider | null; calendarEventId: string | null };
+type Undo = { provider: MeetingProvider; token: string; id: string };
+const undo = (steps: Undo[]) =>
+  Promise.all(steps.map((u) => cancelEvent(u.provider, u.token, u.id).catch((e) => console.error(`[meetings] couldn't undo a ${u.provider} meeting`, e))));
+
+/**
+ * Google Meet and Teams: one event with its own video link. Zoom: the Zoom meeting, then an event
+ * in the organizer's connected Google or Outlook calendar carrying its link, so invitations go out.
+ * `steps` collects what was made, so a failure later can take it back.
+ */
+async function make(userId: string, provider: MeetingProvider, m: NewMeeting, steps: Undo[], at: { provider: MeetingProvider }): Promise<Made> {
+  if (provider !== "zoom") {
+    const token = await accessToken(userId, provider);
+    const e = await createEvent(provider, token, m);
+    steps.push({ provider, token, id: e.externalId });
+    return { externalId: e.externalId, joinUrl: e.joinUrl, icalUid: e.icalUid, calendarProvider: null, calendarEventId: null };
+  }
+  const zoomToken = await accessToken(userId, "zoom");
+  const z = await createZoomMeeting(zoomToken, m);
+  steps.push({ provider: "zoom", token: zoomToken, id: z.externalId });
+  const cal = await invitingCalendar(userId);
+  if (!cal) return { ...z, icalUid: null, calendarProvider: null, calendarEventId: null };
+  at.provider = cal;
+  const token = await accessToken(userId, cal);
+  const e = await createEvent(cal, token, m, z.joinUrl);
+  steps.push({ provider: cal, token, id: e.externalId });
+  return { ...z, icalUid: e.icalUid, calendarProvider: cal, calendarEventId: e.externalId };
+}
+
+/**
+ * Schedule a Google Meet, Microsoft Teams or Zoom meeting from my connected account. Everyone
+ * invited is notified in Workloop; Google and Outlook email the invitations (for Zoom, when I
+ * have a calendar connected too).
+ */
 export const POST = route({ auth: "member", body }, async ({ db, body: b, user, service }) => {
   const start = Date.parse(b.starts_at);
   const end = Date.parse(b.ends_at);
@@ -50,31 +83,47 @@ export const POST = route({ auth: "member", body }, async ({ db, body: b, user, 
 
   const times = { starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString() };
   const description = b.description || null;
-  let token: string;
-  let made: { externalId: string; joinUrl: string };
+  const steps: Undo[] = [];
+  const at = { provider: b.provider as MeetingProvider };
+  let made: Made;
   try {
-    token = await accessToken(user.id, b.provider);
-    made = await createEvent(b.provider, token, { id: b.id, title: b.title, description, ...times, attendees: people.map((p) => ({ email: p.email, name: p.display_name })) });
+    made = await make(user.id, b.provider, { id: b.id, title: b.title, description, ...times, attendees: people.map((p) => ({ email: p.email, name: p.display_name })) }, steps, at);
   } catch (e) {
-    throw await asApiError(e, user.id, b.provider);
+    await undo(steps);
+    throw await asApiError(e, user.id, at.provider);
   }
   const saved = await service().rpc("meeting_create", {
     p_organizer: user.id,
-    p: { id: b.id, title: b.title, description, ...times, provider: b.provider, external_id: made.externalId, join_url: made.joinUrl },
+    p: {
+      id: b.id,
+      title: b.title,
+      description,
+      ...times,
+      provider: b.provider,
+      external_id: made.externalId,
+      join_url: made.joinUrl,
+      calendar_provider: made.calendarProvider,
+      calendar_event_id: made.calendarEventId,
+      ical_uid: made.icalUid,
+    },
     p_attendees: ids,
   });
   if (saved.error?.code === "23505") {
-    // The same request ran twice at once and the other one saved first. The provider handed both
-    // the same event (same id), so keep it: cancelling here would cancel the saved meeting.
+    // The same request ran twice at once and the other one saved first. Google and Microsoft
+    // handed both the same event (same id), so keep it: cancelling would cancel the saved
+    // meeting. Only a Zoom meeting is new each time, so that one goes.
     const first = (await db.rpc("meeting_get", { p_id: b.id })).data as unknown as Meeting | null;
-    if (first?.organizer_id === user.id) return { meeting: first };
-    // Someone else's meeting has this id: the event just made is in my own calendar, so remove it.
-    await cancelEvent(b.provider, token, made.externalId).catch((e) => console.error("[meetings] couldn't undo an event", e));
+    if (first?.organizer_id === user.id) {
+      await undo(steps.filter((u) => u.provider === "zoom"));
+      return { meeting: first };
+    }
+    // Someone else's meeting has this id: what was just made is in my own accounts, so remove it.
+    await undo(steps);
     throw conflict("That meeting already exists");
   }
   if (saved.error) {
     // Don't leave a meeting in people's calendars that Workloop doesn't know about.
-    await cancelEvent(b.provider, token, made.externalId).catch((e) => console.error("[meetings] couldn't undo an event", e));
+    await undo(steps);
     throw saved.error;
   }
   return Response.json({ meeting: must(await db.rpc("meeting_get", { p_id: b.id })) }, { status: 201 });

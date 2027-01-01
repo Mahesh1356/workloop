@@ -73,7 +73,8 @@ describe("meetings", () => {
     await Promise.all([google.start(), microsoft.start()]);
   });
   afterAll(async () => {
-    await admin.from("calendar_apps").delete().in("provider", ["google", "microsoft"]);
+    await admin.from("calendar_apps").delete().in("provider", ["google", "microsoft", "zoom"]);
+    await admin.from("calendar_sync").delete().in("user_id", [ana.id, ben.id, cleo.id]);
     await Promise.all([google.stop(), microsoft.stop()]);
   });
 
@@ -111,7 +112,8 @@ describe("meetings", () => {
     expect(to.searchParams.get("code_challenge_method")).toBe("S256");
     expect(back.search).toBe("?connected=google");
     const state = (await ana.api.get("/calendar")).body;
-    expect(state.providers[0]).toEqual({ provider: "google", available: true, connected: { email: "ana@gmail.test", expired: false } });
+    // An older Google permission (no calendar reading): connected for meetings, but not shown on the Calendar.
+    expect(state.providers[0]).toMatchObject({ provider: "google", available: true, connected: { email: "ana@gmail.test", expired: false, can_read: false }, calendar: null });
     expect(JSON.stringify(state)).not.toContain("g-refresh");
     const saved = (await admin.from("calendar_connections").select("sealed").eq("user_id", ana.id).single()).data!;
     expect(saved.sealed).not.toContain("g-refresh");
@@ -137,7 +139,8 @@ describe("meetings", () => {
 
     const list = async (u: TestUser) => (await u.api.get(`/meetings?from=${at(0)}&to=${at(24)}`)).body.meetings.find((m: any) => m.id === b.id);
     expect(await list(ben)).toMatchObject({ in_it: true, join_url: "https://meet.google.com/abc-defg-hij", description: "Bring sketches" });
-    expect(await list(cleo)).toMatchObject({ title: "Design review", attendee_ids: [ben.id], in_it: false, join_url: null, description: null });
+    // Cleo isn't in it: she sees that it's on and who is in it, not its title.
+    expect(await list(cleo)).toMatchObject({ title: null, attendee_ids: [ben.id], in_it: false, join_url: null, description: null });
 
     // Only the organizer cancels; everyone invited hears about it.
     for (const u of [ben, cleo]) expect((await u.api.del(`/meetings/${b.id}`)).status).toBe(403);

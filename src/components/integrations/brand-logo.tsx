@@ -25,6 +25,7 @@ export type Brand =
   | "discord"
   | "google_chat"
   | "google_meet"
+  | "zoom"
   | "intercom"
   | "webhook"
   | "email"
@@ -56,6 +57,7 @@ const FALLBACK: Partial<Record<Brand, typeof Bot>> = {
   teams: MessagesSquare,
   google_chat: MessageSquareText,
   google_meet: Video,
+  zoom: Video,
   webhook: Webhook,
   email: Mail,
   mcp: Bot,

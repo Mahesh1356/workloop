@@ -7,7 +7,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ### Added
 
-- Calendar and meetings (WL-57, WL-58): schedule a Google Meet or Microsoft Teams meeting from the new **Calendar**, with people from your workspace. They're notified in Workloop and in the browser, and get the usual invitation by email. The Calendar shows each week's meetings, who is in them, and who is in a meeting right now; only the people in a meeting see its link. An admin sets up Google or Microsoft once in **Settings › Meetings**, then everyone connects their own account. See [docs/meetings.md](docs/meetings.md).
+- Calendar and meetings (WL-57, WL-58): a new **Calendar** shows your team's month, with meetings and out of office from everyone's Google or Outlook calendar, who is in each meeting, and who is in a meeting right now. Changes show within seconds. A busy day shows three items and **+N more** for the rest. People in a meeting see its title, details and **Join**; everyone else sees **Meeting** and the time.
+- Schedule a Google Meet, Microsoft Teams or Zoom meeting from the Calendar with people from your workspace. They're notified in Workloop and in the browser, and get the usual invitation by email.
+- An admin sets up Google, Microsoft or Zoom once in **Settings › Meetings**. With company-wide access for Microsoft 365 or Google Workspace, nobody has to connect; otherwise people connect their own account. See [docs/meetings.md](docs/meetings.md).
 
 ### Changed
 
