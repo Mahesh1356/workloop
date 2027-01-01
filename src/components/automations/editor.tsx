@@ -6,14 +6,15 @@ import { useRouter } from "next/navigation";
 import {
   Background,
   BackgroundVariant,
-  ControlButton,
-  Controls,
+  MarkerType,
   MiniMap,
+  Panel,
   ReactFlow,
   ReactFlowProvider,
   useNodesInitialized,
   useNodesState,
   useReactFlow,
+  useViewport,
   NodeChangeset,
   EdgeChangeset,
   type Connection,
@@ -28,11 +29,16 @@ import {
   Info,
   Loader2,
   Map as MapIcon,
+  Maximize,
+  Minus,
+  Plus,
+  Check,
   MoreHorizontal,
   Save,
   Sparkles,
   Trash2,
   Webhook,
+  Workflow,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -44,7 +50,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,6 +58,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ApiClientError } from "@/lib/client/api";
+import { relativeTime } from "@/lib/shared/dates";
 import { useProject } from "@/components/projects/hooks";
 import { useProjectMeta } from "@/components/items/hooks/queries";
 import { useChannels } from "@/components/integrations/channel-hooks";
@@ -212,6 +219,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
         deletable: !readOnly,
         animated: stepStatus.has(e.source) && stepStatus.has(e.target),
         type: "add" as const,
+        markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: "var(--wl-edge)" },
         data: { handle: e.sourceHandle ?? null },
       })),
     [shown, selectedEdge, readOnly, stepStatus],
@@ -343,7 +351,13 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
     }, 60);
     return () => clearTimeout(t);
   }, [pendingFit, fitView]);
-  const canvasActions: CanvasActions = { readOnly, addAfter, insertOn };
+  const canvasActions: CanvasActions = {
+    readOnly,
+    addAfter,
+    insertOn,
+    remove: (id) => onNodesChange(new NodeChangeset<StepNode>([{ type: "remove", id }])),
+    select: (id) => setSelected(id),
+  };
   const { resolvedTheme } = useTheme();
 
   const doSave = async (extra: { enabled?: boolean } = {}) => {
@@ -387,6 +401,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
   }
 
   const selNode = shown.nodes.find((n) => n.id === selected) ?? null;
+  const selFree = selNode ? HANDLES[selNode.type].filter((h) => !shown.edges.some((e) => e.source === selNode.id && (e.sourceHandle ?? null) === h)) : [];
   const trig = triggerOf(shown);
   const hookUrl = newHook ? `${typeof window !== "undefined" ? window.location.origin : ""}/api/v1/automations/hooks/${newHook}` : null;
   const allProblems = [...problems, ...serverProblems.filter((p) => !problems.some((q) => q.message === p.message))];
@@ -400,25 +415,31 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
             <ArrowLeft />
           </Link>
         </Button>
-        <Input
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            setDirty(true);
-          }}
-          disabled={!canManage}
-          className="h-8 w-56 border-transparent bg-transparent px-1.5 text-sm font-semibold shadow-none hover:border-input focus-visible:border-input md:w-80"
-          aria-label="Flow name"
-        />
-        <div className="flex flex-wrap items-center gap-1.5">
-          {flow.enabled ? <Badge variant="success">On</Badge> : <Badge variant="outline">Off</Badge>}
-          {flow.made_by_ai ? (
-            <Badge variant="info">
-              <Bot /> Made by AI{flow.enabled ? "" : ", not on yet"}
-            </Badge>
-          ) : null}
-          {flow.health === "loop" ? <Badge variant="danger">Loop found</Badge> : flow.health === "error" ? <Badge variant="danger">Last run failed</Badge> : null}
-          {dirty ? <Badge variant="warning">Unsaved</Badge> : null}
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white" style={{ background: "var(--tone-green)" }} aria-hidden>
+          <Workflow className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <Input
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setDirty(true);
+            }}
+            disabled={!canManage}
+            className="h-7 w-56 border-transparent bg-transparent px-1 text-sm font-semibold shadow-none hover:border-input focus-visible:border-input md:w-80"
+            aria-label="Flow name"
+          />
+          <div className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-muted-foreground">
+            <span>{dirty ? "Unsaved changes" : `Last saved ${relativeTime(flow.updated_at)}`}</span>
+            <span aria-hidden>·</span>
+            {flow.enabled ? <Badge variant="success" className="h-4 px-1.5 text-[10px]">On</Badge> : <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">Off</Badge>}
+            {flow.made_by_ai ? (
+              <Badge variant="info" className="h-4 px-1.5 text-[10px]">
+                <Bot /> Made by AI{flow.enabled ? "" : ", not on yet"}
+              </Badge>
+            ) : null}
+            {flow.health === "loop" ? <Badge variant="danger" className="h-4 px-1.5 text-[10px]">Loop found</Badge> : flow.health === "error" ? <Badge variant="danger" className="h-4 px-1.5 text-[10px]">Last run failed</Badge> : null}
+          </div>
         </div>
         <Tabs value={tab} onValueChange={(v) => setTab(v as "flow" | "runs")} className="ml-auto">
           <TabsList className="h-8">
@@ -443,9 +464,15 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                 </Button>
               </PopoverContent>
             </Popover>
-            <Button size="sm" onClick={() => doSave()} disabled={save.isPending || (!dirty && name === flow.name)}>
-              {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} Save
-            </Button>
+            {dirty || name !== flow.name ? (
+              <Button size="sm" onClick={() => doSave()} disabled={save.isPending}>
+                {save.isPending ? <Loader2 className="animate-spin" /> : <Save />} Save changes
+              </Button>
+            ) : (
+              <Button size="sm" variant="ghost" disabled className="text-muted-foreground disabled:opacity-100">
+                <Check /> Saved
+              </Button>
+            )}
             <label className="flex items-center gap-2 pl-1 text-xs text-muted-foreground">
               <Switch checked={flow.enabled} disabled={save.isPending || dirty} onCheckedChange={(v) => doSave({ enabled: v })} aria-label="Flow on or off" />
               {dirty ? "Save first" : flow.enabled ? "On" : "Off"}
@@ -534,6 +561,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
             {/* Steps to add: a slim rail of icons. Click adds under the selected step; drag drops one on the canvas. */}
             {!readOnly ? (
               <div className="flex w-14 shrink-0 flex-col items-center gap-1 border-r bg-background py-3">
+                <span className="mb-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">Add</span>
                 {ADDABLE.map((g, gi) => (
                   <div key={g.group} className="flex flex-col items-center gap-1">
                     {gi > 0 ? <Separator className="my-1.5 w-6!" /> : null}
@@ -582,7 +610,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   }}
                   className={resolvedTheme === "dark" ? "dark" : undefined}
                   fitView
-                  fitViewOptions={{ padding: "48px", maxZoom: 1, minZoom: 0.7 }}
+                  fitViewOptions={{ padding: "64px", maxZoom: 1, minZoom: 0.6 }}
                   deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
                   nodesConnectable={!readOnly}
                   proOptions={{ hideAttribution: true }}
@@ -590,16 +618,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   maxZoom={1.5}
                 >
                   <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
-                  <Controls showInteractive={false} position="bottom-left">
-                    {!readOnly ? (
-                      <ControlButton onClick={tidy} title="Tidy up the layout" aria-label="Tidy up the layout">
-                        <Sparkles style={{ fill: "none" }} />
-                      </ControlButton>
-                    ) : null}
-                    <ControlButton onClick={() => setShowMap((v) => !v)} title={showMap ? "Hide the map" : "Show a map of the flow"} aria-label={showMap ? "Hide the map" : "Show a map of the flow"} aria-pressed={showMap}>
-                      <MapIcon style={{ fill: "none" }} />
-                    </ControlButton>
-                  </Controls>
+                  <FlowToolbar readOnly={readOnly} onTidy={tidy} showMap={showMap} onToggleMap={() => setShowMap((v) => !v)} />
                   {showMap ? <MiniMap
                     position="bottom-left"
                     pannable
@@ -609,17 +628,15 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                     nodeBorderRadius={6}
                     nodeColor="color-mix(in oklab, var(--foreground) 22%, transparent)"
                     maskColor="color-mix(in oklab, var(--background) 60%, transparent)"
-                    style={{ width: 132, height: 88, marginLeft: 56 }}
+                    style={{ width: 140, height: 92 }}
                   /> : null}
                   <FitOnce count={rfNodes.length} />
                 </ReactFlow>
               </CanvasContext.Provider>
               {shown.nodes.length === 1 && !readOnly ? (
-                <Card className="pointer-events-none absolute top-4 left-1/2 z-10 -translate-x-1/2 gap-0 py-3 text-center">
-                  <CardHeader className="gap-1 px-4">
-                    <CardTitle className="text-sm">Now add what happens next</CardTitle>
-                    <CardDescription className="text-xs">Press + under the trigger, or pick a step from the icons on the left.</CardDescription>
-                  </CardHeader>
+                <Card className="pointer-events-none absolute top-4 left-1/2 z-10 w-80 -translate-x-1/2 gap-1 px-4 py-3 text-center shadow-md">
+                  <CardTitle className="text-sm">Now add what happens next</CardTitle>
+                  <CardDescription className="text-xs">Press + under the trigger, or pick a step from the icons on the left.</CardDescription>
                 </Card>
               ) : null}
               {allProblems.length ? (
@@ -662,7 +679,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
             </Popover>
             {/* Side panel: only while a step is selected or a dry run is shown. */}
             {dryResult || selNode ? (
-            <ScrollArea className="w-80 shrink-0 border-l bg-background">
+            <ScrollArea className="w-80 shrink-0 border-l bg-background [&_[data-slot=scroll-area-viewport]>div]:block!">
             <div className="p-4">
               {dryResult && !selNode ? (
                 <div className="space-y-3">
@@ -677,26 +694,39 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   {dryResult.error ? <p className="text-xs text-destructive">{dryResult.error}</p> : null}
                 </div>
               ) : selNode ? (
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <TypeIcon type={selNode.type} />
+                <div className="-m-4">
+                  <div className="flex items-center gap-2.5 border-b px-4 py-3">
+                    <TypeIcon type={selNode.type} className="size-7" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs text-muted-foreground">
-                        {selNode.type === "trigger" ? "Trigger" : `Step ${stepIndex.get(selNode.id) ?? ""}`}
-                      </div>
                       <h2 className="truncate text-sm font-semibold">{nodeTitle(selNode)}</h2>
-                      <p className="text-xs text-muted-foreground">{TYPE_META[selNode.type].hint}</p>
+                      <p className="truncate text-xs text-muted-foreground">{selNode.type === "trigger" ? "Starts the flow" : `Step ${stepIndex.get(selNode.id) ?? ""} · ${TYPE_META[selNode.type].hint}`}</p>
                     </div>
                     <Button variant="ghost" size="icon-xs" onClick={() => setSelected(null)} aria-label="Close">
                       <X />
                     </Button>
                   </div>
-                  <Separator />
-                  <NodeSettings node={selNode} o={options} triggerKind={trig?.kind} disabled={readOnly} onChange={(n) => edit((g) => ({ ...g, nodes: g.nodes.map((x) => (x.id === n.id ? n : x)) }))} />
+                  <section className="space-y-3 border-b px-4 py-4">
+                    <NodeSettings node={selNode} o={options} triggerKind={trig?.kind} disabled={readOnly} onChange={(n) => edit((g) => ({ ...g, nodes: g.nodes.map((x) => (x.id === n.id ? n : x)) }))} />
+                  </section>
+                  {!readOnly && selFree.length ? (
+                    <section className="space-y-2 border-b px-4 py-4">
+                      <h3 className="text-sm font-medium">Add the next step</h3>
+                      <div className="grid grid-cols-3 gap-2 rounded-lg border border-dashed p-2">
+                        {ADDABLE.flatMap((g) => g.types).map((t) => (
+                          <Button key={t} variant="ghost" className="h-auto flex-col gap-1.5 px-1 py-2 text-xs font-normal" onClick={() => addAfter(selNode.id, selFree[0], t)}>
+                            <TypeIcon type={t} />
+                            {PALETTE_NAME[t]}
+                          </Button>
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
                   {!readOnly && selNode.type !== "trigger" ? (
-                    <Button variant="outline" size="sm" className="w-full text-destructive hover:text-destructive" onClick={() => onNodesChange(new NodeChangeset<StepNode>([{ type: "remove", id: selNode.id }]))}>
-                      <Trash2 /> Delete this step
-                    </Button>
+                    <div className="px-4 py-4">
+                      <Button variant="outline" size="sm" className="w-full text-destructive hover:text-destructive" onClick={() => onNodesChange(new NodeChangeset<StepNode>([{ type: "remove", id: selNode.id }]))}>
+                        <Trash2 /> Delete this step
+                      </Button>
+                    </div>
                   ) : null}
                 </div>
               ) : null}
@@ -710,6 +740,37 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
   );
 }
 
+/** The floating toolbar under the canvas: zoom, fit, tidy and the map. */
+function FlowToolbar({ readOnly, onTidy, showMap, onToggleMap }: { readOnly: boolean; onTidy: () => void; showMap: boolean; onToggleMap: () => void }) {
+  const { zoomIn, zoomOut, zoomTo, fitView } = useReactFlow();
+  const { zoom } = useViewport();
+  const tool = (label: string, icon: React.ReactNode, onClick: () => void, pressed?: boolean) => (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant={pressed ? "secondary" : "ghost"} size="icon-xs" onClick={onClick} aria-label={label} aria-pressed={pressed}>
+          {icon}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
+  );
+  return (
+    <Panel position="bottom-center" className="mb-4!">
+      <div className="flex items-center gap-0.5 rounded-xl border bg-card p-1 shadow-md">
+        {tool("Zoom out", <Minus />, () => void zoomOut({ duration: 200 }))}
+        <Button variant="ghost" size="sm" className="h-7 w-14 px-0 text-xs tabular-nums" onClick={() => void zoomTo(1, { duration: 200 })} aria-label="Zoom to 100%">
+          {Math.round(zoom * 100)}%
+        </Button>
+        {tool("Zoom in", <Plus />, () => void zoomIn({ duration: 200 }))}
+        <Separator orientation="vertical" className="mx-1 h-5!" />
+        {tool("Fit the flow on screen", <Maximize />, () => void fitView({ padding: "48px", maxZoom: 1, duration: 300 }))}
+        {!readOnly ? tool("Tidy up the layout", <Sparkles />, onTidy) : null}
+        {tool(showMap ? "Hide the map" : "Show a map of the flow", <MapIcon />, onToggleMap, showMap)}
+      </div>
+    </Panel>
+  );
+}
+
 /** Fit the flow into view once its steps have been measured. */
 function FitOnce({ count }: { count: number }) {
   const ready = useNodesInitialized();
@@ -719,7 +780,7 @@ function FitOnce({ count }: { count: number }) {
     if (!ready || done || !count) return;
     // Fit once the steps are measured, and again after the page has settled (banners and
     // the side panel can change the canvas size in the first moments).
-    const fit = () => void fitView({ padding: "40px", maxZoom: 1, duration: 0 });
+    const fit = () => void fitView({ padding: "64px", maxZoom: 1, minZoom: 0.6, duration: 0 });
     const t1 = setTimeout(fit, 250);
     const t2 = setTimeout(() => {
       fit();

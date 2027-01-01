@@ -2,10 +2,11 @@
 
 import { createContext, useContext, useState } from "react";
 import { BaseEdge, EdgeLabelRenderer, Handle, Position, getSmoothStepPath, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
-import { AlertTriangle, Check, CircleStop, Clock, GitBranch, Hand, Loader2, Play, Plus, Split, X, Zap, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, CircleStop, Clock, GitBranch, Hand, Loader2, MoreHorizontal, Pencil, Play, Plus, Split, Trash2, X, Zap, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -17,14 +18,14 @@ import type { RunStep } from "./hooks";
  * list of steps people can add. Each step type has its own icon and colour.
  */
 
-export const TYPE_META: Record<NodeType, { icon: LucideIcon; label: string; hint: string }> = {
-  trigger: { icon: Zap, label: "When", hint: "What starts the flow." },
-  condition: { icon: GitBranch, label: "Only if", hint: "Go on only when the ticket matches." },
-  branch: { icon: Split, label: "If / else", hint: "Two paths: one when it matches, one when it doesn't." },
-  action: { icon: Play, label: "Do", hint: "Change the ticket, notify people, post to chat, call a webhook." },
-  approval: { icon: Hand, label: "Ask for approval", hint: "Wait for a person's yes or no." },
-  wait: { icon: Clock, label: "Wait", hint: "Wait for a time, or until the ticket matches." },
-  end: { icon: CircleStop, label: "End", hint: "Stop the flow here." },
+export const TYPE_META: Record<NodeType, { icon: LucideIcon; label: string; hint: string; tint: string }> = {
+  trigger: { tint: "var(--tone-green)", icon: Zap, label: "When", hint: "What starts the flow." },
+  condition: { tint: "var(--tone-yellow)", icon: GitBranch, label: "Only if", hint: "Go on only when the ticket matches." },
+  branch: { tint: "var(--tone-orange)", icon: Split, label: "If / else", hint: "Two paths: one when it matches, one when it doesn't." },
+  action: { tint: "var(--tone-blue)", icon: Play, label: "Do", hint: "Change the ticket, notify people, post to chat, call a webhook." },
+  approval: { tint: "var(--tone-violet)", icon: Hand, label: "Ask for approval", hint: "Wait for a person's yes or no." },
+  wait: { tint: "var(--tone-cyan)", icon: Clock, label: "Wait", hint: "Wait for a time, or until the ticket matches." },
+  end: { tint: "var(--muted-foreground)", icon: CircleStop, label: "End", hint: "Stop the flow here." },
 };
 
 /** The step types people add, in groups, for the palette and the "+" menus. */
@@ -53,17 +54,22 @@ export type CanvasActions = {
   addAfter: (from: string, handle: string | null, type: Exclude<NodeType, "trigger">) => void;
   /** Put a step in the middle of a connection. */
   insertOn: (edgeId: string, type: Exclude<NodeType, "trigger">) => void;
+  /** Remove a step (not the trigger). */
+  remove: (id: string) => void;
+  /** Open a step's settings. */
+  select: (id: string) => void;
 };
-export const CanvasContext = createContext<CanvasActions>({ readOnly: true, addAfter: () => {}, insertOn: () => {} });
+export const CanvasContext = createContext<CanvasActions>({ readOnly: true, addAfter: () => {}, insertOn: () => {}, remove: () => {}, select: () => {} });
 
 export type StepData = { node: FlowNode; summary: string; problems: string[]; status?: RunStep["status"]; free: (string | null)[]; index: number };
 export type StepNode = Node<StepData, "step">;
 
+/** A step type's icon on a small tile in its own colour (one of the theme's tones). */
 export function TypeIcon({ type, className }: { type: NodeType; className?: string }) {
   const M = TYPE_META[type];
   return (
-    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground", className)}>
-      <M.icon className="size-4" />
+    <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-md text-white", className)} style={{ background: M.tint }}>
+      <M.icon className="size-3.5" />
     </span>
   );
 }
@@ -118,11 +124,6 @@ const STATUS_ICON: Partial<Record<RunStep["status"], { icon: LucideIcon; variant
   waiting: { icon: Loader2, variant: "warning", label: "Would wait" },
 };
 
-/** Where a step's exits sit along its bottom edge, as a share of its width. */
-export function exitLeft(i: number, count: number) {
-  return `${((i + 1) / (count + 1)) * 100}%`;
-}
-
 export function StepCard({ data, selected }: NodeProps<StepNode>) {
   const actions = useContext(CanvasContext);
   const n = data.node;
@@ -130,48 +131,81 @@ export function StepCard({ data, selected }: NodeProps<StepNode>) {
   const status = data.status ? STATUS_ICON[data.status] : undefined;
   const bad = data.problems.length > 0;
   const title = nodeTitle(n);
-  const line = data.summary && data.summary !== title ? data.summary : TYPE_META[n.type].label;
+  const caption = data.summary && data.summary !== title ? data.summary : null;
+  const free = actions.readOnly ? [] : data.free;
   return (
-    <div className="group/step relative w-[248px]">
-      <Card className={cn("gap-0 py-3 transition-colors hover:border-ring/50", selected && "border-ring ring-3 ring-ring/20", bad && "border-destructive")}>
-        {n.type !== "trigger" ? <Handle type="target" position={Position.Top} className="wl-handle" /> : null}
-        <CardHeader className="grid-cols-[auto_1fr] items-center gap-x-3 gap-y-0 px-3 has-data-[slot=card-action]:grid-cols-[auto_1fr_auto]">
-          <TypeIcon type={n.type} className="row-span-2" />
-          <CardTitle className="truncate text-sm">{title}</CardTitle>
-          {bad || status ? (
-            <CardAction className="row-span-2 self-center">
-              {bad ? (
-                <span title={data.problems.join("\n")}>
-                  <AlertTriangle className="size-4 text-destructive" aria-label="Needs a fix" />
-                </span>
-              ) : status ? (
-                <Badge variant={status.variant} className="size-5 rounded-full p-0" title={status.label}>
-                  <status.icon />
-                </Badge>
-              ) : null}
-            </CardAction>
-          ) : null}
-          <CardDescription className="truncate text-xs">{line}</CardDescription>
-        </CardHeader>
-        {outs.map((h, i) => (
-          <Handle key={h ?? "next"} id={h ?? undefined} type="source" position={Position.Bottom} className="wl-handle" style={{ left: exitLeft(i, outs.length) }} />
-        ))}
-      </Card>
-      {/* "+" under each exit that doesn't lead anywhere yet, named when the step has more than one. */}
-      {!actions.readOnly && data.free.length ? (
-        <div className="nodrag nopan absolute inset-x-0 top-full h-12">
-          {outs.map((h, i) =>
-            data.free.includes(h) ? (
-              <div key={h ?? "next"} className="absolute top-3 flex -translate-x-1/2 flex-col items-center gap-1" style={{ left: exitLeft(i, outs.length) }}>
-                <AddMenu label={h ? `Add a step for "${HANDLE_LABEL[h]}"` : "Add the next step"} onPick={(t) => actions.addAfter(n.id, h, t)}>
-                  <Button variant="outline" size="icon-xs" className="size-6 rounded-full text-muted-foreground" aria-label={h ? `Add a step for ${HANDLE_LABEL[h]}` : "Add the next step"}>
-                    <Plus />
-                  </Button>
-                </AddMenu>
-                {h ? <span className="text-xs whitespace-nowrap text-muted-foreground">{HANDLE_LABEL[h]}</span> : null}
-              </div>
-            ) : null,
+    <div className="flex w-[220px] flex-col items-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-200">
+      {n.type !== "trigger" ? <Handle type="target" position={Position.Top} className="wl-handle" /> : null}
+      {n.type === "trigger" ? (
+        <div
+          className={cn(
+            "flex h-9 max-w-full items-center gap-2 rounded-full px-4 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md",
+            selected && "ring-4 ring-[color:var(--tone-green)]/25",
+            bad && "ring-2 ring-destructive",
           )}
+          style={{ background: "var(--tone-green)" }}
+        >
+          <Zap className="size-4 shrink-0" />
+          <span className="truncate">{title}</span>
+        </div>
+      ) : (
+        <Card
+          className={cn(
+            "w-full flex-row items-center gap-2 rounded-lg py-0 pr-1 pl-2 shadow-sm transition-[box-shadow,background-color,border-color] hover:shadow-md",
+            selected && "border-primary/40 bg-accent ring-3 ring-primary/10",
+            bad && "border-destructive",
+          )}
+        >
+          <TypeIcon type={n.type} />
+          <span className="min-w-0 flex-1 truncate py-2 text-[13px] font-semibold">{title}</span>
+          {bad ? (
+            <span title={data.problems.join("\n")}>
+              <AlertTriangle className="size-4 text-destructive" aria-label="Needs a fix" />
+            </span>
+          ) : status ? (
+            <Badge variant={status.variant} className="size-5 rounded-full p-0" title={status.label}>
+              <status.icon />
+            </Badge>
+          ) : null}
+          {!actions.readOnly ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-xs" className="nodrag size-7 text-muted-foreground" aria-label={`More for ${title}`}>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem onClick={() => actions.select(n.id)}>
+                  <Pencil /> Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onClick={() => actions.remove(n.id)}>
+                  <Trash2 /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </Card>
+      )}
+      {caption ? <p className="mt-1.5 line-clamp-1 max-w-full px-2 text-center text-xs text-muted-foreground">{caption}</p> : null}
+      {/* Every exit leaves from one point under the caption; the lines split from there. */}
+      {outs.map((h) => (
+        <Handle key={h ?? "next"} id={h ?? undefined} type="source" position={Position.Bottom} className="wl-handle" />
+      ))}
+      {free.length ? (
+        <div className="nodrag nopan absolute top-full left-1/2 mt-2 flex -translate-x-1/2 gap-1.5">
+          {free.map((h) => (
+            <AddMenu key={h ?? "next"} label={h ? `Add a step for "${HANDLE_LABEL[h]}"` : "Add the next step"} onPick={(t) => actions.addAfter(n.id, h, t)}>
+              {h ? (
+                <Button variant="outline" size="sm" className="h-6 gap-1 rounded-full px-2 text-xs text-muted-foreground shadow-xs" aria-label={`Add a step for ${HANDLE_LABEL[h]}`}>
+                  <Plus className="size-3" /> {HANDLE_LABEL[h]}
+                </Button>
+              ) : (
+                <Button variant="outline" size="icon-xs" className="size-6 rounded-md text-muted-foreground shadow-xs" aria-label="Add the next step">
+                  <Plus />
+                </Button>
+              )}
+            </AddMenu>
+          ))}
         </div>
       ) : null}
     </div>
@@ -180,29 +214,34 @@ export function StepCard({ data, selected }: NodeProps<StepNode>) {
 
 export type AddEdgeType = Edge<{ handle: string | null }, "add">;
 
-/** A connection with its exit's label and a "+" to put a step in between. */
+/** A thin connection with an arrowhead, its exit named on a small pill in the middle of the drop, and a "+" to put a step in between. */
 export function AddEdge(props: EdgeProps<AddEdgeType>) {
   const actions = useContext(CanvasContext);
-  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, selected, animated, data } = props;
-  const [path, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 12, offset: 20 });
+  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, selected, animated, data, markerEnd } = props;
+  // Siblings share one horizontal run under their parent (below its "+" buttons), so the lines read as one trunk that splits.
+  const centerY = Math.min(sourceY + 44, (sourceY + targetY) / 2);
+  const [path] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 8, centerY });
   const h = data?.handle ?? null;
+  const midY = (centerY + targetY) / 2;
   return (
     <>
-      <BaseEdge id={id} path={path} className={cn("wl-edge", selected && "wl-edge-selected", animated && "wl-edge-running")} />
+      <BaseEdge id={id} path={path} markerEnd={markerEnd} className={cn("wl-edge", selected && "wl-edge-selected", animated && "wl-edge-running")} />
       <EdgeLabelRenderer>
-        {/* A named exit is labelled once, just above the step it leads to. */}
-        {h ? (
-          <Badge variant="outline" className="pointer-events-none absolute -translate-x-1/2 -translate-y-full bg-background text-muted-foreground" style={{ left: targetX, top: targetY - 8 }}>
-            {HANDLE_LABEL[h]}
-          </Badge>
-        ) : null}
-        <div className="nodrag nopan pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1" style={{ left: labelX, top: labelY }}>
+        <div className="nodrag nopan pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1" style={{ left: targetX, top: midY }}>
+          {h ? (
+            <Badge variant="secondary" className="rounded-full border-border font-normal text-muted-foreground">
+              {HANDLE_LABEL[h]}
+            </Badge>
+          ) : null}
           {!actions.readOnly ? (
             <AddMenu label="Add a step here" noEnd onPick={(t) => actions.insertOn(id, t)}>
               <Button
                 variant="outline"
                 size="icon-xs"
-                className="size-5 rounded-full text-muted-foreground opacity-0 transition-opacity group-hover/flow:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                className={cn(
+                  "size-5 rounded-full text-muted-foreground opacity-0 transition-opacity group-hover/flow:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100",
+                  h && "absolute left-full ml-1",
+                )}
                 aria-label="Add a step here"
               >
                 <Plus />

@@ -44,8 +44,9 @@ export const WQL_CHART_VALUES = WQL_CHARTS.map((c) => c.value) as [WqlChart, ...
 /** Groups that are weeks: shown in date order, not by size. */
 export const TIME_GROUPS: readonly WqlGroup[] = ["due_week", "created_week", "done_week"];
 
-export type GroupPart = { key: string; label: string; color?: string | null; value: number };
-export type GroupRow = { key: string; label: string; color?: string | null; value: number; tickets: number; parts?: GroupPart[] };
+/** tone "good" marks finished work (Done), drawn in green; everything else uses one colour family. */
+export type GroupPart = { key: string; label: string; color?: string | null; tone?: "good" | null; value: number };
+export type GroupRow = { key: string; label: string; color?: string | null; tone?: "good" | null; value: number; tickets: number; parts?: GroupPart[] };
 export type GroupAnswer = {
   group: WqlGroup;
   measure: WqlMeasure;

@@ -18,9 +18,8 @@ import { usePeople } from "@/lib/client/hooks";
 import { ApiClientError, get } from "@/lib/client/api";
 import { formatPlainDate } from "@/lib/shared/dates";
 import type { DashboardWidget } from "@/lib/shared/dashboard-widgets";
-import { highlight } from "@/lib/shared/wql/suggest";
 import { TIME_GROUPS, WQL_CHARTS, WQL_GROUPS, WQL_MEASURES, type GroupAnswer, type WqlChart, type WqlGroup, type WqlMeasure } from "@/lib/shared/wql/group";
-import { PIECE_CLASS, WqlInput } from "./wql-input";
+import { WqlInput } from "./wql-input";
 import { useValueSource, useWqlNames } from "./values";
 
 export const DEFAULT_CHART_WQL = "statusCategory != Done";
@@ -30,8 +29,11 @@ export function chartOf(w: DashboardWidget): { wql: string; by: WqlGroup; measur
   return { wql: w.wql?.trim() || DEFAULT_CHART_WQL, by: w.by ?? "status", measure: w.measure ?? "count", chart: w.chart ?? "bar", split: w.chart === "stacked" ? (w.split ?? "status") : undefined };
 }
 
-const PALETTE = ["var(--chart-1)", "var(--tone-blue)", "var(--chart-3)", "var(--tone-green)", "var(--tone-yellow)", "var(--tone-pink)", "var(--tone-cyan)", "var(--tone-red)", "var(--chart-2)"];
-const colorAt = (i: number, own?: string | null) => own || PALETTE[i % PALETTE.length];
+/** One colour family: shades of the main chart colour; finished work (tone "good") in green. */
+const SHADES = [100, 72, 50, 34, 22].map((p) => (p === 100 ? "var(--chart-1)" : `color-mix(in oklab, var(--chart-1) ${p}%, var(--card))`));
+const colorAt = (i: number, tone?: "good" | null) => {
+  return tone === "good" ? "var(--tone-green)" : SHADES[i % SHADES.length];
+};
 
 export function useWqlGroup(wql: string, by: WqlGroup, measure: WqlMeasure, split?: WqlGroup) {
   return useQuery({
@@ -51,7 +53,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
   if (chart === "number") {
     return (
       <div className="flex flex-col items-start justify-center py-2">
-        <span className="text-4xl font-semibold tabular-nums">{unit(measure, data.total)}</span>
+        <span className="text-5xl font-semibold tracking-tight tabular-nums">{unit(measure, data.total)}</span>
         <span className="mt-1 text-xs text-muted-foreground">{data.matched === 1 ? "1 ticket" : `${data.matched} tickets`}</span>
       </div>
     );
@@ -80,7 +82,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
     );
   }
   if (chart === "donut" || chart === "pie") {
-    const config: ChartConfig = Object.fromEntries(rows.map((r, i) => [r.key, { label: r.label, color: colorAt(i, r.color) }]));
+    const config: ChartConfig = Object.fromEntries(rows.map((r, i) => [r.key, { label: r.label, color: colorAt(i, r.tone) }]));
     const top = rows.slice(0, 8);
     return (
       <div className="flex items-center gap-4">
@@ -88,7 +90,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
           <PieChart>
             <ChartTooltip content={<ChartTooltipContent nameKey="key" hideLabel />} />
             <Pie data={top} dataKey="value" nameKey="key" innerRadius={chart === "pie" ? 0 : "58%"} outerRadius="95%" strokeWidth={2} isAnimationActive={false}>
-              {top.map((r, i) => <Cell key={r.key} fill={colorAt(i, r.color)} />)}
+              {top.map((r, i) => <Cell key={r.key} fill={colorAt(i, r.tone)} />)}
             </Pie>
           </PieChart>
         </ChartContainer>
@@ -96,7 +98,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
           <ul className="min-w-0 flex-1 space-y-1 text-xs">
             {top.map((r, i) => (
               <li key={r.key} className="flex items-center gap-2">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: colorAt(i, r.color) }} />
+                <span className="size-2 shrink-0 rounded-full" style={{ background: colorAt(i, r.tone) }} />
                 <span className="min-w-0 flex-1 truncate">{r.label}</span>
                 <span className="tabular-nums text-muted-foreground">{r.value}</span>
               </li>
@@ -110,7 +112,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
     const rowsShown = rows.slice(0, 16);
     const series = chart === "stacked" ? (data.series ?? []) : [];
     const config: ChartConfig = chart === "stacked"
-      ? Object.fromEntries(series.map((p, i) => [`s${i}`, { label: p.label, color: colorAt(i, p.color) }]))
+      ? Object.fromEntries(series.map((p, i) => [`s${i}`, { label: p.label, color: colorAt(i, p.tone) }]))
       : { value: { label: WQL_MEASURES.find((m) => m.value === measure)?.label, color: "var(--chart-1)" } };
     const points = rowsShown.map((r) => ({
       label: isTime ? formatPlainDate(r.key) : r.label,
@@ -120,20 +122,24 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
       <div>
         <ChartContainer config={config} className="aspect-auto h-52 w-full">
           <BarChart data={points} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-            <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.6} />
+            <CartesianGrid vertical={false} strokeOpacity={0.35} />
             <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={8} fontSize={11} interval="preserveStartEnd" />
             <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} fontSize={11} />
             <ChartTooltip content={<ChartTooltipContent />} />
             {chart === "stacked"
-              ? series.map((p, i) => <Bar key={p.key} dataKey={`s${i}`} stackId="a" fill={`var(--color-s${i})`} radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />)
-              : <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+              ? series.map((p, i) => <Bar key={p.key} dataKey={`s${i}`} stackId="a" fill={`var(--color-s${i})`} radius={i === series.length - 1 ? [6, 6, 0, 0] : 0} maxBarSize={32} isAnimationActive={false} />)
+              : (
+                <Bar dataKey="value" fill="var(--color-value)" radius={[6, 6, 0, 0]} maxBarSize={32} isAnimationActive={false}>
+                  {rowsShown.map((r) => <Cell key={r.key} fill={r.tone === "good" ? "var(--tone-green)" : "var(--color-value)"} />)}
+                </Bar>
+              )}
           </BarChart>
         </ChartContainer>
         {chart === "stacked" && !compact ? (
           <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {series.map((p, i) => (
               <li key={p.key} className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full" style={{ background: colorAt(i, p.color) }} /> {p.label}
+                <span className="size-2 rounded-full" style={{ background: colorAt(i, p.tone) }} /> {p.label}
               </li>
             ))}
           </ul>
@@ -147,11 +153,11 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
     return (
       <ChartContainer config={config} className="aspect-auto h-48 w-full">
         <AreaChart data={points} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.6} />
+          <CartesianGrid vertical={false} strokeOpacity={0.35} />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} fontSize={11} />
           <YAxis tickLine={false} axisLine={false} width={36} allowDecimals={false} fontSize={11} />
           <ChartTooltip content={<ChartTooltipContent />} />
-          <Area dataKey="value" type="monotone" stroke="var(--color-value)" strokeWidth={2} fill="var(--color-value)" fillOpacity={chart === "area" ? 0.35 : 0} dot={chart === "line" ? { r: 2.5 } : false} isAnimationActive={false} />
+          <Area dataKey="value" type="monotone" stroke="var(--color-value)" strokeWidth={2} fill="var(--color-value)" fillOpacity={chart === "area" ? 0.18 : 0} dot={chart === "line" ? { r: 2.5 } : false} isAnimationActive={false} />
         </AreaChart>
       </ChartContainer>
     );
@@ -166,7 +172,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{unit(measure, r.value)}</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${r.label}: ${r.value}`}>
-            <span className="block h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: colorAt(i, r.color) }} />
+            <span className="block h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: colorAt(i, r.tone) }} />
           </div>
         </li>
       ))}
@@ -184,9 +190,9 @@ export function WqlChartWidget({ w, label }: { w: DashboardWidget; label: string
     <Widget
       title={label}
       description={
-        <span className="block truncate font-mono text-xs" title={c.wql}>
-          {highlight(c.wql).map((p, i) => <span key={i} className={PIECE_CLASS[p.kind]}>{p.text}</span>)}
-          {c.chart !== "number" ? <span className="font-sans text-muted-foreground"> · by {groupName}</span> : null}
+        <span className="block truncate" title={c.wql}>
+          {res.data ? `${res.data.matched === 1 ? "1 ticket" : `${res.data.matched} tickets`}` : "Tickets"}
+          {c.chart !== "number" ? ` · by ${groupName}` : ""}
         </span>
       }
       refreshing={res.isFetching && !res.isLoading}

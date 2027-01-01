@@ -498,21 +498,18 @@
 
 /* The automations canvas (React Flow): our colours in light and dark. */
 @layer components {
-  .wl-flow .react-flow { --xy-background-color: transparent; --xy-background-pattern-color: color-mix(in oklab, var(--foreground) 12%, transparent); background: color-mix(in oklab, var(--muted) 30%, var(--background)); }
+  .wl-flow { --wl-edge: color-mix(in oklab, var(--foreground) 28%, transparent); }
+  .wl-flow .react-flow { --xy-background-color: transparent; --xy-background-pattern-color: color-mix(in oklab, var(--foreground) 16%, transparent); background: color-mix(in oklab, var(--muted) 45%, var(--background)); }
   .wl-flow .react-flow__viewport { text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; }
-  .wl-flow .wl-edge { stroke: color-mix(in oklab, var(--foreground) 22%, transparent); stroke-width: 1.25; }
-  .wl-flow .wl-edge-selected { stroke: color-mix(in oklab, var(--foreground) 60%, transparent); stroke-width: 1.75; }
-  .wl-flow .wl-edge-running { stroke: var(--tone-green); stroke-dasharray: 6 4; animation: wl-dash 0.8s linear infinite; }
+  .wl-flow .wl-edge { stroke: var(--wl-edge); stroke-width: 1.25; }
+  .wl-flow .wl-edge-selected { stroke: var(--foreground); stroke-width: 1.75; }
+  .wl-flow .wl-edge-running { stroke: var(--tone-green); stroke-width: 1.75; stroke-dasharray: 6 4; animation: wl-dash 0.8s linear infinite; }
   @keyframes wl-dash { to { stroke-dashoffset: -20; } }
-  .wl-flow .wl-handle { width: 8px; height: 8px; border: 1.5px solid var(--card); background: color-mix(in oklab, var(--foreground) 28%, transparent); opacity: 0; transition: opacity 120ms; }
+  @media (prefers-reduced-motion: reduce) { .wl-flow .wl-edge-running { animation: none; } }
+  .wl-flow .wl-handle { width: 8px; height: 8px; border: 1.5px solid var(--card); background: var(--wl-edge); opacity: 0; transition: opacity 120ms; }
   .wl-flow .react-flow__node:hover .wl-handle, .wl-flow .react-flow__node.selected .wl-handle, .wl-flow .react-flow__handle.connectingfrom, .wl-flow .react-flow.connecting .wl-handle { opacity: 1; }
   .wl-flow .wl-handle:hover, .wl-flow .react-flow__handle.connectingfrom { background: var(--foreground); }
-  .wl-flow .react-flow__controls { box-shadow: none; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--card); }
-  .wl-flow .react-flow__controls-button { background: var(--card); border-bottom: 1px solid var(--border); color: var(--muted-foreground); width: 28px; height: 28px; }
-  .wl-flow .react-flow__controls-button:hover, .wl-flow .react-flow__controls-button[aria-pressed="true"] { background: var(--accent); color: var(--foreground); }
-  .wl-flow .react-flow__controls-button svg { fill: currentColor; max-width: 12px; max-height: 12px; }
-  .wl-flow .react-flow__controls-button svg[class*="lucide"] { fill: none; stroke: currentColor; max-width: 14px; max-height: 14px; }
   .wl-flow .wl-minimap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-  .wl-flow .react-flow__minimap-mask { stroke: color-mix(in oklab, var(--foreground) 30%, transparent); stroke-width: 1; }
+  .wl-flow .react-flow__minimap-mask { stroke: var(--wl-edge); stroke-width: 1; }
   .wl-flow .react-flow__node.selected, .wl-flow .react-flow__node:focus-visible { outline: none; }
 }

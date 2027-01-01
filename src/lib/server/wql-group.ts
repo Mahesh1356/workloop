@@ -31,7 +31,7 @@ const CATEGORY: Record<string, string> = { todo: "To do", in_progress: "In progr
 const PRIORITY: Record<string, string> = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low", none: "No priority" };
 const NONE = "__none";
 
-type Named = { id: string; name: string; color?: string | null };
+type Named = { id: string; name: string; color?: string | null; category?: string | null };
 async function names(db: Db, table: string, ids: string[], cols = "id,name,color"): Promise<Map<string, Named>> {
   if (!ids.length) return new Map();
   const out = new Map<string, Named>();
@@ -43,24 +43,26 @@ async function names(db: Db, table: string, ids: string[], cols = "id,name,color
   return out;
 }
 
-type Keyer = { keysOf: (x: Row) => string[]; labelOf: (k: string) => { label: string; color?: string | null } };
+type Label = { label: string; color?: string | null; tone?: "good" | null };
+type Keyer = { keysOf: (x: Row) => string[]; labelOf: (k: string) => Label };
 
 /** Which key(s) each ticket falls under for one grouping, and how each key is named. */
 async function keyer(db: Db, rows: Row[], group: WqlGroup): Promise<Keyer> {
   let keysOf: (x: Row) => string[] = () => [NONE];
-  let labelOf: (k: string) => { label: string; color?: string | null } = (k) => ({ label: k });
+  let labelOf: (k: string) => Label = (k) => ({ label: k });
   const uniq = (f: (x: Row) => string | null) => [...new Set(rows.map(f).filter((v): v is string => !!v))];
   switch (group) {
     case "status": {
-      const m = await names(db, "statuses", uniq((x) => x.status_id));
+      const m = await names(db, "statuses", uniq((x) => x.status_id), "id,name,color,category");
       keysOf = (x) => [m.get(x.status_id)?.name ?? "Unknown"];
       const color = new Map([...m.values()].map((s) => [s.name, s.color]));
-      labelOf = (k) => ({ label: k, color: color.get(k) });
+      const done = new Set([...m.values()].filter((s) => s.category === "done").map((s) => s.name));
+      labelOf = (k) => ({ label: k, color: color.get(k), tone: done.has(k) ? "good" : null });
       break;
     }
     case "status_category":
       keysOf = (x) => [x.status_category];
-      labelOf = (k) => ({ label: CATEGORY[k] ?? k });
+      labelOf = (k) => ({ label: CATEGORY[k] ?? k, tone: k === "done" ? "good" : null });
       break;
     case "priority": {
       const m = await names(db, "project_priorities", uniq((x) => x.priority_id));

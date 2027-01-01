@@ -85,6 +85,25 @@ export function groupText(g: ConditionGroup, l: Lookup): string {
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /** One line under a step's title on the canvas. */
+/** Smart values like {{ticket.key}} read as plain words on the canvas; the raw text stays in the step's settings. */
+const SMART_WORDS: Record<string, string> = {
+  "ticket.key": "the ticket",
+  "ticket.title": "the ticket's title",
+  "ticket.url": "the ticket link",
+  "ticket.status": "its status",
+  "ticket.assignee": "the assignee",
+  "approval.by": "the approver",
+  "approval.note": "their note",
+  "actor.name": "the person",
+  "project.name": "the project",
+};
+export function plainWords(text: string): string {
+  return text
+    .replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, key: string) => SMART_WORDS[key] ?? key.split(".").pop()!.replace(/_/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function nodeSummary(n: FlowNode, l: Lookup): string {
   switch (n.type) {
     case "trigger": {
@@ -119,7 +138,7 @@ export function nodeSummary(n: FlowNode, l: Lookup): string {
     case "branch":
       return `If ${groupText(n.conditions, l)}`;
     case "approval":
-      return `Ask ${personText(n.approval.approver, l)}: ${n.approval.question}`;
+      return `Ask ${personText(n.approval.approver, l)} to approve`;
     case "wait":
       return n.wait.mode === "duration" ? `Wait ${n.wait.amount ?? "?"} ${n.wait.unit ?? ""}` : `Until ${groupText(n.wait.conditions ?? { match: "all", rules: [] }, l)}`;
     case "end":
@@ -142,9 +161,9 @@ export function nodeSummary(n: FlowNode, l: Lookup): string {
         case "remove_labels":
           return `Remove ${list(a.labelIds.map(l.label), "labels")}`;
         case "comment":
-          return a.text;
+          return `Comment: ${plainWords(a.text)}`;
         case "create_item":
-          return `${a.asSubtask ? "Sub-task" : "Ticket"}: ${a.title}`;
+          return `${a.asSubtask ? "Sub-task" : "Ticket"}: ${plainWords(a.title)}`;
         case "move_sprint":
           return a.mode === "backlog" ? "To the backlog" : a.mode === "active" ? "To the running sprint" : a.mode === "next" ? "To the next sprint" : `To ${a.sprintId ? (l.sprint(a.sprintId) ?? "a sprint") : "?"}`;
         case "move_unfinished":
@@ -152,9 +171,9 @@ export function nodeSummary(n: FlowNode, l: Lookup): string {
         case "add_watchers":
           return list(a.people.map((p) => personText(p, l)), "nobody");
         case "notify":
-          return `${list(a.people.map((p) => personText(p, l)), "nobody")}: ${a.message}`;
+          return `Tell ${list(a.people.map((p) => personText(p, l)), "nobody")}`;
         case "post_channel":
-          return `${l.channel(a.channelId) ?? "A channel"}: ${a.message}`;
+          return `Post in ${l.channel(a.channelId) ?? "a channel"}`;
         case "webhook":
           try {
             return `POST to ${new URL(a.url).host}`;

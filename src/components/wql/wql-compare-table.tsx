@@ -7,7 +7,6 @@ import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, Columns3, GitCompareA
 import { Widget, WidgetError } from "@/components/dashboard/widgets";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,6 +63,46 @@ function Dot({ color }: { color: string }) {
   return <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />;
 }
 
+/** Two totals side by side, a bar that shows their share, and the change in words. */
+function TotalsCompare({ a, b, labelA, labelB, qa, qb, unit }: { a: number; b: number; labelA: string; labelB: string; qa: string; qb: string; unit: string }) {
+  const sum = a + b;
+  const diff = a - b;
+  return (
+    <div className="flex flex-1 flex-col justify-center gap-5">
+      <div className="grid grid-cols-2 divide-x">
+        {[
+          { name: labelA, v: a, q: qa, color: A_COLOR },
+          { name: labelB, v: b, q: qb, color: B_COLOR },
+        ].map((side, i) => (
+          <Link key={i} href={`/search?wql=${encodeURIComponent(side.q)}`} className={cn("group/side rounded-md py-1", i === 0 ? "pr-4" : "pl-4")}>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Dot color={side.color} /> {side.name}
+            </div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="text-5xl font-semibold tracking-tight tabular-nums group-hover/side:underline">{side.v}</span>
+              <span className="text-xs text-muted-foreground">{unit}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+      <div className="space-y-2">
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+          {sum ? (
+            <>
+              <span className="h-full" style={{ width: `${(a / sum) * 100}%`, background: A_COLOR }} />
+              <span className="h-full" style={{ width: `${(b / sum) * 100}%`, background: B_COLOR }} />
+            </>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Change a={a} b={b} />
+          <span>{diff === 0 ? `The same as ${labelB.toLowerCase()}` : `${Math.abs(diff)} ${diff > 0 ? "more" : "fewer"} than ${labelB.toLowerCase()}`}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Two queries side by side: two big numbers and the change, or person by person with two bars each. */
 export function WqlCompareWidget({ w, label }: { w: DashboardWidget; label: string }) {
   const c = compareOf(w);
@@ -82,37 +121,15 @@ export function WqlCompareWidget({ w, label }: { w: DashboardWidget; label: stri
   }, [c.by, qa.data, qb.data, w.size]);
   const max = Math.max(1, ...rows.flatMap((r) => [r.a, r.b]));
   return (
-    <Widget title={label} description={<span>{c.labelA} <span className="text-muted-foreground/70">vs</span> {c.labelB}{c.by ? ` · by ${WQL_GROUPS.find((g) => g.value === c.by)?.label.toLowerCase()}` : ""}</span>} refreshing={(qa.isFetching || qb.isFetching) && !loading}>
-      <div data-testid="wql-compare">
+    <Widget title={label} description={<span>{c.labelA} <span className="text-muted-foreground/70">vs</span> {c.labelB}{c.by ? ` · by ${WQL_GROUPS.find((g) => g.value === c.by)?.label.toLowerCase()}` : ""}</span>} refreshing={(qa.isFetching || qb.isFetching) && !loading} fill>
+      <div data-testid="wql-compare" className="flex min-h-0 flex-1 flex-col">
         {loading ? (
           <Skeleton className="h-28 w-full" />
         ) : error ? (
           error instanceof ApiClientError && error.status === 400 ? <p className="text-sm text-destructive">{error.message} Choose Customise, then the compare button, to fix it.</p> : <WidgetError error={error} />
         ) : qa.data && qb.data ? (
           !c.by ? (
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { name: c.labelA, v: qa.data.total, q: c.a, color: A_COLOR },
-                { name: c.labelB, v: qb.data.total, q: c.b, color: B_COLOR },
-              ].map((side, i) => (
-                <Link key={i} href={`/search?wql=${encodeURIComponent(side.q)}`} className="rounded-xl">
-                  <Card className="gap-1 py-3 shadow-none transition-colors hover:bg-accent/50">
-                    <CardHeader className="px-3">
-                      <CardDescription className="flex items-center gap-1.5 text-xs">
-                        <Dot color={side.color} /> {side.name}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="px-3">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-3xl font-semibold tabular-nums">{side.v}</span>
-                        {i === 0 ? <Change a={qa.data.total} b={qb.data.total} /> : null}
-                      </div>
-                      <div className="text-xs text-muted-foreground">{unit}</div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
-            </div>
+            <TotalsCompare a={qa.data.total} b={qb.data.total} labelA={c.labelA} labelB={c.labelB} qa={c.a} qb={c.b} unit={unit ?? ""} />
           ) : rows.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">No tickets match.</p>
           ) : (
@@ -224,7 +241,7 @@ export function WqlTableWidget({ w, label }: { w: DashboardWidget; label: string
   if (sort) items.sort((x, y) => { const a = valueOf(x, sort.col); const b = valueOf(y, sort.col); return (a < b ? -1 : a > b ? 1 : 0) * (sort.asc ? 1 : -1); });
   const open = `/search?wql=${encodeURIComponent(q)}`;
   return (
-    <Widget title={label} description={<span className="block truncate font-mono text-xs" title={q}>{q}</span>} refreshing={res.isFetching && !res.isLoading} actions={<Button asChild variant="ghost" size="sm" className="h-7 text-xs"><Link href={open}>Open all</Link></Button>}>
+    <Widget title={label} description={<span className="block truncate" title={q}>{d?.kind === "ticket" ? `${items.length === 1 ? "1 ticket" : `${items.length} tickets`}` : "Tickets"}</span>} refreshing={res.isFetching && !res.isLoading} actions={<Button asChild variant="ghost" size="sm" className="h-7 text-xs"><Link href={open}>Open all</Link></Button>}>
       <div data-testid="wql-table" className="-mx-1 overflow-x-auto">
         {res.isLoading ? (
           <Skeleton className="h-40 w-full" />
