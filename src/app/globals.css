@@ -499,6 +499,9 @@
 /* The automations canvas (React Flow): our colours in light and dark. */
 @layer components {
   body:has([data-wl-panel-open]) [data-testid="ask-ai"] { display: none !important; }
+  /* Step icon tiles: a soft wash of the step colour with the icon in the full colour. */
+  .wl-tile { background-color: color-mix(in oklab, var(--tint) 13%, transparent); color: var(--tint); }
+  .dark .wl-tile { background-color: color-mix(in oklab, var(--tint) 22%, transparent); color: color-mix(in oklab, var(--tint) 85%, white); }
   .wl-flow { --wl-edge: color-mix(in oklab, var(--foreground) 28%, transparent); }
   .wl-flow .react-flow { --xy-background-color: transparent; --xy-background-pattern-color: color-mix(in oklab, var(--foreground) 24%, transparent); background: color-mix(in oklab, var(--muted) 80%, var(--background)); }
   .dark .wl-flow .react-flow { --xy-background-pattern-color: color-mix(in oklab, var(--foreground) 16%, transparent); background: color-mix(in oklab, var(--muted) 35%, var(--background)); }

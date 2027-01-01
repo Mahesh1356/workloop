@@ -1,7 +1,7 @@
 "use client";
 
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Background,
@@ -33,6 +33,8 @@ import {
   Minus,
   Plus,
   Check,
+  Redo2,
+  Undo2,
   MoreHorizontal,
   Save,
   Sparkles,
@@ -66,7 +68,7 @@ import { useProjectForms } from "@/components/forms/hooks";
 import { HANDLES, autoLayout, checkGraph, ghostId, layoutPositions, newNodeId, nodeTitle, triggerOf, type FlowGraph, type FlowNode, type GraphProblem, type NodeType } from "@/lib/shared/automations/graph";
 import { nodeSummary, type Lookup } from "./describe";
 import { useDeleteFlow, useDraftAction, useDryRun, useFlow, useNewHookAddress, useSaveAsTemplate, useSaveFlow, type RunStep } from "./hooks";
-import { NodeSettings, Section, defaultAction, type Options } from "./node-settings";
+import { ActionKindPicker, NodeSettings, defaultAction, type Options } from "./node-settings";
 import { ADDABLE, AddEdge, CanvasContext, GhostSlot, PALETTE_NAME, StepCard, TYPE_META, TypeIcon, type CanvasNode, type GhostNode, type AddEdgeType, type CanvasActions } from "./canvas-parts";
 import { RunsPanel, StepList } from "./runs";
 
@@ -239,11 +241,66 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
     [shown, selectedEdge, readOnly, stepStatus],
   );
 
+  // Undo and redo: every change to the steps is kept (typing in a field counts as one change
+  // per pause). History lasts while the page is open, across saves; undoing marks the flow unsaved.
+  const history = useRef<{ past: FlowGraph[]; future: FlowGraph[]; at: number }>({ past: [], future: [], at: 0 });
+  const [counts, setCounts] = useState({ undo: 0, redo: 0 });
+  const bump = () => setCounts({ undo: history.current.past.length, redo: history.current.future.length });
   const edit = useCallback((fn: (g: FlowGraph) => FlowGraph) => {
-    setGraph((g) => (g ? fn(g) : g));
+    setGraph((g) => {
+      if (!g) return g;
+      const next = fn(g);
+      if (next !== g) {
+        const h = history.current;
+        const now = Date.now();
+        if (now - h.at > 700 || !h.past.length) h.past = [...h.past.slice(-99), g];
+        h.at = now;
+        h.future = [];
+      }
+      return next;
+    });
     setDirty(true);
     setServerProblems([]);
+    queueMicrotask(bump);
   }, []);
+  const undo = useCallback(() => {
+    const h = history.current;
+    setGraph((g) => {
+      const prev = h.past[h.past.length - 1];
+      if (!g || !prev) return g;
+      h.past = h.past.slice(0, -1);
+      h.future = [g, ...h.future];
+      h.at = 0;
+      return prev;
+    });
+    setDirty(true);
+    queueMicrotask(bump);
+  }, []);
+  const redo = useCallback(() => {
+    const h = history.current;
+    setGraph((g) => {
+      const next = h.future[0];
+      if (!g || !next) return g;
+      h.future = h.future.slice(1);
+      h.past = [...h.past, g];
+      h.at = 0;
+      return next;
+    });
+    setDirty(true);
+    queueMicrotask(bump);
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
 
   const onNodesChange = useCallback(
     (set: NodeChangeset<CanvasNode>) => {
@@ -416,7 +473,6 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
   }
 
   const selNode = shown.nodes.find((n) => n.id === selected) ?? null;
-  const selFree = selNode ? HANDLES[selNode.type].filter((h) => !shown.edges.some((e) => e.source === selNode.id && (e.sourceHandle ?? null) === h)) : [];
   const trig = triggerOf(shown);
   const hookUrl = newHook ? `${typeof window !== "undefined" ? window.location.origin : ""}/api/v1/automations/hooks/${newHook}` : null;
   const allProblems = [...problems, ...serverProblems.filter((p) => !problems.some((q) => q.message === p.message))];
@@ -633,7 +689,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   maxZoom={1.5}
                 >
                   <Background variant={BackgroundVariant.Dots} gap={16} size={1.4} />
-                  <FlowToolbar readOnly={readOnly} onTidy={tidy} showMap={showMap} onToggleMap={() => setShowMap((v) => !v)} />
+                  <FlowToolbar readOnly={readOnly} onTidy={tidy} showMap={showMap} onToggleMap={() => setShowMap((v) => !v)} onUndo={undo} onRedo={redo} canUndo={!readOnly && counts.undo > 0} canRedo={!readOnly && counts.redo > 0} />
                   {showMap ? <MiniMap
                     position="bottom-left"
                     pannable
@@ -673,7 +729,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
             {/* About this flow, tucked away in the corner. */}
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="icon-sm" className="absolute top-3 right-3 z-10 bg-card" aria-label="About this flow" style={{ right: dryResult || selNode ? "21rem" : undefined }}>
+                <Button variant="outline" size="icon-sm" className="absolute top-3 right-3 z-10 bg-card" aria-label="About this flow" style={{ right: dryResult || selNode ? (selNode ? "23rem" : "21rem") : undefined }}>
                   <Info />
                 </Button>
               </PopoverTrigger>
@@ -710,36 +766,36 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                 </ScrollArea>
               </aside>
             ) : selNode ? (
-              <aside className="flex w-80 shrink-0 flex-col border-l bg-background" data-wl-panel-open>
-                <div className="flex items-start gap-3 border-b px-4 py-3">
-                  <TypeIcon type={selNode.type} className="mt-0.5 size-8" />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-sm font-semibold">{nodeTitle(selNode)}</h2>
-                    <p className="line-clamp-2 text-xs text-muted-foreground">{selNode.type === "trigger" ? "Starts the flow" : `Step ${stepIndex.get(selNode.id) ?? ""} · ${TYPE_META[selNode.type].short}`}</p>
+              <aside className="flex w-[22rem] shrink-0 flex-col border-l bg-background" data-wl-panel-open style={{ "--tint": TYPE_META[selNode.type].tint } as React.CSSProperties}>
+                {/* Header in the step's colour: its icon, its name (click to rename) and what it does. */}
+                <div className="border-b bg-[color-mix(in_oklab,var(--tint)_7%,var(--background))] px-4 pt-3.5 pb-3">
+                  <div className="flex items-start gap-3">
+                    <TypeIcon type={selNode.type} className="mt-0.5 size-9 [&_svg]:size-[18px]" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] font-medium text-muted-foreground">{selNode.type === "trigger" ? "Trigger" : `Step ${stepIndex.get(selNode.id) ?? ""} · ${TYPE_META[selNode.type].label}`}</div>
+                      <Input
+                        value={selNode.label ?? ""}
+                        placeholder={nodeTitle({ ...selNode, label: undefined } as FlowNode)}
+                        disabled={readOnly}
+                        onChange={(e) => edit((g) => ({ ...g, nodes: g.nodes.map((x) => (x.id === selNode.id ? ({ ...x, label: e.target.value || undefined } as FlowNode) : x)) }))}
+                        className="-ml-1.5 h-8 border-transparent bg-transparent px-1.5 text-base font-semibold shadow-none placeholder:text-foreground hover:border-input focus-visible:border-primary/60 focus-visible:bg-background focus-visible:ring-primary/15 dark:bg-transparent"
+                        aria-label="Step name"
+                      />
+                    </div>
+                    <Button variant="ghost" size="icon-xs" onClick={() => setSelected(null)} aria-label="Close">
+                      <X />
+                    </Button>
                   </div>
-                  <Button variant="ghost" size="icon-xs" onClick={() => setSelected(null)} aria-label="Close">
-                    <X />
-                  </Button>
+                  <div className="mt-2 flex items-center gap-2 pl-12">
+                    {selNode.type === "action" ? (
+                      <ActionKindPicker a={selNode.action} o={options} disabled={readOnly} onChange={(a) => edit((g) => ({ ...g, nodes: g.nodes.map((x) => (x.id === selNode.id ? ({ ...x, action: a } as FlowNode) : x)) }))} />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">{TYPE_META[selNode.type].hint}</span>
+                    )}
+                  </div>
                 </div>
                 <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
                   <NodeSettings node={selNode} o={options} triggerKind={trig?.kind} disabled={readOnly} onChange={(n) => edit((g) => ({ ...g, nodes: g.nodes.map((x) => (x.id === n.id ? n : x)) }))} />
-                  {!readOnly && selFree.length ? (
-                    <Section title="Add the next step">
-                      <div className="grid grid-cols-2 gap-1">
-                        {ADDABLE.flatMap((g) => g.types).map((t) => {
-                          const Icon = TYPE_META[t].icon;
-                          return (
-                            <Button key={t} variant="ghost" size="sm" className="h-9 min-w-0 justify-start gap-2 px-2 font-normal" onClick={() => addAfter(selNode.id, selFree[0], t)}>
-                              <span className="flex size-6 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">
-                                <Icon className="size-3.5" />
-                              </span>
-                              <span className="truncate">{PALETTE_NAME[t]}</span>
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    </Section>
-                  ) : null}
                 </ScrollArea>
                 {!readOnly && selNode.type !== "trigger" ? (
                   <div className="border-t px-4 py-2.5">
@@ -776,13 +832,14 @@ function ghostNodes(g: FlowGraph): GhostNode[] {
 }
 
 /** The floating toolbar under the canvas: zoom, fit, tidy and the map. */
-function FlowToolbar({ readOnly, onTidy, showMap, onToggleMap }: { readOnly: boolean; onTidy: () => void; showMap: boolean; onToggleMap: () => void }) {
+function FlowToolbar({ readOnly, onTidy, showMap, onToggleMap, onUndo, onRedo, canUndo, canRedo }: { readOnly: boolean; onTidy: () => void; showMap: boolean; onToggleMap: () => void; onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean }) {
   const { zoomIn, zoomOut, zoomTo, fitView } = useReactFlow();
   const { zoom } = useViewport();
-  const tool = (label: string, icon: React.ReactNode, onClick: () => void, pressed?: boolean) => (
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+  const tool = (label: string, icon: React.ReactNode, onClick: () => void, pressed?: boolean, disabled?: boolean) => (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant={pressed ? "secondary" : "ghost"} size="icon-xs" onClick={onClick} aria-label={label} aria-pressed={pressed}>
+        <Button variant={pressed ? "secondary" : "ghost"} size="icon-xs" onClick={onClick} aria-label={label} aria-pressed={pressed} disabled={disabled}>
           {icon}
         </Button>
       </TooltipTrigger>
@@ -792,6 +849,13 @@ function FlowToolbar({ readOnly, onTidy, showMap, onToggleMap }: { readOnly: boo
   return (
     <Panel position="bottom-center" className="mb-4!">
       <div className="flex items-center gap-0.5 rounded-xl border bg-card p-1 shadow-md">
+        {!readOnly ? (
+          <>
+            {tool(`Undo (${mac ? "⌘" : "Ctrl+"}Z)`, <Undo2 />, onUndo, false, !canUndo)}
+            {tool(`Redo (${mac ? "⇧⌘" : "Ctrl+Shift+"}Z)`, <Redo2 />, onRedo, false, !canRedo)}
+            <Separator orientation="vertical" className="mx-1 h-5!" />
+          </>
+        ) : null}
         {tool("Zoom out", <Minus />, () => void zoomOut({ duration: 200 }))}
         <Button variant="ghost" size="sm" className="h-7 w-14 px-0 text-xs tabular-nums" onClick={() => void zoomTo(1, { duration: 200 })} aria-label="Zoom to 100%">
           {Math.round(zoom * 100)}%

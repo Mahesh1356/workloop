@@ -25,7 +25,7 @@ export const TYPE_META: Record<NodeType, { icon: LucideIcon; label: string; hint
   action: { short: "Change, notify or post", tint: "var(--tone-blue)", icon: Play, label: "Do", hint: "Change the ticket, notify people, post to chat, call a webhook." },
   approval: { short: "Wait for a yes or no", tint: "var(--tone-violet)", icon: Hand, label: "Ask for approval", hint: "Wait for a person's yes or no." },
   wait: { short: "Pause for a time", tint: "var(--tone-cyan)", icon: Clock, label: "Wait", hint: "Wait for a time, or until the ticket matches." },
-  end: { short: "Stop the flow", tint: "var(--muted-foreground)", icon: CircleStop, label: "End", hint: "Stop the flow here." },
+  end: { short: "Stop the flow", tint: "var(--tone-slate, var(--muted-foreground))", icon: CircleStop, label: "End", hint: "Stop the flow here." },
 };
 
 /** The step types people add, in groups, for the palette and the "+" menus. */
@@ -67,12 +67,12 @@ export type GhostData = { parent: string; handle: string };
 export type GhostNode = Node<GhostData, "ghost">;
 export type CanvasNode = StepNode | GhostNode;
 
-/** A step type's icon on a small tile in its own colour (one of the theme's tones). */
+/** A step type's icon on a soft tile: a light wash of the step's colour with the icon in the full colour (the theme's .tint-square). */
 export function TypeIcon({ type, className }: { type: NodeType; className?: string }) {
   const M = TYPE_META[type];
   return (
-    <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-md text-white", className)} style={{ background: M.tint }}>
-      <M.icon className="size-3.5" />
+    <span className={cn("wl-tile flex size-7 shrink-0 items-center justify-center rounded-lg", className)} style={{ "--tint": M.tint } as React.CSSProperties}>
+      <M.icon className="size-4" />
     </span>
   );
 }
@@ -83,7 +83,7 @@ export function AddMenu({ onPick, noEnd, children, label }: { onPick: (t: Exclud
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent side="right" align="start" sideOffset={12} collisionPadding={16} className="w-72 overflow-hidden rounded-xl border p-0 shadow-xl">
+      <PopoverContent side="right" align="start" sideOffset={12} collisionPadding={16} className="w-80 overflow-hidden rounded-xl border p-0 shadow-xl">
         <Command>
           <CommandInput placeholder={label} />
           <CommandList className="max-h-80">
@@ -102,10 +102,10 @@ export function AddMenu({ onPick, noEnd, children, label }: { onPick: (t: Exclud
                       }}
                       className="gap-3 rounded-lg px-2 py-2 data-[selected=true]:bg-accent"
                     >
-                      <TypeIcon type={t} className="size-7" />
+                      <TypeIcon type={t} className="size-8" />
                       <div className="min-w-0">
                         <div className="text-sm font-medium">{PALETTE_NAME[t]}</div>
-                        <div className="truncate text-xs text-muted-foreground">{TYPE_META[t].short}</div>
+                        <div className="line-clamp-2 text-xs text-muted-foreground">{TYPE_META[t].short}</div>
                       </div>
                     </CommandItem>
                   ))}
