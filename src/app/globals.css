@@ -495,3 +495,22 @@
   .seg-item[aria-selected="true"], .seg-item[aria-checked="true"], .seg-item[aria-pressed="true"] { @apply bg-background text-foreground shadow-xs; }
   .dark .seg-item[aria-selected="true"], .dark .seg-item[aria-checked="true"], .dark .seg-item[aria-pressed="true"] { @apply bg-card; }
 }
+
+/* The automations canvas (React Flow): our colours in light and dark. */
+@layer components {
+  .wl-flow .react-flow { --xy-background-color: transparent; --xy-background-pattern-color: color-mix(in oklab, var(--foreground) 18%, transparent); background: color-mix(in oklab, var(--muted) 35%, var(--background)); }
+  .wl-flow .wl-edge { stroke: color-mix(in oklab, var(--foreground) 35%, transparent); stroke-width: 1.5; }
+  .wl-flow .wl-edge-selected { stroke: var(--primary); stroke-width: 2; }
+  .wl-flow .wl-edge-running { stroke: var(--tone-green); stroke-dasharray: 6 4; animation: wl-dash 0.8s linear infinite; }
+  @keyframes wl-dash { to { stroke-dashoffset: -20; } }
+  .wl-flow .wl-handle { width: 10px; height: 10px; border: 2px solid var(--card); background: color-mix(in oklab, var(--foreground) 45%, transparent); }
+  .wl-flow .wl-handle:hover, .wl-flow .react-flow__handle.connectingfrom { background: var(--primary); }
+  .wl-flow .react-flow__controls { box-shadow: none; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .wl-flow .react-flow__controls-button { background: var(--card); border-bottom: 1px solid var(--border); color: var(--muted-foreground); width: 28px; height: 28px; }
+  .wl-flow .react-flow__controls-button:hover { background: var(--accent); color: var(--foreground); }
+  .wl-flow .react-flow__controls-button svg { fill: currentColor; max-width: 12px; max-height: 12px; }
+  .wl-flow .react-flow__controls-button svg.lucide { fill: none; stroke: currentColor; }
+  .wl-flow .wl-minimap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .wl-flow .react-flow__minimap-mask { stroke: var(--primary); stroke-width: 1; }
+  .wl-flow .react-flow__node.selected, .wl-flow .react-flow__node:focus-visible { outline: none; }
+}

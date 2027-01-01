@@ -429,26 +429,66 @@ export function newNodeId(g: Pick<FlowGraph, "nodes">, type: NodeType): string {
 }
 
 /** Lay nodes out top to bottom when a flow comes without positions (AI-made flows). */
+/**
+ * Lays the flow out as a tree from the trigger: each step sits centred above the steps it
+ * leads to, branches side by side in the order of their exits (Yes before No). Steps that
+ * nothing reaches go in a row underneath.
+ */
+export const LAYOUT = { width: 280, gapX: 48, rowHeight: 170 } as const;
 export function autoLayout(g: FlowGraph): FlowGraph {
   const trigger = g.nodes.find((n) => n.type === "trigger");
   if (!trigger) return g;
-  const depth = new Map<string, number>([[trigger.id, 0]]);
-  const order: string[] = [trigger.id];
-  for (let i = 0; i < order.length; i++) {
-    const nid = order[i];
-    for (const e of g.edges.filter((x) => x.source === nid)) {
-      if (!depth.has(e.target)) {
-        depth.set(e.target, (depth.get(nid) ?? 0) + 1);
-        order.push(e.target);
-      }
+  const byId = new Map(g.nodes.map((n) => [n.id, n]));
+  const children = new Map<string, string[]>();
+  const seen = new Set<string>([trigger.id]);
+  const queue = [trigger.id];
+  // Breadth first, so a step reached by two paths belongs to the shallower one.
+  while (queue.length) {
+    const id = queue.shift()!;
+    const node = byId.get(id);
+    if (!node) continue;
+    const order = HANDLES[node.type];
+    const outs = g.edges
+      .filter((e) => e.source === id && byId.has(e.target))
+      .sort((a, b) => order.indexOf(a.sourceHandle ?? null) - order.indexOf(b.sourceHandle ?? null));
+    const kids: string[] = [];
+    for (const e of outs) {
+      if (seen.has(e.target)) continue;
+      seen.add(e.target);
+      kids.push(e.target);
+      queue.push(e.target);
     }
+    children.set(id, kids);
   }
-  const perRow = new Map<number, number>();
+  const unit = LAYOUT.width + LAYOUT.gapX;
+  const span = new Map<string, number>();
+  const measure = (id: string): number => {
+    const kids = children.get(id) ?? [];
+    const w = kids.length ? kids.reduce((n, k) => n + measure(k), 0) : 1;
+    span.set(id, w);
+    return w;
+  };
+  measure(trigger.id);
+  const pos = new Map<string, { x: number; y: number }>();
+  let maxDepth = 0;
+  const place = (id: string, left: number, depth: number) => {
+    maxDepth = Math.max(maxDepth, depth);
+    const w = span.get(id) ?? 1;
+    pos.set(id, { x: Math.round(left + (w * unit - unit) / 2), y: depth * LAYOUT.rowHeight });
+    let x = left;
+    for (const k of children.get(id) ?? []) {
+      place(k, x, depth + 1);
+      x += (span.get(k) ?? 1) * unit;
+    }
+  };
+  place(trigger.id, 0, 0);
+  // Centre the tree on the trigger's column, and put loose steps in a row below.
+  const shift = pos.get(trigger.id)!.x;
+  let loose = 0;
   const nodes = g.nodes.map((n) => {
-    const d = depth.get(n.id) ?? order.length;
-    const col = perRow.get(d) ?? 0;
-    perRow.set(d, col + 1);
-    return { ...n, position: { x: col * 300, y: d * 160 } } as FlowNode;
+    const p = pos.get(n.id);
+    if (p) return { ...n, position: { x: p.x - shift, y: p.y } } as FlowNode;
+    return { ...n, position: { x: loose++ * unit - shift, y: (maxDepth + 1) * LAYOUT.rowHeight } } as FlowNode;
   });
   return { ...g, nodes };
 }

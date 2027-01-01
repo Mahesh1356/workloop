@@ -285,7 +285,7 @@ export async function useTemplate(db: Db, projectId: string, userId: string, key
   const builtIn = findTemplate(key);
   if (builtIn) {
     const p = await templateProject(svc, projectId, builtIn.labels ?? []);
-    return createFlow(db, projectId, userId, { name: name ?? builtIn.name, description: builtIn.description, graph: builtIn.build(p), templateKey: builtIn.key, viaAi });
+    return createFlow(db, projectId, userId, { name: name ?? builtIn.name, description: builtIn.description, graph: autoLayout(builtIn.build(p)), templateKey: builtIn.key, viaAi });
   }
   if (!/^[0-9a-f-]{36}$/.test(key)) throw notFound("Template not found");
   const saved = await db.from("automation_templates").select("id,name,description,graph,source_project_id").eq("id", key).maybeSingle();
