@@ -250,6 +250,30 @@ describe("AI connection: every action, by token permission", () => {
     expect(one.data[0].body.properties.name).toBeTruthy();
   });
 
+  it("walks the API as a tree: groups, then one group's actions, then inputs", async () => {
+    const top = await tool(readOnly, "api_reference", {});
+    expect(top.isError).toBe(false);
+    const ids = top.data.groups.map((g: any) => g.group);
+    expect(ids).toEqual(expect.arrayContaining(["tickets", "docs", "planning", "projects"]));
+    expect(top.data.groups.every((g: any) => g.actions > 0)).toBe(true);
+    // The groups answer is small: no action list in it.
+    expect(JSON.stringify(top.data).length).toBeLessThan(4000);
+
+    const docs = await tool(readOnly, "api_reference", { group: "docs" });
+    expect(docs.data.actions.some((a: any) => a.path === "/docs/[id]/content" && a.method === "POST")).toBe(true);
+    expect(docs.data.actions.some((a: any) => a.path.startsWith("/projects"))).toBe(false);
+    const content = await tool(readOnly, "api_reference", { path: "/docs/[id]/content", method: "POST" });
+    expect(content.data[0].body.properties.content.description).toContain("tableRow");
+    // Ticket descriptions and comments carry the same guide.
+    const comment = await tool(readOnly, "api_reference", { path: "/items/[id]/comments", method: "POST" });
+    expect(JSON.stringify(comment.data[0].body)).toContain("tableRow");
+    const ticket = await tool(readOnly, "api_reference", { path: "/items/[id]", method: "PATCH" });
+    expect(JSON.stringify(ticket.data[0].body)).toContain("tableRow");
+
+    const wrong = await tool(readOnly, "api_reference", { group: "nope" });
+    expect(wrong.isError).toBe(true);
+  });
+
   it("runs any action through api_request, within the token's permissions", async () => {
     const label = await tool(full, "api_request", { method: "POST", path: `/projects/${key}/labels`, body: { name: "ai-made", color: "#64748b" } });
     expect(label.isError).toBe(false);
