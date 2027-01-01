@@ -146,7 +146,8 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
   );
 
   const shown = showDraft && flow?.draft_graph ? flow.draft_graph : graph;
-  const problems = useMemo(() => (shown ? checkGraph(shown) : []), [shown]);
+  // A new flow with just its trigger isn't a problem yet: the empty state says what to do.
+  const problems = useMemo(() => (shown ? checkGraph(shown).filter((p) => !(shown.nodes.length === 1 && p.message === "Connect the trigger to a next step")) : []), [shown]);
   const readOnly = !canManage || (showDraft && !!flow?.draft_graph);
   const stepStatus = useMemo(() => new Map((dryResult?.steps ?? []).map((s) => [s.node_id, s.status])), [dryResult]);
 
@@ -587,7 +588,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                       </ControlButton>
                     ) : null}
                   </Controls>
-                  <MiniMap
+                  {shown.nodes.length >= 4 ? <MiniMap
                     position="top-right"
                     pannable
                     zoomable
@@ -597,7 +598,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                     nodeColor={(n) => TYPE_META[(n.data as StepNode["data"]).node.type].tint}
                     maskColor="color-mix(in oklab, var(--background) 70%, transparent)"
                     style={{ width: 150, height: 100 }}
-                  />
+                  /> : null}
                   <FitOnce count={rfNodes.length} />
                 </ReactFlow>
               </CanvasContext.Provider>
