@@ -19,6 +19,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Personal access tokens now also work with the REST API (`/api/v1`) for scripts, n8n, Make and Zapier, with the same permissions and switches as the AI connection.
 - Chat and webhook channels can follow **Ticket changed (any field)** and **Ticket deleted**, and webhook bodies carry more ticket fields (id, type, labels, dates, points, sprint, parent, reporter).
 
+- The flow builder has undo and redo (the toolbar buttons, or Ctrl/⌘+Z and Ctrl/⌘+Shift+Z). History lasts while the page is open, across saves.
+- Dashboards are a free grid: in **Customise**, drag a widget by its handle and pull its corner or edges to any width and height. Each widget's place is saved. Phones show one column. AI tools can set a widget's size and place, and put new widgets in the first free gap.
+- Dashboard widgets **Compare** (two queries side by side) and **Table** (pick columns, sort), and more graph types: columns, stacked columns, area and pie.
+
 ### Changed
 
 - Notification settings have switches for due date reminders, approvals and automation notices.
