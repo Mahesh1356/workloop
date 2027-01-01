@@ -29,8 +29,12 @@ export function FlowList({ projectKey }: { projectKey: string }) {
   const counts = useMemo(() => new Map((data?.run_counts ?? []).map((c) => [c.rule_id, c])), [data?.run_counts]);
 
   const newFlow = async () => {
-    const r = await create.mutateAsync({ name: "New flow", graph: emptyGraph("item.created") });
-    router.push(`/p/${projectKey}/automations/${r.flow.id}`);
+    try {
+      const r = await create.mutateAsync({ name: "New flow", graph: emptyGraph("item.created") });
+      router.push(`/p/${projectKey}/automations/${r.flow.id}`);
+    } catch {
+      // The mutation's toast already says what went wrong.
+    }
   };
 
   const canManage = !!data?.can_manage;

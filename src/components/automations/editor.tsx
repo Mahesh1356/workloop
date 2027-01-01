@@ -184,14 +184,14 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
         data: {
           node: n,
           summary: nodeSummary(n, lookup),
-          problems: problems.filter((p) => p.nodeId === n.id).map((p) => p.message),
+          problems: [...new Set([...problems, ...serverProblems].filter((p) => p.nodeId === n.id).map((p) => p.message))],
           status: stepStatus.get(n.id),
           free: HANDLES[n.type].filter((h) => !shown.edges.some((e) => e.source === n.id && (e.sourceHandle ?? null) === h)),
           index: stepIndex.get(n.id) ?? 0,
         },
       }));
     });
-  }, [shown, lookup, problems, selected, readOnly, stepStatus, setRfNodes, stepIndex]);
+  }, [shown, lookup, problems, serverProblems, selected, readOnly, stepStatus, setRfNodes, stepIndex]);
 
   const rfEdges: AddEdgeType[] = useMemo(
     () =>
@@ -462,8 +462,12 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   className="text-destructive"
                   onClick={async () => {
                     if (!confirm(`Delete "${flow.name}" and its run log?`)) return;
-                    await remove.mutateAsync(flow.id);
-                    router.push(`/p/${projectKey}/automations`);
+                    try {
+                      await remove.mutateAsync(flow.id);
+                      router.push(`/p/${projectKey}/automations`);
+                    } catch {
+                      // The mutation's toast already says what went wrong.
+                    }
                   }}
                 >
                   <Trash2 /> Delete flow

@@ -21,6 +21,8 @@ export function TemplatesDialog({ open, onOpenChange, projectKey, onCreated }: {
       const r = await use.mutateAsync({ template });
       onOpenChange(false);
       onCreated(r.flow.id);
+    } catch {
+      // The mutation's toast already says what went wrong.
     } finally {
       setPicking(null);
     }
