@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import ReactGridLayout, { useContainerWidth, type Layout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import { Filter, GripVertical, LayoutGrid, Lock, Maximize2, Plus, X } from "lucide-react";
@@ -15,7 +15,7 @@ import { useAnalyticsOptions } from "@/components/analytics/hooks";
 import { cn } from "@/lib/utils";
 import { formatPlainDate } from "@/lib/shared/dates";
 import { mergeFilters, rangeLabel, type AnalyticsFilter } from "@/lib/shared/analytics-filter";
-import { DASHBOARD_KINDS, GRID, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, isPageCard, newWidgetId, packLayout, sizeForCols, widgetDef, type DashboardWidget, type WidgetDef, type WidgetKind, type WidgetSize } from "@/lib/shared/dashboard-widgets";
+import { DASHBOARD_KINDS, GRID, GRID_MEDIUM, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, arrangeGrid, canUseWidget, isPageCard, newWidgetId, rowsFor, sizeForCols, widgetDef, type DashboardWidget, type WidgetDef, type WidgetKind, type WidgetSize } from "@/lib/shared/dashboard-widgets";
 import { WqlWidgetMenu } from "@/components/wql/wql-widget";
 import { WqlChartMenu } from "@/components/wql/wql-chart";
 import { WqlCompareMenu, WqlTableMenu } from "@/components/wql/wql-compare-table";
@@ -127,26 +127,44 @@ export function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit, emptyTex
   // Show a drop or resize at once, before the save comes back. A fresh list from the server replaces it.
   const [pending, setPending] = useState<{ base: DashboardWidget[]; list: DashboardWidget[] } | null>(null);
   const widgets = pending && pending.base === dash.widgets ? pending.list : dash.widgets;
-  const places = useMemo(() => packLayout(widgets), [widgets]);
+  // How tall each card's content is, in pixels, as drawn. Cards without a height set by hand
+  // follow it, so a card is never cut off and never has empty space at the bottom.
+  const [measured, setMeasured] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const onMeasure = useCallback((id: string, px: number) => {
+    setMeasured((m) => (m.get(id) != null && rowsFor(m.get(id)!) === rowsFor(px) ? m : new Map(m).set(id, px)));
+  }, []);
+  // The classic breakpoint is the screen width (as on main), not the width of the dashboard.
+  const medium = mounted && typeof window !== "undefined" && window.innerWidth < GRID_MEDIUM;
+  const places = useMemo(() => arrangeGrid(widgets, measured, { medium }), [widgets, measured, medium]);
   const layout: Layout = useMemo(
     () =>
       widgets.map((w) => {
         const p = places.get(w.id)!;
         const def = widgetDef(w.kind);
         const minCols = Math.min(...((def?.sizes ?? ["m"]) as readonly WidgetSize[]).map((sz) => ({ s: 3, m: 6, l: 9, xl: 12 })[sz]));
-        return { i: w.id, ...p, minW: Math.max(2, Math.min(minCols, 3)), minH: 3 };
+        return { i: w.id, ...p, minW: Math.max(2, Math.min(minCols, 3)), minH: 20 };
       }),
     [widgets, places],
   );
-  const save = (next: Layout) => {
+  // After a drag or a resize: keep every card's columns and order; a card whose height was
+  // pulled gets that height, the rest keep following their content.
+  const save = (next: Layout, resizedId?: string) => {
     const byId = new Map(next.map((l) => [l.i, l]));
     const list = widgets.map((w) => {
       const l = byId.get(w.id);
       if (!l) return w;
-      const place = { x: l.x, y: l.y, w: l.w, h: l.h };
-      return { ...w, layout: place, size: sizeForCols(w.kind, l.w) };
+      const before = places.get(w.id);
+      const pulled = resizedId === w.id && before && before.h !== l.h;
+      const height = pulled ? l.h * GRID.rowHeight - GRID.gap : w.layout?.height;
+      return { ...w, layout: { x: l.x, y: l.y, w: l.w, ...(height ? { height } : {}) }, size: sizeForCols(w.kind, l.w) };
     });
     if (JSON.stringify(list.map((w) => w.layout)) === JSON.stringify(widgets.map((w) => w.layout))) return;
+    setPending({ base: dash.widgets, list });
+    onWidgets(list);
+  };
+  // Back to the starting layout: every card at its size's width and as tall as its content.
+  const resetLayout = () => {
+    const list = widgets.map(({ layout: _drop, ...w }) => w); // eslint-disable-line @typescript-eslint/no-unused-vars
     setPending({ base: dash.widgets, list });
     onWidgets(list);
   };
@@ -167,50 +185,103 @@ export function WidgetGrid({ dash, editing, onWidgets, onEdit, canEdit, emptyTex
   }
 
   const phone = mounted && width < 768;
+  const hasLayout = widgets.some((w) => w.layout);
   return (
     <div ref={containerRef} className={cn("wl-grid", editing && "wl-grid-editing")}>
       {editing ? (
         <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-(--brand)/25 bg-(--brand-soft) px-3.5 py-2.5 text-sm" role="status" data-testid="layout-editing">
           <LayoutGrid className="size-4 shrink-0 text-(--brand)" aria-hidden />
-          <p className="min-w-0"><span className="font-medium">Editing layout.</span> <span className="text-muted-foreground">Drag a card by its handle, pull its corner or edges to resize, change its filter, or remove it. Press Done when you&apos;re finished.</span></p>
+          <p className="min-w-0 flex-1"><span className="font-medium">Editing layout.</span> <span className="text-muted-foreground">Drag a card by its handle, pull its side to change the width or its bottom edge to fix the height, change its filter, or remove it. Press Done when you&apos;re finished.</span></p>
+          {hasLayout ? (
+            <Button size="sm" variant="ghost" className="shrink-0" onClick={resetLayout} data-testid="reset-layout">Reset layout</Button>
+          ) : null}
         </div>
       ) : null}
       {!mounted ? null : phone ? (
         <div className="flex flex-col gap-4">
           {[...widgets].sort((a, b) => places.get(a.id)!.y - places.get(b.id)!.y || places.get(a.id)!.x - places.get(b.id)!.x).map((w) => (
-            <div key={w.id} className="wl-grid-item" style={{ height: places.get(w.id)!.h * GRID.rowHeight + (places.get(w.id)!.h - 1) * GRID.gap }}>
+            <div key={w.id} className="flex min-w-0 flex-col">
               <GridCard w={w} dash={dash} editing={editing} onChange={(n) => update(w.id, n)} />
             </div>
           ))}
         </div>
       ) : (
-        <ReactGridLayout
-          width={width}
-          layout={layout}
-          gridConfig={{ cols: GRID.cols, rowHeight: GRID.rowHeight, margin: [GRID.gap, GRID.gap], containerPadding: [0, 0] }}
-          dragConfig={{ enabled: editing, handle: ".wl-drag", threshold: 4 }}
-          resizeConfig={{ enabled: editing, handles: ["se", "e", "s"] }}
-          onDragStop={(next) => save(next)}
-          onResizeStop={(next) => save(next)}
-        >
-          {widgets.map((w) => (
-            <div key={w.id} className="wl-grid-item">
-              <GridCard w={w} dash={dash} editing={editing} onChange={(n) => update(w.id, n)} />
-            </div>
-          ))}
-        </ReactGridLayout>
+        <div style={{ marginRight: -GRID.gap }}>
+          <ReactGridLayout
+            width={width + GRID.gap}
+            layout={layout}
+            gridConfig={{ cols: GRID.cols, rowHeight: GRID.rowHeight, margin: [0, 0], containerPadding: [0, 0] }}
+            dragConfig={{ enabled: editing, handle: ".wl-drag", threshold: 4 }}
+            resizeConfig={{ enabled: editing, handles: ["se", "e", "s"] }}
+            onDragStop={(next) => save(next)}
+            onResizeStop={(next, _old, item) => save(next, item?.i)}
+          >
+            {widgets.map((w) => {
+              const p = places.get(w.id)!;
+              const fixed = w.layout?.height != null;
+              return (
+                <div key={w.id} className="wl-grid-item" style={{ paddingRight: GRID.gap, paddingBottom: GRID.gap }}>
+                  {fixed ? (
+                    <GridCard w={w} dash={dash} editing={editing} onChange={(n) => update(w.id, n)} fill />
+                  ) : (
+                    <FitCell id={w.id} height={p.h * GRID.rowHeight - GRID.gap} onMeasure={onMeasure}>
+                      <GridCard w={w} dash={dash} editing={editing} onChange={(n) => update(w.id, n)} />
+                    </FitCell>
+                  )}
+                </div>
+              );
+            })}
+          </ReactGridLayout>
+        </div>
       )}
     </div>
   );
 }
 
-export function GridCard({ w, dash, editing, onChange }: { w: DashboardWidget; dash: Board; editing: boolean; onChange: (w: DashboardWidget | null) => void }) {
+/**
+ * A card that is as tall as its content: it reports its natural height (measured with its
+ * set height taken off for a moment, so a shrinking card is noticed too) and then takes the
+ * height the grid gives it, so it lines up with a taller card beside it and charts can fill it.
+ */
+function FitCell({ id, height, onMeasure, children }: { id: string; height: number; onMeasure: (id: string, px: number) => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const keep = el.style.height;
+        el.style.height = "auto";
+        const px = Math.ceil(el.getBoundingClientRect().height);
+        el.style.height = keep;
+        if (px > 0) onMeasure(id, px);
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    const mo = new MutationObserver(measure);
+    mo.observe(el, { childList: true, subtree: true, characterData: true });
+    return () => { cancelAnimationFrame(frame); ro.disconnect(); mo.disconnect(); };
+  }, [id, onMeasure]);
+  return (
+    <div ref={ref} className="flex min-w-0 flex-col *:flex-1" style={{ height }}>
+      {children}
+    </div>
+  );
+}
+
+export function GridCard({ w, dash, editing, onChange, fill }: { w: DashboardWidget; dash: Board; editing: boolean; onChange: (w: DashboardWidget | null) => void; fill?: boolean }) {
   const def = widgetDef(w.kind);
   const label = w.title || def?.label || w.kind;
   return (
-    <div className={cn("flex h-full min-w-0 flex-col", editing && "rounded-2xl border border-dashed border-(--brand)/40 bg-(--brand-soft)/50 p-2")} data-widget={w.kind}>
+    // While editing, the card keeps its own size: the outline and the toolbar sit over its edge, so
+    // the heights you see in Customise are the heights you get after Done.
+    <div className={cn("relative flex min-w-0 flex-col", fill ? "h-full" : "flex-1", editing && "rounded-2xl outline-2 outline-offset-4 outline-dashed outline-(--brand)/45")} data-widget={w.kind}>
       {editing ? (
-        <div className="mb-2 flex items-center gap-1 rounded-lg bg-background/80 px-1 py-0.5">
+        <div className="absolute -top-4 left-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-lg border bg-background/95 px-1 py-0.5 shadow-sm backdrop-blur">
           <button
             type="button"
             className="wl-drag inline-flex size-7 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground active:cursor-grabbing"
@@ -218,7 +289,7 @@ export function GridCard({ w, dash, editing, onChange }: { w: DashboardWidget; d
           >
             <GripVertical className="size-4" />
           </button>
-          <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{label}</span>
+          <span className="min-w-0 max-w-40 truncate pr-1 text-xs font-medium text-muted-foreground">{label}</span>
           {w.kind === "breakdown" ? <GroupMenu w={w} onChange={onChange} /> : null}
           {w.kind === "wql" ? <WqlWidgetMenu w={w} onChange={onChange} /> : null}
           {w.kind === "wql_chart" ? <WqlChartMenu w={w} onChange={onChange} /> : null}
@@ -234,7 +305,7 @@ export function GridCard({ w, dash, editing, onChange }: { w: DashboardWidget; d
           </Tooltip>
         </div>
       ) : null}
-      <div className="wl-grid-body flex min-h-0 flex-1 flex-col *:flex-1">
+      <div className={cn("flex min-h-0 flex-1 flex-col *:flex-1", fill && "wl-grid-body")}>
         <WidgetBody w={w} filter={mergeFilters(dash.filter, w.filter)} />
       </div>
     </div>

@@ -20,7 +20,9 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Chat and webhook channels can follow **Ticket changed (any field)** and **Ticket deleted**, and webhook bodies carry more ticket fields (id, type, labels, dates, points, sprint, parent, reporter).
 
 - The flow builder has undo and redo (the toolbar buttons, or Ctrl/⌘+Z and Ctrl/⌘+Shift+Z). History lasts while the page is open, across saves.
-- Dashboards are a free grid: in **Customise**, drag a widget by its handle and pull its corner or edges to any width and height. Each widget's place is saved. Phones show one column. AI tools can set a widget's size and place, and put new widgets in the first free gap.
+- Dashboards, the project overview and My work are a free grid that packs cards like photos. Every card is as tall as its content, so nothing is cut off, and a card beside a taller one stretches so there are no holes. Existing dashboards keep their order and widths. In **Customise**, drag a card by its handle, pull its side to change the width, or pull its bottom edge to fix the height; **Reset layout** goes back to the start. Phones show one column, and medium screens the two-column widths. AI tools can set a card's place and width (and a fixed height), and put new cards in the first free gap.
+- The Throughput chart's numbers on the left are no longer cut off.
+- The AI connection section in your profile no longer shows an empty strip at the bottom.
 - Dashboard widgets **Compare** (two queries side by side) and **Table** (pick columns, sort), and more graph types: columns, stacked columns, area and pie.
 
 ### Changed

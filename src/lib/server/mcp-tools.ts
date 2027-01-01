@@ -50,7 +50,10 @@ function layoutArg(v: unknown): WidgetLayout | null {
   const l = v as Record<string, unknown>;
   const n = (x: unknown, d: number) => (typeof x === "number" && Number.isFinite(x) ? Math.round(x) : d);
   const w = Math.min(12, Math.max(2, n(l.w, 6)));
-  return { x: Math.min(12 - w, Math.max(0, n(l.x, 0))), y: Math.max(0, n(l.y, 0)), w, h: Math.min(30, Math.max(3, n(l.h, 8))) };
+  // height in pixels; an older h in rows of 36px still works. Neither: the card fits its content.
+  const px = typeof l.height === "number" ? n(l.height, 0) : typeof l.h === "number" ? n(l.h, 0) * 52 - 16 : 0;
+  const height = px ? Math.min(2400, Math.max(48, px)) : undefined;
+  return { x: Math.min(12 - w, Math.max(0, n(l.x, 0))), y: Math.max(0, n(l.y, 0)), w, ...(height ? { height } : {}) };
 }
 
 
@@ -895,8 +898,8 @@ export const TOOLS: Tool[] = [
         group: str("For breakdown: what to group by"),
         layout: {
           type: "object",
-          description: "Optional place on the 12-column grid: x (0-11), y (row), w (columns, 2-12), h (rows of 36px, 3-30). Leave out to place it in the first gap that fits.",
-          properties: { x: { type: "integer" }, y: { type: "integer" }, w: { type: "integer" }, h: { type: "integer" } },
+          description: "Optional place on the 12-column grid: x (0-11), y (order from the top; cards pack upward), w (columns, 2-12), and height in pixels only to fix the height (leave it out and the card is as tall as its content). Leave layout out to place it in the first gap that fits.",
+          properties: { x: { type: "integer" }, y: { type: "integer" }, w: { type: "integer" }, height: { type: "integer" } },
         },
       },
       required: ["dashboard_id"],
@@ -919,7 +922,9 @@ export const TOOLS: Tool[] = [
       const place = layoutArg(a.layout);
       if (place) w.size = sizeForCols(String(w.kind), place.w);
       const widget = { id: newWidgetId(), ...Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined)), ...(place ? { layout: place } : {}) } as DashboardWidget;
-      const all = withLayout([...cur.dashboard.widgets, widget]);
+      // A dashboard nobody has arranged keeps its classic grid: only place cards once one has a place.
+      const arranged = !!place || cur.dashboard.widgets.some((x) => x.layout);
+      const all = arranged ? withLayout([...cur.dashboard.widgets, widget]) : [...cur.dashboard.widgets, widget];
       const r = await ctx.api.call<{ dashboard: { widgets: DashboardWidget[] } }>(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: all });
       return { added: all[all.length - 1], widgets: r.dashboard.widgets.length };
     },
@@ -949,8 +954,8 @@ export const TOOLS: Tool[] = [
         group: str("For breakdown: what to group by"),
         layout: {
           type: "object",
-          description: "Optional place on the 12-column grid: x (0-11), y (row), w (columns, 2-12), h (rows of 36px, 3-30). Leave out to place it in the first gap that fits.",
-          properties: { x: { type: "integer" }, y: { type: "integer" }, w: { type: "integer" }, h: { type: "integer" } },
+          description: "Optional place on the 12-column grid: x (0-11), y (order from the top; cards pack upward), w (columns, 2-12), and height in pixels only to fix the height (leave it out and the card is as tall as its content). Leave layout out to place it in the first gap that fits.",
+          properties: { x: { type: "integer" }, y: { type: "integer" }, w: { type: "integer" }, height: { type: "integer" } },
         },
       },
       required: ["dashboard_id", "widget_id"],
@@ -972,7 +977,7 @@ export const TOOLS: Tool[] = [
                   ...(layoutArg(a.layout) ? { layout: layoutArg(a.layout), size: sizeForCols(w.kind, layoutArg(a.layout)!.w) } : a.size ? { layout: undefined } : {}),
                 } as DashboardWidget),
           );
-      const laid = withLayout(next);
+      const laid = next.some((w) => w.layout) ? withLayout(next) : next;
       await ctx.api.call(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: laid });
       return a.remove ? { removed: a.widget_id } : { updated: laid.find((w) => w.id === a.widget_id) };
     },
@@ -993,8 +998,8 @@ export const TOOLS: Tool[] = [
         const first = order.map((wid) => cur.dashboard.widgets.find((w) => w.id === wid)).filter((w): w is DashboardWidget => !!w);
         const keepSize = (w: DashboardWidget) => ({ ...w, layout: undefined, ...(w.layout ? { size: sizeForCols(w.kind, w.layout.w) } : {}) });
         const ordered = [...first, ...cur.dashboard.widgets.filter((w) => !order.includes(w.id))].map(keepSize) as DashboardWidget[];
-        const heights = new Map(cur.dashboard.widgets.map((w) => [w.id, w.layout?.h]));
-        body.widgets = withLayout(ordered).map((w) => (heights.get(w.id) ? { ...w, layout: { ...w.layout!, h: heights.get(w.id)! } } : w));
+        const heights = new Map(cur.dashboard.widgets.map((w) => [w.id, w.layout?.height]));
+        body.widgets = cur.dashboard.widgets.some((w) => w.layout) ? withLayout(ordered).map((w) => (heights.get(w.id) ? { ...w, layout: { ...w.layout!, height: heights.get(w.id)! } } : w)) : ordered;
       }
       if (Object.keys(body).length === 1) throw new ToolError("Give a name or widget_order.");
       const r = await ctx.api.call<{ dashboard: { name: string; widgets: DashboardWidget[] } }>(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, body);

@@ -125,9 +125,19 @@ export const widgetSchema = z
     options: myWorkViewOptionsSchema.optional(),
     /** Added to the dashboard's filter: its own dates win, conditions are added. */
     filter: z.object({ range: rangeSchema.optional(), where: z.array(conditionSchema).max(30).optional() }).optional(),
-    /** Where the card sits on the 12-column grid and how big it is (rows of 36px). Missing: placed by size. */
+    /**
+     * Where the card sits on the 12-column grid: x and w in columns, y only orders the cards
+     * (the grid packs them upward). height is a height set by hand, in pixels; without it the
+     * card is as tall as its content. h is an older row count, read but no longer used.
+     */
     layout: z
-      .object({ x: z.number().int().min(0).max(11), y: z.number().int().min(0).max(500), w: z.number().int().min(2).max(12), h: z.number().int().min(3).max(30) })
+      .object({
+        x: z.number().int().min(0).max(11),
+        y: z.number().int().min(0).max(5000),
+        w: z.number().int().min(2).max(12),
+        height: z.number().int().min(48).max(2400).optional(),
+        h: z.number().int().min(1).max(400).optional(),
+      })
       .refine((l) => l.x + l.w <= 12, { message: "The card doesn't fit in 12 columns" })
       .optional(),
   })
@@ -141,22 +151,28 @@ export const widgetsSchema = z
 
 /* ------------------------------------------------------------------ grid layout */
 
-/** The dashboard grid: 12 columns of rows this tall, with this gap between cards. */
-export const GRID = { cols: 12, rowHeight: 36, gap: 16 } as const;
-export type WidgetLayout = { x: number; y: number; w: number; h: number };
+/**
+ * The dashboard grid: 12 columns in fine rows of 4px, so a card can be exactly as tall as
+ * its content; gap is the space between cards, across and down.
+ */
+export const GRID = { cols: 12, rowHeight: 4, gap: 16 } as const;
+export type WidgetLayout = NonNullable<DashboardWidget["layout"]>;
+export type GridPlace = { x: number; y: number; w: number; h: number };
 const SIZE_COLS: Record<WidgetSize, number> = { s: 3, m: 6, l: 9, xl: 12 };
+/** On a medium screen (under this width) the classic two-column grid: small cards half, the rest full. */
+export const GRID_MEDIUM = 1280;
 
-/** A sensible height in rows for a card that hasn't been sized by hand. */
-export function defaultRows(w: Pick<DashboardWidget, "kind" | "chart" | "by" | "size">): number {
-  if (w.kind === "wql_chart" && w.chart === "number") return 4;
-  if (w.kind === "kpis" || w.kind === "ov_stats") return 4;
-  if (w.kind === "wql_compare") return w.chart === "bar" ? 8 : 5;
-  if (w.kind === "wql_table" || w.kind === "wql" || w.kind === "sprints" || w.kind === "workload") return 9;
-  if (w.kind === "wql_chart" && (w.chart === "donut" || w.chart === "pie")) return 7;
-  return 8;
+/** A first guess at a card's height in pixels, used until the card has drawn and been measured. */
+export function estimateHeight(w: Pick<DashboardWidget, "kind" | "chart" | "size">): number {
+  if (w.kind === "wql_chart" && w.chart === "number") return 180;
+  if (w.kind === "kpis" || w.kind === "ov_stats" || w.kind === "mw_counts") return 130;
+  if (w.kind === "wql_compare") return w.chart === "bar" ? 380 : 240;
+  if (w.kind === "wql_table" || w.kind === "wql" || w.kind === "sprints" || w.kind === "workload" || w.kind === "health") return 440;
+  if (w.kind === "wql_chart" && (w.chart === "donut" || w.chart === "pie")) return 340;
+  return 380;
 }
 
-/** The widest size a card's width (in columns) can be, among the sizes its kind allows. */
+/** The size (s, m, l, xl) nearest to a width in columns, among the sizes the card's kind allows. */
 export function sizeForCols(kind: string, cols: number): WidgetSize {
   const def = widgetDef(kind);
   const allowed = (def?.sizes ?? ["m"]) as readonly WidgetSize[];
@@ -165,37 +181,83 @@ export function sizeForCols(kind: string, cols: number): WidgetSize {
   return best;
 }
 
+/** Rows a card of this many pixels takes, gap below included. */
+export function rowsFor(px: number): number {
+  return Math.max(12, Math.ceil((px + GRID.gap) / GRID.rowHeight));
+}
+
 /**
- * Every card's place on the grid: kept where it was placed by hand, and cards without a
- * place go in the first gap that fits, left to right and top to bottom, at their size's width.
+ * Where every card goes, in grid rows. Cards placed by hand keep their columns and order;
+ * the rest follow in list order at their size's width. Each card is as tall as its content
+ * (measured, or guessed until measured) unless its height was set by hand, and the cards
+ * are packed upward like photos. A card whose neighbour is taller stretches to close the
+ * gap it would leave, so there are no holes.
  */
-export function packLayout(widgets: readonly DashboardWidget[]): Map<string, WidgetLayout> {
-  const out = new Map<string, WidgetLayout>();
-  const taken: WidgetLayout[] = [];
-  const hits = (a: WidgetLayout) => taken.some((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
-  for (const w of widgets) if (w.layout) { out.set(w.id, w.layout); taken.push(w.layout); }
-  for (const w of widgets) {
-    if (w.layout) continue;
-    const cols = Math.min(GRID.cols, SIZE_COLS[w.size] ?? 6);
-    const h = defaultRows(w);
-    let placed: WidgetLayout | null = null;
-    for (let y = 0; !placed && y < 1000; y++) {
-      for (let x = 0; x + cols <= GRID.cols; x++) {
-        const c = { x, y, w: cols, h };
-        if (!hits(c)) { placed = c; break; }
-      }
+export function arrangeGrid(
+  widgets: readonly DashboardWidget[],
+  measured: ReadonlyMap<string, number>,
+  opts: { medium?: boolean } = {},
+): Map<string, GridPlace> {
+  const placed = widgets.filter((w) => w.layout).sort((a, b) => a.layout!.y - b.layout!.y || a.layout!.x - b.layout!.x);
+  const loose = widgets.filter((w) => !w.layout);
+  type Item = { id: string; x: number; w: number; h: number; fit: boolean };
+  const items: Item[] = [];
+  const heightOf = (w: DashboardWidget) => {
+    const fixed = w.layout?.height;
+    return { h: rowsFor(fixed ?? measured.get(w.id) ?? estimateHeight(w)), fit: fixed == null };
+  };
+  for (const w of placed) items.push({ id: w.id, x: w.layout!.x, w: Math.min(GRID.cols - w.layout!.x, w.layout!.w), ...heightOf(w) });
+  // Loose cards: on an untouched dashboard they flow left to right, wrapping when a row is
+  // full (the classic order); after cards placed by hand, each takes the highest gap that fits.
+  let cursor = 0;
+  for (const w of loose) {
+    const cols = opts.medium ? (w.size === "s" ? 6 : 12) : Math.min(GRID.cols, SIZE_COLS[w.size] ?? 6);
+    if (cursor + cols > GRID.cols) cursor = 0;
+    items.push({ id: w.id, x: placed.length ? -1 : cursor, w: cols, ...heightOf(w) });
+    cursor += cols;
+  }
+  // Pack upward: each card starts below whatever already sits in its columns.
+  const sky = new Array<number>(GRID.cols).fill(0);
+  const top = (x: number, w: number) => Math.max(...sky.slice(x, x + w));
+  const out = new Map<string, GridPlace>();
+  for (const it of items) {
+    if (it.x < 0) {
+      let best = 0;
+      for (let x = 1; x + it.w <= GRID.cols; x++) if (top(x, it.w) < top(best, it.w)) best = x;
+      it.x = best;
     }
-    placed ??= { x: 0, y: 0, w: cols, h };
-    out.set(w.id, placed);
-    taken.push(placed);
+    const y = top(it.x, it.w);
+    out.set(it.id, { x: it.x, y, w: it.w, h: it.h });
+    for (let c = it.x; c < it.x + it.w; c++) sky[c] = y + it.h;
+  }
+  // Close gaps: a card that fits its content stretches down to the card below it, or to the
+  // bottom of the tallest card beside it when nothing is below.
+  const all = [...out.entries()];
+  const overlapsCols = (a: GridPlace, b: GridPlace) => a.x < b.x + b.w && b.x < a.x + a.w;
+  for (const it of items) {
+    if (!it.fit) continue;
+    const me = out.get(it.id)!;
+    const bottom = me.y + me.h;
+    const below = all.filter(([id, p]) => id !== it.id && overlapsCols(me, p) && p.y >= bottom).map(([, p]) => p.y);
+    const beside = all.filter(([id, p]) => id !== it.id && !overlapsCols(me, p) && p.y < bottom && p.y + p.h > me.y).map(([, p]) => p.y + p.h);
+    const target = below.length ? Math.min(...below) : beside.length ? Math.max(...beside) : bottom;
+    if (target > bottom) out.set(it.id, { ...me, h: target - me.y });
   }
   return out;
 }
 
-/** The same widgets with every place written down (for saving after a drag, or when AI adds one). */
+/**
+ * A place for every card that has none (for when AI adds one to a dashboard that was
+ * arranged by hand): the first gap that fits at its size's width, using guessed heights.
+ * Only the columns and the order are kept; heights follow the content.
+ */
 export function withLayout(widgets: readonly DashboardWidget[]): DashboardWidget[] {
-  const pos = packLayout(widgets);
-  return widgets.map((w) => ({ ...w, layout: pos.get(w.id)! }));
+  const pos = arrangeGrid(widgets, new Map());
+  return widgets.map((w) => {
+    const p = pos.get(w.id)!;
+    const { h: _old, ...keep } = w.layout ?? { x: p.x, y: p.y, w: p.w }; // eslint-disable-line @typescript-eslint/no-unused-vars
+    return { ...w, layout: w.layout ? { ...keep, y: p.y } : { x: p.x, y: p.y, w: p.w } };
+  });
 }
 
 /** A short random id for a new widget. */

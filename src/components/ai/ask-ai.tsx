@@ -182,8 +182,13 @@ export function AskAiButton() {
 }
 
 /** Settings › Profile: bring the Ask AI button back after hiding it. */
+/** Whether this person hid the floating Ask AI button. */
+export function useAskAiHidden(): boolean {
+  return useStored(HIDE_KEY, "") === "1";
+}
+
 export function AskAiToggle() {
-  const hidden = useStored(HIDE_KEY, "") === "1";
+  const hidden = useAskAiHidden();
   if (!hidden) return null;
   return (
     <Button size="sm" variant="outline" onClick={() => store(HIDE_KEY, null)}>

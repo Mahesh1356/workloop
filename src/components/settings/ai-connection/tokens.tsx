@@ -21,7 +21,7 @@ import { Section, StatusPill } from "../settings-nav";
 import { CopyField } from "./shared";
 import type { Access, Token } from "./shared";
 import { AiAppCards } from "./provider-cards";
-import { AskAiToggle } from "@/components/ai/ask-ai";
+import { AskAiToggle, useAskAiHidden } from "@/components/ai/ask-ai";
 
 export const tk = ["profile", "tokens"] as const;
 
@@ -29,6 +29,7 @@ export function AiTokensSection() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: tk, queryFn: ({ signal }) => get<{ tokens: Token[]; access: Access }>("/profile/tokens", signal) });
   const [open, setOpen] = useState(false);
+  const askAiHidden = useAskAiHidden();
   const [secret, setSecret] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
@@ -49,7 +50,8 @@ export function AiTokensSection() {
       id="ai-connection"
       description="Code editors such as Claude Code, Cursor and Antigravity connect with a token. Claude and ChatGPT sign in with Workloop instead (see Connected apps). Tokens also work with the REST API (/api/v1) for scripts, n8n, Make or Zapier. Tokens are personal: don't share them."
       footer={
-        <span className="flex flex-wrap items-center gap-2">
+        // No footer strip when there's nothing to put in it (as before the Ask AI button existed).
+        !access?.allowed && !askAiHidden ? null : <span className="flex flex-wrap items-center gap-2">
           {access?.allowed ? (
             <Button size="sm" onClick={() => setOpen(true)}>
               <Plus /> New token

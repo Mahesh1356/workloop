@@ -235,7 +235,7 @@ export function ThroughputChart({ t, loading }: { t: Throughput | undefined; loa
   if (!data.some((d) => d.done || d.created)) return <p className="flex h-64 items-center justify-center text-sm text-muted-foreground">No tickets created or finished in this period.</p>;
   return (
     <ChartContainer config={throughputConfig} className="aspect-auto h-64 min-h-64 w-full flex-1">
-      <BarChart data={data} margin={{ top: 8, right: 4, left: -20, bottom: 0 }} barGap={2} barCategoryGap="24%">
+      <BarChart data={data} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barGap={2} barCategoryGap="24%">
         <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.6} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} fontSize={11} />
         <YAxis tickLine={false} axisLine={false} width={40} allowDecimals={false} fontSize={11} />
