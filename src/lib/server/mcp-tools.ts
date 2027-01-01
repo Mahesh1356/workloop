@@ -8,6 +8,7 @@ import { restoreState, fromB64, toB64 } from "@/app/api/v1/docs/_lib/yjs";
 import * as docsRoute from "@/app/api/v1/docs/route";
 import * as docSaveRoute from "@/app/api/v1/docs/[id]/save/route";
 import { textToTiptap, tiptapToText } from "@/lib/shared/tiptap-text";
+import { PLAIN_TEXT_NOTE } from "@/lib/shared/tiptap-guide";
 import * as meRoute from "@/app/api/v1/me/route";
 import * as searchRoute from "@/app/api/v1/search/route";
 import * as wqlRoute from "@/app/api/v1/wql/route";
@@ -396,7 +397,7 @@ export const TOOLS: Tool[] = [
   {
     name: "create_ticket",
     title: "Create a ticket",
-    description: "Create a ticket in a project. The description can be plain text or simple Markdown (headings, bullets, - [ ] to-dos).",
+    description: `Create a ticket in a project. The description can be plain text or simple Markdown. ${PLAIN_TEXT_NOTE} For a formatted description, create the ticket, then set description to Tiptap JSON with api_request PATCH /items/{id}.`,
     scope: "write",
     inputSchema: {
       type: "object",
@@ -454,7 +455,7 @@ export const TOOLS: Tool[] = [
   {
     name: "update_ticket",
     title: "Update a ticket",
-    description: "Change a ticket's title, description, status, priority, assignee, due date or points. Only the fields you give change.",
+    description: `Change a ticket's title, description, status, priority, assignee, due date or points. Only the fields you give change. ${PLAIN_TEXT_NOTE} For a formatted description, use api_request PATCH /items/{id} with description as Tiptap JSON.`,
     scope: "write",
     inputSchema: {
       type: "object",
@@ -490,7 +491,7 @@ export const TOOLS: Tool[] = [
   {
     name: "add_comment",
     title: "Comment on a ticket",
-    description: "Add a comment to a ticket as this person. Plain text or simple Markdown.",
+    description: `Add a comment to a ticket as this person. ${PLAIN_TEXT_NOTE} For a formatted comment, use api_request POST /items/{id}/comments with body as Tiptap JSON.`,
     scope: "write",
     inputSchema: { type: "object", properties: { key: str("Ticket key"), text: str("The comment") }, required: ["key", "text"] },
     run: async (ctx, a) => {
@@ -516,7 +517,7 @@ export const TOOLS: Tool[] = [
   {
     name: "create_doc",
     title: "Create a docs page",
-    description: "Create a page in a docs space, optionally under a parent page, with text in plain text or simple Markdown: headings (#, ##, ###), bullets (- ) and to-dos (- [ ] ) only. Other Markdown such as **bold**, `code`, links and tables shows as typed. For formatting, create the page, then save Tiptap JSON with api_request POST /docs/{id}/content (its inputs list the blocks and marks).",
+    description: `Create a page in a docs space, optionally under a parent page, with text in plain text or simple Markdown. ${PLAIN_TEXT_NOTE} For formatting, create the page, then save Tiptap JSON with api_request POST /docs/{id}/content (its inputs list the blocks and marks).`,
     scope: "write",
     inputSchema: {
       type: "object",
@@ -546,7 +547,7 @@ export const TOOLS: Tool[] = [
   {
     name: "update_doc",
     title: "Edit a docs page",
-    description: "Replace a page's text (plain text or simple Markdown: headings, bullets and to-dos only; for bold, code, links or tables save Tiptap JSON with api_request POST /docs/{id}/content) and/or rename it. People editing the page live see the change merge in; older versions stay in the page history.",
+    description: `Replace a page's text and/or rename it. ${PLAIN_TEXT_NOTE} For formatting, save Tiptap JSON with api_request POST /docs/{id}/content. People editing the page live see the change merge in; older versions stay in the page history.`,
     scope: "write",
     inputSchema: { type: "object", properties: { doc_id: str("Page id"), text: str("New full text of the page"), title: str("New title") }, required: ["doc_id"] },
     run: async (ctx, a) => {

@@ -264,6 +264,11 @@ describe("AI connection: every action, by token permission", () => {
     expect(docs.data.actions.some((a: any) => a.path.startsWith("/projects"))).toBe(false);
     const content = await tool(readOnly, "api_reference", { path: "/docs/[id]/content", method: "POST" });
     expect(content.data[0].body.properties.content.description).toContain("tableRow");
+    // Ticket descriptions and comments carry the same guide.
+    const comment = await tool(readOnly, "api_reference", { path: "/items/[id]/comments", method: "POST" });
+    expect(JSON.stringify(comment.data[0].body)).toContain("tableRow");
+    const ticket = await tool(readOnly, "api_reference", { path: "/items/[id]", method: "PATCH" });
+    expect(JSON.stringify(ticket.data[0].body)).toContain("tableRow");
 
     const wrong = await tool(readOnly, "api_reference", { group: "nope" });
     expect(wrong.isError).toBe(true);

@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { route, must } from "@/lib/api/route";
 import { ApiError } from "@/lib/api/errors";
 import { tiptapDoc } from "@/lib/shared/schemas";
+import { TIPTAP_GUIDE } from "@/lib/shared/tiptap-guide";
 import { docState, idParam, saveMerged } from "../../_lib/docs";
 import { contentState, fromB64 } from "../../_lib/yjs";
 import { broadcastDocUpdate } from "../../_lib/broadcast";
@@ -10,9 +11,7 @@ import * as Y from "yjs";
 
 const body = z.object({
   /** The whole page as Tiptap JSON (what GET /docs/{id} answers in doc.content). */
-  content: tiptapDoc.describe(
-    'The whole page as Tiptap JSON: {"type":"doc","content":[blocks]}. Blocks: paragraph, heading (attrs.level 1-3), bulletList and orderedList (of listItem), taskList (of taskItem, attrs.checked), codeBlock (attrs.language), blockquote, horizontalRule, table (of tableRow, of tableHeader or tableCell, each holding paragraphs). Text is {"type":"text","text":"..."} with optional marks: bold, italic, strike, underline, code, link (attrs.href). Example: {"type":"paragraph","content":[{"type":"text","text":"Status: "},{"type":"text","text":"done","marks":[{"type":"bold"}]}]}.',
-  ),
+  content: tiptapDoc.describe(`The whole page as ${TIPTAP_GUIDE}`),
   /** The page version the client started editing from (doc.version). */
   version: z.number().int().min(0),
   title: z.string().trim().min(1).max(300).optional(),

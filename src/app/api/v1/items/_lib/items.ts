@@ -6,6 +6,7 @@ import { ApiError, badRequest, fromDbError, notFound } from "@/lib/api/errors";
 import type { Db } from "@/lib/server/supabase";
 import type { Json } from "@/lib/db/types";
 import { plainDate, priority, tiptapDoc, uuid } from "@/lib/shared/schemas";
+import { TIPTAP_GUIDE } from "@/lib/shared/tiptap-guide";
 import { assertDocSize, mentionedUserIds, toPlainText } from "@/lib/shared/tiptap";
 
 /** Columns of public.work_item_list returned to the browser (search_vector stays in the database). */
@@ -63,7 +64,7 @@ const prUrl = z
 /** Editable ticket fields shared by create and update. */
 export const itemFields = {
   title: z.string().trim().min(1, "Enter a title").max(500),
-  description: tiptapDoc.nullable(),
+  description: tiptapDoc.describe(`The ticket description as ${TIPTAP_GUIDE}`).nullable(),
   type_id: uuid,
   status_id: uuid,
   priority,
@@ -89,7 +90,7 @@ export const createItemBody = z.object({
   priority: priority.optional(),
   /** One of the project's own priorities; wins over `priority` (which then follows it). */
   priority_id: uuid.optional(),
-  description: tiptapDoc.nullable().optional(),
+  description: tiptapDoc.describe(`The ticket description as ${TIPTAP_GUIDE}`).nullable().optional(),
   assignee_id: uuid.nullable().optional(),
   parent_id: uuid.nullable().optional(),
   sprint_id: uuid.nullable().optional(),
