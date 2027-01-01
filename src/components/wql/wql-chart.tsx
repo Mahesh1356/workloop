@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { BarChart3 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Widget, WidgetError } from "@/components/dashboard/widgets";
@@ -26,17 +26,17 @@ import { useValueSource, useWqlNames } from "./values";
 export const DEFAULT_CHART_WQL = "statusCategory != Done";
 
 /** A chart's settings, with defaults filled in. */
-export function chartOf(w: DashboardWidget): { wql: string; by: WqlGroup; measure: WqlMeasure; chart: WqlChart } {
-  return { wql: w.wql?.trim() || DEFAULT_CHART_WQL, by: w.by ?? "status", measure: w.measure ?? "count", chart: w.chart ?? "bar" };
+export function chartOf(w: DashboardWidget): { wql: string; by: WqlGroup; measure: WqlMeasure; chart: WqlChart; split?: WqlGroup } {
+  return { wql: w.wql?.trim() || DEFAULT_CHART_WQL, by: w.by ?? "status", measure: w.measure ?? "count", chart: w.chart ?? "bar", split: w.chart === "stacked" ? (w.split ?? "status") : undefined };
 }
 
 const PALETTE = ["var(--chart-1)", "var(--tone-blue)", "var(--chart-3)", "var(--tone-green)", "var(--tone-yellow)", "var(--tone-pink)", "var(--tone-cyan)", "var(--tone-red)", "var(--chart-2)"];
 const colorAt = (i: number, own?: string | null) => own || PALETTE[i % PALETTE.length];
 
-export function useWqlGroup(wql: string, by: WqlGroup, measure: WqlMeasure) {
+export function useWqlGroup(wql: string, by: WqlGroup, measure: WqlMeasure, split?: WqlGroup) {
   return useQuery({
-    queryKey: ["wql", "group", wql, by, measure],
-    queryFn: ({ signal }) => get<GroupAnswer>(`/wql/group?q=${encodeURIComponent(wql)}&by=${by}&measure=${measure}`, signal),
+    queryKey: ["wql", "group", wql, by, measure, split ?? null],
+    queryFn: ({ signal }) => get<GroupAnswer>(`/wql/group?q=${encodeURIComponent(wql)}&by=${by}&measure=${measure}${split ? `&split=${split}` : ""}`, signal),
     retry: false,
     refetchInterval: 60_000,
   });
@@ -79,7 +79,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
       </Table>
     );
   }
-  if (chart === "donut") {
+  if (chart === "donut" || chart === "pie") {
     const config: ChartConfig = Object.fromEntries(rows.map((r, i) => [r.key, { label: r.label, color: colorAt(i, r.color) }]));
     const top = rows.slice(0, 8);
     return (
@@ -87,7 +87,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
         <ChartContainer config={config} className="aspect-square h-40 shrink-0">
           <PieChart>
             <ChartTooltip content={<ChartTooltipContent nameKey="key" hideLabel />} />
-            <Pie data={top} dataKey="value" nameKey="key" innerRadius="58%" outerRadius="95%" strokeWidth={2} isAnimationActive={false}>
+            <Pie data={top} dataKey="value" nameKey="key" innerRadius={chart === "pie" ? 0 : "58%"} outerRadius="95%" strokeWidth={2} isAnimationActive={false}>
               {top.map((r, i) => <Cell key={r.key} fill={colorAt(i, r.color)} />)}
             </Pie>
           </PieChart>
@@ -106,7 +106,42 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
       </div>
     );
   }
-  if (chart === "line") {
+  if (chart === "column" || chart === "stacked") {
+    const rowsShown = rows.slice(0, 16);
+    const series = chart === "stacked" ? (data.series ?? []) : [];
+    const config: ChartConfig = chart === "stacked"
+      ? Object.fromEntries(series.map((p, i) => [`s${i}`, { label: p.label, color: colorAt(i, p.color) }]))
+      : { value: { label: WQL_MEASURES.find((m) => m.value === measure)?.label, color: "var(--chart-1)" } };
+    const points = rowsShown.map((r) => ({
+      label: isTime ? formatPlainDate(r.key) : r.label,
+      ...(chart === "stacked" ? Object.fromEntries(series.map((p, i) => [`s${i}`, r.parts?.find((x) => x.key === p.key)?.value ?? 0])) : { value: r.value }),
+    }));
+    return (
+      <div>
+        <ChartContainer config={config} className="aspect-auto h-52 w-full">
+          <BarChart data={points} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.6} />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={8} fontSize={11} interval="preserveStartEnd" />
+            <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} fontSize={11} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            {chart === "stacked"
+              ? series.map((p, i) => <Bar key={p.key} dataKey={`s${i}`} stackId="a" fill={`var(--color-s${i})`} radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />)
+              : <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+          </BarChart>
+        </ChartContainer>
+        {chart === "stacked" && !compact ? (
+          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {series.map((p, i) => (
+              <li key={p.key} className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full" style={{ background: colorAt(i, p.color) }} /> {p.label}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    );
+  }
+  if (chart === "line" || chart === "area") {
     const config: ChartConfig = { value: { label: WQL_MEASURES.find((m) => m.value === measure)?.label, color: "var(--chart-1)" } };
     const points = rows.map((r) => ({ label: isTime ? formatPlainDate(r.key) : r.label, value: r.value }));
     return (
@@ -116,7 +151,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
           <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} fontSize={11} />
           <YAxis tickLine={false} axisLine={false} width={36} allowDecimals={false} fontSize={11} />
           <ChartTooltip content={<ChartTooltipContent />} />
-          <Area dataKey="value" type="monotone" stroke="var(--color-value)" fill="var(--color-value)" fillOpacity={0.25} isAnimationActive={false} />
+          <Area dataKey="value" type="monotone" stroke="var(--color-value)" strokeWidth={2} fill="var(--color-value)" fillOpacity={chart === "area" ? 0.35 : 0} dot={chart === "line" ? { r: 2.5 } : false} isAnimationActive={false} />
         </AreaChart>
       </ChartContainer>
     );
@@ -142,7 +177,7 @@ export function WqlChartBody({ data, chart, measure, compact }: { data: GroupAns
 /** A dashboard / My work card: a chart of the tickets a WQL query finds. */
 export function WqlChartWidget({ w, label }: { w: DashboardWidget; label: string }) {
   const c = chartOf(w);
-  const res = useWqlGroup(c.wql, c.by, c.measure);
+  const res = useWqlGroup(c.wql, c.by, c.measure, c.split);
   const open = `/search?wql=${encodeURIComponent(c.wql)}`;
   const groupName = WQL_GROUPS.find((g) => g.value === c.by)?.label.toLowerCase();
   return (
@@ -177,7 +212,7 @@ export function WqlChartWidget({ w, label }: { w: DashboardWidget; label: string
   );
 }
 
-function Pick<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
+export function Pick<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <div className="space-y-1">
       <Label className="text-xs">{label}</Label>
@@ -218,6 +253,7 @@ export function WqlChartMenu({ w, onChange }: { w: DashboardWidget; onChange: (w
           <Pick label="Chart" value={c.chart} options={WQL_CHARTS} onChange={(chart) => onChange({ ...w, chart })} />
           <Pick label="Group by" value={c.by} options={WQL_GROUPS} onChange={(by) => onChange({ ...w, by })} />
           <Pick label="Count" value={c.measure} options={WQL_MEASURES} onChange={(measure) => onChange({ ...w, measure })} />
+          {c.chart === "stacked" ? <Pick label="Split by" value={c.split ?? "status"} options={WQL_GROUPS} onChange={(split) => onChange({ ...w, split })} /> : null}
         </div>
       </PopoverContent>
     </Popover>

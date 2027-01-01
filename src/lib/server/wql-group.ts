@@ -43,21 +43,11 @@ async function names(db: Db, table: string, ids: string[], cols = "id,name,color
   return out;
 }
 
-/**
- * Runs a WQL ticket query with the person's own access and groups the tickets by one field.
- * Statuses, types, priorities and labels group by name, so "Done" in two projects is one bar.
- */
-export async function groupWql(db: Db, src: string, ctx: WqlContext, group: WqlGroup, measure: WqlMeasure): Promise<GroupAnswer> {
-  const compiled = await compileWql(db, src, ctx);
-  if (compiled.kind !== "ticket") throw badRequest("Grouping works on tickets. Remove kind = doc or kind = form.");
-  const r = await applyWql(db.from("work_item_list").select(COLS, { count: "exact" }).is("deleted_at", null), compiled, false).order("id").range(0, GROUP_LIMIT - 1);
-  if (r.error) throw fromDbError(r.error);
-  const rows = (r.data ?? []) as unknown as Row[];
-  const matched = r.count ?? rows.length;
-  const amount = (x: Row) => (measure === "points" ? (x.story_points ?? 0) : measure === "hours" ? Number(x.estimate_hours ?? 0) : 1);
+type Keyer = { keysOf: (x: Row) => string[]; labelOf: (k: string) => { label: string; color?: string | null } };
 
-  // Which key(s) each ticket falls under.
-  let keysOf: (x: Row) => string[];
+/** Which key(s) each ticket falls under for one grouping, and how each key is named. */
+async function keyer(db: Db, rows: Row[], group: WqlGroup): Promise<Keyer> {
+  let keysOf: (x: Row) => string[] = () => [NONE];
   let labelOf: (k: string) => { label: string; color?: string | null } = (k) => ({ label: k });
   const uniq = (f: (x: Row) => string | null) => [...new Set(rows.map(f).filter((v): v is string => !!v))];
   switch (group) {
@@ -136,20 +126,57 @@ export async function groupWql(db: Db, src: string, ctx: WqlContext, group: WqlG
       break;
   }
 
-  const acc = new Map<string, { value: number; tickets: number }>();
+  return { keysOf, labelOf };
+}
+
+/**
+ * Runs a WQL ticket query with the person's own access and groups the tickets by one field.
+ * Statuses, types, priorities and labels group by name, so "Done" in two projects is one bar.
+ */
+export async function groupWql(db: Db, src: string, ctx: WqlContext, group: WqlGroup, measure: WqlMeasure, split?: WqlGroup): Promise<GroupAnswer> {
+  const compiled = await compileWql(db, src, ctx);
+  if (compiled.kind !== "ticket") throw badRequest("Grouping works on tickets. Remove kind = doc or kind = form.");
+  const r = await applyWql(db.from("work_item_list").select(COLS, { count: "exact" }).is("deleted_at", null), compiled, false).order("id").range(0, GROUP_LIMIT - 1);
+  if (r.error) throw fromDbError(r.error);
+  const rows = (r.data ?? []) as unknown as Row[];
+  const matched = r.count ?? rows.length;
+  const amount = (x: Row) => (measure === "points" ? (x.story_points ?? 0) : measure === "hours" ? Number(x.estimate_hours ?? 0) : 1);
+
+  const main = await keyer(db, rows, group);
+  const sub = split && split !== group ? await keyer(db, rows, split) : null;
+  const acc = new Map<string, { value: number; tickets: number; parts: Map<string, number> }>();
+  const seriesTotal = new Map<string, number>();
   let total = 0;
   for (const x of rows) {
     const a = amount(x);
     total += a;
-    for (const k of keysOf(x)) {
-      const cur = acc.get(k) ?? { value: 0, tickets: 0 };
+    const subKeys = sub ? sub.keysOf(x) : [];
+    for (const k of main.keysOf(x)) {
+      const cur = acc.get(k) ?? { value: 0, tickets: 0, parts: new Map<string, number>() };
       cur.value += a;
       cur.tickets += 1;
+      for (const sk of subKeys) {
+        cur.parts.set(sk, (cur.parts.get(sk) ?? 0) + a);
+        seriesTotal.set(sk, (seriesTotal.get(sk) ?? 0) + a);
+      }
       acc.set(k, cur);
     }
   }
-  let out: GroupRow[] = [...acc.entries()].map(([key, v]) => ({ key, ...labelOf(key), value: Math.round(v.value * 100) / 100, tickets: v.tickets }));
+  const round = (n: number) => Math.round(n * 100) / 100;
+  let out: GroupRow[] = [...acc.entries()].map(([key, v]) => ({
+    key,
+    ...main.labelOf(key),
+    value: round(v.value),
+    tickets: v.tickets,
+    ...(sub ? { parts: [...v.parts.entries()].map(([pk, pv]) => ({ key: pk, ...sub.labelOf(pk), value: round(pv) })) } : {}),
+  }));
   if (TIME_GROUPS.includes(group)) out = out.filter((x) => x.key !== NONE).sort((a, b) => a.key.localeCompare(b.key));
   else out.sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
-  return { group, measure, rows: out.slice(0, 100), total: Math.round(total * 100) / 100, matched, truncated: matched > rows.length };
+  const series = sub
+    ? [...seriesTotal.entries()]
+        .sort((a, b) => (TIME_GROUPS.includes(split!) ? a[0].localeCompare(b[0]) : b[1] - a[1]))
+        .slice(0, 12)
+        .map(([k, v]) => ({ key: k, ...sub.labelOf(k), value: round(v) }))
+    : undefined;
+  return { group, measure, rows: out.slice(0, 100), total: round(total), matched, truncated: matched > rows.length, ...(sub ? { split, series } : {}) };
 }

@@ -19,6 +19,7 @@ import { mergeFilters, rangeLabel, type AnalyticsFilter } from "@/lib/shared/ana
 import { DASHBOARD_KINDS, MAX_WIDGETS, WIDGETS, WIDGET_SIZES, canUseWidget, isPageCard, newWidgetId, widgetDef, type DashboardWidget, type WidgetDef, type WidgetKind, type WidgetSize } from "@/lib/shared/dashboard-widgets";
 import { WqlWidgetMenu } from "@/components/wql/wql-widget";
 import { WqlChartMenu } from "@/components/wql/wql-chart";
+import { WqlCompareMenu, WqlTableMenu } from "@/components/wql/wql-compare-table";
 import { CHART_TEMPLATES } from "@/lib/shared/wql/group";
 import { Widget } from "../widgets";
 import { SPAN, useWidgetPerms } from "./main";
@@ -80,7 +81,7 @@ export function AddWidget({ dash, onAdd, kinds = DASHBOARD_KINDS, where = "dashb
         </ul>
         {kinds.includes("wql_chart") && canUseWidget("wql_chart", perms) ? (
           <div className="border-t">
-            <p className="px-5 pt-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">Ready-made charts</p>
+            <p className="px-5 pt-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">Ready-made graphs, comparisons and tables</p>
             <ul className="divide-y">
               {CHART_TEMPLATES.map((t) => (
                 <li key={t.key} className="flex items-start gap-3 px-5 py-3">
@@ -94,7 +95,9 @@ export function AddWidget({ dash, onAdd, kinds = DASHBOARD_KINDS, where = "dashb
                     disabled={full}
                     aria-label={`Add ${t.title}`}
                     onClick={() => {
-                      onAdd({ id: newWidgetId(), kind: "wql_chart", size: t.chart === "number" ? "s" : "m", title: t.title, wql: t.wql, by: t.group, measure: t.measure, chart: t.chart });
+                      const kind = t.kind ?? "wql_chart";
+                      const clean = Object.fromEntries(Object.entries({ title: t.title, wql: t.wql, wql2: t.wql2, label: t.label, label2: t.label2, columns: t.columns, split: t.split, measure: t.measure, chart: t.chart, by: kind === "wql_compare" && t.chart === "number" ? undefined : t.group }).filter(([, v]) => v !== undefined));
+                      onAdd({ id: newWidgetId(), kind, size: kind === "wql_table" ? "l" : t.chart === "number" && kind === "wql_chart" ? "s" : "m", ...clean } as DashboardWidget);
                       setOpen(false);
                     }}
                   >
@@ -213,8 +216,10 @@ export function SortableWidget({ w, dash, editing, onChange }: { w: DashboardWid
           {w.kind === "breakdown" ? <GroupMenu w={w} onChange={onChange} /> : null}
           {w.kind === "wql" ? <WqlWidgetMenu w={w} onChange={onChange} /> : null}
           {w.kind === "wql_chart" ? <WqlChartMenu w={w} onChange={onChange} /> : null}
+          {w.kind === "wql_compare" ? <WqlCompareMenu w={w} onChange={onChange} /> : null}
+          {w.kind === "wql_table" ? <WqlTableMenu w={w} onChange={onChange} /> : null}
           {/* A WQL card's query is its whole filter, so the dashboard filter doesn't apply to it. */}
-          {isPageCard(w.kind) || w.kind === "wql" || w.kind === "wql_chart" ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
+          {isPageCard(w.kind) || w.kind.startsWith("wql") ? null : <WidgetFilter w={w} dash={dash} onChange={onChange} />}
           <SizeMenu w={w} def={def} onChange={onChange} />
           <Tooltip>
             <TooltipTrigger asChild>

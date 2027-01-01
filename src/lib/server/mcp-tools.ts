@@ -41,7 +41,7 @@ import * as wqlGroupRoute from "@/app/api/v1/wql/group/route";
 import * as dashboardsRoute from "@/app/api/v1/dashboards/route";
 import * as dashboardRoute from "@/app/api/v1/dashboards/[id]/route";
 import { ACTIONS, CONDITION_FIELDS, CONDITION_OPS, SMART_VALUES, TRIGGERS, graphSchema } from "@/lib/shared/automations/graph";
-import { CHART_TEMPLATES, WQL_CHART_VALUES, WQL_GROUP_VALUES, WQL_MEASURE_VALUES } from "@/lib/shared/wql/group";
+import { CHART_TEMPLATES, TABLE_COLUMN_VALUES, WQL_CHART_VALUES, WQL_GROUP_VALUES, WQL_MEASURE_VALUES } from "@/lib/shared/wql/group";
 import { DASHBOARD_KINDS, WIDGETS, WIDGET_SIZES, newWidgetId, type DashboardWidget } from "@/lib/shared/dashboard-widgets";
 
 
@@ -74,6 +74,7 @@ type ToolArgs = {
   flow_id?: string; run_id?: string; name?: string; graph?: unknown; enabled?: boolean; confirm?: boolean; ticket?: string;
   template?: string; by?: string; measure?: string; chart?: string; dashboard_id?: string; widget_id?: string;
   kind?: string; size?: string; widget_order?: string[]; remove?: boolean;
+  split?: string; wql2?: string; label?: string; label2?: string; columns?: string[];
 };
 
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -806,15 +807,15 @@ export const TOOLS: Tool[] = [
     name: "group_tickets",
     title: "Count tickets by a field",
     description:
-      "Count the tickets a WQL query finds, grouped by status, status_category, priority, type, project, assignee, label, sprint, milestone, due_week, created_week or done_week. " +
+      "Count the tickets a WQL query finds, grouped by status, status_category, priority, type, project, assignee, label, sprint, milestone, due_week, created_week or done_week, optionally split by a second field. " +
       "measure is count (tickets), points or hours. Good for answering questions like \"open bugs per person\" and for building chart widgets.",
     scope: "read",
     inputSchema: {
       type: "object",
-      properties: { wql: str("The WQL query"), by: { type: "string", enum: WQL_GROUP_VALUES }, measure: { type: "string", enum: WQL_MEASURE_VALUES } },
+      properties: { wql: str("The WQL query"), by: { type: "string", enum: WQL_GROUP_VALUES }, measure: { type: "string", enum: WQL_MEASURE_VALUES }, split: { type: "string", enum: WQL_GROUP_VALUES, description: "Optional second grouping" } },
       required: ["wql", "by"],
     },
-    run: async (ctx, a) => ctx.api.call(wqlGroupRoute.GET, "GET", `/api/v1/wql/group?q=${encodeURIComponent(a.wql ?? "")}&by=${encodeURIComponent(a.by ?? "status")}&measure=${encodeURIComponent(a.measure ?? "count")}`),
+    run: async (ctx, a) => ctx.api.call(wqlGroupRoute.GET, "GET", `/api/v1/wql/group?q=${encodeURIComponent(a.wql ?? "")}&by=${encodeURIComponent(a.by ?? "status")}&measure=${encodeURIComponent(a.measure ?? "count")}${a.split ? `&split=${encodeURIComponent(a.split)}` : ""}`),
   },
   {
     name: "list_dashboards",
@@ -838,9 +839,15 @@ export const TOOLS: Tool[] = [
     run: async () => ({
       kinds: WIDGETS.filter((w) => DASHBOARD_KINDS.includes(w.kind)).map((w) => ({ kind: w.kind, label: w.label, what: w.description, sizes: w.sizes })),
       sizes: WIDGET_SIZES.map((s) => ({ size: s.value, label: s.label })),
-      wql_chart: { by: WQL_GROUP_VALUES, measure: WQL_MEASURE_VALUES, chart: WQL_CHART_VALUES },
-      chart_templates: CHART_TEMPLATES.map((t) => ({ template: t.key, title: t.title, what: t.description })),
-      tips: ["For a custom chart, use kind wql_chart with wql, by, measure and chart. Check the query with check_wql first.", "For a list of tickets, use kind wql with wql."],
+      wql_chart: { by: WQL_GROUP_VALUES, measure: WQL_MEASURE_VALUES, chart: WQL_CHART_VALUES, split: "for chart stacked: a second grouping" },
+      wql_compare: { wql: "first query", wql2: "second query", label: "name of the first", label2: "name of the second", chart: "number for two totals, bar to compare by a grouping", by: WQL_GROUP_VALUES },
+      wql_table: { wql: "the query (ORDER BY sets the order)", columns: TABLE_COLUMN_VALUES },
+      chart_templates: CHART_TEMPLATES.map((t) => ({ template: t.key, kind: t.kind ?? "wql_chart", title: t.title, what: t.description })),
+      tips: [
+        "For a graph, use kind wql_chart with wql, by, measure and chart. Check the query with check_wql first.",
+        "To compare two things (this week vs last week, bugs vs other work), use kind wql_compare with wql, wql2, label and label2.",
+        "For a table of tickets, use kind wql_table with wql and columns.",
+      ],
     }),
   },
   {
@@ -871,6 +878,11 @@ export const TOOLS: Tool[] = [
         by: { type: "string", enum: WQL_GROUP_VALUES, description: "For wql_chart: group by" },
         measure: { type: "string", enum: WQL_MEASURE_VALUES, description: "For wql_chart: what to count" },
         chart: { type: "string", enum: WQL_CHART_VALUES, description: "For wql_chart: how to draw it" },
+        split: { type: "string", enum: WQL_GROUP_VALUES, description: "For wql_chart with chart stacked: the second grouping" },
+        wql2: str("For wql_compare: the second query"),
+        label: str("For wql_compare: the name of the first side"),
+        label2: str("For wql_compare: the name of the second side"),
+        columns: { type: "array", items: { type: "string", enum: TABLE_COLUMN_VALUES }, description: "For wql_table: the columns, in order" },
         group: str("For breakdown: what to group by"),
       },
       required: ["dashboard_id"],
@@ -882,12 +894,13 @@ export const TOOLS: Tool[] = [
       if (a.template) {
         const t = CHART_TEMPLATES.find((x) => x.key === a.template);
         if (!t) throw new ToolError(`No chart template "${a.template}". Options: ${CHART_TEMPLATES.map((x) => x.key).join(", ")}.`);
-        w = { kind: "wql_chart", title: a.title || t.title, wql: t.wql, by: t.group, measure: t.measure, chart: t.chart, size: a.size ?? (t.chart === "number" ? "s" : "m") };
+        const kind = t.kind ?? "wql_chart";
+        w = { kind, title: a.title || t.title, wql: t.wql, wql2: t.wql2, label: t.label, label2: t.label2, columns: t.columns, split: t.split, by: kind === "wql_compare" && t.chart === "number" ? undefined : t.group, measure: t.measure, chart: t.chart, size: a.size ?? (kind === "wql_table" ? "l" : kind === "wql_chart" && t.chart === "number" ? "s" : "m") };
       } else {
         if (!a.kind) throw new ToolError("Give template or kind.");
         const def = WIDGETS.find((x) => x.kind === a.kind);
         if (!def || !DASHBOARD_KINDS.includes(def.kind)) throw new ToolError(`"${a.kind}" can't go on a dashboard. See widget_reference.`);
-        w = { kind: a.kind, size: a.size ?? def.defaultSize, title: a.title || undefined, wql: a.wql || undefined, by: a.by || undefined, measure: a.measure || undefined, chart: a.chart || undefined, group: a.group || undefined };
+        w = { kind: a.kind, size: a.size ?? def.defaultSize, title: a.title || undefined, wql: a.wql || undefined, by: a.by || undefined, measure: a.measure || undefined, chart: a.chart || undefined, group: a.group || undefined, split: a.split || undefined, wql2: a.wql2 || undefined, label: a.label || undefined, label2: a.label2 || undefined, columns: a.columns?.length ? a.columns : undefined };
       }
       const widget = { id: newWidgetId(), ...Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined)) };
       const r = await ctx.api.call<{ dashboard: { widgets: DashboardWidget[] } }>(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: [...cur.dashboard.widgets, widget] });
@@ -911,6 +924,11 @@ export const TOOLS: Tool[] = [
         by: { type: "string", enum: WQL_GROUP_VALUES },
         measure: { type: "string", enum: WQL_MEASURE_VALUES },
         chart: { type: "string", enum: WQL_CHART_VALUES },
+        split: { type: "string", enum: WQL_GROUP_VALUES },
+        wql2: str("For wql_compare: the second query"),
+        label: str("For wql_compare: the name of the first side"),
+        label2: str("For wql_compare: the name of the second side"),
+        columns: { type: "array", items: { type: "string", enum: TABLE_COLUMN_VALUES } },
         group: str("For breakdown: what to group by"),
       },
       required: ["dashboard_id", "widget_id"],
@@ -925,7 +943,7 @@ export const TOOLS: Tool[] = [
         : cur.dashboard.widgets.map((w) =>
             w.id !== a.widget_id
               ? w
-              : ({ ...w, ...Object.fromEntries(Object.entries({ title: a.title, size: a.size, wql: a.wql, by: a.by, measure: a.measure, chart: a.chart, group: a.group }).filter(([, v]) => v !== undefined)) } as DashboardWidget),
+              : ({ ...w, ...Object.fromEntries(Object.entries({ title: a.title, size: a.size, wql: a.wql, by: a.by, measure: a.measure, chart: a.chart, group: a.group, split: a.split, wql2: a.wql2, label: a.label, label2: a.label2, columns: a.columns }).filter(([, v]) => v !== undefined)) } as DashboardWidget),
           );
       await ctx.api.call(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: next });
       return a.remove ? { removed: a.widget_id } : { updated: next.find((w) => w.id === a.widget_id) };

@@ -251,6 +251,11 @@ describe("WQL grouping", () => {
     expect(r.body.matched).toBe(3);
     expect(r.body.rows[0]).toMatchObject({ label: "To do", value: 3, tickets: 3 });
 
+    const split = await owner.api.get(`/wql/group?q=${q}&by=status&split=priority`);
+    expect(split.body.split).toBe("priority");
+    expect(split.body.rows[0].parts.reduce((n: number, p: any) => n + p.value, 0)).toBe(3);
+    expect(split.body.series.length).toBeGreaterThan(0);
+
     const pts = await owner.api.get(`/wql/group?q=${q}&by=created_week&measure=points`);
     expect(pts.body.total).toBe(6);
     expect(pts.body.rows).toHaveLength(1);

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { conditionSchema, rangeSchema } from "./analytics-filter";
 import { myWorkViewOptionsSchema } from "./my-work";
-import { WQL_CHART_VALUES, WQL_GROUP_VALUES, WQL_MEASURE_VALUES } from "./wql/group";
+import { TABLE_COLUMN_VALUES, WQL_CHART_VALUES, WQL_GROUP_VALUES, WQL_MEASURE_VALUES } from "./wql/group";
 
 /**
  * WL-19: the widgets a dashboard can hold. Each person arranges their own: which widgets,
@@ -50,7 +50,9 @@ export const WIDGETS = [
   { kind: "sprints", label: "Sprint report", description: "Per sprint: committed at the start, added, removed, done and carried over. Filter by sprint to pick sprints.", sizes: ["m", "l", "xl"], defaultSize: "xl" },
   { kind: "breakdown", label: "Breakdown", description: "Open and done tickets grouped by any field: status, priority, type, project, assignee, label, sprint, milestone or a custom field.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
   { kind: "wql", label: "WQL query", description: "Tickets that match a WQL query (like Jira's JQL), across every project you can see. Write the query once; the list stays up to date.", sizes: ["m", "l", "xl"], defaultSize: "l" },
-  { kind: "wql_chart", label: "WQL chart", description: "A chart of the tickets a WQL query finds, grouped by any field: bar, donut, line, table or one number. Start from a ready-made chart or write your own.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
+  { kind: "wql_chart", label: "Graph", description: "A chart of the tickets a WQL query finds, grouped by any field: bars, columns, stacked columns, line, area, donut, pie, a table or one number.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
+  { kind: "wql_compare", label: "Compare", description: "Two WQL queries side by side, such as this week against last week or bugs against other work, with the change between them. Add a grouping to compare person by person.", sizes: ["s", "m", "l", "xl"], defaultSize: "m" },
+  { kind: "wql_table", label: "Table", description: "The tickets a WQL query finds as a table, with the columns you pick. Click a column to sort.", sizes: ["m", "l", "xl"], defaultSize: "l" },
   // Project overview cards: each person arranges the overview, the same on every project.
   { kind: "ov_stats", label: "Ticket counts", description: "Total, open, in progress, done and overdue tickets in this project.", sizes: ["l", "xl"], defaultSize: "xl", place: "project" },
   { kind: "ov_sprint", label: "Active sprint", description: "The running sprint: goal, days left and progress. Scrum projects only.", sizes: ["m", "l", "xl"], defaultSize: "m", place: "project" },
@@ -111,6 +113,14 @@ export const widgetSchema = z
     by: z.enum(WQL_GROUP_VALUES).optional(),
     measure: z.enum(WQL_MEASURE_VALUES).optional(),
     chart: z.enum(WQL_CHART_VALUES).optional(),
+    /** Graph: a second grouping for stacked columns. */
+    split: z.enum(WQL_GROUP_VALUES).optional(),
+    /** Compare: the second query and the names of both sides. */
+    wql2: z.string().trim().max(2000).optional(),
+    label: z.string().trim().max(40).optional(),
+    label2: z.string().trim().max(40).optional(),
+    /** Table: the columns to show, in order. */
+    columns: z.array(z.enum(TABLE_COLUMN_VALUES)).min(1).max(9).optional(),
     /** My work ticket list: which tickets, filters, grouping and order. */
     options: myWorkViewOptionsSchema.optional(),
     /** Added to the dashboard's filter: its own dates win, conditions are added. */
@@ -145,7 +155,7 @@ export const DASHBOARD_KINDS: readonly string[] = (WIDGETS as readonly WidgetDef
 /** Kinds My work can hold: its own cards, plus charts that show only your tickets. */
 export const MY_WORK_KINDS: readonly string[] = [
   ...(WIDGETS as readonly WidgetDef[]).filter((w) => w.place === "me").map((w) => w.kind),
-  "throughput", "cycle_time", "ageing", "cfd", "breakdown", "wql", "wql_chart",
+  "throughput", "cycle_time", "ageing", "cfd", "breakdown", "wql", "wql_chart", "wql_compare", "wql_table",
 ];
 
 /** A card drawn by its page (overview or My work), not a dashboard widget. */
