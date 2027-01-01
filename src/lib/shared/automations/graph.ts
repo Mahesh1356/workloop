@@ -434,7 +434,7 @@ export function newNodeId(g: Pick<FlowGraph, "nodes">, type: NodeType): string {
  * leads to, branches side by side in the order of their exits (Yes before No). Steps that
  * nothing reaches go in a row underneath.
  */
-export const LAYOUT = { width: 280, gapX: 48, rowHeight: 170 } as const;
+export const LAYOUT = { width: 248, gapX: 64, rowHeight: 140 } as const;
 export function autoLayout(g: FlowGraph): FlowGraph {
   const trigger = g.nodes.find((n) => n.type === "trigger");
   if (!trigger) return g;

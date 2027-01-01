@@ -25,7 +25,9 @@ import {
   Bot,
   Copy,
   FlaskConical,
+  Info,
   Loader2,
+  Map as MapIcon,
   MoreHorizontal,
   Save,
   Sparkles,
@@ -44,6 +46,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ApiClientError } from "@/lib/client/api";
 import { useProject } from "@/components/projects/hooks";
 import { useProjectMeta } from "@/components/items/hooks/queries";
@@ -95,6 +98,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
   const [baseVersion, setBaseVersion] = useState<number | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
+  const [showMap, setShowMap] = useState(false);
   const [tab, setTab] = useState<"flow" | "runs">("flow");
   const [showDraft, setShowDraft] = useState(false);
   const [dryResult, setDryResult] = useState<{ ticket: string | null; steps: RunStep[]; status: string; error: string | null } | null>(null);
@@ -522,42 +526,38 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
               </div>
             ))}
           </div>
-          <div className="hidden h-[calc(100dvh-13rem)] min-h-[480px] md:flex">
-            {/* Palette */}
+          <div className="relative hidden h-[calc(100dvh-13rem)] min-h-[480px] md:flex">
+            {/* Steps to add: a slim rail of icons. Click adds under the selected step; drag drops one on the canvas. */}
             {!readOnly ? (
-              <div className="flex w-52 shrink-0 flex-col gap-3 overflow-y-auto border-r bg-column/40 p-3">
-                <div>
-                  <div className="text-sm font-semibold">Steps</div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Click to add under the selected step, or drag onto the canvas.</p>
-                </div>
-                {ADDABLE.map((g) => (
-                  <div key={g.group} className="space-y-1">
-                    <div className="px-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{g.group}</div>
+              <div className="flex w-14 shrink-0 flex-col items-center gap-1 border-r bg-background py-3">
+                {ADDABLE.map((g, gi) => (
+                  <div key={g.group} className="flex flex-col items-center gap-1">
+                    {gi > 0 ? <span aria-hidden className="my-1.5 h-px w-6 bg-border" /> : null}
                     {g.types.map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData("application/x-workloop-step", t);
-                          e.dataTransfer.effectAllowed = "move";
-                        }}
-                        onClick={() => addStep(t)}
-                        className="flex w-full cursor-grab items-center gap-2.5 rounded-lg border border-transparent bg-card/0 p-1.5 text-left transition-colors hover:border-border hover:bg-card active:cursor-grabbing"
-                        title={TYPE_META[t].hint}
-                      >
-                        <TypeIcon type={t} className="size-7" />
-                        <span className="min-w-0">
-                          <span className="block text-ui font-medium">{PALETTE_NAME[t]}</span>
-                          <span className="line-clamp-2 block text-[11px] leading-snug text-muted-foreground">{TYPE_META[t].hint}</span>
-                        </span>
-                      </button>
+                      <Tooltip key={t}>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            draggable
+                            onDragStart={(e) => {
+                              e.dataTransfer.setData("application/x-workloop-step", t);
+                              e.dataTransfer.effectAllowed = "move";
+                            }}
+                            onClick={() => addStep(t)}
+                            className="flex size-10 cursor-grab items-center justify-center rounded-lg transition-colors hover:bg-accent active:cursor-grabbing"
+                            aria-label={`Add ${PALETTE_NAME[t]}`}
+                          >
+                            <TypeIcon type={t} />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="right" className="max-w-56">
+                          <div className="font-medium">{PALETTE_NAME[t]}</div>
+                          <div className="opacity-80">{TYPE_META[t].hint} Click to add, or drag onto the canvas.</div>
+                        </TooltipContent>
+                      </Tooltip>
                     ))}
                   </div>
                 ))}
-                <p className="mt-auto rounded-lg border border-dashed p-2 text-[11px] leading-snug text-muted-foreground">
-                  Use <span className="font-medium text-foreground">+</span> under a step or on a line to add one there. Delete removes the selected step.
-                </p>
               </div>
             ) : null}
             {/* Canvas */}
@@ -577,31 +577,34 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   }}
                   className={resolvedTheme === "dark" ? "dark" : undefined}
                   fitView
-                  fitViewOptions={{ padding: "48px", maxZoom: 1 }}
+                  fitViewOptions={{ padding: "48px", maxZoom: 1, minZoom: 0.7 }}
                   deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
                   nodesConnectable={!readOnly}
                   proOptions={{ hideAttribution: true }}
                   minZoom={0.3}
                   maxZoom={1.5}
                 >
-                  <Background variant={BackgroundVariant.Dots} gap={18} size={1.2} />
+                  <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
                   <Controls showInteractive={false} position="bottom-left">
                     {!readOnly ? (
                       <ControlButton onClick={tidy} title="Tidy up the layout" aria-label="Tidy up the layout">
-                        <Sparkles />
+                        <Sparkles style={{ fill: "none" }} />
                       </ControlButton>
                     ) : null}
+                    <ControlButton onClick={() => setShowMap((v) => !v)} title={showMap ? "Hide the map" : "Show a map of the flow"} aria-label={showMap ? "Hide the map" : "Show a map of the flow"} aria-pressed={showMap}>
+                      <MapIcon style={{ fill: "none" }} />
+                    </ControlButton>
                   </Controls>
-                  {shown.nodes.length >= 4 ? <MiniMap
-                    position="top-right"
+                  {showMap ? <MiniMap
+                    position="bottom-left"
                     pannable
                     zoomable
                     ariaLabel="Map of the flow"
                     className="wl-minimap"
                     nodeBorderRadius={6}
-                    nodeColor={(n) => TYPE_META[(n.data as StepNode["data"]).node.type].tint}
-                    maskColor="color-mix(in oklab, var(--background) 70%, transparent)"
-                    style={{ width: 150, height: 100 }}
+                    nodeColor="color-mix(in oklab, var(--foreground) 22%, transparent)"
+                    maskColor="color-mix(in oklab, var(--background) 60%, transparent)"
+                    style={{ width: 132, height: 88, marginLeft: 56 }}
                   /> : null}
                   <FitOnce count={rfNodes.length} />
                 </ReactFlow>
@@ -609,7 +612,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
               {shown.nodes.length === 1 && !readOnly ? (
                 <div className="pointer-events-none absolute top-4 left-1/2 z-10 -translate-x-1/2 rounded-xl border bg-card/95 px-4 py-3 text-center shadow-sm backdrop-blur">
                   <p className="text-sm font-medium">Now add what happens next</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Press + under the trigger, or pick a step on the left.</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Press + under the trigger, or pick a step from the icons on the left.</p>
                 </div>
               ) : null}
               {allProblems.length ? (
@@ -625,7 +628,30 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                 </div>
               ) : null}
             </div>
-            {/* Side panel */}
+            {/* About this flow, tucked away in the corner. */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="icon-sm" className="absolute top-3 right-3 z-10 bg-card" aria-label="About this flow" style={{ right: dryResult || selNode ? "21rem" : undefined }}>
+                  <Info />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 space-y-3 text-ui">
+                <div>
+                  <div className="font-semibold">{flow.name}</div>
+                  {flow.description ? <p className="mt-1 text-xs text-muted-foreground">{flow.description}</p> : null}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {shown.nodes.length - 1} {shown.nodes.length === 2 ? "step" : "steps"} · {flow.enabled ? "On" : "Off"}
+                  </p>
+                </div>
+                <ul className="space-y-1.5 border-t pt-3 text-xs text-muted-foreground">
+                  <li>Changes show in ticket history as &quot;Workloop · {flow.name}&quot;.</li>
+                  <li>New flows start switched off. Try a dry run, then turn it on.</li>
+                  <li>A flow that would start itself again on the same ticket is stopped, and admins are told.</li>
+                </ul>
+              </PopoverContent>
+            </Popover>
+            {/* Side panel: only while a step is selected or a dry run is shown. */}
+            {dryResult || selNode ? (
             <div className="w-80 shrink-0 overflow-y-auto border-l bg-background p-4">
               {dryResult && !selNode ? (
                 <div className="space-y-3">
@@ -644,7 +670,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   <div className="flex items-start gap-3 border-b pb-3">
                     <TypeIcon type={selNode.type} />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-semibold tracking-wide uppercase" style={{ color: TYPE_META[selNode.type].tint }}>
+                      <div className="text-xs text-muted-foreground">
                         {selNode.type === "trigger" ? "Trigger" : `Step ${stepIndex.get(selNode.id) ?? ""}`}
                       </div>
                       <h2 className="truncate text-sm font-semibold">{nodeTitle(selNode)}</h2>
@@ -661,40 +687,9 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                     </Button>
                   ) : null}
                 </div>
-              ) : (
-                <div className="space-y-4 text-ui">
-                  <div>
-                    <h2 className="text-sm font-semibold">{flow.name}</h2>
-                    {flow.description ? <p className="mt-1 text-xs text-muted-foreground">{flow.description}</p> : null}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-lg border p-2.5">
-                      <div className="text-[11px] text-muted-foreground">Steps</div>
-                      <div className="text-lg font-semibold tabular-nums">{shown.nodes.length - 1}</div>
-                    </div>
-                    <div className="rounded-lg border p-2.5">
-                      <div className="text-[11px] text-muted-foreground">Status</div>
-                      <div className="text-lg font-semibold">{flow.enabled ? "On" : "Off"}</div>
-                    </div>
-                  </div>
-                  <ol className="space-y-1.5">
-                    {[...shown.nodes].sort((x, y) => (stepIndex.get(x.id) ?? 0) - (stepIndex.get(y.id) ?? 0)).map((n) => (
-                      <li key={n.id}>
-                        <button type="button" onClick={() => setSelected(n.id)} className="flex w-full items-center gap-2 rounded-md p-1 text-left hover:bg-accent">
-                          <TypeIcon type={n.type} className="size-6 [&_svg]:size-3" />
-                          <span className="min-w-0 flex-1 truncate text-xs">{nodeTitle(n)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                  <ul className="space-y-1.5 border-t pt-3 text-xs text-muted-foreground">
-                    <li>Changes show in ticket history as &quot;Workloop · {flow.name}&quot;.</li>
-                    <li>New flows start switched off. Try a dry run, then turn it on.</li>
-                    <li>A flow that would start itself again on the same ticket is stopped, and admins are told.</li>
-                  </ul>
-                </div>
-              )}
+              ) : null}
             </div>
+            ) : null}
           </div>
         </>
       )}

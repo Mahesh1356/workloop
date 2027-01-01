@@ -41,7 +41,6 @@ export const PALETTE_NAME: Record<Exclude<NodeType, "trigger">, string> = {
 };
 
 export const HANDLE_LABEL: Record<string, string> = { yes: "Yes", no: "No", approved: "Approved", rejected: "Rejected", timeout: "Timed out" };
-const HANDLE_TONE: Record<string, string> = { yes: "var(--tone-green)", approved: "var(--tone-green)", no: "var(--tone-red)", rejected: "var(--tone-red)", timeout: "var(--tone-yellow)" };
 
 /** What the canvas lets its cards and edges do. */
 export type CanvasActions = {
@@ -59,7 +58,7 @@ export type StepNode = Node<StepData, "step">;
 export function TypeIcon({ type, className }: { type: NodeType; className?: string }) {
   const M = TYPE_META[type];
   return (
-    <span className={cn("tint-square flex size-8 shrink-0 items-center justify-center rounded-lg", className)} style={{ "--tint": M.tint, color: M.tint } as CSSProperties}>
+    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50", className)} style={{ color: M.tint } as CSSProperties}>
       <M.icon className="size-4" />
     </span>
   );
@@ -94,36 +93,35 @@ const STATUS_ICON: Partial<Record<RunStep["status"], { icon: LucideIcon; tone: s
   waiting: { icon: Loader2, tone: "var(--tone-yellow)", label: "Would wait" },
 };
 
+/** Where a step's exits sit along its bottom edge, as a share of its width. */
+export function exitLeft(i: number, count: number) {
+  return `${((i + 1) / (count + 1)) * 100}%`;
+}
+
 export function StepCard({ data, selected }: NodeProps<StepNode>) {
   const actions = useContext(CanvasContext);
   const n = data.node;
-  const meta = TYPE_META[n.type];
   const outs = HANDLES[n.type];
   const status = data.status ? STATUS_ICON[data.status] : undefined;
   const bad = data.problems.length > 0;
+  const title = nodeTitle(n);
+  const line = data.summary && data.summary !== title ? data.summary : TYPE_META[n.type].label;
   return (
-    <div className="group/step relative w-[280px]">
+    <div className="group/step relative w-[248px]">
       <div
         className={cn(
-          "relative overflow-hidden rounded-xl border bg-card text-left shadow-sm transition-[box-shadow,border-color]",
-          "hover:border-foreground/20 hover:shadow-md",
-          selected && "border-primary/70 shadow-md ring-3 ring-primary/15",
+          "wl-step relative rounded-xl border bg-card text-left transition-[box-shadow,border-color]",
+          "hover:border-foreground/25",
+          selected && "border-foreground/50 ring-4 ring-foreground/[0.06]",
           bad && "border-[color:var(--tone-red)]",
         )}
       >
-        <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: meta.tint }} />
         {n.type !== "trigger" ? <Handle type="target" position={Position.Top} className="wl-handle" /> : null}
-        <div className="flex items-start gap-3 py-3 pr-3 pl-4">
+        <div className="flex items-center gap-3 px-3 py-2.5">
           <TypeIcon type={n.type} />
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold tracking-wide uppercase" style={{ color: meta.tint }}>
-                {meta.label}
-              </span>
-              {n.type !== "trigger" ? <span className="text-[11px] text-muted-foreground tabular-nums">· Step {data.index}</span> : null}
-            </div>
-            <div className="truncate text-sm font-medium">{nodeTitle(n)}</div>
-            {data.summary && data.summary !== nodeTitle(n) ? <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{data.summary}</div> : null}
+            <div className="truncate text-[13px] leading-5 font-semibold">{title}</div>
+            <div className="truncate text-xs leading-4 text-muted-foreground">{line}</div>
           </div>
           {bad ? (
             <span title={data.problems.join("\n")}>
@@ -135,37 +133,29 @@ export function StepCard({ data, selected }: NodeProps<StepNode>) {
             </span>
           ) : null}
         </div>
-        {outs.length > 1 || (outs.length === 1 && outs[0]) ? (
-          <div className="flex border-t bg-muted/30 text-[11px] font-medium">
-            {outs.map((h) => (
-              <div key={h ?? "next"} className="relative flex flex-1 items-center justify-center gap-1 py-1" style={{ color: h ? HANDLE_TONE[h] : undefined }}>
-                {h ? HANDLE_LABEL[h] : "Next"}
-                <Handle id={h ?? undefined} type="source" position={Position.Bottom} className="wl-handle" />
-              </div>
-            ))}
-          </div>
-        ) : outs.length === 1 ? (
-          <Handle type="source" position={Position.Bottom} className="wl-handle" />
-        ) : null}
+        {outs.map((h, i) => (
+          <Handle key={h ?? "next"} id={h ?? undefined} type="source" position={Position.Bottom} className="wl-handle" style={{ left: exitLeft(i, outs.length) }} />
+        ))}
       </div>
-      {/* "+" under each exit that doesn't lead anywhere yet. */}
+      {/* "+" under each exit that doesn't lead anywhere yet, named when the step has more than one. */}
       {!actions.readOnly && data.free.length ? (
-        <div className="nodrag nopan absolute inset-x-0 top-full flex pt-3">
-          {outs.map((h) => (
-            <div key={h ?? "next"} className="flex flex-1 justify-center">
-              {data.free.includes(h) ? (
+        <div className="nodrag nopan absolute inset-x-0 top-full h-12">
+          {outs.map((h, i) =>
+            data.free.includes(h) ? (
+              <div key={h ?? "next"} className="absolute top-3 flex -translate-x-1/2 flex-col items-center gap-1" style={{ left: exitLeft(i, outs.length) }}>
                 <AddMenu label={h ? `Add a step for "${HANDLE_LABEL[h]}"` : "Add the next step"} onPick={(t) => actions.addAfter(n.id, h, t)}>
                   <button
                     type="button"
-                    className="flex size-7 items-center justify-center rounded-full border border-dashed border-foreground/25 bg-background text-muted-foreground shadow-xs transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                    className="flex size-6 items-center justify-center rounded-full border bg-background text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
                     aria-label={h ? `Add a step for ${HANDLE_LABEL[h]}` : "Add the next step"}
                   >
                     <Plus className="size-3.5" />
                   </button>
                 </AddMenu>
-              ) : null}
-            </div>
-          ))}
+                {h ? <span className="text-[11px] whitespace-nowrap text-muted-foreground">{HANDLE_LABEL[h]}</span> : null}
+              </div>
+            ) : null,
+          )}
         </div>
       ) : null}
     </div>
@@ -178,26 +168,27 @@ export type AddEdgeType = Edge<{ handle: string | null }, "add">;
 export function AddEdge(props: EdgeProps<AddEdgeType>) {
   const actions = useContext(CanvasContext);
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, selected, animated, data } = props;
-  const [path, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 14, offset: 24 });
+  const [path, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 12, offset: 20 });
   const h = data?.handle ?? null;
   return (
     <>
       <BaseEdge id={id} path={path} className={cn("wl-edge", selected && "wl-edge-selected", animated && "wl-edge-running")} />
       <EdgeLabelRenderer>
+        {/* A named exit is labelled once, just above the step it leads to. */}
         {h ? (
           <span
-            className="tint pointer-events-none absolute -translate-x-1/2 rounded-full px-2 py-0.5 text-[10px] font-semibold"
-            style={{ "--tint": HANDLE_TONE[h], left: sourceX, top: sourceY + 8 } as CSSProperties}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-md border bg-background px-1.5 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap text-muted-foreground"
+            style={{ left: targetX, top: targetY - 8 }}
           >
             {HANDLE_LABEL[h]}
           </span>
         ) : null}
-        <div className="nodrag nopan pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1" style={{ left: labelX, top: labelY + (h ? 10 : 0) }}>
+        <div className="nodrag nopan pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1" style={{ left: labelX, top: labelY }}>
           {!actions.readOnly ? (
             <AddMenu label="Add a step here" noEnd onPick={(t) => actions.insertOn(id, t)}>
               <button
                 type="button"
-                className="flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground opacity-0 shadow-xs transition-opacity group-hover/flow:opacity-100 hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:opacity-100 data-[state=open]:opacity-100"
+                className="flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground opacity-0 transition-opacity group-hover/flow:opacity-100 hover:text-foreground focus-visible:opacity-100 data-[state=open]:opacity-100"
                 aria-label="Add a step here"
               >
                 <Plus className="size-3" />
