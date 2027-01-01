@@ -48,6 +48,12 @@ export const API_GROUPS: ApiGroup[] = [
     match: (p) => top("search", "wql", "my-work", "boards", "views")(p) || inProject("views")(p),
   },
   {
+    id: "automations",
+    name: "Automations",
+    what: "Flows (triggers and steps), dry runs, run logs, approvals, templates and webhook addresses.",
+    match: (p) => top("automations")(p) || inProject("automations")(p) || p.startsWith("/admin/automations"),
+  },
+  {
     id: "projects",
     name: "Projects",
     what: "List, create, rename, archive, copy and restore projects; members, board, capacity, workload, summary and activity.",

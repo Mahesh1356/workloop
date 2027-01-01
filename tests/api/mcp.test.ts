@@ -179,6 +179,70 @@ describe("AI connection (MCP)", () => {
     expect(list.data.map((x: any) => x.key)).not.toContain(key);
   });
 
+  it("builds flows, checks WQL and edits dashboards as the person (1.0.0)", async () => {
+    await setMcp({ mcp_enabled: true });
+    const key = uniqueKey("AI");
+    expect((await r.admin.api.post("/projects", { key, name: `AI flows ${key}`, visibility: "private", method: "kanban" })).status).toBe(201);
+    expect((await r.admin.api.post(`/projects/${key}/members`, { user_id: r.member.id, role: "admin" })).status).toBe(201);
+
+    const ref = await tool(token, "flow_reference", { project: key });
+    expect(ref.isError, ref.text).toBe(false);
+    const done = ref.data.project.statuses.find((x: any) => x.group === "done");
+    expect(done).toBeTruthy();
+    const graph = {
+      nodes: [
+        { id: "trigger_1", type: "trigger", position: { x: 0, y: 0 }, trigger: { kind: "item.created" } },
+        { id: "action_2", type: "action", position: { x: 0, y: 160 }, action: { kind: "set_status", statusId: done.id } },
+      ],
+      edges: [{ id: "e1", source: "trigger_1", target: "action_2", sourceHandle: null }],
+    };
+    const made = await tool(token, "create_flow", { project: key, name: "Close new tickets", graph });
+    expect(made.isError, made.text).toBe(false);
+    expect(made.data.created.on).toBe(false);
+    const flowId = made.data.created.id;
+    const listed = await tool(token, "list_flows", { project: key });
+    expect(listed.data.flows[0]).toMatchObject({ id: flowId, on: false, made_by_ai: true });
+    expect((await tool(token, "flow_dry_run", { flow_id: flowId })).text).toMatch(/no tickets/);
+    const t = await tool(token, "create_ticket", { project: key, title: "Try the flow" });
+    const dry = await tool(token, "flow_dry_run", { flow_id: flowId, ticket: t.data.created.key });
+    expect(dry.isError, dry.text).toBe(false);
+    expect(dry.data.steps.length).toBeGreaterThan(0);
+
+    // The AI can't turn flows on until an admin allows it, and then only with the person's yes.
+    const refused = await tool(token, "set_flow_on", { flow_id: flowId, enabled: true, confirm: true });
+    expect(refused.isError).toBe(true);
+    const s = await r.admin.api.get("/admin/automations");
+    const on = await r.admin.api.patch("/admin/automations", { version: s.body.settings.version, automations_ai_can_enable: true });
+    expect(on.status).toBe(200);
+    expect((await tool(token, "set_flow_on", { flow_id: flowId, enabled: true })).isError).toBe(true);
+    const yes = await tool(token, "set_flow_on", { flow_id: flowId, enabled: true, confirm: true });
+    expect(yes.isError, yes.text).toBe(false);
+    expect(yes.data.on).toBe(true);
+    // A change to a flow that's on waits as a draft.
+    const edit = await tool(token, "update_flow", { flow_id: flowId, graph: { ...graph, nodes: graph.nodes.map((n) => ({ ...n })) } });
+    expect(edit.data.saved_as_draft).toBe(true);
+    await r.admin.api.patch("/admin/automations", { version: on.body.settings.version, automations_ai_can_enable: false });
+    // Both switches live on the workspace settings row, so pick up its new version.
+    version = (await r.admin.api.get("/admin/mcp")).body.settings.version;
+
+    const bad = await tool(token, "check_wql", { wql: "status = " });
+    expect(bad.data.valid).toBe(false);
+    const good = await tool(token, "check_wql", { wql: `project = ${key}` });
+    expect(good.data).toMatchObject({ valid: true, kind: "ticket" });
+    const grouped = await tool(token, "group_tickets", { wql: `project = ${key}`, by: "status" });
+    expect(grouped.isError, grouped.text).toBe(false);
+
+    const dash = await tool(token, "list_dashboards");
+    const mine = dash.data.dashboards.find((d: any) => d.mine);
+    const added = await tool(token, "add_widget", { dashboard_id: mine.id, template: "open_by_assignee" });
+    expect(added.isError, added.text).toBe(false);
+    expect(added.data.added).toMatchObject({ kind: "wql_chart", by: "assignee" });
+    const changed = await tool(token, "update_widget", { dashboard_id: mine.id, widget_id: added.data.added.id, chart: "donut" });
+    expect(changed.data.updated.chart).toBe("donut");
+    const removed = await tool(token, "update_widget", { dashboard_id: mine.id, widget_id: added.data.added.id, remove: true });
+    expect(removed.isError).toBe(false);
+  });
+
   it("workspace read-only mode keeps the tool list but refuses changes", async () => {
     await setMcp({ mcp_read_only: true });
     const tools = await rpc(token, "tools/list");

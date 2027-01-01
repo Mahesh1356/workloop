@@ -30,6 +30,20 @@ import * as uploadBytesRoute from "@/app/api/v1/uploads/[id]/route";
 import * as completeUploadRoute from "@/app/api/v1/uploads/[id]/complete/route";
 import { cancelPendingUpload } from "@/app/api/v1/uploads/_lib/files";
 import { mcpImagesSchema, parseMcpImages } from "./mcp-images";
+import * as flowsRoute from "@/app/api/v1/projects/[key]/automations/route";
+import * as flowRoute from "@/app/api/v1/automations/[id]/route";
+import * as flowDryRunRoute from "@/app/api/v1/automations/[id]/dry-run/route";
+import * as flowRunsRoute from "@/app/api/v1/automations/[id]/runs/route";
+import * as flowRunRoute from "@/app/api/v1/automations/runs/[runId]/route";
+import * as flowTemplatesRoute from "@/app/api/v1/automations/templates/route";
+import * as fromTemplateRoute from "@/app/api/v1/projects/[key]/automations/from-template/route";
+import * as wqlGroupRoute from "@/app/api/v1/wql/group/route";
+import * as dashboardsRoute from "@/app/api/v1/dashboards/route";
+import * as dashboardRoute from "@/app/api/v1/dashboards/[id]/route";
+import { ACTIONS, CONDITION_FIELDS, CONDITION_OPS, SMART_VALUES, TRIGGERS, graphSchema } from "@/lib/shared/automations/graph";
+import { CHART_TEMPLATES, WQL_CHART_VALUES, WQL_GROUP_VALUES, WQL_MEASURE_VALUES } from "@/lib/shared/wql/group";
+import { DASHBOARD_KINDS, WIDGETS, WIDGET_SIZES, newWidgetId, type DashboardWidget } from "@/lib/shared/dashboard-widgets";
+
 
 // The app's own API shapes, as much of each response as the tools read.
 type Named = { id: string; name: string };
@@ -57,6 +71,9 @@ type ToolArgs = {
   title?: string; description?: string; type?: string; priority?: string; due_date?: string | null;
   story_points?: number | null; parent?: string; parent_id?: string; images?: unknown; search?: string;
   path?: string; method?: string; body?: unknown; group?: string;
+  flow_id?: string; run_id?: string; name?: string; graph?: unknown; enabled?: boolean; confirm?: boolean; ticket?: string;
+  template?: string; by?: string; measure?: string; chart?: string; dashboard_id?: string; widget_id?: string;
+  kind?: string; size?: string; widget_order?: string[]; remove?: boolean;
 };
 
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -566,6 +583,373 @@ export const TOOLS: Tool[] = [
     run: async (ctx, a) => {
       await ctx.api.call(docRoute.DELETE, "DELETE", `/api/v1/docs/${a.doc_id}`, { id: a.doc_id ?? "" });
       return { trashed: a.doc_id };
+    },
+  },
+
+  /* ------------------------------------------------------------ automations (1.0.0) */
+  {
+    name: "flow_reference",
+    title: "How flows are built",
+    description:
+      "Read this before creating or changing a flow. Gives the flow format (a graph of a trigger node and steps joined by edges), every trigger, condition and action, " +
+      "the smart values for messages, and, for a project, the ids of its statuses, types, labels, priorities and people to use in the graph.",
+    scope: "read",
+    inputSchema: { type: "object", properties: { project: str("Project key, to get the ids to use in that project's flows") } },
+    run: async (ctx, a) => {
+      let project: unknown;
+      if (a.project) {
+        const key = String(a.project).toUpperCase();
+        const meta = await ctx.meta(key);
+        const people = await ctx.people();
+        project = {
+          key,
+          statuses: meta.statuses.map((x) => ({ id: x.id, name: x.name, group: x.category })),
+          types: meta.types.filter((t) => !t.hidden).map((x) => ({ id: x.id, name: x.name })),
+          labels: meta.labels.map((x) => ({ id: x.id, name: x.name })),
+          sprints: meta.sprints.map((x) => ({ id: x.id, name: x.name })),
+          people: people.slice(0, 200).map((x) => ({ id: x.user_id, name: x.display_name })),
+        };
+      }
+      return {
+        rules: [
+          "Exactly one trigger node (type trigger, id trigger_1). Every other node is reached from it by edges; no loops in the graph.",
+          "Condition and branch nodes have two exits: sourceHandle \"yes\" and \"no\". Approval nodes have \"approved\", \"rejected\" and \"timeout\". Others use sourceHandle null.",
+          "Flows you create or change are saved switched OFF, or as a draft if the flow is on. Ask the person to review it on the canvas. Only turn a flow on when they say so.",
+          "Test a flow with flow_dry_run before suggesting that the person turns it on.",
+          "Use ids from the project section below, never names, for statuses, types, labels and people. People can also be {kind: assignee | reporter | actor | lead | watchers}.",
+        ],
+        triggers: TRIGGERS,
+        condition_fields: CONDITION_FIELDS,
+        condition_ops: CONDITION_OPS,
+        actions: ACTIONS,
+        smart_values: SMART_VALUES,
+        graph_schema: schemaOf(graphSchema),
+        example: {
+          nodes: [
+            { id: "trigger_1", type: "trigger", position: { x: 0, y: 0 }, trigger: { kind: "item.created" } },
+            { id: "condition_2", type: "condition", position: { x: 0, y: 160 }, conditions: { match: "all", rules: [{ kind: "field", field: "priority", op: "is", value: "urgent" }] } },
+            { id: "action_3", type: "action", position: { x: -160, y: 320 }, action: { kind: "notify", people: [{ kind: "lead" }], message: "Urgent: {{ticket.key}} {{ticket.title}}" } },
+          ],
+          edges: [
+            { id: "e1", source: "trigger_1", target: "condition_2", sourceHandle: null },
+            { id: "e2", source: "condition_2", target: "action_3", sourceHandle: "yes" },
+          ],
+        },
+        project,
+      };
+    },
+  },
+  {
+    name: "list_flows",
+    title: "List flows",
+    description: "A project's automation flows: name, trigger, on or off, health and runs in the last day.",
+    scope: "read",
+    inputSchema: { type: "object", properties: { project: str("Project key") }, required: ["project"] },
+    run: async (ctx, a) => {
+      const key = String(a.project).toUpperCase();
+      type F = { id: string; name: string; description: string | null; enabled: boolean; trigger_kind: string; health: string; made_by_ai: boolean; draft_graph: unknown; last_run_at: string | null };
+      const r = await ctx.api.call<{ flows: F[]; can_manage: boolean; paused: boolean; workspace_enabled: boolean; ai_can_enable: boolean }>(flowsRoute.GET, "GET", `/api/v1/projects/${key}/automations`, { key });
+      return {
+        can_manage: r.can_manage,
+        project_paused: r.paused || undefined,
+        workspace_off: !r.workspace_enabled || undefined,
+        ai_can_turn_on: r.ai_can_enable,
+        flows: r.flows.map((f) => ({ id: f.id, name: f.name, description: f.description, on: f.enabled, trigger: f.trigger_kind, health: f.health, has_draft: !!f.draft_graph || undefined, made_by_ai: f.made_by_ai || undefined, last_run_at: f.last_run_at })),
+      };
+    },
+  },
+  {
+    name: "get_flow",
+    title: "Get a flow",
+    description: "One flow in full: its graph (trigger and steps), any draft waiting for review, and its last runs.",
+    scope: "read",
+    inputSchema: { type: "object", properties: { flow_id: str("Flow id from list_flows") }, required: ["flow_id"] },
+    run: async (ctx, a) => {
+      const id = String(a.flow_id);
+      const r = await ctx.api.call<{ flow: Record<string, unknown>; runs: { id: string; status: string; created_at: string; error: string | null }[]; project: { key: string } | null }>(flowRoute.GET, "GET", `/api/v1/automations/${id}`, { id });
+      const f = r.flow;
+      return {
+        id: f.id, name: f.name, description: f.description, on: f.enabled, version: f.version, health: f.health, health_detail: f.health_detail,
+        project: r.project?.key, graph: f.graph, draft_graph: f.draft_graph ?? undefined,
+        last_runs: r.runs.slice(0, 10).map((x) => ({ id: x.id, status: x.status, at: x.created_at, error: x.error ?? undefined })),
+      };
+    },
+  },
+  {
+    name: "create_flow",
+    title: "Create a flow",
+    description:
+      "Create an automation flow in a project from a graph (see flow_reference), or copy a template with use_flow_template. " +
+      "The flow is saved switched off. Tell the person it's ready to review in the project's Automations tab.",
+    scope: "write",
+    inputSchema: {
+      type: "object",
+      properties: { project: str("Project key"), name: str("Flow name"), description: str("What the flow does, in one or two sentences"), graph: { type: "object", description: "The flow graph: nodes and edges (see flow_reference)" } },
+      required: ["project", "name", "graph"],
+    },
+    run: async (ctx, a) => {
+      const key = String(a.project).toUpperCase();
+      const r = await ctx.api.call<{ flow: { id: string; name: string; enabled: boolean } }>(flowsRoute.POST, "POST", `/api/v1/projects/${key}/automations`, { key }, { name: a.name, description: a.description || undefined, graph: a.graph });
+      return { created: { id: r.flow.id, name: r.flow.name, on: r.flow.enabled }, review: `/p/${key}/automations/${r.flow.id}`, next: "Ask the person to look at it on the canvas. Offer flow_dry_run to test it." };
+    },
+  },
+  {
+    name: "update_flow",
+    title: "Change a flow",
+    description:
+      "Change a flow's name, description or graph. On a flow that's on, a new graph is kept as a draft the person reviews and applies on the canvas (\"Use this version\"); the running flow doesn't change until then.",
+    scope: "write",
+    inputSchema: {
+      type: "object",
+      properties: { flow_id: str("Flow id"), name: str("New name"), description: str("New description"), graph: { type: "object", description: "The whole new graph (see flow_reference)" } },
+      required: ["flow_id"],
+    },
+    run: async (ctx, a) => {
+      const id = String(a.flow_id);
+      const cur = await ctx.api.call<{ flow: { version: number } }>(flowRoute.GET, "GET", `/api/v1/automations/${id}`, { id });
+      const body: Record<string, unknown> = { version: cur.flow.version };
+      if (a.name) body.name = a.name;
+      if (a.description !== undefined) body.description = a.description;
+      if (a.graph !== undefined) body.graph = a.graph;
+      if (Object.keys(body).length === 1) throw new ToolError("Give a name, description or graph to change.");
+      const r = await ctx.api.call<{ flow: { id: string; enabled: boolean; version: number }; draft: boolean }>(flowRoute.PATCH, "PATCH", `/api/v1/automations/${id}`, { id }, body);
+      return { updated: { id: r.flow.id, on: r.flow.enabled }, saved_as_draft: r.draft || undefined, next: r.draft ? "The flow is on, so your change waits as a draft. The person applies it on the canvas." : undefined };
+    },
+  },
+  {
+    name: "flow_dry_run",
+    title: "Test a flow",
+    description: "Walk through a flow without changing anything: which conditions pass and what each step would do. Give a ticket key to test it on that ticket. Optionally test a graph before saving it.",
+    scope: "read",
+    inputSchema: {
+      type: "object",
+      properties: { flow_id: str("Flow id"), ticket: str("Ticket key to test with, e.g. WL-12"), graph: { type: "object", description: "Optional: a changed graph to test instead of the saved one" } },
+      required: ["flow_id"],
+    },
+    run: async (ctx, a) => {
+      const id = String(a.flow_id);
+      return ctx.api.call(flowDryRunRoute.POST, "POST", `/api/v1/automations/${id}/dry-run`, { id }, { item: a.ticket || undefined, graph: a.graph || undefined });
+    },
+  },
+  {
+    name: "set_flow_on",
+    title: "Turn a flow on or off",
+    description:
+      "Turn a flow on or off. Turning off always works for people who manage automations. Turning on from AI works only if the workspace allows it in Settings › Automations " +
+      "and the person can manage automations, and only after the person has said yes in this conversation: send confirm true then.",
+    scope: "write",
+    inputSchema: { type: "object", properties: { flow_id: str("Flow id"), enabled: { type: "boolean" }, confirm: { type: "boolean", description: "True only after the person said yes to turning it on" } }, required: ["flow_id", "enabled"] },
+    run: async (ctx, a) => {
+      const id = String(a.flow_id);
+      const cur = await ctx.api.call<{ flow: { version: number } }>(flowRoute.GET, "GET", `/api/v1/automations/${id}`, { id });
+      const r = await ctx.api.call<{ flow: { id: string; enabled: boolean } }>(flowRoute.PATCH, "PATCH", `/api/v1/automations/${id}`, { id }, { version: cur.flow.version, enabled: !!a.enabled, confirm: a.confirm || undefined });
+      return { id: r.flow.id, on: r.flow.enabled };
+    },
+  },
+  {
+    name: "list_flow_runs",
+    title: "A flow's runs",
+    description: "A flow's recent runs, newest first, with status (done, failed, waiting, blocked…) and the ticket. Give run_id instead to get one run's steps.",
+    scope: "read",
+    inputSchema: { type: "object", properties: { flow_id: str("Flow id"), run_id: str("One run's id, for its step-by-step log"), limit: { type: "integer", minimum: 1, maximum: 100 } } },
+    run: async (ctx, a) => {
+      if (a.run_id) {
+        const runId = String(a.run_id);
+        return ctx.api.call(flowRunRoute.GET, "GET", `/api/v1/automations/runs/${runId}`, { runId });
+      }
+      if (!a.flow_id) throw new ToolError("Give flow_id or run_id.");
+      const id = String(a.flow_id);
+      const r = await ctx.api.call<{ runs: { id: string; status: string; created_at: string; error: string | null; item?: { number: number; title: string } | null }[]; has_more: boolean }>(flowRunsRoute.GET, "GET", `/api/v1/automations/${id}/runs?limit=${a.limit ?? 20}`, { id });
+      return { runs: r.runs.map((x) => ({ id: x.id, status: x.status, at: x.created_at, error: x.error ?? undefined, ticket: x.item ? `#${x.item.number} ${x.item.title}` : undefined })), has_more: r.has_more };
+    },
+  },
+  {
+    name: "list_flow_templates",
+    title: "Flow templates",
+    description: "Ready-made flows a project can copy: built-in templates and ones teams saved.",
+    scope: "read",
+    inputSchema: { type: "object", properties: {} },
+    run: async (ctx) => {
+      const r = await ctx.api.call<{ built_in: unknown[]; saved: { id: string; name: string; description: string | null; steps: number }[] }>(flowTemplatesRoute.GET, "GET", "/api/v1/automations/templates");
+      return { built_in: r.built_in, saved: r.saved.map((t) => ({ id: t.id, name: t.name, description: t.description, steps: t.steps })) };
+    },
+  },
+  {
+    name: "use_flow_template",
+    title: "Copy a flow template",
+    description: "Copy a template into a project as a new flow (switched off). template is a built-in key from list_flow_templates, or a saved template's id.",
+    scope: "write",
+    inputSchema: { type: "object", properties: { project: str("Project key"), template: str("Template key or id"), name: str("Optional name for the new flow") }, required: ["project", "template"] },
+    run: async (ctx, a) => {
+      const key = String(a.project).toUpperCase();
+      const r = await ctx.api.call<{ flow: { id: string; name: string } }>(fromTemplateRoute.POST, "POST", `/api/v1/projects/${key}/automations/from-template`, { key }, { template: a.template, name: a.name || undefined });
+      return { created: { id: r.flow.id, name: r.flow.name, on: false }, review: `/p/${key}/automations/${r.flow.id}` };
+    },
+  },
+
+  /* ------------------------------------------------------------ WQL and dashboards (1.0.0) */
+  {
+    name: "check_wql",
+    title: "Check a WQL query",
+    description: "Check a WQL query without listing tickets: whether it's valid (and if not, where the mistake is and how to fix it) and how many tickets it finds. Use it while building a query with the person.",
+    scope: "read",
+    inputSchema: { type: "object", properties: { wql: str("The WQL query") }, required: ["wql"] },
+    run: async (ctx, a) => {
+      const res = await ctx.api.raw(wqlRoute.GET, "GET", `/api/v1/wql?q=${encodeURIComponent(a.wql ?? "")}&limit=1`);
+      const json = (await res.json().catch(() => null)) as { kind?: string; total?: number; error?: { message?: string; details?: { start?: number; end?: number } } } | null;
+      if (res.ok) return { valid: true, kind: json?.kind, matches: json?.total };
+      const d = json?.error?.details;
+      return { valid: false, problem: json?.error?.message ?? `Request failed (${res.status})`, at: d?.start !== undefined ? { start: d.start, end: d.end, text: (a.wql ?? "").slice(d.start, d.end) } : undefined };
+    },
+  },
+  {
+    name: "group_tickets",
+    title: "Count tickets by a field",
+    description:
+      "Count the tickets a WQL query finds, grouped by status, status_category, priority, type, project, assignee, label, sprint, milestone, due_week, created_week or done_week. " +
+      "measure is count (tickets), points or hours. Good for answering questions like \"open bugs per person\" and for building chart widgets.",
+    scope: "read",
+    inputSchema: {
+      type: "object",
+      properties: { wql: str("The WQL query"), by: { type: "string", enum: WQL_GROUP_VALUES }, measure: { type: "string", enum: WQL_MEASURE_VALUES } },
+      required: ["wql", "by"],
+    },
+    run: async (ctx, a) => ctx.api.call(wqlGroupRoute.GET, "GET", `/api/v1/wql/group?q=${encodeURIComponent(a.wql ?? "")}&by=${encodeURIComponent(a.by ?? "status")}&measure=${encodeURIComponent(a.measure ?? "count")}`),
+  },
+  {
+    name: "list_dashboards",
+    title: "List dashboards",
+    description: "This person's dashboards and ones shared with them, with their widgets. Only their own dashboards can be changed.",
+    scope: "read",
+    inputSchema: { type: "object", properties: {} },
+    run: async (ctx) => {
+      type D = { id: string; name: string; widgets: DashboardWidget[]; mine: boolean; owner?: { display_name: string } | null };
+      const r = await ctx.api.call<{ dashboards: D[]; shared: D[]; current_id: string }>(dashboardsRoute.GET, "GET", "/api/v1/dashboards");
+      const brief = (d: D) => ({ id: d.id, name: d.name, mine: d.mine, owner: d.owner?.display_name, widgets: d.widgets.map((w) => ({ id: w.id, kind: w.kind, title: w.title, size: w.size })) });
+      return { current_id: r.current_id, dashboards: [...r.dashboards.map(brief), ...r.shared.map(brief)] };
+    },
+  },
+  {
+    name: "widget_reference",
+    title: "Widget kinds",
+    description: "The widgets a dashboard can hold, their sizes, and the ready-made chart templates. Read before add_widget.",
+    scope: "read",
+    inputSchema: { type: "object", properties: {} },
+    run: async () => ({
+      kinds: WIDGETS.filter((w) => DASHBOARD_KINDS.includes(w.kind)).map((w) => ({ kind: w.kind, label: w.label, what: w.description, sizes: w.sizes })),
+      sizes: WIDGET_SIZES.map((s) => ({ size: s.value, label: s.label })),
+      wql_chart: { by: WQL_GROUP_VALUES, measure: WQL_MEASURE_VALUES, chart: WQL_CHART_VALUES },
+      chart_templates: CHART_TEMPLATES.map((t) => ({ template: t.key, title: t.title, what: t.description })),
+      tips: ["For a custom chart, use kind wql_chart with wql, by, measure and chart. Check the query with check_wql first.", "For a list of tickets, use kind wql with wql."],
+    }),
+  },
+  {
+    name: "create_dashboard",
+    title: "Create a dashboard",
+    description: "Create a new dashboard for this person. It starts with the usual widgets; change them with add_widget, update_widget and arrange_dashboard.",
+    scope: "write",
+    inputSchema: { type: "object", properties: { name: str("Dashboard name") }, required: ["name"] },
+    run: async (ctx, a) => {
+      const r = await ctx.api.call<{ dashboard: { id: string; name: string; widgets: DashboardWidget[] } }>(dashboardsRoute.POST, "POST", "/api/v1/dashboards", {}, { name: a.name });
+      return { created: { id: r.dashboard.id, name: r.dashboard.name, widgets: r.dashboard.widgets.map((w) => ({ id: w.id, kind: w.kind })) } };
+    },
+  },
+  {
+    name: "add_widget",
+    title: "Add a widget",
+    description: "Add a widget to one of this person's dashboards. Give a chart template key (see widget_reference), or kind with its settings. The open dashboard page shows it within a few seconds.",
+    scope: "write",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dashboard_id: str("Dashboard id from list_dashboards"),
+        template: str("A chart template key, e.g. open_by_assignee"),
+        kind: str("Widget kind, e.g. wql_chart, wql, throughput, breakdown"),
+        title: str("Optional title"),
+        size: { type: "string", enum: WIDGET_SIZES.map((s) => s.value) },
+        wql: str("For wql and wql_chart: the query"),
+        by: { type: "string", enum: WQL_GROUP_VALUES, description: "For wql_chart: group by" },
+        measure: { type: "string", enum: WQL_MEASURE_VALUES, description: "For wql_chart: what to count" },
+        chart: { type: "string", enum: WQL_CHART_VALUES, description: "For wql_chart: how to draw it" },
+        group: str("For breakdown: what to group by"),
+      },
+      required: ["dashboard_id"],
+    },
+    run: async (ctx, a) => {
+      const id = String(a.dashboard_id);
+      const cur = await ctx.api.call<{ dashboard: { version: number; widgets: DashboardWidget[] } }>(dashboardRoute.GET, "GET", `/api/v1/dashboards/${id}`, { id });
+      let w: Record<string, unknown>;
+      if (a.template) {
+        const t = CHART_TEMPLATES.find((x) => x.key === a.template);
+        if (!t) throw new ToolError(`No chart template "${a.template}". Options: ${CHART_TEMPLATES.map((x) => x.key).join(", ")}.`);
+        w = { kind: "wql_chart", title: a.title || t.title, wql: t.wql, by: t.group, measure: t.measure, chart: t.chart, size: a.size ?? (t.chart === "number" ? "s" : "m") };
+      } else {
+        if (!a.kind) throw new ToolError("Give template or kind.");
+        const def = WIDGETS.find((x) => x.kind === a.kind);
+        if (!def || !DASHBOARD_KINDS.includes(def.kind)) throw new ToolError(`"${a.kind}" can't go on a dashboard. See widget_reference.`);
+        w = { kind: a.kind, size: a.size ?? def.defaultSize, title: a.title || undefined, wql: a.wql || undefined, by: a.by || undefined, measure: a.measure || undefined, chart: a.chart || undefined, group: a.group || undefined };
+      }
+      const widget = { id: newWidgetId(), ...Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined)) };
+      const r = await ctx.api.call<{ dashboard: { widgets: DashboardWidget[] } }>(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: [...cur.dashboard.widgets, widget] });
+      return { added: widget, widgets: r.dashboard.widgets.length };
+    },
+  },
+  {
+    name: "update_widget",
+    title: "Change or remove a widget",
+    description: "Change a widget's title, size or settings (wql, by, measure, chart, group), or remove it with remove true.",
+    scope: "write",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dashboard_id: str("Dashboard id"),
+        widget_id: str("Widget id from list_dashboards"),
+        remove: { type: "boolean" },
+        title: str("New title"),
+        size: { type: "string", enum: WIDGET_SIZES.map((s) => s.value) },
+        wql: str("New query"),
+        by: { type: "string", enum: WQL_GROUP_VALUES },
+        measure: { type: "string", enum: WQL_MEASURE_VALUES },
+        chart: { type: "string", enum: WQL_CHART_VALUES },
+        group: str("For breakdown: what to group by"),
+      },
+      required: ["dashboard_id", "widget_id"],
+    },
+    run: async (ctx, a) => {
+      const id = String(a.dashboard_id);
+      const cur = await ctx.api.call<{ dashboard: { version: number; widgets: DashboardWidget[] } }>(dashboardRoute.GET, "GET", `/api/v1/dashboards/${id}`, { id });
+      const found = cur.dashboard.widgets.find((w) => w.id === a.widget_id);
+      if (!found) throw new ToolError(`No widget ${a.widget_id} on this dashboard. Use list_dashboards to see the ids.`);
+      const next = a.remove
+        ? cur.dashboard.widgets.filter((w) => w.id !== a.widget_id)
+        : cur.dashboard.widgets.map((w) =>
+            w.id !== a.widget_id
+              ? w
+              : ({ ...w, ...Object.fromEntries(Object.entries({ title: a.title, size: a.size, wql: a.wql, by: a.by, measure: a.measure, chart: a.chart, group: a.group }).filter(([, v]) => v !== undefined)) } as DashboardWidget),
+          );
+      await ctx.api.call(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, { version: cur.dashboard.version, widgets: next });
+      return a.remove ? { removed: a.widget_id } : { updated: next.find((w) => w.id === a.widget_id) };
+    },
+  },
+  {
+    name: "arrange_dashboard",
+    title: "Rename or reorder a dashboard",
+    description: "Rename a dashboard, or put its widgets in a new order by listing widget ids (widgets you leave out keep their place at the end).",
+    scope: "write",
+    inputSchema: { type: "object", properties: { dashboard_id: str("Dashboard id"), name: str("New name"), widget_order: { type: "array", items: { type: "string" }, description: "Widget ids in the new order" } }, required: ["dashboard_id"] },
+    run: async (ctx, a) => {
+      const id = String(a.dashboard_id);
+      const cur = await ctx.api.call<{ dashboard: { version: number; widgets: DashboardWidget[] } }>(dashboardRoute.GET, "GET", `/api/v1/dashboards/${id}`, { id });
+      const body: Record<string, unknown> = { version: cur.dashboard.version };
+      if (a.name) body.name = a.name;
+      if (Array.isArray(a.widget_order)) {
+        const order = a.widget_order.map(String);
+        const first = order.map((wid) => cur.dashboard.widgets.find((w) => w.id === wid)).filter((w): w is DashboardWidget => !!w);
+        body.widgets = [...first, ...cur.dashboard.widgets.filter((w) => !order.includes(w.id))];
+      }
+      if (Object.keys(body).length === 1) throw new ToolError("Give a name or widget_order.");
+      const r = await ctx.api.call<{ dashboard: { name: string; widgets: DashboardWidget[] } }>(dashboardRoute.PATCH, "PATCH", `/api/v1/dashboards/${id}`, { id }, body);
+      return { name: r.dashboard.name, widgets: r.dashboard.widgets.map((w) => w.id) };
     },
   },
   {
