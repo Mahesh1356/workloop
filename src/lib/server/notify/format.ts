@@ -18,6 +18,8 @@ export const EVENTS = [
   { key: "ticket.created", label: "Ticket created", scope: "project" },
   { key: "ticket.status_changed", label: "Status changed", scope: "project" },
   { key: "ticket.assigned", label: "Ticket assigned", scope: "project" },
+  { key: "ticket.updated", label: "Ticket changed (any field)", scope: "project" },
+  { key: "ticket.deleted", label: "Ticket deleted", scope: "project" },
   { key: "comment.created", label: "New comment", scope: "project" },
   { key: "sprint.started", label: "Sprint started", scope: "project" },
   { key: "sprint.completed", label: "Sprint completed", scope: "project" },
@@ -27,7 +29,11 @@ export type EventKey = (typeof EVENTS)[number]["key"];
 export const PROJECT_EVENTS = EVENTS.filter((e) => e.scope === "project").map((e) => e.key);
 export const SPACE_EVENTS = EVENTS.filter((e) => e.scope === "space").map((e) => e.key);
 
-type Ticket = { key: string; title: string; status?: string | null; assignee?: string | null; priority?: string | null; path: string };
+type Ticket = {
+  key: string; title: string; status?: string | null; assignee?: string | null; priority?: string | null; path: string;
+  id?: string; number?: number; type?: string | null; reporter?: string | null; labels?: string[]; due_date?: string | null;
+  start_date?: string | null; story_points?: number | null; sprint?: string | null; parent?: string | null; status_category?: string | null;
+};
 export type EventPayload = {
   event: string;
   actor?: string;
@@ -35,6 +41,8 @@ export type EventPayload = {
   project?: { key: string; name: string };
   ticket?: Ticket;
   from_status?: string | null;
+  /** ticket.updated: the fields that changed (title, description, status, assignee, priority, due_date…). */
+  changes?: string[];
   comment?: string;
   sprint?: { name: string; goal?: string | null; ends?: string | null; tickets?: number; done?: number; path: string };
   space?: { id: string; name: string };
@@ -75,6 +83,13 @@ export function describe(p: EventPayload, appUrl: string): Message {
       };
     case "ticket.assigned":
       return { title: `${t!.key} ${t!.title}`, body: `${who} assigned it to ${t!.assignee ?? "someone"}.`, url: link(t!.path), threadKey: t!.key };
+    case "ticket.updated": {
+      const what = (p.changes ?? []).map((c) => c.replace(/_/g, " "));
+      const list = what.length > 1 ? `${what.slice(0, -1).join(", ")} and ${what[what.length - 1]}` : (what[0] ?? "details");
+      return { title: `${t!.key} ${t!.title}`, body: `${who} changed the ${list}.`, url: link(t!.path), threadKey: t!.key };
+    }
+    case "ticket.deleted":
+      return { title: `${t!.key} ${t!.title}`, body: `${who} moved it to the trash.`, url: null, threadKey: t!.key };
     case "comment.created":
       return { title: `${t!.key} ${t!.title}`, body: `${who} commented: ${cut(p.comment ?? "", 300)}`, url: link(t!.path), threadKey: t!.key };
     case "sprint.started": {

@@ -109,6 +109,20 @@ describe("chat and webhook notifications", () => {
     expect(ch.last_status).toBe("ok");
   });
 
+  it("sends every ticket change with the changed fields, and deletions (1.0.0)", async () => {
+    const add = await owner.api.post("/channels", { project: P.key, kind: "webhook", name: "All changes", url: hookUrl, events: ["ticket.updated", "ticket.deleted"] });
+    expect(add.status, JSON.stringify(add.body)).toBe(201);
+    const item = (await dev.api.post(`/projects/${P.key}/items`, { title: "Watch all changes" })).body.item;
+    const ch = await dev.api.patch(`/items/${item.id}`, { version: item.version, title: "Watch every change", due_date: "2027-01-06" });
+    expect(ch.status).toBe(200);
+    const upd = await until(async () => rx.hits.map((h) => JSON.parse(h.body)).find((b) => b.event === "ticket.updated" && b.data.ticket.id === item.id));
+    expect(upd.data.changes).toEqual(expect.arrayContaining(["title", "due_date"]));
+    expect(upd.data.ticket).toMatchObject({ title: "Watch every change", due_date: "2027-01-06", labels: [] });
+    expect((await dev.api.del(`/items/${item.id}`)).status).toBe(200);
+    await until(async () => rx.hits.map((h) => JSON.parse(h.body)).find((b) => b.event === "ticket.deleted" && b.data.ticket.id === item.id));
+    await owner.api.del(`/channels/${add.body.channel.id}`);
+  });
+
   it("records failures, retries later, and sends again on request", async () => {
     const ch = (await owner.api.get(`/channels?project=${P.key}`)).body.channels.find((c: any) => c.name === "Receiver");
     rx.setStatus(500);

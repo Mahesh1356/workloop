@@ -723,6 +723,82 @@ begin
   return null;
 end $$;
 
+-- ---------------------------------------------------------------- richer webhooks
+-- Channels can follow every ticket change and deletions, and each ticket carries more
+-- fields (id, type, labels, dates, points, reporter). Old fields keep their names.
+alter table public.notification_channels drop constraint if exists notification_channels_events_check;
+alter table public.notification_channels add constraint notification_channels_events_check
+  check (events <@ array['ticket.created','ticket.status_changed','ticket.assigned','ticket.updated','ticket.deleted','comment.created',
+                         'sprint.started','sprint.completed','doc.created']::text[]);
+
+create or replace function app.ticket_payload(w public.work_items) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'project', jsonb_build_object('key', p.key, 'name', p.name),
+    'ticket', jsonb_build_object(
+      'id', w.id, 'key', p.key || '-' || w.number, 'number', w.number, 'title', w.title, 'priority', w.priority,
+      'status', (select s.name from public.statuses s where s.id = w.status_id),
+      'status_category', (select s.category from public.statuses s where s.id = w.status_id),
+      'type', (select t.name from public.work_item_types t where t.id = w.type_id),
+      'assignee', (select pr.display_name from public.profiles pr where pr.user_id = w.assignee_id),
+      'reporter', (select pr.display_name from public.profiles pr where pr.user_id = w.reporter_id),
+      'labels', coalesce((select jsonb_agg(l.name order by l.name) from public.work_item_labels wl join public.labels l on l.id = wl.label_id where wl.work_item_id = w.id), '[]'::jsonb),
+      'due_date', w.due_date, 'start_date', w.start_date, 'story_points', w.story_points,
+      'sprint', (select sp.name from public.sprints sp where sp.id = w.sprint_id),
+      'parent', (select p.key || '-' || pw.number from public.work_items pw where pw.id = w.parent_id),
+      'created_at', w.created_at, 'updated_at', w.updated_at,
+      'path', '/p/' || p.key || '/items/' || w.number))
+  from public.projects p where p.id = w.project_id
+$$;
+
+create or replace function app.notify_work_item() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  changed text[] := '{}';
+begin
+  if not exists (select 1 from public.notification_channels c where c.project_id = new.project_id and c.enabled) then
+    return null;
+  end if;
+  if tg_op = 'UPDATE' and new.deleted_at is not null and old.deleted_at is null then
+    perform app.enqueue_notification(new.project_id, null, 'ticket.deleted', app.ticket_payload(new));
+    return null;
+  end if;
+  if new.deleted_at is not null then return null; end if;
+  if tg_op = 'INSERT' then
+    perform app.enqueue_notification(new.project_id, null, 'ticket.created', app.ticket_payload(new));
+    return null;
+  end if;
+  if new.status_id is distinct from old.status_id then
+    perform app.enqueue_notification(new.project_id, null, 'ticket.status_changed',
+      app.ticket_payload(new) || jsonb_build_object('from_status', (select s.name from public.statuses s where s.id = old.status_id)));
+  end if;
+  if new.assignee_id is distinct from old.assignee_id and new.assignee_id is not null then
+    perform app.enqueue_notification(new.project_id, null, 'ticket.assigned', app.ticket_payload(new));
+  end if;
+  -- ticket.updated: any change, with the names of the fields that changed.
+  if new.title is distinct from old.title then changed := array_append(changed, 'title'); end if;
+  if new.description_text is distinct from old.description_text then changed := array_append(changed, 'description'); end if;
+  if new.status_id is distinct from old.status_id then changed := array_append(changed, 'status'); end if;
+  if new.assignee_id is distinct from old.assignee_id then changed := array_append(changed, 'assignee'); end if;
+  if new.priority is distinct from old.priority or new.priority_id is distinct from old.priority_id then changed := array_append(changed, 'priority'); end if;
+  if new.due_date is distinct from old.due_date then changed := array_append(changed, 'due_date'); end if;
+  if new.start_date is distinct from old.start_date then changed := array_append(changed, 'start_date'); end if;
+  if new.story_points is distinct from old.story_points then changed := array_append(changed, 'story_points'); end if;
+  if new.sprint_id is distinct from old.sprint_id then changed := array_append(changed, 'sprint'); end if;
+  if new.type_id is distinct from old.type_id then changed := array_append(changed, 'type'); end if;
+  if new.parent_id is distinct from old.parent_id then changed := array_append(changed, 'parent'); end if;
+  if cardinality(changed) > 0
+     and exists (select 1 from public.notification_channels c where c.project_id = new.project_id and c.enabled and 'ticket.updated' = any (c.events)) then
+    perform app.enqueue_notification(new.project_id, null, 'ticket.updated', app.ticket_payload(new) || jsonb_build_object('changes', to_jsonb(changed)));
+  end if;
+  return null;
+end $$;
+drop trigger if exists work_items_channels on public.work_items;
+create trigger work_items_channels
+  after insert or update of status_id, assignee_id, title, description_text, priority, priority_id, due_date, start_date,
+    story_points, sprint_id, type_id, parent_id, deleted_at on public.work_items
+  for each row execute function app.notify_work_item();
+
 -- Workspace history shows which flow made a change ("Workloop · flow name").
 create or replace function public.admin_activity(
   p_actor uuid default null,

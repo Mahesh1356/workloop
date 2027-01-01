@@ -133,3 +133,14 @@ describe("app address on Vercel (no APP_URL set)", () => {
     expect(m.title).toContain("WL-12");
   });
 });
+
+describe("ticket changes and deletions (1.0.0)", () => {
+  it("names the changed fields and keeps the extra ticket fields in webhook bodies", () => {
+    const upd: EventPayload = { ...created, event: "ticket.updated", changes: ["title", "due_date", "priority"], ticket: { ...created.ticket!, id: "t1", labels: ["bug"], due_date: "2027-01-06" } };
+    expect(describeEvent(upd, APP).body).toBe("Ana changed the title, due date and priority.");
+    const body = JSON.parse(webhookBody("d1", upd, APP));
+    expect(body.data.changes).toEqual(["title", "due_date", "priority"]);
+    expect(body.data.ticket).toMatchObject({ id: "t1", labels: ["bug"], due_date: "2027-01-06", url: "https://work.example.com/p/WL/items/12" });
+    expect(describeEvent({ ...created, event: "ticket.deleted" }, APP)).toMatchObject({ body: "Ana moved it to the trash.", url: null });
+  });
+});
