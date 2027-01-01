@@ -48,6 +48,7 @@ export function InboxView({ inPanel = false, onNavigate }: { inPanel?: boolean; 
     if (n.entity_type === "work_item" && n.project_key && n.item_number) sheet.open(n.project_key, n.item_number);
     else if (n.entity_type === "doc" && n.doc_space_id) router.push(`/docs/${n.doc_space_id}/${n.entity_id}`);
     else if (n.entity_type === "email") router.push("/settings/email");
+    else if (n.entity_type === "automation_rule" && n.project_key) router.push(`/p/${n.project_key}/automations/${n.entity_id}`);
     else toast.info("This item is no longer available");
   };
 

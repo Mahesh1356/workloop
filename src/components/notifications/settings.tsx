@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
-import { ArrowRight, AtSign, BellOff, BellRing, CheckCircle2, Eye, Laptop, Mail, MailX, MessageSquare, Monitor, Send, Smartphone, Sparkles, Trash2, UserRoundCheck, Volume2 } from "lucide-react";
+import { AlarmClock, ArrowRight, AtSign, BellOff, BellRing, CheckCircle2, Eye, Hand, Laptop, Mail, MailX, MessageSquare, Monitor, Send, Smartphone, Sparkles, Trash2, UserRoundCheck, Volume2, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +29,7 @@ export function NotificationSettings() {
       <BrowserSection />
       <SoundSection />
       <KindsSection />
+      <DueReminderSection />
       <EmailSection />
     </SettingsPage>
   );
@@ -309,6 +310,9 @@ const KIND_ICONS: Record<NotificationKind, { icon: React.ReactNode; tone: string
   mentioned: { icon: <AtSign />, tone: "var(--tone-violet)" },
   commented: { icon: <MessageSquare />, tone: "var(--tone-green)" },
   watched_changed: { icon: <Eye />, tone: "var(--tone-yellow)" },
+  due_soon: { icon: <AlarmClock />, tone: "var(--tone-orange)" },
+  approval: { icon: <Hand />, tone: "var(--tone-yellow)" },
+  automation: { icon: <Workflow />, tone: "var(--tone-cyan)" },
 };
 
 function KindIcon({ kind }: { kind: NotificationKind }) {
@@ -344,6 +348,44 @@ function KindsSection() {
           </label>
         ))}
       </div>
+    </Section>
+  );
+}
+
+const REMIND_DAYS = [0, 1, 2, 3, 5, 7];
+
+/** My own due date reminders (off until I turn them on). Projects can also add the template flow. */
+function DueReminderSection() {
+  const prefs = useNotificationPrefs();
+  const save = useSaveNotificationPrefs();
+  const dr = prefs.data?.dueReminder ?? { on: false, days: 1 };
+  return (
+    <Section title="Due date reminders" description="A notice for tickets assigned to you that are due soon. Checked every few minutes, sent once per ticket.">
+      <label className="flex cursor-pointer items-center gap-3 py-1">
+        <KindIcon kind="due_soon" />
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium">Remind me before my tickets are due</div>
+          <p className="mt-0.5 text-xs text-muted-foreground">Only tickets that are not done yet.</p>
+        </div>
+        {prefs.isLoading ? (
+          <Skeleton className="h-5 w-8 rounded-full" />
+        ) : (
+          <span className="flex items-center gap-2">
+            <PendingDot show={save.isPending && !!save.variables?.due_reminder} />
+            <Switch checked={dr.on} onCheckedChange={(v) => save.mutate({ due_reminder: { on: v, days: dr.days } })} aria-label="Due date reminders" />
+          </span>
+        )}
+      </label>
+      {dr.on ? (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t pt-3">
+          <span className="mr-1 text-xs text-muted-foreground">When</span>
+          {REMIND_DAYS.map((d) => (
+            <Button key={d} size="sm" variant={dr.days === d ? "default" : "outline"} className="h-7 px-2.5 text-xs" onClick={() => save.mutate({ due_reminder: { on: true, days: d } })}>
+              {d === 0 ? "On the day" : d === 1 ? "1 day before" : `${d} days before`}
+            </Button>
+          ))}
+        </div>
+      ) : null}
     </Section>
   );
 }

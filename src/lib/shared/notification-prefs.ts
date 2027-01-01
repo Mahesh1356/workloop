@@ -3,7 +3,7 @@
  * dispatcher (server) and the live toast / sound (browser). Pure functions only.
  * Missing keys mean "on", so a new person gets everything.
  */
-export const NOTIFICATION_KINDS = ["assigned", "mentioned", "commented", "watched_changed"] as const;
+export const NOTIFICATION_KINDS = ["assigned", "mentioned", "commented", "watched_changed", "due_soon", "approval", "automation"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export type NotificationPrefs = {
@@ -15,6 +15,8 @@ export type NotificationPrefs = {
   emailKinds: Record<NotificationKind, boolean>;
   /** The Monday summary for people who see others' numbers (WL-22). */
   weekly: boolean;
+  /** My own due date reminders: on or off, and how many days before the due date (0 = on the day). */
+  dueReminder: { on: boolean; days: number };
 };
 
 export const KIND_LABELS: Record<NotificationKind, { label: string; hint: string }> = {
@@ -22,7 +24,15 @@ export const KIND_LABELS: Record<NotificationKind, { label: string; hint: string
   mentioned: { label: "Mentions", hint: "Someone @mentions you in a ticket, comment or doc" },
   commented: { label: "Comments", hint: "New comments on tickets you watch" },
   watched_changed: { label: "Watched changes", hint: "Title, description and status changes on tickets you watch" },
+  due_soon: { label: "Due date reminders", hint: "Your tickets that are due soon" },
+  approval: { label: "Approvals", hint: "A flow waits for your yes or no" },
+  automation: { label: "Automations", hint: "Messages from flows, and problems with flows you look after" },
 };
+
+/** The preference key that covers a notice kind (all flow notices share "automation"). */
+export function prefKindOf(kind: string): string {
+  return kind.startsWith("automation_") ? "automation" : kind;
+}
 
 function kindMap(v: unknown): Record<NotificationKind, boolean> {
   const k = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
@@ -35,20 +45,31 @@ function kindMap(v: unknown): Record<NotificationKind, boolean> {
  */
 export function normalizePrefs(raw: unknown): NotificationPrefs {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  return { sounds: o.sounds !== false, kinds: kindMap(o.kinds), email: o.email !== false, emailKinds: kindMap(o.email_kinds ?? o.emailKinds), weekly: o.weekly !== false };
+  const dr = (o.due_reminder ?? o.dueReminder) as Record<string, unknown> | undefined;
+  const days = typeof dr?.days === "number" && dr.days >= 0 && dr.days <= 14 ? Math.round(dr.days) : 1;
+  return {
+    sounds: o.sounds !== false,
+    kinds: kindMap(o.kinds),
+    email: o.email !== false,
+    emailKinds: kindMap(o.email_kinds ?? o.emailKinds),
+    weekly: o.weekly !== false,
+    dueReminder: { on: dr?.on === true, days },
+  };
 }
 
 /** Should this kind come by email for this person? Unknown kinds follow "on". */
 export function wantsEmail(prefs: unknown, kind: string): boolean {
   const p = normalizePrefs(prefs);
   if (!p.email) return false;
-  return (NOTIFICATION_KINDS as readonly string[]).includes(kind) ? p.emailKinds[kind as NotificationKind] : true;
+  const k = prefKindOf(kind);
+  return (NOTIFICATION_KINDS as readonly string[]).includes(k) ? p.emailKinds[k as NotificationKind] : true;
 }
 
 /** Should this person get a push / live toast for this kind? Unknown kinds follow "on". */
 export function wantsKind(prefs: unknown, kind: string): boolean {
   const p = normalizePrefs(prefs);
-  return (NOTIFICATION_KINDS as readonly string[]).includes(kind) ? p.kinds[kind as NotificationKind] : true;
+  const k = prefKindOf(kind);
+  return (NOTIFICATION_KINDS as readonly string[]).includes(k) ? p.kinds[k as NotificationKind] : true;
 }
 
 /** What a watched ticket's notice says changed, as stored in notifications.changes. */
@@ -90,6 +111,15 @@ export function notificationVerb(kind: string, changes?: readonly string[] | nul
       return "";
     case "watched_changed":
       return watchedVerb(changes);
+    case "due_soon":
+      return "is due soon:";
+    case "approval":
+      return "asks for your approval:";
+    case "automation_message":
+    case "automation_loop":
+    case "automation_busy":
+    case "automation_failed":
+      return "";
     default:
       return "updated";
   }
@@ -108,12 +138,19 @@ export function notificationUrl(n: NotificationLinkInput): string {
   if (n.entity_type === "work_item" && n.project_key && n.item_number) return `/p/${n.project_key}/items/${n.item_number}`;
   if (n.entity_type === "doc" && n.doc_space_id) return `/docs/${n.doc_space_id}/${n.entity_id}`;
   if (n.entity_type === "email") return "/settings/email";
+  if (n.entity_type === "automation_rule" && n.project_key) return `/p/${n.project_key}/automations/${n.entity_id}`;
   return "/inbox";
 }
 
 /** Headline for a toast or push: "Asha assigned you" (or a neutral fallback). */
 export function notificationHeadline(kind: string, actorName?: string | null, changes?: readonly string[] | null): string {
   if (kind === "email_failing") return "Email sending stopped";
+  if (kind === "due_soon") return "Due soon";
+  if (kind === "approval") return "Approval needed";
+  if (kind === "automation_loop") return "A flow stopped a loop";
+  if (kind === "automation_busy") return "A flow is very busy";
+  if (kind === "automation_failed") return "A flow failed";
+  if (kind === "automation_message") return "Message from a flow";
   const verb = notificationVerb(kind, changes);
   if (actorName) return `${actorName} ${verb}`;
   switch (kind) {

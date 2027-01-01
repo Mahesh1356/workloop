@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, Bell, CircleDot, MailWarning, MessageSquare, UserPlus } from "lucide-react";
+import { AlarmClock, AtSign, Bell, CircleDot, Hand, MailWarning, MessageSquare, UserPlus, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 import { notificationVerb } from "@/lib/shared/notification-prefs";
 
@@ -11,6 +11,7 @@ export function notificationText(kind: string, changes?: readonly string[] | nul
 
 /** Who a notice is from: a person, or Workloop itself for notices like "emails paused". */
 export function noticeActor(n: { kind: string; actor_name?: string | null }): string {
+  if (n.kind === "approval" || n.kind.startsWith("automation_")) return "Workloop";
   return n.kind === "email_failing" ? "Workloop" : (n.actor_name ?? "Workloop");
 }
 
@@ -27,6 +28,15 @@ export function notificationIcon(kind: string): ReactNode {
       return <CircleDot className={cls} />;
     case "email_failing":
       return <MailWarning className={cls} />;
+    case "due_soon":
+      return <AlarmClock className={cls} />;
+    case "approval":
+      return <Hand className={cls} />;
+    case "automation_message":
+    case "automation_loop":
+    case "automation_busy":
+    case "automation_failed":
+      return <Workflow className={cls} />;
     default:
       return <Bell className={cls} />;
   }

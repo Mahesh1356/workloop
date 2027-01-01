@@ -3,7 +3,7 @@
 import Link from "@/components/app/link";
 import { NavOutlet, useNavPath } from "@/components/app/shell/nav-pending";
 import type { CSSProperties, ReactNode } from "react";
-import { Activity, BarChart3, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Mail, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound } from "lucide-react";
+import { Activity, BarChart3, Bell, Bot, CircleUser, Download, Images, Info, KeyRound, Mail, MessagesSquare, Settings2, ShieldCheck, Users, UsersRound, Workflow } from "lucide-react";
 import { useMe } from "@/lib/client/hooks";
 import { can } from "./roles-hooks";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ export const SETTINGS_NAV: NavItem[] = [
   { href: "/settings/activity", label: "Activity", icon: Activity, perm: "activity.view", group: "workspace" },
   { href: "/settings/media", label: "Media library", icon: Images, perm: "media.manage", group: "workspace" },
   { href: "/settings/ai", label: "AI connection", icon: Bot, perm: "ai.manage", group: "workspace" },
+  { href: "/settings/automations", label: "Automations", icon: Workflow, perm: "settings.manage", group: "workspace" },
   { href: "/settings/chat-apps", label: "Chat apps", icon: MessagesSquare, perm: "settings.manage", group: "workspace" },
   { href: "/settings/email", label: "Email", icon: Mail, perm: "settings.manage", group: "workspace" },
   { href: "/settings/updates", label: "Updates", icon: Download, perm: "settings.manage", group: "workspace" },
