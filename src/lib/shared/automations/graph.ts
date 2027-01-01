@@ -332,7 +332,8 @@ export function checkGraph(g: FlowGraph): GraphProblem[] {
 function checkNode(n: FlowNode, trigger: TriggerKind | undefined): GraphProblem[] {
   const p: GraphProblem[] = [];
   const add = (message: string) => p.push({ nodeId: n.id, message: `${nodeTitle(n)}: ${message}` });
-  const ticketless = trigger ? TICKETLESS_TRIGGERS.includes(trigger) && !(trigger === "schedule") : false;
+  // Schedules with a per-ticket query and webhooks that name a ticket can have one, so only sprint triggers are strict.
+  const ticketless = trigger === "sprint.started" || trigger === "sprint.completed";
   switch (n.type) {
     case "trigger": {
       const t = n.trigger;

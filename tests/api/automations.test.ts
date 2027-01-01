@@ -1,0 +1,235 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { beforeAll, describe, expect, it } from "vitest";
+import { BASE_URL } from "../helpers/env";
+import { admin, makeApi, uniqueKey, type TestUser } from "../helpers/users";
+import { user } from "./integrations-fixtures";
+
+/** Automations (WL-32): flows, the engine, loops, approvals, dry runs, manual runs, webhooks and templates. */
+describe("automations", () => {
+  let owner: TestUser;
+  let dev: TestUser; // project member with the Developer role: no "Manage automations"
+  let key: string;
+  let projectId: string;
+  let st: Record<string, string>;
+  let taskType: string;
+
+  const until = async <T>(fn: () => Promise<T | null | undefined | false>, ms = 15_000): Promise<T> => {
+    const t0 = Date.now();
+    for (;;) {
+      const v = await fn();
+      if (v) return v;
+      if (Date.now() - t0 > ms) throw new Error("timed out waiting");
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  };
+  const trig = (trigger: any) => ({ id: "trigger_1", type: "trigger", position: { x: 0, y: 0 }, trigger });
+  const act = (id: string, action: any, y = 160) => ({ id, type: "action", position: { x: 0, y }, action });
+  const edge = (source: string, target: string, sourceHandle: string | null = null) => ({ id: `${source}-${target}`, source, target, sourceHandle });
+  const newTicket = async (title: string, extra: Record<string, unknown> = {}) => {
+    const r = await owner.api.post(`/projects/${key}/items`, { title, type_id: taskType, status_id: st.todo, ...extra });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    return r.body.item as { id: string; number: number; version: number };
+  };
+  const flow = async (name: string, graph: any, enable = true) => {
+    const c = await owner.api.post(`/projects/${key}/automations`, { name, graph });
+    expect(c.status, JSON.stringify(c.body)).toBe(201);
+    expect(c.body.flow.enabled).toBe(false);
+    if (!enable) return c.body;
+    const e = await owner.api.patch(`/automations/${c.body.flow.id}`, { version: c.body.flow.version, enabled: true });
+    expect(e.status, JSON.stringify(e.body)).toBe(200);
+    return { ...c.body, flow: e.body.flow };
+  };
+  const off = async (f: { id: string }) => {
+    const cur = await owner.api.get(`/automations/${f.id}`);
+    await owner.api.patch(`/automations/${f.id}`, { version: cur.body.flow.version, enabled: false });
+  };
+
+  beforeAll(async () => {
+    [owner, dev] = await Promise.all([user("owner", "aowner"), user("member", "adev")]);
+    key = uniqueKey("AU");
+    const p = await owner.api.post("/projects", { key, name: `Automations ${key}`, visibility: "private", method: "kanban" });
+    expect(p.status).toBe(201);
+    projectId = p.body.project.id;
+    expect((await owner.api.post(`/projects/${key}/members`, { user_id: dev.id, role: "member" })).status).toBe(201);
+    const meta = await owner.api.get(`/projects/${key}/items/meta`);
+    const byName = (n: string) => meta.body.statuses.find((s: any) => s.name === n)?.id;
+    st = { todo: byName("To do") ?? meta.body.statuses[0].id, progress: byName("In progress"), review: byName("In review"), done: byName("Done") };
+    taskType = meta.body.types.find((t: any) => t.name === "Task")?.id ?? meta.body.types[0].id;
+  });
+
+  it("only people with Manage automations change flows; everyone in the project can see them", async () => {
+    const graph = { nodes: [trig({ kind: "item.created" }), act("a", { kind: "set_priority", priority: "low" })], edges: [edge("trigger_1", "a")] };
+    const denied = await dev.api.post(`/projects/${key}/automations`, { name: "Nope", graph });
+    expect(denied.status).toBe(403);
+    const { flow: f } = await flow("Seen by all", graph, false);
+    const list = await dev.api.get(`/projects/${key}/automations`);
+    expect(list.status).toBe(200);
+    expect(list.body.can_manage).toBe(false);
+    expect(list.body.flows.map((x: any) => x.id)).toContain(f.id);
+    expect((await dev.api.del(`/automations/${f.id}`)).status).toBe(403);
+    expect((await owner.api.del(`/automations/${f.id}`)).status).toBe(200);
+  });
+
+  it("refuses flows with problems: ids from another project, cycles, missing settings", async () => {
+    const bad = await owner.api.post(`/projects/${key}/automations`, {
+      name: "Bad",
+      graph: { nodes: [trig({ kind: "item.created" }), act("a", { kind: "set_status", statusId: "00000000-0000-4000-8000-000000000000" })], edges: [edge("trigger_1", "a")] },
+    });
+    expect(bad.status).toBe(400);
+    expect(JSON.stringify(bad.body.error.details.problems)).toMatch(/isn't in this project/);
+    const cycle = await owner.api.post(`/projects/${key}/automations`, {
+      name: "Cycle",
+      graph: {
+        nodes: [trig({ kind: "item.created" }), act("a", { kind: "set_priority", priority: "low" }), act("b", { kind: "set_priority", priority: "high" }, 320)],
+        edges: [edge("trigger_1", "a"), edge("a", "b"), edge("b", "a")],
+      },
+    });
+    expect(cycle.status).toBe(400);
+    expect(JSON.stringify(cycle.body.error.details.problems)).toMatch(/circle/);
+    const noTime = await owner.api.post(`/projects/${key}/automations`, {
+      name: "No time",
+      graph: { nodes: [trig({ kind: "schedule", every: "day" }), act("a", { kind: "notify", people: [{ kind: "lead" }], message: "hi" })], edges: [edge("trigger_1", "a")] },
+    });
+    expect(noTime.status).toBe(400);
+  });
+
+  it("runs on a new ticket as Workloop: history names the flow", async () => {
+    const { flow: f } = await flow("Triage new tickets", {
+      nodes: [
+        trig({ kind: "item.created" }),
+        { id: "c", type: "condition", position: { x: 0, y: 160 }, conditions: { match: "all", rules: [{ kind: "field", field: "title", op: "contains", value: "urgent" }] } },
+        act("a", { kind: "set_priority", priority: "urgent" }, 320),
+        act("b", { kind: "comment", text: "Marked urgent for {{ticket.key}} by {{flow.name}}" }, 480),
+      ],
+      edges: [edge("trigger_1", "c"), edge("c", "a"), edge("a", "b")],
+    });
+    const calm = await newTicket("A calm ticket");
+    const hot = await newTicket("Something urgent broke");
+    const item = await until(async () => {
+      const r = await admin.from("work_items").select("priority").eq("id", hot.id).single();
+      return r.data?.priority === "urgent" ? r.data : null;
+    });
+    expect(item.priority).toBe("urgent");
+    const com = await until(async () => (await admin.from("comments").select("author_id,author_label,body_text,automation_rule_id").eq("work_item_id", hot.id)).data?.[0]);
+    expect(com.author_id).toBeNull();
+    expect(com.automation_rule_id).toBe(f.id);
+    expect(com.body_text).toBe(`Marked urgent for ${key}-${hot.number} by Triage new tickets`);
+    const hist = await admin.from("activity_log").select("actor_label,actor_detail,summary").eq("work_item_id", hot.id).eq("actor_label", "automation");
+    expect(hist.data?.[0]?.actor_detail).toBe("Triage new tickets");
+    // The calm ticket didn't match: a skipped run, nothing changed.
+    const calmRun = await until(async () => (await admin.from("automation_runs").select("status").eq("item_id", calm.id).eq("rule_id", f.id)).data?.[0]);
+    expect(calmRun.status).toBe("skipped");
+    expect((await admin.from("work_items").select("priority").eq("id", calm.id).single()).data?.priority).toBe("none");
+    // Runs show in the log with their steps.
+    const runs = await owner.api.get(`/automations/${f.id}/runs`);
+    expect(runs.status).toBe(200);
+    const done = runs.body.runs.find((r: any) => r.item_id === hot.id);
+    const detail = await dev.api.get(`/automations/runs/${done.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.steps.map((s: any) => s.status)).toEqual(["done", "done", "done"]);
+    await off(f);
+  });
+
+  it("finds a loop between two flows, blocks it and tells admins", async () => {
+    const a = await flow("Progress to review", {
+      nodes: [trig({ kind: "status.changed", toStatusIds: [st.progress] }), act("a", { kind: "set_status", statusId: st.review })],
+      edges: [edge("trigger_1", "a")],
+    });
+    const b = await flow("Review to progress", {
+      nodes: [trig({ kind: "status.changed", toStatusIds: [st.review] }), act("a", { kind: "set_status", statusId: st.progress })],
+      edges: [edge("trigger_1", "a")],
+    });
+    const t = await newTicket("Loop me");
+    const r = await owner.api.patch(`/items/${t.id}`, { version: t.version, status_id: st.progress });
+    expect(r.status).toBe(200);
+    const blocked = await until(async () => (await admin.from("automation_runs").select("id,rule_id,error").eq("item_id", t.id).eq("status", "blocked")).data?.[0]);
+    expect(blocked.error).toMatch(/loop/i);
+    const rule = (await admin.from("automation_rules").select("health,health_detail").eq("id", blocked.rule_id).single()).data!;
+    expect(rule.health).toBe("loop");
+    const notice = await until(async () => (await admin.from("notifications").select("kind,title").eq("user_id", owner.id).eq("kind", "automation_loop")).data?.[0]);
+    expect(notice.title).toMatch(/stopped a loop/);
+    await off(a.flow);
+    await off(b.flow);
+  });
+
+  it("dry run says what it would do and changes nothing", async () => {
+    const { flow: f } = await flow(
+      "Dry",
+      { nodes: [trig({ kind: "item.created" }), act("a", { kind: "set_status", statusId: st.done }), act("b", { kind: "comment", text: "Done!" }, 320)], edges: [edge("trigger_1", "a"), edge("a", "b")] },
+      false,
+    );
+    const t = await newTicket("Dry target");
+    const r = await owner.api.post(`/automations/${f.id}/dry-run`, { item: `${key}-${t.number}` });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.steps.map((s: any) => s.summary)).toEqual([`Would move ${key}-${t.number} to Done`, "Would comment: Done!"]);
+    expect((await admin.from("work_items").select("status_id").eq("id", t.id).single()).data?.status_id).toBe(st.todo);
+    expect((await admin.from("comments").select("id").eq("work_item_id", t.id)).data).toHaveLength(0);
+    expect((await dev.api.post(`/automations/${f.id}/dry-run`, {})).status).toBe(403);
+  });
+
+  it("runs by hand from a ticket, and waits for an approval", async () => {
+    const { flow: f } = await flow("Ask before closing", {
+      nodes: [
+        trig({ kind: "manual" }),
+        { id: "ap", type: "approval", position: { x: 0, y: 160 }, approval: { approver: { kind: "user", userId: dev.id }, question: "Close {{ticket.key}}?" } },
+        act("yes", { kind: "set_status", statusId: st.done }, 320),
+        act("no", { kind: "comment", text: "Rejected: {{approval.note}}" }, 320),
+      ],
+      edges: [edge("trigger_1", "ap"), edge("ap", "yes", "approved"), edge("ap", "no", "rejected")],
+    });
+    const t = await newTicket("Close me");
+    const menu = await dev.api.get(`/items/${t.id}/automations`);
+    expect(menu.body.manual.map((x: any) => x.id)).toContain(f.id);
+    const run = await dev.api.post(`/items/${t.id}/automations`, { flow_id: f.id });
+    expect(run.status, JSON.stringify(run.body)).toBe(200);
+    expect(run.body.status).toBe("waiting");
+    const pending = await dev.api.get("/automations/approvals");
+    const ap = pending.body.approvals.find((a: any) => a.item_id === t.id);
+    expect(ap.question).toBe(`Close ${key}-${t.number}?`);
+    const ans = await dev.api.post(`/automations/approvals/${ap.id}`, { decision: "approved", note: "ok" });
+    expect(ans.status, JSON.stringify(ans.body)).toBe(200);
+    expect(ans.body.run_status).toBe("done");
+    expect((await admin.from("work_items").select("status_id,completed_at").eq("id", t.id).single()).data).toMatchObject({ status_id: st.done });
+    expect((await dev.api.post(`/automations/approvals/${ap.id}`, { decision: "rejected" })).status).toBe(400);
+    await off(f);
+  });
+
+  it("incoming webhook starts a flow with the body as smart values", async () => {
+    const c = await flow("From webhook", { nodes: [trig({ kind: "webhook" }), act("a", { kind: "comment", text: "Deploy {{webhook.body.version}} finished" })], edges: [edge("trigger_1", "a")] });
+    expect(c.webhook_token).toMatch(/^wl_hook_/);
+    const t = await newTicket("Deploy ticket");
+    const anon = makeApi();
+    const r = await anon.post(`${BASE_URL}/api/v1/automations/hooks/${c.webhook_token}`, { ticket: `${key}-${t.number}`, version: "1.0.0" });
+    expect(r.status, JSON.stringify(r.body)).toBe(202);
+    const com = await until(async () => (await admin.from("comments").select("body_text").eq("work_item_id", t.id)).data?.[0]);
+    expect(com.body_text).toBe("Deploy 1.0.0 finished");
+    expect((await anon.post(`${BASE_URL}/api/v1/automations/hooks/wl_hook_${"x".repeat(32)}`, {})).status).toBe(404);
+    await off(c.flow);
+  });
+
+  it("templates copy into the project as switched-off flows", async () => {
+    const g = await owner.api.get("/automations/templates");
+    expect(g.body.built_in.map((t: any) => t.key)).toEqual(expect.arrayContaining(["due_reminder", "stale_nudge", "approval_before_done"]));
+    for (const k of ["due_reminder", "stale_nudge", "approval_before_done", "sprint_close_move", "monday_unassigned", "pr_merged_done"]) {
+      const r = await owner.api.post(`/projects/${key}/automations/from-template`, { template: k });
+      expect(r.status, `${k}: ${JSON.stringify(r.body)}`).toBe(201);
+      expect(r.body.flow.enabled).toBe(false);
+      expect(r.body.flow.template_key).toBe(k);
+    }
+    const labels = await admin.from("labels").select("name").eq("project_id", projectId);
+    expect(labels.data?.map((l) => l.name)).toContain("stale");
+    const saved = await owner.api.post(`/automations/${(await owner.api.get(`/projects/${key}/automations`)).body.flows[0].id}/template`, { name: "Our triage" });
+    expect(saved.status).toBe(201);
+    expect((await owner.api.get("/automations/templates")).body.saved.map((t: any) => t.name)).toContain("Our triage");
+  });
+
+  it("pausing the project stops flows from starting", async () => {
+    const { flow: f } = await flow("Paused check", { nodes: [trig({ kind: "item.created" }), act("a", { kind: "set_priority", priority: "high" })], edges: [edge("trigger_1", "a")] });
+    expect((await owner.api.patch(`/projects/${key}/automations/settings`, { paused: true })).status).toBe(200);
+    const t = await newTicket("While paused");
+    await new Promise((r) => setTimeout(r, 2500));
+    expect((await admin.from("work_items").select("priority").eq("id", t.id).single()).data?.priority).toBe("none");
+    expect((await owner.api.patch(`/projects/${key}/automations/settings`, { paused: false })).status).toBe(200);
+    await off(f);
+  });
+});
