@@ -193,28 +193,9 @@ export function CalendarView() {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon-sm"
-              aria-label="Previous month"
-              onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-            >
-              <ChevronLeft />
-            </Button>
-            <Button variant="outline" size="icon-sm" aria-label="Next month" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
-              <ChevronRight />
-            </Button>
-          </div>
-          <Button variant="outline" size="sm" disabled={isThisMonth} onClick={() => setMonth(monthStart(new Date()))}>
-            Today
-          </Button>
-          <h2 className="text-sm font-semibold" aria-live="polite">
-            {day(month, { month: "long", year: "numeric" })}
-          </h2>
-          <div className="ml-auto flex items-center gap-1">
             <Picker
               multiple
-              align="end"
+              align="start"
               placeholder="Show meetings of…"
               value={only}
               onChange={(v) => setOnly(v as string[])}
@@ -228,7 +209,17 @@ export function CalendarView() {
                 <PropButton
                   variant="chip"
                   className="h-8"
-                  icon={<UsersRound />}
+                  icon={
+                    only.length ? (
+                      <span aria-hidden className="flex -space-x-1.5">
+                        {only.slice(0, 3).map((id) => (
+                          <UserAvatar key={id} user={personName(people, id)} size="xs" className="ring-2 ring-card" />
+                        ))}
+                      </span>
+                    ) : (
+                      <UsersRound />
+                    )
+                  }
                   label={only.length === 1 ? (personName(people, only[0])?.display_name ?? "1 person") : only.length ? `${only.length} people` : "Everyone"}
                 />
               }
@@ -238,6 +229,27 @@ export function CalendarView() {
                 Clear
               </Button>
             ) : null}
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <h2 className="text-sm font-semibold" aria-live="polite">
+              {day(month, { month: "long", year: "numeric" })}
+            </h2>
+            <Button variant="outline" size="sm" disabled={isThisMonth} onClick={() => setMonth(monthStart(new Date()))}>
+              Today
+            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon-sm"
+                aria-label="Previous month"
+                onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+              >
+                <ChevronLeft />
+              </Button>
+              <Button variant="outline" size="icon-sm" aria-label="Next month" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+                <ChevronRight />
+              </Button>
+            </div>
           </div>
         </div>
 

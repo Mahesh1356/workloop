@@ -9,6 +9,8 @@ import { PendingButton } from "@/components/common/pending-button";
 import { AppCard, AppPanel, type CardStatus } from "@/components/integrations/app-cards";
 import { CopyField } from "@/components/integrations/copy-field";
 import { SettingsPage } from "@/components/settings/settings-nav";
+import { AlertTriangle, Check } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,7 +33,8 @@ type AppView = {
   org_domains: string[];
   sync: { members: number; company: number; problems: number };
 };
-const KEY = ["calendar-apps"];
+// v2: answers saved in the browser before calendar sync have no sync counts or company fields.
+const KEY = ["calendar-apps", 2];
 const BRAND = { google: "google_meet", microsoft: "teams", zoom: "zoom" } as const;
 /** Leaves the app for the provider's admin approval page; it sends the admin back here. */
 const consentUrl = (p: "microsoft") => `/api/v1/admin/calendar-apps/${p}/consent`;
@@ -93,9 +96,9 @@ const STEPS: Record<MeetingProvider, ReactNode[]> = {
 };
 
 const TEXT: Record<MeetingProvider, string> = {
-  google: "Google Meet meetings, and everyone's Google Calendar meetings on the Calendar.",
-  microsoft: "Teams meetings, and everyone's Outlook meetings on the Calendar. Needs work or school accounts.",
-  zoom: "Zoom meetings. The invitation goes out from the organizer's connected Google or Outlook calendar.",
+  google: "Schedule Google Meet meetings and show everyone's Google Calendar meetings.",
+  microsoft: "Schedule Teams meetings and show everyone's Outlook meetings. Work or school accounts.",
+  zoom: "Schedule Zoom meetings. Invitations go out from the organizer's Google or Outlook calendar.",
 };
 
 /** Settings › Meetings: the workspace's own Google, Microsoft and Zoom apps, and company-wide calendar access. */
@@ -124,7 +127,7 @@ export function MeetingAppsAdmin() {
       ) : q.error ? (
         <p className="text-sm text-destructive">{errorText(q.error, "Couldn't load these settings.")}</p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {q.data.apps.map((a) => (
             <ProviderCard key={a.provider} app={a} />
           ))}
@@ -171,6 +174,34 @@ function ProviderCard({ app }: { app: AppView }) {
     />
   );
   const card = { brand: BRAND[p], name: PROVIDER_NAME[p], status, text: TEXT[p] };
+  const companyOn = p === "microsoft" ? app.org_enabled : p === "google" ? !!app.service_account_email && (app.org_domains ?? []).length > 0 : false;
+  const members = app.sync?.members ?? 0;
+  const problems = app.sync?.problems ?? 0;
+  const features: { label: string; on: boolean }[] =
+    p === "zoom"
+      ? [{ label: "Zoom meetings", on: app.enabled }]
+      : [
+          { label: p === "google" ? "Meet links" : "Teams links", on: app.enabled },
+          { label: "Calendar sync", on: app.enabled && members > 0 },
+          { label: "Company-wide", on: companyOn },
+        ];
+  const badges = features.map((f) => (
+    <Badge key={f.label} variant="outline" className="h-5 gap-1 px-1.5 text-2xs font-normal">
+      {f.on ? <Check className="size-3 text-success" aria-label="on" /> : null}
+      {f.label}
+    </Badge>
+  ));
+  const summary =
+    p !== "zoom" && (members || problems) ? (
+      <>
+        {members ? <span className="text-foreground">{members === 1 ? "1 calendar showing" : `${members} calendars showing`}</span> : null}
+        {problems ? (
+          <span className="inline-flex items-center gap-1 text-warning">
+            <AlertTriangle className="size-3" aria-hidden /> {problems === 1 ? "1 can't be read" : `${problems} can't be read`}
+          </span>
+        ) : null}
+      </>
+    ) : null;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save.mutate({
@@ -184,13 +215,23 @@ function ProviderCard({ app }: { app: AppView }) {
       <AppCard
         {...card}
         testId={`meeting-app-${p}`}
+        badges={badges}
+        summary={summary}
         onOpen={() => setOpen(true)}
         action={
           <span className="flex items-center gap-2">
-            <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setOpen(true)}>
-              {ready ? "Manage" : "Set up"}
-            </Button>
-            {toggle}
+            {ready ? (
+              <>
+                <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setOpen(true)}>
+                  Manage
+                </Button>
+                {toggle}
+              </>
+            ) : (
+              <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+                Set up
+              </Button>
+            )}
           </span>
         }
       />
@@ -245,7 +286,7 @@ function ProviderCard({ app }: { app: AppView }) {
           </PendingButton>
         </form>
         {p === "microsoft" ? <MicrosoftCompany app={app} /> : p === "google" ? <GoogleCompany app={app} /> : null}
-        {p !== "zoom" && app.sync.members ? (
+        {p !== "zoom" && app.sync?.members ? (
           <p className="text-xs text-muted-foreground">
             {app.sync.members === 1 ? "1 person's calendar is" : `${app.sync.members} people's calendars are`} showing
             {app.sync.company ? ` (${app.sync.company} through company-wide access)` : ""}.
@@ -324,13 +365,13 @@ function MicrosoftCompany({ app }: { app: AppView }) {
 
 function GoogleCompany({ app }: { app: AppView }) {
   const [key, setKey] = useState("");
-  const [domains, setDomains] = useState(app.org_domains.join(", "));
+  const [domains, setDomains] = useState((app.org_domains ?? []).join(", "));
   const save = useSave("google", app.version, () => setKey(""));
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save.mutate({ org_domains: domains, ...(key.trim() ? { service_account: key.trim() } : {}) });
   };
-  const ready = !!app.service_account_email && app.org_domains.length > 0;
+  const ready = !!app.service_account_email && (app.org_domains ?? []).length > 0;
   return (
     <Company on={app.org_enabled}>
       <Steps
@@ -388,7 +429,7 @@ function GoogleCompany({ app }: { app: AppView }) {
             />
             Company-wide access
           </label>
-          <PendingButton type="submit" size="sm" pending={save.isPending} disabled={!key.trim() && domains.trim() === app.org_domains.join(", ")}>
+          <PendingButton type="submit" size="sm" pending={save.isPending} disabled={!key.trim() && domains.trim() === (app.org_domains ?? []).join(", ")}>
             Save
           </PendingButton>
         </div>
