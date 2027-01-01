@@ -129,7 +129,7 @@ export async function tick(): Promise<{ started: number; reminders: number }> {
           continue;
         }
         if (!(await fire(svc, rule.id, null, slot))) continue;
-        const compiled = await compileWql(svc, t.wql, { userId: rule.created_by ?? "00000000-0000-0000-0000-000000000000", timeZone: tz });
+        const compiled = await compileWql(svc, t.wql, { userId: rule.created_by ?? "00000000-0000-0000-0000-000000000000", timeZone: tz, projectIds: [rule.project_id] });
         const r = await applyWql(svc.from("work_item_list").select("id,key,title,number,project_key").eq("project_id", rule.project_id).is("deleted_at", null), compiled).limit(MAX_TICKETS_PER_RULE);
         const list = (r.data ?? []) as { id: string; key: string; title: string; number: number; project_key: string }[];
         if (t.perTicket) {

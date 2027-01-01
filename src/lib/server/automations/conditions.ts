@@ -86,7 +86,7 @@ async function checkOne(c: Condition, env: CondEnv): Promise<boolean> {
     }
     case "wql": {
       if (!env.ticket) return false;
-      const compiled = await compileWql(env.svc, c.query, { userId: env.ownerId ?? "00000000-0000-0000-0000-000000000000", timeZone: env.timeZone });
+      const compiled = await compileWql(env.svc, c.query, { userId: env.ownerId ?? "00000000-0000-0000-0000-000000000000", timeZone: env.timeZone, projectIds: [env.ticket.project_id] });
       if (compiled.kind !== "ticket") return false;
       const q = applyWql(env.svc.from("work_item_list").select("id").eq("id", env.ticket.id), compiled, false);
       const r = await q.maybeSingle();

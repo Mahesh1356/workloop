@@ -178,3 +178,27 @@ export const TEMPLATES: TemplateDef[] = [
 export function findTemplate(key: string): TemplateDef | undefined {
   return TEMPLATES.find((t) => t.key === key);
 }
+
+/** A stand-in project, to show what a template does before it's copied anywhere. */
+const SAMPLE_PROJECT: TemplateProject = {
+  statuses: [
+    { id: "sample_todo", name: "To do", category: "todo" },
+    { id: "sample_progress", name: "In progress", category: "in_progress" },
+    { id: "sample_done", name: "Done", category: "done" },
+  ],
+  types: [{ id: "sample_bug", name: "Bug" }],
+  leadId: null,
+  labels: new Proxy({}, { get: (_t, name) => `sample_label_${String(name)}` }) as Record<string, string>,
+};
+
+/** What a flow starts on and its step types in order, for a preview of it (the gallery, the flow list). */
+export function outlineOf(graph: FlowGraph | null | undefined): { trigger: string | null; chain: FlowNode["type"][] } {
+  const nodes = graph?.nodes ?? [];
+  const trig = nodes.find((n) => n.type === "trigger") as Extract<FlowNode, { type: "trigger" }> | undefined;
+  return { trigger: trig?.trigger.kind ?? null, chain: nodes.map((n) => n.type) };
+}
+
+/** A built-in template's outline, built against a stand-in project. */
+export function templateOutline(t: TemplateDef): { trigger: string | null; chain: FlowNode["type"][] } {
+  return outlineOf(t.build(SAMPLE_PROJECT));
+}

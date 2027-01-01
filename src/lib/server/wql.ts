@@ -12,7 +12,13 @@ import { resolveTime } from "@/lib/shared/wql/time";
  * can never reveal or match anything they can't see. Values are always quoted.
  */
 
-export type WqlContext = { userId: string; timeZone: string; now?: Date };
+export type WqlContext = {
+  userId: string;
+  timeZone: string;
+  now?: Date;
+  /** When the query runs inside some projects (a project's ticket list): names are looked up there only. */
+  projectIds?: string[];
+};
 export type Compiled = { kind: CheckedQuery["kind"]; filter: string | null; order: { column: string; ascending: boolean }[] };
 
 /** Matches no row / every row (id is never null). */
@@ -49,7 +55,14 @@ const textOf = (v: Value) => (v.kind === "text" ? v.value : v.kind === "number" 
 /** Lazily loaded lookups, each once per query. */
 class Names {
   private cache = new Map<string, Promise<unknown>>();
-  constructor(private db: Db) {}
+  constructor(
+    private db: Db,
+    private projectIds?: string[],
+  ) {}
+  /** Limit a per-project lookup to the projects the query runs in, so a big workspace doesn't send thousands of ids. */
+  private scoped<Q extends { in: (c: string, v: string[]) => Q }>(q: Q): Q {
+    return this.projectIds?.length ? q.in("project_id", this.projectIds) : q;
+  }
   private once<T>(key: string, load: () => PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
     if (!this.cache.has(key)) {
       this.cache.set(key, Promise.resolve(load()).then((r) => {
@@ -60,12 +73,12 @@ class Names {
     return this.cache.get(key) as Promise<T>;
   }
   projects = () => this.once<{ id: string; key: string; name: string }[]>("projects", () => this.db.from("projects").select("id,key,name").is("deleted_at", null));
-  statuses = () => this.once<{ id: string; name: string }[]>("statuses", () => this.db.from("statuses").select("id,name"));
-  types = () => this.once<{ id: string; name: string }[]>("types", () => this.db.from("work_item_types").select("id,name"));
-  labels = () => this.once<{ id: string; name: string }[]>("labels", () => this.db.from("labels").select("id,name"));
-  sprints = () => this.once<{ id: string; name: string }[]>("sprints", () => this.db.from("sprints").select("id,name"));
-  milestones = () => this.once<{ id: string; name: string }[]>("milestones", () => this.db.from("milestones").select("id,name"));
-  priorities = () => this.once<{ id: string; name: string }[]>("priorities", () => this.db.from("project_priorities").select("id,name"));
+  statuses = () => this.once<{ id: string; name: string }[]>("statuses", () => this.scoped(this.db.from("statuses").select("id,name")));
+  types = () => this.once<{ id: string; name: string }[]>("types", () => this.scoped(this.db.from("work_item_types").select("id,name")));
+  labels = () => this.once<{ id: string; name: string }[]>("labels", () => this.scoped(this.db.from("labels").select("id,name")));
+  sprints = () => this.once<{ id: string; name: string }[]>("sprints", () => this.scoped(this.db.from("sprints").select("id,name")));
+  milestones = () => this.once<{ id: string; name: string }[]>("milestones", () => this.scoped(this.db.from("milestones").select("id,name")));
+  priorities = () => this.once<{ id: string; name: string }[]>("priorities", () => this.scoped(this.db.from("project_priorities").select("id,name")));
   people = () => this.once<{ user_id: string; display_name: string; email: string }[]>("people", () => this.db.from("profiles").select("user_id,display_name,email"));
   spaces = () => this.once<{ id: string; name: string }[]>("spaces", () => this.db.from("spaces").select("id,name").is("deleted_at", null));
   forms = () => this.once<{ id: string; title: string }[]>("forms", () => this.db.from("forms").select("id,title").is("deleted_at", null));
@@ -100,7 +113,7 @@ export async function compileWql(db: Db, src: string, ctx: WqlContext): Promise<
     if (e instanceof WqlError) throw badRequest(e.message, { field: "wql", start: e.pos.start, end: e.pos.end });
     throw e;
   }
-  const names = new Names(db);
+  const names = new Names(db, ctx.projectIds);
   try {
     const filter = checked.where ? await node(checked.where) : null;
     const order = checked.order.flatMap((o) =>
@@ -192,7 +205,10 @@ export async function compileWql(db: Db, src: string, ctx: WqlContext): Promise<
       case "type": return idsIn("type_id", byName(await names.types(), texts));
       case "priority": {
         const levels = texts.map(lower).filter((t) => (LEVELS as readonly string[]).includes(t));
-        const own = byName(await names.priorities(), texts);
+        // A standard level (Low, High…) already matches every ticket at that level, so only
+        // a project's own priority names need their ids (every project has its own copy of the
+        // standard ones, and a big workspace would send thousands of them).
+        const own = byName(await names.priorities(), texts.filter((t) => !(LEVELS as readonly string[]).includes(lower(t))));
         return anyOf([...(levels.length ? [`priority.in.${list(levels)}`] : []), ...(own.length ? [`priority_id.in.${list(own)}`] : [])]);
       }
       case "user": {

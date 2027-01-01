@@ -71,6 +71,7 @@ import { useDeleteFlow, useDraftAction, useDryRun, useFlow, useNewHookAddress, u
 import { ActionKindPicker, NodeSettings, defaultAction, type Options } from "./node-settings";
 import { ADDABLE, AddEdge, CanvasContext, GhostSlot, PALETTE_NAME, StepCard, TYPE_META, TypeIcon, type CanvasNode, type GhostNode, type AddEdgeType, type CanvasActions } from "./canvas-parts";
 import { RunsPanel, StepList } from "./runs";
+import { historyKey, newHistory, recordChange, redoStep, undoStep, type History } from "./history";
 
 /**
  * The flow canvas (React Flow): palette on the left, the flow in the middle, the selected
@@ -243,60 +244,51 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
 
   // Undo and redo: every change to the steps is kept (typing in a field counts as one change
   // per pause). History lasts while the page is open, across saves; undoing marks the flow unsaved.
-  const history = useRef<{ past: FlowGraph[]; future: FlowGraph[]; at: number }>({ past: [], future: [], at: 0 });
+  const history = useRef<History<FlowGraph>>(newHistory());
   const [counts, setCounts] = useState({ undo: 0, redo: 0 });
   const bump = () => setCounts({ undo: history.current.past.length, redo: history.current.future.length });
   const edit = useCallback((fn: (g: FlowGraph) => FlowGraph) => {
     setGraph((g) => {
       if (!g) return g;
       const next = fn(g);
-      if (next !== g) {
-        const h = history.current;
-        const now = Date.now();
-        if (now - h.at > 700 || !h.past.length) h.past = [...h.past.slice(-99), g];
-        h.at = now;
-        h.future = [];
-      }
+      if (next !== g) history.current = recordChange(history.current, g, Date.now());
       return next;
     });
     setDirty(true);
     setServerProblems([]);
     queueMicrotask(bump);
   }, []);
+  // Undo and redo read the graph as shown (not inside a state updater, which React may run twice).
+  const shownGraph = useRef(graph);
+  useEffect(() => {
+    shownGraph.current = graph;
+  }, [graph]);
   const undo = useCallback(() => {
-    const h = history.current;
-    setGraph((g) => {
-      const prev = h.past[h.past.length - 1];
-      if (!g || !prev) return g;
-      h.past = h.past.slice(0, -1);
-      h.future = [g, ...h.future];
-      h.at = 0;
-      return prev;
-    });
+    const g = shownGraph.current;
+    const step = g ? undoStep(history.current, g) : null;
+    if (!step) return;
+    history.current = step.history;
+    shownGraph.current = step.state;
+    setGraph(step.state);
     setDirty(true);
-    queueMicrotask(bump);
+    bump();
   }, []);
   const redo = useCallback(() => {
-    const h = history.current;
-    setGraph((g) => {
-      const next = h.future[0];
-      if (!g || !next) return g;
-      h.future = h.future.slice(1);
-      h.past = [...h.past, g];
-      h.at = 0;
-      return next;
-    });
+    const g = shownGraph.current;
+    const step = g ? redoStep(history.current, g) : null;
+    if (!step) return;
+    history.current = step.history;
+    shownGraph.current = step.state;
+    setGraph(step.state);
     setDirty(true);
-    queueMicrotask(bump);
+    bump();
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
-      if (!(e.metaKey || e.ctrlKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
-      else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
+      const typing = !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
+      const k = historyKey(e, typing);
+      if (k) { e.preventDefault(); if (k === "undo") undo(); else redo(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

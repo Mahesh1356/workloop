@@ -159,7 +159,7 @@ export const GET = route({ params: keyParam, query: listQuery }, async ({ db, pa
 
   let wqlSorted = false;
   if (query.wql?.trim()) {
-    const compiled = await compileWql(db, query.wql, await wqlContext(db, user.id));
+    const compiled = await compileWql(db, query.wql, { ...(await wqlContext(db, user.id)), projectIds: [project.id] });
     if (compiled.kind !== "ticket") throw badRequest("This list shows tickets. Remove kind = … from the query.", { field: "wql" });
     qb = applyWql(qb, compiled);
     wqlSorted = compiled.order.length > 0;

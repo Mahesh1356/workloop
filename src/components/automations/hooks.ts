@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, get, patch, post } from "@/lib/client/api";
 import { invalidateKeys } from "@/lib/client/hooks";
-import type { FlowGraph } from "@/lib/shared/automations/graph";
+import type { FlowGraph, NodeType } from "@/lib/shared/automations/graph";
 
 export type Flow = {
   id: string;
@@ -96,8 +96,8 @@ export function useRun(runId: string | null) {
 }
 
 export type TemplateList = {
-  built_in: { key: string; name: string; description: string; category: string }[];
-  saved: { id: string; name: string; description: string; steps: number; created_at: string; created_by: string | null }[];
+  built_in: { key: string; name: string; description: string; category: string; trigger: string | null; chain: NodeType[] }[];
+  saved: { id: string; name: string; description: string; steps: number; created_at: string; created_by: string | null; trigger: string | null; chain: NodeType[] }[];
 };
 export function useTemplates(enabled = true) {
   return useQuery({ queryKey: automationKeys.templates, queryFn: ({ signal }) => get<TemplateList>("/automations/templates", signal), enabled, staleTime: 60_000 });

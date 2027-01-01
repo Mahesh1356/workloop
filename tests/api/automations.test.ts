@@ -240,6 +240,138 @@ describe("automations", () => {
     expect(on.body.error.message).toMatch(/at least one step/);
     await owner.api.del(`/automations/${c.body.flow.id}`);
   });
+
+  it("If / else takes the Yes or the No path, and a wait step waits", async () => {
+    const { flow: f } = await flow("Sort by title", {
+      nodes: [
+        trig({ kind: "item.created" }),
+        { id: "br", type: "branch", position: { x: 0, y: 160 }, conditions: { match: "all", rules: [{ kind: "field", field: "title", op: "contains", value: "bug" }] } },
+        act("y", { kind: "set_priority", priority: "high" }, 320),
+        act("n", { kind: "set_priority", priority: "low" }, 320),
+        { id: "w", type: "wait", position: { x: 0, y: 480 }, wait: { mode: "duration", amount: 2, unit: "days" } },
+        act("later", { kind: "comment", text: "Two days later" }, 640),
+      ],
+      edges: [edge("trigger_1", "br"), edge("br", "y", "yes"), edge("br", "n", "no"), edge("n", "w"), edge("w", "later")],
+    });
+    const yes = await newTicket("A bug in the login");
+    const no = await newTicket("A new feature");
+    const pri = (id: string, want: string) => until(async () => (await admin.from("work_items").select("priority").eq("id", id).single()).data?.priority === want);
+    await pri(yes.id, "high");
+    await pri(no.id, "low");
+    // The No path goes on to the wait step: the run waits about two days, and the comment hasn't happened.
+    const run = await until(async () => (await admin.from("automation_runs").select("status,wait_kind,wait_until").eq("item_id", no.id).eq("rule_id", f.id).eq("status", "waiting")).data?.[0]);
+    const hours = (Date.parse(run.wait_until!) - Date.now()) / 3600_000;
+    expect(hours).toBeGreaterThan(47);
+    expect(hours).toBeLessThan(49);
+    expect((await admin.from("comments").select("id").eq("work_item_id", no.id)).data).toHaveLength(0);
+    // The Yes path ended after its step.
+    expect((await admin.from("automation_runs").select("status").eq("item_id", yes.id).eq("rule_id", f.id).single()).data?.status).toBe("done");
+    await off(f);
+  });
+
+  it("a rejected approval takes the Rejected path with the note as a smart value", async () => {
+    const { flow: f } = await flow("Ask, then comment", {
+      nodes: [
+        trig({ kind: "manual" }),
+        { id: "ap", type: "approval", position: { x: 0, y: 160 }, approval: { approver: { kind: "user", userId: dev.id }, question: "Ship {{ticket.key}}?" } },
+        act("yes", { kind: "set_status", statusId: st.done }, 320),
+        act("no", { kind: "comment", text: "Rejected: {{approval.note}}" }, 320),
+      ],
+      edges: [edge("trigger_1", "ap"), edge("ap", "yes", "approved"), edge("ap", "no", "rejected")],
+    });
+    const t = await newTicket("Ship me");
+    expect((await dev.api.post(`/items/${t.id}/automations`, { flow_id: f.id })).body.status).toBe("waiting");
+    const ap = (await dev.api.get("/automations/approvals")).body.approvals.find((a: any) => a.item_id === t.id);
+    // Someone who wasn't asked and can't manage automations can't answer it.
+    const other = await user("member", "aother");
+    await owner.api.post(`/projects/${key}/members`, { user_id: other.id, role: "member" });
+    expect((await other.api.post(`/automations/approvals/${ap.id}`, { decision: "approved" })).status).toBe(403);
+    const ans = await dev.api.post(`/automations/approvals/${ap.id}`, { decision: "rejected", note: "Not this week" });
+    expect(ans.status, JSON.stringify(ans.body)).toBe(200);
+    expect(ans.body.run_status).toBe("done");
+    const com = await until(async () => (await admin.from("comments").select("body_text").eq("work_item_id", t.id)).data?.[0]);
+    expect(com.body_text).toBe("Rejected: Not this week");
+    expect((await admin.from("work_items").select("status_id").eq("id", t.id).single()).data?.status_id).toBe(st.todo);
+    await off(f);
+  });
+
+  it("tells admins once when a flow runs more than 100 times in an hour, and keeps running", async () => {
+    const { flow: f } = await flow("Busy flow", { nodes: [trig({ kind: "item.created" }), act("a", { kind: "set_priority", priority: "medium" })], edges: [edge("trigger_1", "a")] });
+    // 101 runs in the last hour, as if it had been busy.
+    const fake = Array.from({ length: 101 }, () => ({ rule_id: f.id, project_id: projectId, status: "done", source: "event", graph: {} }));
+    const ins = await admin.from("automation_runs").insert(fake as any);
+    expect(ins.error).toBeNull();
+    const t1 = await newTicket("Busy one");
+    await until(async () => (await admin.from("work_items").select("priority").eq("id", t1.id).single()).data?.priority === "medium");
+    const notices = async () => (await admin.from("notifications").select("id,title").eq("user_id", owner.id).eq("kind", "automation_busy").eq("entity_id", f.id)).data ?? [];
+    const first = await until(async () => (await notices()).length ? await notices() : null);
+    expect(first[0].title).toMatch(/more than 100 times/);
+    // Still runs, and says so only once an hour.
+    const t2 = await newTicket("Busy two");
+    await until(async () => (await admin.from("work_items").select("priority").eq("id", t2.id).single()).data?.priority === "medium");
+    expect(await notices()).toHaveLength(1);
+    await off(f);
+  });
+
+  it("clears run logs older than the workspace's setting, and keeps waiting runs", async () => {
+    const { flow: f } = await flow("Old logs", { nodes: [trig({ kind: "manual" }), act("a", { kind: "comment", text: "hi" })], edges: [edge("trigger_1", "a")] });
+    const ws = await admin.from("workspace_settings").select("automation_log_days").eq("id", 1).single();
+    const old = new Date(Date.now() - 10 * 86400_000).toISOString();
+    const rows = [
+      { rule_id: f.id, project_id: projectId, status: "done", source: "event", graph: {}, created_at: old, wait_kind: null, wait_until: null, next_attempt_at: old },
+      { rule_id: f.id, project_id: projectId, status: "waiting", source: "event", graph: {}, created_at: old, wait_kind: "time", wait_until: new Date(Date.now() + 20 * 86400_000).toISOString(), next_attempt_at: new Date(Date.now() + 20 * 86400_000).toISOString() },
+      { rule_id: f.id, project_id: projectId, status: "done", source: "event", graph: {}, created_at: new Date().toISOString(), wait_kind: null, wait_until: null, next_attempt_at: new Date().toISOString() },
+    ];
+    const ins = await admin.from("automation_runs").insert(rows as any).select("id,status,created_at");
+    expect(ins.error).toBeNull();
+    try {
+      await admin.from("workspace_settings").update({ automation_log_days: 7 }).eq("id", 1);
+      expect((await admin.rpc("automation_cleanup")).error).toBeNull();
+      const left = (await admin.from("automation_runs").select("id,status").eq("rule_id", f.id)).data ?? [];
+      expect(left).toHaveLength(2);
+      expect(left.map((r) => r.status).sort()).toEqual(["done", "waiting"]);
+    } finally {
+      await off(f);
+      await admin.from("workspace_settings").update({ automation_log_days: ws.data?.automation_log_days ?? 30 }).eq("id", 1);
+    }
+  });
+
+  it("sends the personal due date reminder only to people who turned it on, once per ticket", async () => {
+    // A time zone where it's daytime now, so the reminder is due to go out.
+    const zones = ["UTC", "Asia/Kolkata", "Asia/Tokyo", "America/New_York", "Pacific/Auckland", "Europe/Berlin"];
+    const hourIn = (z: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: z, hour: "numeric", hourCycle: "h23" }).format(new Date()));
+    const tz = zones.find((z) => hourIn(z) >= 9 && hourIn(z) <= 21)!;
+    const dayIn = (z: string, add: number) => {
+      const d = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: z }).format(new Date())}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + add);
+      return d.toISOString().slice(0, 10);
+    };
+    await admin.from("profiles").update({ time_zone: tz }).in("user_id", [owner.id, dev.id]);
+    const mine = await newTicket("Due for owner", { assignee_id: owner.id, due_date: dayIn(tz, 2) });
+    const theirs = await newTicket("Due for dev", { assignee_id: dev.id, due_date: dayIn(tz, 1) });
+    // The owner turns it on for two days ahead; the developer never touches it (off).
+    expect((await owner.api.patch("/notifications/prefs", { due_reminder: { on: true, days: 2 } })).status).toBe(200);
+    const reminded = async (userId: string, itemId: string) => (await admin.from("notifications").select("id").eq("user_id", userId).eq("kind", "due_soon").eq("entity_id", itemId)).data ?? [];
+    expect((await admin.rpc("due_reminders_run", { p_limit: 500 })).error).toBeNull();
+    expect(await reminded(owner.id, mine.id)).toHaveLength(1);
+    expect(await reminded(dev.id, theirs.id)).toHaveLength(0);
+    // Running it again sends nothing new.
+    await admin.rpc("due_reminders_run", { p_limit: 500 });
+    expect(await reminded(owner.id, mine.id)).toHaveLength(1);
+    await owner.api.patch("/notifications/prefs", { due_reminder: { on: false } });
+  });
+
+  it("lists each template with what starts it and its steps, for the gallery", async () => {
+    const g = await owner.api.get("/automations/templates");
+    const urgent = g.body.built_in.find((t: any) => t.key === "urgent_bug");
+    expect(urgent.trigger).toBe("item.created");
+    expect(urgent.chain[0]).toBe("trigger");
+    expect(urgent.chain.length).toBeGreaterThan(1);
+    for (const t of g.body.built_in) expect(t.chain[0], t.key).toBe("trigger");
+    // A developer without Manage automations can look, but not copy one in.
+    expect((await dev.api.get("/automations/templates")).status).toBe(200);
+    expect((await dev.api.post(`/projects/${key}/automations/from-template`, { template: "due_reminder" })).status).toBe(403);
+  });
 });
 
 
