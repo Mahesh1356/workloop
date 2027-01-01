@@ -3,7 +3,7 @@
  * dispatcher (server) and the live toast / sound (browser). Pure functions only.
  * Missing keys mean "on", so a new person gets everything.
  */
-export const NOTIFICATION_KINDS = ["assigned", "mentioned", "commented", "watched_changed"] as const;
+export const NOTIFICATION_KINDS = ["assigned", "mentioned", "commented", "watched_changed", "meeting"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export type NotificationPrefs = {
@@ -22,6 +22,7 @@ export const KIND_LABELS: Record<NotificationKind, { label: string; hint: string
   mentioned: { label: "Mentions", hint: "Someone @mentions you in a ticket, comment or doc" },
   commented: { label: "Comments", hint: "New comments on tickets you watch" },
   watched_changed: { label: "Watched changes", hint: "Title, description and status changes on tickets you watch" },
+  meeting: { label: "Meetings", hint: "Someone invites you to a meeting, or cancels one" },
 };
 
 function kindMap(v: unknown): Record<NotificationKind, boolean> {
@@ -90,6 +91,8 @@ export function notificationVerb(kind: string, changes?: readonly string[] | nul
       return "";
     case "watched_changed":
       return watchedVerb(changes);
+    case "meeting":
+      return changes?.includes("cancelled") ? "cancelled" : "invited you to";
     default:
       return "updated";
   }
@@ -107,6 +110,7 @@ export type NotificationLinkInput = {
 export function notificationUrl(n: NotificationLinkInput): string {
   if (n.entity_type === "work_item" && n.project_key && n.item_number) return `/p/${n.project_key}/items/${n.item_number}`;
   if (n.entity_type === "doc" && n.doc_space_id) return `/docs/${n.doc_space_id}/${n.entity_id}`;
+  if (n.entity_type === "meeting") return `/calendar?meeting=${n.entity_id}`;
   if (n.entity_type === "email") return "/settings/email";
   return "/inbox";
 }
@@ -114,7 +118,7 @@ export function notificationUrl(n: NotificationLinkInput): string {
 /** Headline for a toast or push: "Asha assigned you" (or a neutral fallback). */
 export function notificationHeadline(kind: string, actorName?: string | null, changes?: readonly string[] | null): string {
   if (kind === "email_failing") return "Email sending stopped";
-  const verb = notificationVerb(kind, changes);
+  const verb = kind === "meeting" ? `${notificationVerb(kind, changes)} a meeting` : notificationVerb(kind, changes);
   if (actorName) return `${actorName} ${verb}`;
   switch (kind) {
     case "assigned":
@@ -123,6 +127,8 @@ export function notificationHeadline(kind: string, actorName?: string | null, ch
       return "You were mentioned";
     case "commented":
       return "New comment";
+    case "meeting":
+      return changes?.includes("cancelled") ? "A meeting was cancelled" : "You were invited to a meeting";
     default:
       return "Ticket updated";
   }

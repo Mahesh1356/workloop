@@ -22,7 +22,7 @@ const row = (o: Partial<PushRow>): PushRow => ({
 
 describe("notification prefs", () => {
   it("missing keys mean on; junk is ignored", () => {
-    const all = { assigned: true, mentioned: true, commented: true, watched_changed: true };
+    const all = { assigned: true, mentioned: true, commented: true, watched_changed: true, meeting: true };
     expect(normalizePrefs(null)).toEqual({ sounds: true, kinds: all, email: true, emailKinds: all, weekly: true });
     expect(normalizePrefs({ sounds: false, kinds: { commented: false, other: false } }).kinds.commented).toBe(false);
     expect(wantsKind({ kinds: { mentioned: false } }, "mentioned")).toBe(false);

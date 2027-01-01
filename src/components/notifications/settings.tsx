@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
-import { ArrowRight, AtSign, BellOff, BellRing, CheckCircle2, Eye, Laptop, Mail, MailX, MessageSquare, Monitor, Send, Smartphone, Sparkles, Trash2, UserRoundCheck, Volume2 } from "lucide-react";
+import { ArrowRight, AtSign, BellOff, BellRing, CheckCircle2, Eye, Laptop, Mail, MailX, MessageSquare, Monitor, Send, Smartphone, Sparkles, Trash2, UserRoundCheck, Video, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -309,6 +309,7 @@ const KIND_ICONS: Record<NotificationKind, { icon: React.ReactNode; tone: string
   mentioned: { icon: <AtSign />, tone: "var(--tone-violet)" },
   commented: { icon: <MessageSquare />, tone: "var(--tone-green)" },
   watched_changed: { icon: <Eye />, tone: "var(--tone-yellow)" },
+  meeting: { icon: <Video />, tone: "var(--tone-blue)" },
 };
 
 function KindIcon({ kind }: { kind: NotificationKind }) {

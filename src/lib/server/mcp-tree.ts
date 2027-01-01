@@ -78,6 +78,7 @@ export const API_GROUPS: ApiGroup[] = [
     what: "My notifications, notification channels (chat and webhooks) and email settings.",
     match: top("notifications", "channels", "email"),
   },
+  { id: "calendar", name: "Calendar and meetings", what: "Meetings and out-of-office on the Calendar, scheduling and cancelling meetings, connected accounts.", match: top("calendar", "meetings") },
   { id: "files", name: "Files and media", what: "Files on tickets and docs, and the media library.", match: top("files", "media") },
   {
     id: "integrations",

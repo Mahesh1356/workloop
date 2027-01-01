@@ -7,7 +7,7 @@
  * Companies that ask for permission first (OpenAI, Microsoft, Google) get a
  * plain icon instead.
  */
-import { Bot, Code2, Mail, MessageSquareText, MessagesSquare, Sparkles, Webhook } from "lucide-react";
+import { Bot, Code2, Mail, MessageSquareText, MessagesSquare, Sparkles, Video, Webhook } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type Brand =
@@ -24,6 +24,8 @@ export type Brand =
   | "teams"
   | "discord"
   | "google_chat"
+  | "google_meet"
+  | "zoom"
   | "intercom"
   | "webhook"
   | "email"
@@ -54,6 +56,8 @@ const FALLBACK: Partial<Record<Brand, typeof Bot>> = {
   antigravity: Code2,
   teams: MessagesSquare,
   google_chat: MessageSquareText,
+  google_meet: Video,
+  zoom: Video,
   webhook: Webhook,
   email: Mail,
   mcp: Bot,

@@ -54,6 +54,7 @@ Runs on your own Vercel and Supabase in about ten minutes, and your data stays i
 - **Security:** two-step sign-in (and an option to require it), rate limits, an append-only activity log, and every permission checked by the API *and* by the database (row level security)
 - **GitHub and Bitbucket:** commits, branches and pull requests that mention a ticket key show on the ticket, and merged pull requests can move tickets to Done ([integrations](docs/integrations.md))
 - **Chat notifications:** ticket, sprint and doc updates in Slack, Microsoft Teams, Discord or Google Chat, or signed JSON to your own webhook, with retries and a delivery log ([notifications](docs/integrations.md#chat-and-webhook-notifications))
+- **Calendar and meetings:** schedule Google Meet and Microsoft Teams meetings, and see who is in which meeting ([meetings](docs/meetings.md))
 - **Slack, Teams and Intercom apps:** create tickets from messages and conversations, see ticket previews, and keep Intercom conversations told about status changes ([chat apps](docs/integrations.md#chat-apps-slack-microsoft-teams-and-intercom-two-way))
 - **AI connection (MCP):** let Claude, ChatGPT, Claude Code, Grok Build (Cursor), VS Code, Antigravity and other AI apps read and update tickets and docs as you. They sign in with Workloop in the browser, with one-click install links where the app has them; personal tokens remain as a fallback. An admin can switch it off or make it read-only ([AI connection](docs/ai-connection.md))
 - **Works offline (read-only)** and installs like an app
@@ -162,6 +163,7 @@ npm run typecheck && npm run lint && npm run test:unit
 | [Configuration](docs/configuration.md) | Every environment variable and setting |
 | [Roles and permissions](docs/roles.md) | Default roles, custom roles and how permissions are checked |
 | [Integrations](docs/integrations.md) | GitHub and Bitbucket, chat notifications, and the Slack, Teams and Intercom apps |
+| [Meetings](docs/meetings.md) | The calendar, and setting up Google Meet and Microsoft Teams |
 | [AI connection (MCP)](docs/ai-connection.md) | Connect Claude, ChatGPT, Claude Code, Grok Build (Cursor), VS Code, Antigravity and other AI apps |
 | [Updating](docs/updating.md) | How releases reach your deploy, and the one-click update |
 | [Updating by hand](docs/manual-update.md) | Back up, update from your computer or another host, check, and go back |

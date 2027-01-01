@@ -4,12 +4,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
-import { BookOpen, ClipboardList, FileText, FolderKanban, Inbox, ListFilter, Moon, Plus, Settings, Sun, Target } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardList, FileText, FolderKanban, Inbox, ListFilter, Moon, Plus, Settings, Sun, Target } from "lucide-react";
 import { quoteValue } from "@/lib/shared/wql/suggest";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command";
 import { get, qs } from "@/lib/client/api";
 import { useStartNavigation } from "./nav-pending";
-import { useProjects, useSpaces } from "@/lib/client/hooks";
+import { useMe, useProjects, useSpaces } from "@/lib/client/hooks";
 import { ProjectIcon } from "@/components/common/item-meta";
 import { inboxPanel } from "@/components/notifications/inbox-panel";
 import { useCreateDialogs } from "./create-dialogs";
@@ -40,6 +40,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
   const dq = useDebounced(q.trim(), 200);
   const router = useRouter();
   const { setTheme, resolvedTheme } = useTheme();
+  const { data: me } = useMe();
   const { data: projects } = useProjects();
   const { data: spaces } = useSpaces();
   const create = useCreateDialogs();
@@ -129,6 +130,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
               <CommandGroup heading="Go to">
                 <CommandItem onSelect={() => go("/my-work")}><Target /> My work</CommandItem>
                 <CommandItem onSelect={() => go("/search")}><ListFilter /> Advanced search (WQL)</CommandItem>
+                {me && me.user.workspace_role !== "guest" ? <CommandItem onSelect={() => go("/calendar")}><CalendarDays /> Calendar</CommandItem> : null}
                 <CommandItem onSelect={() => { setOpen(false); inboxPanel.open(); }}><Inbox /> Notifications</CommandItem>
                 <CommandItem onSelect={() => go("/forms")}><ClipboardList /> Forms</CommandItem>
                 <CommandItem onSelect={() => go("/settings")}><Settings /> Settings</CommandItem>

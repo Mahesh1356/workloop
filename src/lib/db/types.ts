@@ -293,7 +293,141 @@ isOneToOne: true
                     "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"notification_ids"?: string[],"sent_at"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Relationships: []
-},"chat_apps": {
+},"calendar_apps": {
+                  Row: {
+                    "client_id": string | null,"enabled": boolean,"org_domains": string | null,"org_enabled": boolean,"provider": string,"sealed_org": string | null,"sealed_secret": string | null,"tenant_id": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id"?: string | null,"enabled"?: boolean,"org_domains"?: string | null,"org_enabled"?: boolean,"provider": string,"sealed_org"?: string | null,"sealed_secret"?: string | null,"tenant_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "client_id"?: string | null,"enabled"?: boolean,"org_domains"?: string | null,"org_enabled"?: boolean,"provider"?: string,"sealed_org"?: string | null,"sealed_secret"?: string | null,"tenant_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_apps_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"calendar_connections": {
+                  Row: {
+                    "can_read": boolean,"created_at": string,"email": string,"provider": string,"sealed": string,"status": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "can_read"?: boolean,"created_at"?: string,"email": string,"provider": string,"sealed": string,"status"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "can_read"?: boolean,"created_at"?: string,"email"?: string,"provider"?: string,"sealed"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_connections_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"calendar_events": {
+                  Row: {
+                    "all_day": boolean,"description": string | null,"ends_at": string,"external_guests": number,"ical_uid": string,"id": string,"join_url": string | null,"kind": string,"organizer_id": string | null,"starts_at": string,"title": string | null,"updated_at": string,"video": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "all_day"?: boolean,"description"?: string | null,"ends_at": string,"external_guests"?: number,"ical_uid": string,"id"?: string,"join_url"?: string | null,"kind": string,"organizer_id"?: string | null,"starts_at": string,"title"?: string | null,"updated_at"?: string,"video"?: string | null
+                  }
+                  Update: {
+                    "all_day"?: boolean,"description"?: string | null,"ends_at"?: string,"external_guests"?: number,"ical_uid"?: string,"id"?: string,"join_url"?: string | null,"kind"?: string,"organizer_id"?: string | null,"starts_at"?: string,"title"?: string | null,"updated_at"?: string,"video"?: string | null
+                  }
+                  Relationships: []
+                },"calendar_event_sources": {
+                  Row: {
+                    "event_id": string,"external_id": string,"provider": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"external_id": string,"provider": string,"user_id": string
+                  }
+                  Update: {
+                    "event_id"?: string,"external_id"?: string,"provider"?: string,"user_id"?: string
+                  }
+                  Relationships: []
+                },"calendar_event_attendees": {
+                  Row: {
+                    "event_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"user_id": string
+                  }
+                  Update: {
+                    "event_id"?: string,"user_id"?: string
+                  }
+                  Relationships: []
+                },"calendar_sync": {
+                  Row: {
+                    "channel_expires_at": string | null,"channel_hash": string | null,"channel_id": string | null,"error": string | null,"provider": string,"resource_id": string | null,"source": string,"synced_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel_expires_at"?: string | null,"channel_hash"?: string | null,"channel_id"?: string | null,"error"?: string | null,"provider": string,"resource_id"?: string | null,"source": string,"synced_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "channel_expires_at"?: string | null,"channel_hash"?: string | null,"channel_id"?: string | null,"error"?: string | null,"provider"?: string,"resource_id"?: string | null,"source"?: string,"synced_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: []
+                },"meeting_attendees": {
+                  Row: {
+                    "meeting_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "meeting_id": string,"user_id": string
+                  }
+                  Update: {
+                    "meeting_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meeting_attendees_meeting_id_fkey"
+      columns: ["meeting_id"]
+isOneToOne: false
+      referencedRelation: "meetings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meeting_attendees_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"meetings": {
+                  Row: {
+                    "calendar_event_id": string | null,"calendar_provider": string | null,"cancelled_at": string | null,"created_at": string,"description": string | null,"ends_at": string,"external_id": string,"ical_uid": string | null,"id": string,"join_url": string,"organizer_id": string,"provider": string,"starts_at": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calendar_event_id"?: string | null,"calendar_provider"?: string | null,"cancelled_at"?: string | null,"created_at"?: string,"description"?: string | null,"ends_at": string,"external_id": string,"ical_uid"?: string | null,"id": string,"join_url": string,"organizer_id": string,"provider": string,"starts_at": string,"title": string
+                  }
+                  Update: {
+                    "calendar_event_id"?: string | null,"calendar_provider"?: string | null,"cancelled_at"?: string | null,"created_at"?: string,"description"?: string | null,"ends_at"?: string,"external_id"?: string,"ical_uid"?: string | null,"id"?: string,"join_url"?: string,"organizer_id"?: string,"provider"?: string,"starts_at"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meetings_organizer_id_fkey"
+      columns: ["organizer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"chat_apps": {
                   Row: {
                     "config": NonNullable<Json>,"created_at": string,"enabled": boolean,"last_event_at": string | null,"provider": string,"updated_at": string,"updated_by": string | null,"version": number
                   }
@@ -2379,6 +2513,30 @@ isOneToOne: false
                            },
 "duplicate_project":
 { Args: { "p": Json,"p_from": string }; Returns: Database["public"]["Tables"]["projects"]["Row"]
+                           },
+"meeting_list":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"meeting_get":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"meeting_create":
+{ Args: { "p": Json,"p_attendees": (string)[],"p_organizer": string }; Returns: undefined
+                           },
+"meeting_cancel":
+{ Args: { "p_id": string,"p_organizer": string }; Returns: boolean
+                           },
+"calendar_list":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"calendar_get":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"calendar_apply":
+{ Args: { "p_events": Json,"p_from": string,"p_provider": string,"p_to": string,"p_user": string }; Returns: number
+                           },
+"calendar_trim":
+{ Args: { "p_before": string }; Returns: number
                            },
 "delete_priority":
 { Args: { "p_priority": string,"p_target"?: string }; Returns: number

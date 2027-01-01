@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, Bell, CircleDot, MailWarning, MessageSquare, UserPlus } from "lucide-react";
+import { AtSign, Bell, CircleDot, MailWarning, MessageSquare, UserPlus, Video } from "lucide-react";
 import type { ReactNode } from "react";
 import { notificationVerb } from "@/lib/shared/notification-prefs";
 
@@ -25,6 +25,8 @@ export function notificationIcon(kind: string): ReactNode {
       return <MessageSquare className={cls} />;
     case "watched_changed":
       return <CircleDot className={cls} />;
+    case "meeting":
+      return <Video className={cls} />;
     case "email_failing":
       return <MailWarning className={cls} />;
     default:

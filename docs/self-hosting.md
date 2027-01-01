@@ -200,6 +200,10 @@ Tickets, docs, milestones, projects, docs spaces and forms in the trash are dele
 
 Once a day, Workloop sends anonymous counts (which features and pages are used, how many people are active) to the Workloop team. It is on by default, needs no setup, and never sends text, names, emails or ids. An admin can turn it off, and see exactly what is sent, in **Settings → Privacy**. On a staging copy or in CI, set `DO_NOT_TRACK=1` and nothing is sent from that copy. Details: [usage-statistics.md](usage-statistics.md).
 
+### Calendar sync
+
+The Calendar reads members' Google or Outlook calendars (see [meetings.md](meetings.md)). Google and Microsoft send change pings to `/api/v1/calendar/push/google` and `/api/v1/calendar/push/microsoft`, which need `APP_URL` to be a public `https://` address. Without one (for example on localhost), calendars are read again every 10 minutes by the scheduler instead.
+
 ### Forgotten passwords
 
 Everyone has to save 10 one-time recovery codes: new accounts get them right after setup or accepting an invite, and existing accounts are asked before they continue. New codes can be made in **Settings › Profile › Recovery codes**. A code is used from **Forgot password?** on the sign-in page. No email setup is needed. Codes are tied to `WORKLOOP_SECRET`: changing it makes all codes stop working. If the only admin is locked out without codes, follow the [step-by-step Supabase reset guide](https://workloop.seozial.com/docs/reset-password).

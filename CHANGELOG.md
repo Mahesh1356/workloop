@@ -5,6 +5,12 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
+### Added
+
+- Calendar and meetings (WL-57, WL-58): a new **Calendar** shows your team's month, with meetings and out of office from everyone's Google or Outlook calendar, who is in each meeting, and who is in a meeting right now. Changes show within seconds. A busy day shows three items and **+N more** for the rest. People in a meeting see its title, details and **Join**; everyone else sees **Meeting** and the time.
+- Schedule a Google Meet, Microsoft Teams or Zoom meeting from the Calendar with people from your workspace. They're notified in Workloop and in the browser, and get the usual invitation by email.
+- An admin sets up Google, Microsoft or Zoom once in **Settings › Meetings**. With company-wide access for Microsoft 365 or Google Workspace, nobody has to connect; otherwise people connect their own account. See [docs/meetings.md](docs/meetings.md).
+
 ### Changed
 
 - The AI connection finds actions step by step: first the groups (tickets, docs, sprints and so on), then one group's actions, then one action's inputs. A lookup now costs AI apps about 80% fewer tokens than loading every action at once. It also explains how to write formatted docs pages, ticket descriptions and comments (bold, code, links, tables) by saving Tiptap content.
