@@ -63,11 +63,11 @@ import { useProject } from "@/components/projects/hooks";
 import { useProjectMeta } from "@/components/items/hooks/queries";
 import { useChannels } from "@/components/integrations/channel-hooks";
 import { useProjectForms } from "@/components/forms/hooks";
-import { HANDLES, autoLayout, checkGraph, newNodeId, nodeTitle, triggerOf, type FlowGraph, type FlowNode, type GraphProblem, type NodeType } from "@/lib/shared/automations/graph";
+import { HANDLES, autoLayout, checkGraph, ghostId, layoutPositions, newNodeId, nodeTitle, triggerOf, type FlowGraph, type FlowNode, type GraphProblem, type NodeType } from "@/lib/shared/automations/graph";
 import { nodeSummary, type Lookup } from "./describe";
 import { useDeleteFlow, useDraftAction, useDryRun, useFlow, useNewHookAddress, useSaveAsTemplate, useSaveFlow, type RunStep } from "./hooks";
-import { NodeSettings, defaultAction, type Options } from "./node-settings";
-import { ADDABLE, AddEdge, CanvasContext, PALETTE_NAME, StepCard, TYPE_META, TypeIcon, type AddEdgeType, type CanvasActions, type StepNode } from "./canvas-parts";
+import { NodeSettings, Section, defaultAction, type Options } from "./node-settings";
+import { ADDABLE, AddEdge, CanvasContext, GhostSlot, PALETTE_NAME, StepCard, TYPE_META, TypeIcon, type CanvasNode, type GhostNode, type AddEdgeType, type CanvasActions } from "./canvas-parts";
 import { RunsPanel, StepList } from "./runs";
 
 /**
@@ -76,7 +76,7 @@ import { RunsPanel, StepList } from "./runs";
  * changes made elsewhere (another person, or someone's AI) every few seconds.
  */
 
-const nodeTypes = { step: StepCard };
+const nodeTypes = { step: StepCard, ghost: GhostSlot };
 const edgeTypes = { add: AddEdge };
 
 
@@ -183,12 +183,12 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
     return m;
   }, [shown]);
 
-  const [rfNodes, setRfNodes, onRfNodesChange] = useNodesState<StepNode>([]);
+  const [rfNodes, setRfNodes, onRfNodesChange] = useNodesState<CanvasNode>([]);
   useEffect(() => {
     if (!shown) return;
     setRfNodes((prev) => {
       const old = new Map(prev.map((p) => [p.id, p]));
-      return shown.nodes.map((n) => ({
+      const steps: CanvasNode[] = shown.nodes.map((n) => ({
         ...(old.get(n.id) ?? {}),
         id: n.id,
         type: "step" as const,
@@ -204,7 +204,8 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
           free: HANDLES[n.type].filter((h) => !shown.edges.some((e) => e.source === n.id && (e.sourceHandle ?? null) === h)),
           index: stepIndex.get(n.id) ?? 0,
         },
-      }));
+      }) as CanvasNode);
+      return readOnly ? steps : [...steps, ...ghostNodes(shown).map((g) => ({ ...(old.get(g.id) ?? {}), ...g }) as CanvasNode)];
     });
   }, [shown, lookup, problems, serverProblems, selected, readOnly, stepStatus, setRfNodes, stepIndex]);
 
@@ -221,7 +222,20 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
         type: "add" as const,
         markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: "var(--wl-edge)" },
         data: { handle: e.sourceHandle ?? null },
-      })),
+      }) as AddEdgeType).concat(
+        readOnly || !shown
+          ? []
+          : ghostNodes(shown).map((g) => ({
+              id: `edge:${g.id}`,
+              source: g.data.parent,
+              target: g.id,
+              sourceHandle: g.data.handle,
+              selectable: false,
+              deletable: false,
+              type: "add" as const,
+              data: { handle: g.data.handle, ghost: true },
+            })),
+      ),
     [shown, selectedEdge, readOnly, stepStatus],
   );
 
@@ -232,9 +246,10 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
   }, []);
 
   const onNodesChange = useCallback(
-    (set: NodeChangeset<StepNode>) => {
-      const changes = set.toArray();
-      onRfNodesChange(new NodeChangeset<StepNode>(changes.filter((c) => c.type !== "remove" && c.type !== "select")));
+    (set: NodeChangeset<CanvasNode>) => {
+      const all = set.toArray();
+      onRfNodesChange(new NodeChangeset<CanvasNode>(all.filter((c) => c.type !== "remove" && c.type !== "select")));
+      const changes = all.filter((c) => !("id" in c) || !String(c.id).startsWith("ghost:"));
       for (const c of changes) {
         if (c.type === "select") setSelected(c.selected ? c.id : (s) => (s === c.id ? null : s));
         if (readOnly) continue;
@@ -346,7 +361,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
   useEffect(() => {
     if (!pendingFit) return;
     const t = setTimeout(() => {
-      void fitView({ padding: "48px", maxZoom: 1, duration: 250 });
+      void fitView({ padding: { top: "48px", right: "48px", bottom: "104px", left: "48px" }, maxZoom: 1, duration: 250 });
       setPendingFit(false);
     }, 60);
     return () => clearTimeout(t);
@@ -355,7 +370,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
     readOnly,
     addAfter,
     insertOn,
-    remove: (id) => onNodesChange(new NodeChangeset<StepNode>([{ type: "remove", id }])),
+    remove: (id) => onNodesChange(new NodeChangeset<CanvasNode>([{ type: "remove", id }])),
     select: (id) => setSelected(id),
   };
   const { resolvedTheme } = useTheme();
@@ -610,14 +625,14 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                   }}
                   className={resolvedTheme === "dark" ? "dark" : undefined}
                   fitView
-                  fitViewOptions={{ padding: "64px", maxZoom: 1, minZoom: 0.6 }}
+                  fitViewOptions={{ padding: { top: "48px", right: "48px", bottom: "104px", left: "48px" }, maxZoom: 1, minZoom: 0.55 }}
                   deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
                   nodesConnectable={!readOnly}
                   proOptions={{ hideAttribution: true }}
                   minZoom={0.3}
                   maxZoom={1.5}
                 >
-                  <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
+                  <Background variant={BackgroundVariant.Dots} gap={16} size={1.4} />
                   <FlowToolbar readOnly={readOnly} onTidy={tidy} showMap={showMap} onToggleMap={() => setShowMap((v) => !v)} />
                   {showMap ? <MiniMap
                     position="bottom-left"
@@ -678,66 +693,86 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
               </PopoverContent>
             </Popover>
             {/* Side panel: only while a step is selected or a dry run is shown. */}
-            {dryResult || selNode ? (
-            <ScrollArea className="w-80 shrink-0 border-l bg-background [&_[data-slot=scroll-area-viewport]>div]:block!">
-            <div className="p-4">
-              {dryResult && !selNode ? (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold">Dry run{dryResult.ticket ? ` on ${dryResult.ticket}` : ""}</h2>
-                    <Button variant="ghost" size="icon-xs" onClick={() => setDryResult(null)} aria-label="Close">
-                      <X />
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">Nothing was changed. This is what the flow would do now.</p>
-                  <StepList steps={dryResult.steps} graph={shown} />
-                  {dryResult.error ? <p className="text-xs text-destructive">{dryResult.error}</p> : null}
+            {dryResult && !selNode ? (
+              <aside className="flex w-80 shrink-0 flex-col border-l bg-background" data-wl-panel-open>
+                <div className="flex items-center justify-between border-b px-4 py-3">
+                  <h2 className="text-sm font-semibold">Dry run{dryResult.ticket ? ` on ${dryResult.ticket}` : ""}</h2>
+                  <Button variant="ghost" size="icon-xs" onClick={() => setDryResult(null)} aria-label="Close">
+                    <X />
+                  </Button>
                 </div>
-              ) : selNode ? (
-                <div className="-m-4">
-                  <div className="flex items-center gap-2.5 border-b px-4 py-3">
-                    <TypeIcon type={selNode.type} className="size-7" />
-                    <div className="min-w-0 flex-1">
-                      <h2 className="truncate text-sm font-semibold">{nodeTitle(selNode)}</h2>
-                      <p className="truncate text-xs text-muted-foreground">{selNode.type === "trigger" ? "Starts the flow" : `Step ${stepIndex.get(selNode.id) ?? ""} · ${TYPE_META[selNode.type].hint}`}</p>
-                    </div>
-                    <Button variant="ghost" size="icon-xs" onClick={() => setSelected(null)} aria-label="Close">
-                      <X />
-                    </Button>
+                <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
+                  <div className="space-y-3 p-4">
+                    <p className="text-xs text-muted-foreground">Nothing was changed. This is what the flow would do now.</p>
+                    <StepList steps={dryResult.steps} graph={shown} />
+                    {dryResult.error ? <p className="text-xs text-destructive">{dryResult.error}</p> : null}
                   </div>
-                  <section className="space-y-3 border-b px-4 py-4">
-                    <NodeSettings node={selNode} o={options} triggerKind={trig?.kind} disabled={readOnly} onChange={(n) => edit((g) => ({ ...g, nodes: g.nodes.map((x) => (x.id === n.id ? n : x)) }))} />
-                  </section>
+                </ScrollArea>
+              </aside>
+            ) : selNode ? (
+              <aside className="flex w-80 shrink-0 flex-col border-l bg-background" data-wl-panel-open>
+                <div className="flex items-start gap-3 border-b px-4 py-3">
+                  <TypeIcon type={selNode.type} className="mt-0.5 size-8" />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-sm font-semibold">{nodeTitle(selNode)}</h2>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">{selNode.type === "trigger" ? "Starts the flow" : `Step ${stepIndex.get(selNode.id) ?? ""} · ${TYPE_META[selNode.type].short}`}</p>
+                  </div>
+                  <Button variant="ghost" size="icon-xs" onClick={() => setSelected(null)} aria-label="Close">
+                    <X />
+                  </Button>
+                </div>
+                <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
+                  <NodeSettings node={selNode} o={options} triggerKind={trig?.kind} disabled={readOnly} onChange={(n) => edit((g) => ({ ...g, nodes: g.nodes.map((x) => (x.id === n.id ? n : x)) }))} />
                   {!readOnly && selFree.length ? (
-                    <section className="space-y-2 border-b px-4 py-4">
-                      <h3 className="text-sm font-medium">Add the next step</h3>
-                      <div className="grid grid-cols-3 gap-2 rounded-lg border border-dashed p-2">
-                        {ADDABLE.flatMap((g) => g.types).map((t) => (
-                          <Button key={t} variant="ghost" className="h-auto flex-col gap-1.5 px-1 py-2 text-xs font-normal" onClick={() => addAfter(selNode.id, selFree[0], t)}>
-                            <TypeIcon type={t} />
-                            {PALETTE_NAME[t]}
-                          </Button>
-                        ))}
+                    <Section title="Add the next step">
+                      <div className="grid grid-cols-2 gap-1">
+                        {ADDABLE.flatMap((g) => g.types).map((t) => {
+                          const Icon = TYPE_META[t].icon;
+                          return (
+                            <Button key={t} variant="ghost" size="sm" className="h-9 min-w-0 justify-start gap-2 px-2 font-normal" onClick={() => addAfter(selNode.id, selFree[0], t)}>
+                              <span className="flex size-6 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+                                <Icon className="size-3.5" />
+                              </span>
+                              <span className="truncate">{PALETTE_NAME[t]}</span>
+                            </Button>
+                          );
+                        })}
                       </div>
-                    </section>
+                    </Section>
                   ) : null}
-                  {!readOnly && selNode.type !== "trigger" ? (
-                    <div className="px-4 py-4">
-                      <Button variant="outline" size="sm" className="w-full text-destructive hover:text-destructive" onClick={() => onNodesChange(new NodeChangeset<StepNode>([{ type: "remove", id: selNode.id }]))}>
-                        <Trash2 /> Delete this step
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-            </ScrollArea>
+                </ScrollArea>
+                {!readOnly && selNode.type !== "trigger" ? (
+                  <div className="border-t px-4 py-2.5">
+                    <Button variant="ghost" size="sm" className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onNodesChange(new NodeChangeset<CanvasNode>([{ type: "remove", id: selNode.id }]))}>
+                      <Trash2 /> Delete step
+                    </Button>
+                  </div>
+                ) : null}
+              </aside>
             ) : null}
           </div>
         </>
       )}
     </div>
   );
+}
+
+/** The "+" slots for named exits that lead nowhere yet, placed where the tidy layout keeps room for them. */
+function ghostNodes(g: FlowGraph): GhostNode[] {
+  const laid = layoutPositions(g);
+  if (!laid) return [];
+  const out: GhostNode[] = [];
+  for (const n of g.nodes) {
+    for (const h of HANDLES[n.type]) {
+      if (!h || g.edges.some((e) => e.source === n.id && (e.sourceHandle ?? null) === h)) continue;
+      const id = ghostId(n.id, h);
+      const slot = laid.get(id);
+      const base = laid.get(n.id);
+      if (!slot || !base) continue;
+      out.push({ id, type: "ghost", position: { x: n.position.x + slot.x - base.x, y: n.position.y + slot.y - base.y }, draggable: false, selectable: false, deletable: false, data: { parent: n.id, handle: h } });
+    }
+  }
+  return out;
 }
 
 /** The floating toolbar under the canvas: zoom, fit, tidy and the map. */
@@ -763,7 +798,7 @@ function FlowToolbar({ readOnly, onTidy, showMap, onToggleMap }: { readOnly: boo
         </Button>
         {tool("Zoom in", <Plus />, () => void zoomIn({ duration: 200 }))}
         <Separator orientation="vertical" className="mx-1 h-5!" />
-        {tool("Fit the flow on screen", <Maximize />, () => void fitView({ padding: "48px", maxZoom: 1, duration: 300 }))}
+        {tool("Fit the flow on screen", <Maximize />, () => void fitView({ padding: { top: "48px", right: "48px", bottom: "104px", left: "48px" }, maxZoom: 1, duration: 300 }))}
         {!readOnly ? tool("Tidy up the layout", <Sparkles />, onTidy) : null}
         {tool(showMap ? "Hide the map" : "Show a map of the flow", <MapIcon />, onToggleMap, showMap)}
       </div>
@@ -780,7 +815,7 @@ function FitOnce({ count }: { count: number }) {
     if (!ready || done || !count) return;
     // Fit once the steps are measured, and again after the page has settled (banners and
     // the side panel can change the canvas size in the first moments).
-    const fit = () => void fitView({ padding: "64px", maxZoom: 1, minZoom: 0.6, duration: 0 });
+    const fit = () => void fitView({ padding: { top: "48px", right: "48px", bottom: "104px", left: "48px" }, maxZoom: 1, minZoom: 0.55, duration: 0 });
     const t1 = setTimeout(fit, 250);
     const t2 = setTimeout(() => {
       fit();

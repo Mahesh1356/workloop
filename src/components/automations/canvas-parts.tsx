@@ -18,14 +18,14 @@ import type { RunStep } from "./hooks";
  * list of steps people can add. Each step type has its own icon and colour.
  */
 
-export const TYPE_META: Record<NodeType, { icon: LucideIcon; label: string; hint: string; tint: string }> = {
-  trigger: { tint: "var(--tone-green)", icon: Zap, label: "When", hint: "What starts the flow." },
-  condition: { tint: "var(--tone-yellow)", icon: GitBranch, label: "Only if", hint: "Go on only when the ticket matches." },
-  branch: { tint: "var(--tone-orange)", icon: Split, label: "If / else", hint: "Two paths: one when it matches, one when it doesn't." },
-  action: { tint: "var(--tone-blue)", icon: Play, label: "Do", hint: "Change the ticket, notify people, post to chat, call a webhook." },
-  approval: { tint: "var(--tone-violet)", icon: Hand, label: "Ask for approval", hint: "Wait for a person's yes or no." },
-  wait: { tint: "var(--tone-cyan)", icon: Clock, label: "Wait", hint: "Wait for a time, or until the ticket matches." },
-  end: { tint: "var(--muted-foreground)", icon: CircleStop, label: "End", hint: "Stop the flow here." },
+export const TYPE_META: Record<NodeType, { icon: LucideIcon; label: string; hint: string; short: string; tint: string }> = {
+  trigger: { short: "Starts the flow", tint: "var(--tone-green)", icon: Zap, label: "When", hint: "What starts the flow." },
+  condition: { short: "Go on only if it matches", tint: "var(--tone-yellow)", icon: GitBranch, label: "Only if", hint: "Go on only when the ticket matches." },
+  branch: { short: "Split into Yes and No", tint: "var(--tone-orange)", icon: Split, label: "If / else", hint: "Two paths: one when it matches, one when it doesn't." },
+  action: { short: "Change, notify or post", tint: "var(--tone-blue)", icon: Play, label: "Do", hint: "Change the ticket, notify people, post to chat, call a webhook." },
+  approval: { short: "Wait for a yes or no", tint: "var(--tone-violet)", icon: Hand, label: "Ask for approval", hint: "Wait for a person's yes or no." },
+  wait: { short: "Pause for a time", tint: "var(--tone-cyan)", icon: Clock, label: "Wait", hint: "Wait for a time, or until the ticket matches." },
+  end: { short: "Stop the flow", tint: "var(--muted-foreground)", icon: CircleStop, label: "End", hint: "Stop the flow here." },
 };
 
 /** The step types people add, in groups, for the palette and the "+" menus. */
@@ -63,6 +63,9 @@ export const CanvasContext = createContext<CanvasActions>({ readOnly: true, addA
 
 export type StepData = { node: FlowNode; summary: string; problems: string[]; status?: RunStep["status"]; free: (string | null)[]; index: number };
 export type StepNode = Node<StepData, "step">;
+export type GhostData = { parent: string; handle: string };
+export type GhostNode = Node<GhostData, "ghost">;
+export type CanvasNode = StepNode | GhostNode;
 
 /** A step type's icon on a small tile in its own colour (one of the theme's tones). */
 export function TypeIcon({ type, className }: { type: NodeType; className?: string }) {
@@ -74,40 +77,38 @@ export function TypeIcon({ type, className }: { type: NodeType; className?: stri
   );
 }
 
-/** A searchable list of the steps that can go here. */
+/** A searchable list of the steps that can go here, opened beside the "+" that asked for it. */
 export function AddMenu({ onPick, noEnd, children, label }: { onPick: (t: Exclude<NodeType, "trigger">) => void; noEnd?: boolean; children: React.ReactNode; label: string }) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align="center" className="w-64 p-0">
+      <PopoverContent side="right" align="start" sideOffset={12} collisionPadding={16} className="w-72 overflow-hidden rounded-xl border p-0 shadow-xl">
         <Command>
           <CommandInput placeholder={label} />
-          <CommandList>
+          <CommandList className="max-h-80">
             <CommandEmpty>No step matches.</CommandEmpty>
             {ADDABLE.map((g) => {
               const types = g.types.filter((t) => !(noEnd && t === "end"));
               return types.length ? (
-                <CommandGroup key={g.group} heading={g.group}>
-                  {types.map((t) => {
-                    const Icon = TYPE_META[t].icon;
-                    return (
-                      <CommandItem
-                        key={t}
-                        value={`${PALETTE_NAME[t]} ${TYPE_META[t].hint}`}
-                        onSelect={() => {
-                          setOpen(false);
-                          onPick(t);
-                        }}
-                      >
-                        <Icon />
-                        <div className="min-w-0">
-                          <div>{PALETTE_NAME[t]}</div>
-                          <div className="text-xs text-muted-foreground">{TYPE_META[t].hint}</div>
-                        </div>
-                      </CommandItem>
-                    );
-                  })}
+                <CommandGroup key={g.group} heading={g.group} className="[&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium">
+                  {types.map((t) => (
+                    <CommandItem
+                      key={t}
+                      value={`${PALETTE_NAME[t]} ${TYPE_META[t].hint}`}
+                      onSelect={() => {
+                        setOpen(false);
+                        onPick(t);
+                      }}
+                      className="gap-3 rounded-lg px-2 py-2 data-[selected=true]:bg-accent"
+                    >
+                      <TypeIcon type={t} className="size-7" />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium">{PALETTE_NAME[t]}</div>
+                        <div className="truncate text-xs text-muted-foreground">{TYPE_META[t].short}</div>
+                      </div>
+                    </CommandItem>
+                  ))}
                 </CommandGroup>
               ) : null;
             })}
@@ -132,7 +133,8 @@ export function StepCard({ data, selected }: NodeProps<StepNode>) {
   const bad = data.problems.length > 0;
   const title = nodeTitle(n);
   const caption = data.summary && data.summary !== title ? data.summary : null;
-  const free = actions.readOnly ? [] : data.free;
+  // Named exits that lead nowhere get their own "+" slot on a line (see GhostSlot); only the plain exit has one here.
+  const free = actions.readOnly ? [] : data.free.filter((h) => h === null);
   return (
     <div className="flex w-[220px] flex-col items-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-200">
       {n.type !== "trigger" ? <Handle type="target" position={Position.Top} className="wl-handle" /> : null}
@@ -212,7 +214,22 @@ export function StepCard({ data, selected }: NodeProps<StepNode>) {
   );
 }
 
-export type AddEdgeType = Edge<{ handle: string | null }, "add">;
+/** The "+" at the end of a named exit (like Timed out) that leads nowhere yet. */
+export function GhostSlot({ data }: NodeProps<GhostNode>) {
+  const actions = useContext(CanvasContext);
+  return (
+    <div className="flex w-[220px] justify-center">
+      <Handle type="target" position={Position.Top} className="wl-handle" />
+      <AddMenu label={`Add a step for "${HANDLE_LABEL[data.handle]}"`} onPick={(t) => actions.addAfter(data.parent, data.handle, t)}>
+        <Button variant="outline" size="icon-xs" className="nodrag size-7 rounded-md border-dashed bg-card text-muted-foreground shadow-xs hover:border-solid" aria-label={`Add a step for ${HANDLE_LABEL[data.handle]}`}>
+          <Plus />
+        </Button>
+      </AddMenu>
+    </div>
+  );
+}
+
+export type AddEdgeType = Edge<{ handle: string | null; ghost?: boolean }, "add">;
 
 /** A thin connection with an arrowhead, its exit named on a small pill in the middle of the drop, and a "+" to put a step in between. */
 export function AddEdge(props: EdgeProps<AddEdgeType>) {
@@ -225,7 +242,7 @@ export function AddEdge(props: EdgeProps<AddEdgeType>) {
   const midY = (centerY + targetY) / 2;
   return (
     <>
-      <BaseEdge id={id} path={path} markerEnd={markerEnd} className={cn("wl-edge", selected && "wl-edge-selected", animated && "wl-edge-running")} />
+      <BaseEdge id={id} path={path} markerEnd={data?.ghost ? undefined : markerEnd} className={cn("wl-edge", data?.ghost && "wl-edge-ghost", selected && "wl-edge-selected", animated && "wl-edge-running")} />
       <EdgeLabelRenderer>
         <div className="nodrag nopan pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1" style={{ left: targetX, top: midY }}>
           {h ? (
@@ -233,7 +250,7 @@ export function AddEdge(props: EdgeProps<AddEdgeType>) {
               {HANDLE_LABEL[h]}
             </Badge>
           ) : null}
-          {!actions.readOnly ? (
+          {!actions.readOnly && !data?.ghost ? (
             <AddMenu label="Add a step here" noEnd onPick={(t) => actions.insertOn(id, t)}>
               <Button
                 variant="outline"

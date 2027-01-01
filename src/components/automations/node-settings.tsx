@@ -1,20 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Check, ChevronsUpDown, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Braces, Check, ChevronsUpDown, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { priorities } from "@/lib/shared/schemas";
 import {
   ACTIONS,
   CONDITION_FIELDS,
   SMART_VALUES,
+  nodeTitle,
   TRIGGERS,
   needsValue,
   type ActionSpec,
@@ -42,12 +44,69 @@ type FieldCond = Extract<Condition, { kind: "field" }>;
 
 // ------------------------------------------------------------------ small controls
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Field({ label, hint, action, children }: { label: string; hint?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
+      <div className="flex min-h-6 items-center justify-between gap-2">
+        <Label className="text-sm font-medium">{label}</Label>
+        {action}
+      </div>
       {children}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** A titled group of fields in the step panel, with a line above it. */
+export function Section({ title, children, first }: { title?: string; children: ReactNode; first?: boolean }) {
+  return (
+    <>
+      {first ? null : <Separator />}
+      <section className="space-y-4 px-4 py-4">
+        {title ? <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3> : null}
+        {children}
+      </section>
+    </>
+  );
+}
+
+/** A wait limit, as a switch that shows an amount in hours or days. Stored in hours. */
+function TimeoutPick({ hours, onChange, label = "Add a timeout", hint }: { hours: number | undefined; onChange: (h: number | undefined) => void; label?: string; hint: string }) {
+  const [unit, setUnit] = useState<"hours" | "days">(hours && hours % 24 === 0 ? "days" : "hours");
+  const on = hours !== undefined;
+  const amount = on ? (unit === "days" ? hours / 24 : hours) : "";
+  return (
+    <div className="space-y-2.5">
+      <label className="flex items-center justify-between gap-3">
+        <span className="space-y-0.5">
+          <span className="block text-sm font-medium">{label}</span>
+          <span className="block text-xs text-muted-foreground">{hint}</span>
+        </span>
+        <Switch checked={on} onCheckedChange={(v) => onChange(v ? (unit === "days" ? 72 : 24) : undefined)} />
+      </label>
+      {on ? (
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">After</span>
+          <Input
+            type="number"
+            min={1}
+            className="h-8 w-20"
+            value={amount}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (e.target.value && n > 0) onChange(unit === "days" ? n * 24 : n);
+            }}
+            aria-label="How long"
+          />
+          <Select value={unit} onValueChange={(u) => { setUnit(u as "hours" | "days"); if (hours) onChange(u === "days" ? Math.max(1, Math.round(hours / 24)) * 24 : hours); }}>
+            <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="hours">hours</SelectItem>
+              <SelectItem value="days">days</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -104,26 +163,136 @@ function MultiChoice({ value, options, onChange, placeholder = "Any", disabled }
   );
 }
 
-function SmartText({ value, onChange, rows = 3, placeholder }: { value: string; onChange: (v: string) => void; rows?: number; placeholder?: string }) {
+const SMART_LABEL = new Map<string, string>(SMART_VALUES.map((v) => [v.value, v.label]));
+const TOKEN = /\{\{\s*[\w.+-]+\s*\}\}/g;
+const escapeHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const chipHtml = (token: string) =>
+  `<span contenteditable="false" data-token="${escapeHtml(token)}" class="mx-0.5 inline-flex items-center rounded-md border bg-muted px-1.5 align-baseline text-xs font-medium text-foreground">${escapeHtml(SMART_LABEL.get(token) ?? token.replace(/[{}]/g, ""))}</span>`;
+function toHtml(text: string): string {
+  let out = "";
+  let last = 0;
+  for (const m of text.matchAll(TOKEN)) {
+    out += escapeHtml(text.slice(last, m.index)).replace(/\n/g, "<br>") + chipHtml(m[0]);
+    last = m.index! + m[0].length;
+  }
+  return out + escapeHtml(text.slice(last)).replace(/\n/g, "<br>");
+}
+function fromDom(el: HTMLElement): string {
+  let out = "";
+  el.childNodes.forEach((n, i) => {
+    if (n.nodeType === Node.TEXT_NODE) out += n.textContent ?? "";
+    else if (n instanceof HTMLElement) {
+      if (n.dataset.token) out += n.dataset.token;
+      else if (n.tagName === "BR") out += "\n";
+      else out += (i > 0 && (n.tagName === "DIV" || n.tagName === "P") ? "\n" : "") + fromDom(n);
+    }
+  });
+  return out.replace(/\u00a0/g, " ");
+}
+
+/** A text box where smart values show as small chips (like "Ticket key"), with a picker to insert one where the cursor is. */
+function SmartText({ value, onChange, rows = 3, placeholder, label, hint }: { value: string; onChange: (v: string) => void; rows?: number; placeholder?: string; label: string; hint?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const emitted = useRef<string | null>(null);
+  const caret = useRef<Range | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (ref.current && value !== emitted.current) {
+      ref.current.innerHTML = toHtml(value);
+      emitted.current = value;
+    }
+  }, [value]);
+  const emit = () => {
+    if (!ref.current) return;
+    const v = fromDom(ref.current);
+    emitted.current = v;
+    onChange(v);
+  };
+  const remember = () => {
+    const sel = window.getSelection();
+    if (sel?.rangeCount && ref.current?.contains(sel.anchorNode)) caret.current = sel.getRangeAt(0).cloneRange();
+  };
+  const insert = (token: string) => {
+    const el = ref.current;
+    if (!el) return;
+    const holder = document.createElement("span");
+    holder.innerHTML = chipHtml(token);
+    const chip = holder.firstChild as HTMLElement;
+    const space = document.createTextNode(" ");
+    const r = caret.current && el.contains(caret.current.startContainer) ? caret.current : null;
+    if (r) {
+      r.deleteContents();
+      r.insertNode(space);
+      r.insertNode(chip);
+    } else {
+      if (el.textContent && !/\s$/.test(el.textContent)) el.appendChild(document.createTextNode(" "));
+      el.appendChild(chip);
+      el.appendChild(space);
+    }
+    caret.current = null;
+    emit();
+  };
   return (
-    <div className="space-y-1">
-      <Textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows} placeholder={placeholder} className="text-ui" />
-      <Popover>
-        <PopoverTrigger asChild>
-          <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline">
-            Insert a smart value
-          </button>
-        </PopoverTrigger>
-        <PopoverContent className="max-h-72 w-72 overflow-y-auto p-1" align="start">
-          {SMART_VALUES.map((s) => (
-            <button key={s.value} type="button" className="flex w-full flex-col rounded-sm px-2 py-1.5 text-left hover:bg-accent" onClick={() => onChange(`${value}${value && !value.endsWith(" ") ? " " : ""}${s.value}`)}>
-              <code className="text-xs">{s.value}</code>
-              <span className="text-xs text-muted-foreground">{s.hint}</span>
-            </button>
-          ))}
-        </PopoverContent>
-      </Popover>
-    </div>
+    <Field
+      label={label}
+      hint={hint}
+      action={
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className="h-6 gap-1 px-2 text-xs" onMouseDown={remember}>
+              <Braces className="size-3" /> Insert value
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-64 rounded-xl p-0 shadow-xl">
+            <Command>
+              <CommandInput placeholder="Find a value" />
+              <CommandList className="max-h-72">
+                <CommandEmpty>No value matches.</CommandEmpty>
+                <CommandGroup>
+                  {SMART_VALUES.map((v) => (
+                    <CommandItem
+                      key={v.value}
+                      value={`${v.label} ${v.hint}`}
+                      onSelect={() => {
+                        setOpen(false);
+                        insert(v.value);
+                      }}
+                      className="flex-col items-start gap-0 rounded-lg"
+                    >
+                      <span className="text-sm font-medium">{v.label}</span>
+                      <span className="text-xs text-muted-foreground">{v.hint}</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+      }
+    >
+      <div
+        ref={ref}
+        role="textbox"
+        aria-multiline="true"
+        aria-label={label}
+        contentEditable
+        suppressContentEditableWarning
+        data-placeholder={placeholder}
+        onInput={emit}
+        onKeyUp={remember}
+        onMouseUp={remember}
+        onBlur={remember}
+        onPaste={(e) => {
+          e.preventDefault();
+          document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+        }}
+        className={cn(
+          "w-full rounded-md border bg-transparent px-3 py-2 text-sm leading-6 whitespace-pre-wrap shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30",
+          "empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)]",
+        )}
+        style={{ minHeight: `${rows * 1.5 + 1}rem` }}
+      />
+    </Field>
   );
 }
 
@@ -342,60 +511,79 @@ function ConditionsEditor({ value, onChange, o, allowChanged }: { value: Conditi
 export function NodeSettings({ node, onChange, o, triggerKind, disabled }: { node: FlowNode; onChange: (n: FlowNode) => void; o: Options; triggerKind: string | undefined; disabled?: boolean }) {
   const changedOk = !!triggerKind && ["item.updated", "status.changed", "item.assigned"].includes(triggerKind);
   return (
-    <fieldset disabled={disabled} className="space-y-4">
-      <Field label="Step name (optional)">
-        <Input className="h-8" value={node.label ?? ""} onChange={(e) => onChange({ ...node, label: e.target.value || undefined })} placeholder="Shown on the canvas" />
-      </Field>
-      {node.type === "trigger" ? <TriggerSettings t={node.trigger} o={o} onChange={(t) => onChange({ ...node, trigger: t })} /> : null}
-      {node.type === "condition" || node.type === "branch" ? (
-        <Field label={node.type === "branch" ? "Take the Yes path when" : "Carry on only when"} hint={node.type === "condition" ? "If this isn't true, the flow stops here." : undefined}>
-          <ConditionsEditor value={node.conditions} o={o} allowChanged={changedOk} onChange={(c) => onChange({ ...node, conditions: c })} />
+    <fieldset disabled={disabled}>
+      <Section title="Step" first>
+        <Field label="Name" hint="Optional. Shown on the canvas.">
+          <Input className="h-8" value={node.label ?? ""} onChange={(e) => onChange({ ...node, label: e.target.value || undefined })} placeholder={nodeTitle(node)} />
         </Field>
+      </Section>
+      {node.type === "trigger" ? (
+        <Section title="Starts when">
+          <TriggerSettings t={node.trigger} o={o} onChange={(t) => onChange({ ...node, trigger: t })} />
+        </Section>
       ) : null}
-      {node.type === "action" ? <ActionSettings a={node.action} o={o} onChange={(a) => onChange({ ...node, action: a })} /> : null}
+      {node.type === "condition" || node.type === "branch" ? (
+        <Section title={node.type === "branch" ? "Yes path when" : "Carry on only when"}>
+          <ConditionsEditor value={node.conditions} o={o} allowChanged={changedOk} onChange={(c) => onChange({ ...node, conditions: c })} />
+          <p className="text-xs text-muted-foreground">{node.type === "condition" ? "If this isn't true, the flow stops here." : "Anything else takes the No path."}</p>
+        </Section>
+      ) : null}
+      {node.type === "action" ? (
+        <Section title="Action">
+          <ActionSettings a={node.action} o={o} onChange={(a) => onChange({ ...node, action: a })} />
+        </Section>
+      ) : null}
       {node.type === "approval" ? (
         <>
-          <Field label="Ask">
-            <PersonPick value={node.approval.approver} o={o} onChange={(p) => onChange({ ...node, approval: { ...node.approval, approver: p } })} />
-          </Field>
-          <Field label="Question">
-            <SmartText rows={2} value={node.approval.question} onChange={(q) => onChange({ ...node, approval: { ...node.approval, question: q } })} />
-          </Field>
-          <Field label="Take the Timeout path after (hours)" hint="Empty waits up to 30 days.">
-            <Input type="number" min={1} className="h-8" value={node.approval.timeoutHours ?? ""} onChange={(e) => onChange({ ...node, approval: { ...node.approval, timeoutHours: e.target.value ? Number(e.target.value) : undefined } })} />
-          </Field>
+          <Section title="Request">
+            <Field label="Ask">
+              <PersonPick value={node.approval.approver} o={o} onChange={(p) => onChange({ ...node, approval: { ...node.approval, approver: p } })} />
+            </Field>
+            <SmartText label="Question" rows={2} value={node.approval.question} onChange={(q) => onChange({ ...node, approval: { ...node.approval, question: q } })} />
+          </Section>
+          <Section title="Timeout">
+            <TimeoutPick hours={node.approval.timeoutHours} hint="Take the Timed out path if nobody answers. Off waits up to 30 days." onChange={(h) => onChange({ ...node, approval: { ...node.approval, timeoutHours: h } })} />
+          </Section>
         </>
       ) : null}
       {node.type === "wait" ? (
         <>
-          <Field label="Wait">
-            <Choice
-              value={node.wait.mode}
-              onChange={(m) => onChange({ ...node, wait: m === "duration" ? { mode: "duration", amount: 1, unit: "days" } : { mode: "condition", conditions: { match: "all", rules: [] }, timeoutHours: 72 } })}
-              options={[
-                { value: "duration", label: "For a while" },
-                { value: "condition", label: "Until the ticket matches" },
-              ]}
-            />
-          </Field>
-          {node.wait.mode === "duration" ? (
-            <div className="flex gap-2">
-              <Input type="number" min={1} className="h-8 w-24" value={node.wait.amount ?? ""} onChange={(e) => onChange({ ...node, wait: { ...node.wait, amount: e.target.value ? Number(e.target.value) : undefined } })} />
-              <div className="flex-1">
-                <Choice value={node.wait.unit} onChange={(u) => onChange({ ...node, wait: { ...node.wait, unit: u as "minutes" | "hours" | "days" } })} options={[{ value: "minutes", label: "minutes" }, { value: "hours", label: "hours" }, { value: "days", label: "days" }]} />
-              </div>
-            </div>
-          ) : (
-            <>
-              <ConditionsEditor value={node.wait.conditions ?? { match: "all", rules: [] }} o={o} allowChanged={false} onChange={(c) => onChange({ ...node, wait: { ...node.wait, conditions: c } })} />
-              <Field label="Take the Timeout path after (hours)">
-                <Input type="number" min={1} className="h-8" value={node.wait.timeoutHours ?? ""} onChange={(e) => onChange({ ...node, wait: { ...node.wait, timeoutHours: e.target.value ? Number(e.target.value) : undefined } })} />
+          <Section title="Wait">
+            <Field label="Wait">
+              <Choice
+                value={node.wait.mode}
+                onChange={(m) => onChange({ ...node, wait: m === "duration" ? { mode: "duration", amount: 1, unit: "days" } : { mode: "condition", conditions: { match: "all", rules: [] }, timeoutHours: 72 } })}
+                options={[
+                  { value: "duration", label: "For a while" },
+                  { value: "condition", label: "Until the ticket matches" },
+                ]}
+              />
+            </Field>
+            {node.wait.mode === "duration" ? (
+              <Field label="How long">
+                <div className="flex gap-2">
+                  <Input type="number" min={1} className="h-8 w-24" value={node.wait.amount ?? ""} onChange={(e) => onChange({ ...node, wait: { ...node.wait, amount: e.target.value ? Number(e.target.value) : undefined } })} />
+                  <div className="flex-1">
+                    <Choice value={node.wait.unit} onChange={(u) => onChange({ ...node, wait: { ...node.wait, unit: u as "minutes" | "hours" | "days" } })} options={[{ value: "minutes", label: "minutes" }, { value: "hours", label: "hours" }, { value: "days", label: "days" }]} />
+                  </div>
+                </div>
               </Field>
-            </>
-          )}
+            ) : (
+              <ConditionsEditor value={node.wait.conditions ?? { match: "all", rules: [] }} o={o} allowChanged={false} onChange={(c) => onChange({ ...node, wait: { ...node.wait, conditions: c } })} />
+            )}
+          </Section>
+          {node.wait.mode === "condition" ? (
+            <Section title="Timeout">
+              <TimeoutPick hours={node.wait.timeoutHours} hint="Take the Timed out path if the ticket never matches." onChange={(h) => onChange({ ...node, wait: { ...node.wait, timeoutHours: h } })} />
+            </Section>
+          ) : null}
         </>
       ) : null}
-      {node.type === "end" ? <p className="text-ui text-muted-foreground">The flow stops here.</p> : null}
+      {node.type === "end" ? (
+        <Section title="End">
+          <p className="text-sm text-muted-foreground">The flow stops here.</p>
+        </Section>
+      ) : null}
     </fieldset>
   );
 }
@@ -620,9 +808,7 @@ function ActionSettings({ a, o, onChange }: { a: ActionSpec; o: Options; onChang
         </Field>
       ) : null}
       {a.kind === "comment" ? (
-        <Field label="Comment">
-          <SmartText value={a.text} onChange={(v) => onChange({ ...a, text: v })} placeholder="Shown as written by Workloop" />
-        </Field>
+        <SmartText label="Comment" value={a.text} onChange={(v) => onChange({ ...a, text: v })} placeholder="Shown as written by Workloop" />
       ) : null}
       {a.kind === "create_item" ? (
         <>
@@ -639,9 +825,7 @@ function ActionSettings({ a, o, onChange }: { a: ActionSpec; o: Options; onChang
           <Field label="Assign to (optional)">
             <PersonPick value={a.assignee} o={o} onChange={(p) => onChange({ ...a, assignee: p })} />
           </Field>
-          <Field label="Description (optional)">
-            <SmartText value={a.description ?? ""} onChange={(v) => onChange({ ...a, description: v || undefined })} />
-          </Field>
+          <SmartText label="Description (optional)" value={a.description ?? ""} onChange={(v) => onChange({ ...a, description: v || undefined })} />
         </>
       ) : null}
       {a.kind === "move_sprint" ? (
@@ -662,9 +846,7 @@ function ActionSettings({ a, o, onChange }: { a: ActionSpec; o: Options; onChang
           <Field label="Who">
             <PeoplePick value={a.people} o={o} onChange={(v) => onChange({ ...a, people: v })} />
           </Field>
-          <Field label="Message">
-            <SmartText value={a.message} onChange={(v) => onChange({ ...a, message: v })} />
-          </Field>
+          <SmartText label="Message" value={a.message} onChange={(v) => onChange({ ...a, message: v })} />
           <label className="flex items-center justify-between gap-2 text-ui">
             Also by email
             <Switch checked={!!a.email} onCheckedChange={(v) => onChange({ ...a, email: v })} />
@@ -676,9 +858,7 @@ function ActionSettings({ a, o, onChange }: { a: ActionSpec; o: Options; onChang
           <Field label="Channel" hint={o.channels.length ? undefined : "Add a Slack, Teams, Discord or Google Chat channel in Integrations first."}>
             <Choice value={a.channelId} options={o.channels.map((c) => ({ value: c.id, label: c.name }))} onChange={(v) => onChange({ ...a, channelId: v })} />
           </Field>
-          <Field label="Message">
-            <SmartText value={a.message} onChange={(v) => onChange({ ...a, message: v })} />
-          </Field>
+          <SmartText label="Message" value={a.message} onChange={(v) => onChange({ ...a, message: v })} />
         </>
       ) : null}
       {a.kind === "webhook" ? (
@@ -686,9 +866,7 @@ function ActionSettings({ a, o, onChange }: { a: ActionSpec; o: Options; onChang
           <Field label="Address" hint="A public https address. Workloop waits up to 10 seconds.">
             <Input className="h-8" value={a.url} onChange={(e) => onChange({ ...a, url: e.target.value })} />
           </Field>
-          <Field label="JSON body (optional)" hint="Empty sends the ticket, the project and what started the flow.">
-            <SmartText rows={5} value={a.body ?? ""} onChange={(v) => onChange({ ...a, body: v || undefined })} placeholder={'{"text": "{{ticket.key}} is done"}'} />
-          </Field>
+          <SmartText label="JSON body (optional)" hint="Empty sends the ticket, the project and what started the flow." rows={5} value={a.body ?? ""} onChange={(v) => onChange({ ...a, body: v || undefined })} placeholder={'{"text": "{{ticket.key}} is done"}'} />
         </>
       ) : null}
       {a.kind === "move_unfinished" ? <p className="text-xs text-muted-foreground">Unfinished tickets in the completed sprint move to the next planned sprint, or to the backlog if there is none.</p> : null}

@@ -435,9 +435,18 @@ export function newNodeId(g: Pick<FlowGraph, "nodes">, type: NodeType): string {
  * nothing reaches go in a row underneath.
  */
 export const LAYOUT = { width: 220, gapX: 56, rowHeight: 150 } as const;
-export function autoLayout(g: FlowGraph): FlowGraph {
+/** The id the canvas gives the "+" slot of a named exit (like Timed out) that leads nowhere yet. */
+export const ghostId = (nodeId: string, handle: string) => `ghost:${nodeId}:${handle}`;
+const GHOST_SPAN = 0.6;
+
+/**
+ * A tidy top-down tree: each step centred over the steps it leads to, in exit order. Named
+ * exits that lead nowhere yet (like Timed out) keep a narrower slot of their own, so the
+ * canvas can show their "+" on a line like the others. Returns every position, slots included.
+ */
+export function layoutPositions(g: FlowGraph): Map<string, { x: number; y: number }> | null {
   const trigger = g.nodes.find((n) => n.type === "trigger");
-  if (!trigger) return g;
+  if (!trigger) return null;
   const byId = new Map(g.nodes.map((n) => [n.id, n]));
   const children = new Map<string, string[]>();
   const seen = new Set<string>([trigger.id]);
@@ -447,24 +456,28 @@ export function autoLayout(g: FlowGraph): FlowGraph {
     const id = queue.shift()!;
     const node = byId.get(id);
     if (!node) continue;
-    const order = HANDLES[node.type];
-    const outs = g.edges
-      .filter((e) => e.source === id && byId.has(e.target))
-      .sort((a, b) => order.indexOf(a.sourceHandle ?? null) - order.indexOf(b.sourceHandle ?? null));
     const kids: string[] = [];
-    for (const e of outs) {
-      if (seen.has(e.target)) continue;
-      seen.add(e.target);
-      kids.push(e.target);
-      queue.push(e.target);
+    for (const h of HANDLES[node.type]) {
+      const outs = g.edges.filter((e) => e.source === id && (e.sourceHandle ?? null) === h && byId.has(e.target));
+      if (!outs.length && h) kids.push(ghostId(id, h));
+      for (const e of outs) {
+        if (seen.has(e.target)) continue;
+        seen.add(e.target);
+        kids.push(e.target);
+        queue.push(e.target);
+      }
     }
     children.set(id, kids);
   }
   const unit = LAYOUT.width + LAYOUT.gapX;
   const span = new Map<string, number>();
   const measure = (id: string): number => {
+    if (id.startsWith("ghost:")) {
+      span.set(id, GHOST_SPAN);
+      return GHOST_SPAN;
+    }
     const kids = children.get(id) ?? [];
-    const w = kids.length ? kids.reduce((n, k) => n + measure(k), 0) : 1;
+    const w = kids.length ? Math.max(1, kids.reduce((n, k) => n + measure(k), 0)) : 1;
     span.set(id, w);
     return w;
   };
@@ -475,8 +488,10 @@ export function autoLayout(g: FlowGraph): FlowGraph {
     maxDepth = Math.max(maxDepth, depth);
     const w = span.get(id) ?? 1;
     pos.set(id, { x: Math.round(left + (w * unit - unit) / 2), y: depth * LAYOUT.rowHeight });
-    let x = left;
-    for (const k of children.get(id) ?? []) {
+    const kids = children.get(id) ?? [];
+    const total = kids.reduce((n, k) => n + (span.get(k) ?? 1), 0);
+    let x = left + ((w - total) * unit) / 2;
+    for (const k of kids) {
       place(k, x, depth + 1);
       x += (span.get(k) ?? 1) * unit;
     }
@@ -485,12 +500,16 @@ export function autoLayout(g: FlowGraph): FlowGraph {
   // Centre the tree on the trigger's column, and put loose steps in a row below.
   const shift = pos.get(trigger.id)!.x;
   let loose = 0;
-  const nodes = g.nodes.map((n) => {
-    const p = pos.get(n.id);
-    if (p) return { ...n, position: { x: p.x - shift, y: p.y } } as FlowNode;
-    return { ...n, position: { x: loose++ * unit - shift, y: (maxDepth + 1) * LAYOUT.rowHeight } } as FlowNode;
-  });
-  return { ...g, nodes };
+  const out = new Map<string, { x: number; y: number }>();
+  for (const [id, p] of pos) out.set(id, { x: p.x - shift, y: p.y });
+  for (const n of g.nodes) if (!out.has(n.id)) out.set(n.id, { x: loose++ * unit - shift, y: (maxDepth + 1) * LAYOUT.rowHeight });
+  return out;
+}
+
+export function autoLayout(g: FlowGraph): FlowGraph {
+  const pos = layoutPositions(g);
+  if (!pos) return g;
+  return { ...g, nodes: g.nodes.map((n) => ({ ...n, position: pos.get(n.id) ?? n.position }) as FlowNode) };
 }
 
 /** A flow the canvas starts with: one trigger. */
@@ -563,25 +582,25 @@ export function referencedIds(g: FlowGraph) {
 
 /** Smart values a text can use, for the editor's help list. */
 export const SMART_VALUES = [
-  { value: "{{ticket.key}}", hint: "Ticket key, like WL-12" },
-  { value: "{{ticket.title}}", hint: "Ticket title" },
-  { value: "{{ticket.url}}", hint: "Link to the ticket" },
-  { value: "{{ticket.status}}", hint: "Status name" },
-  { value: "{{ticket.priority}}", hint: "Priority" },
-  { value: "{{ticket.assignee}}", hint: "Assignee's name" },
-  { value: "{{ticket.reporter}}", hint: "Reporter's name" },
-  { value: "{{ticket.due}}", hint: "Due date" },
-  { value: "{{project.key}}", hint: "Project key" },
-  { value: "{{project.name}}", hint: "Project name" },
-  { value: "{{trigger.user}}", hint: "Who made the change that started the flow" },
-  { value: "{{comment.text}}", hint: "The new comment (New comment trigger)" },
-  { value: "{{sprint.name}}", hint: "The sprint (sprint triggers)" },
-  { value: "{{approval.note}}", hint: "The approver's note" },
-  { value: "{{approval.by}}", hint: "Who approved or rejected" },
-  { value: "{{webhook.body}}", hint: "The incoming webhook's JSON" },
-  { value: "{{now}}", hint: "Today's date" },
-  { value: "{{now+7d}}", hint: "A date 7 days from today (any number, + or -)" },
-  { value: "{{flow.name}}", hint: "This flow's name" },
+  { value: "{{ticket.key}}", label: "Ticket key", hint: "Ticket key, like WL-12" },
+  { value: "{{ticket.title}}", label: "Ticket title", hint: "Ticket title" },
+  { value: "{{ticket.url}}", label: "Ticket link", hint: "Link to the ticket" },
+  { value: "{{ticket.status}}", label: "Status", hint: "Status name" },
+  { value: "{{ticket.priority}}", label: "Priority", hint: "Priority" },
+  { value: "{{ticket.assignee}}", label: "Assignee", hint: "Assignee's name" },
+  { value: "{{ticket.reporter}}", label: "Reporter", hint: "Reporter's name" },
+  { value: "{{ticket.due}}", label: "Due date", hint: "Due date" },
+  { value: "{{project.key}}", label: "Project key", hint: "Project key" },
+  { value: "{{project.name}}", label: "Project name", hint: "Project name" },
+  { value: "{{trigger.user}}", label: "Changed by", hint: "Who made the change that started the flow" },
+  { value: "{{comment.text}}", label: "Comment", hint: "The new comment (New comment trigger)" },
+  { value: "{{sprint.name}}", label: "Sprint", hint: "The sprint (sprint triggers)" },
+  { value: "{{approval.note}}", label: "Approval note", hint: "The approver's note" },
+  { value: "{{approval.by}}", label: "Approved by", hint: "Who approved or rejected" },
+  { value: "{{webhook.body}}", label: "Webhook body", hint: "The incoming webhook's JSON" },
+  { value: "{{now}}", label: "Today", hint: "Today's date" },
+  { value: "{{now+7d}}", label: "Today + 7 days", hint: "A date 7 days from today (any number, + or -)" },
+  { value: "{{flow.name}}", label: "Flow name", hint: "This flow's name" },
 ] as const;
 
 /** Flow as the API and the AI connection send it. */
