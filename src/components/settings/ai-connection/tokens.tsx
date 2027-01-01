@@ -21,6 +21,7 @@ import { Section, StatusPill } from "../settings-nav";
 import { CopyField } from "./shared";
 import type { Access, Token } from "./shared";
 import { AiAppCards } from "./provider-cards";
+import { AskAiToggle } from "@/components/ai/ask-ai";
 
 export const tk = ["profile", "tokens"] as const;
 
@@ -45,13 +46,17 @@ export function AiTokensSection() {
     <Section
       title="AI connection"
       badge={access ? <StatusPill tone={!access.allowed ? "red" : access.read_only ? "blue" : "green"}>{!access.allowed ? "Off for you" : access.read_only ? "Read-only" : "On"}</StatusPill> : null}
-      description="Code editors such as Claude Code, Cursor and Antigravity connect with a token. Claude and ChatGPT sign in with Workloop instead (see Connected apps). Tokens are personal: don't share them."
+      id="ai-connection"
+      description="Code editors such as Claude Code, Cursor and Antigravity connect with a token. Claude and ChatGPT sign in with Workloop instead (see Connected apps). Tokens also work with the REST API (/api/v1) for scripts, n8n, Make or Zapier. Tokens are personal: don't share them."
       footer={
-        access?.allowed ? (
-          <Button size="sm" onClick={() => setOpen(true)}>
-            <Plus /> New token
-          </Button>
-        ) : null
+        <span className="flex flex-wrap items-center gap-2">
+          {access?.allowed ? (
+            <Button size="sm" onClick={() => setOpen(true)}>
+              <Plus /> New token
+            </Button>
+          ) : null}
+          <AskAiToggle />
+        </span>
       }
     >
       {q.isPending ? (

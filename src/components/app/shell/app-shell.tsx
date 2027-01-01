@@ -30,6 +30,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { InboxPanel } from "@/components/notifications/inbox-panel";
 import { AppFrameSkeleton } from "@/components/app/skeletons";
 import { NavOutlet, NavPendingProvider, usePendingPath } from "./nav-pending";
+import { AskAiButton } from "@/components/ai/ask-ai";
 
 /**
  * Loading frame for the first load (also the static fallback the server sends): the menu, top bar
@@ -139,6 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <NavOutlet scope="app">{children}</NavOutlet>
               </div>
             </SidebarInset>
+            <AskAiButton />
           </SidebarProvider>
           </NotificationsLive>
           </ItemSheetProvider>
