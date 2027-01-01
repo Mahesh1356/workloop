@@ -5,8 +5,6 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 
 ## [Unreleased]
 
-## [0.4.2] - 2027-01-01
-
 ### Added
 
 - Calendar and meetings (WL-57, WL-58): a new **Calendar** shows your team's month, with meetings and out of office from everyone's Google or Outlook calendar, who is in each meeting, and who is in a meeting right now. Changes show within seconds. A busy day shows three items and **+N more** for the rest. People in a meeting see its title, details and **Join**; everyone else sees **Meeting** and the time.
