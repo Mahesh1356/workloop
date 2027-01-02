@@ -10,11 +10,11 @@ import { PendingButton } from "@/components/common/pending-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ActorAvatar } from "@/components/common/user-avatar";
+import { ActorAvatar, FlowAvatar } from "@/components/common/user-avatar";
 import { useMarkRead, useNotifications } from "@/components/items/hooks";
 import { inboxPanel } from "./inbox-panel";
 import { useItemSheet } from "@/components/items/item-sheet";
-import { notificationIcon, noticeActor, notificationText } from "@/components/items/notifications";
+import { notificationIcon, noticeActor, fromFlow, notificationText } from "@/components/items/notifications";
 import type { Notification } from "@/components/items/types";
 import { useMe } from "@/lib/client/hooks";
 import { relativeTime } from "@/lib/shared/dates";
@@ -153,7 +153,7 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
                   )}
                 >
                   <span className="relative mt-0.5 shrink-0">
-                    <ActorAvatar actor={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="sm" />
+                    {fromFlow(n) ? <FlowAvatar size="sm" /> : <ActorAvatar actor={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="sm" />}
                     <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border bg-background text-muted-foreground">
                       {notificationIcon(n.kind)}
                     </span>
@@ -166,6 +166,9 @@ function BellPanel({ unread, onClose }: { unread: number; onClose: () => void })
                       {n.project_key && n.item_number ? <span className="mr-1 font-mono text-2xs text-muted-foreground">{`${n.project_key}-${n.item_number}`}</span> : null}
                       {n.item_title ?? n.title}
                     </span>
+                    {n.kind === "automation_message" && n.item_title ? (
+                      <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-muted-foreground" data-testid="flow-message">“{n.title}”</span>
+                    ) : null}
                     <span className="mt-0.5 block text-2xs text-muted-foreground">{relativeTime(n.created_at)}</span>
                   </span>
                   {!n.read_at ? <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" /> : null}

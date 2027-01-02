@@ -93,6 +93,35 @@ describe("automations", () => {
     expect(noTime.status).toBe(400);
   });
 
+  it("tells people once per run, signed with the flow's name, and groups the run's changes", async () => {
+    const { flow: f } = await flow("Auto assign", {
+      nodes: [
+        trig({ kind: "item.created" }),
+        { id: "c", type: "condition", position: { x: 0, y: 160 }, conditions: { match: "all", rules: [{ kind: "field", field: "title", op: "contains", value: "hand over" }] } },
+        act("a", { kind: "assign", mode: "user", userId: dev.id }, 320),
+        act("b", { kind: "set_status", statusId: st.progress }, 480),
+        act("m", { kind: "notify", people: [{ kind: "user", userId: dev.id }], message: "Please start on {{ticket.key}}" }, 640),
+      ],
+      edges: [edge("trigger_1", "c"), edge("c", "a"), edge("a", "b"), edge("b", "m")],
+    });
+    const t = await newTicket("Please hand over the launch notes");
+    await until(async () => (await admin.from("automation_runs").select("status").eq("item_id", t.id).eq("rule_id", f.id).eq("status", "done")).data?.[0]);
+    const mine = (await admin.from("notifications").select("kind,changes,actor_id,actor_label,actor_detail,run_id,title").eq("user_id", dev.id).eq("entity_id", t.id)).data ?? [];
+    // One notice for the assignment and the status change, not one per step (and no second "assigned you").
+    const ticketNotices = mine.filter((n) => n.kind !== "automation_message");
+    expect(ticketNotices).toHaveLength(1);
+    expect(ticketNotices[0]).toMatchObject({ kind: "assigned", changes: ["status"], actor_id: null, actor_label: "automation", actor_detail: "Auto assign" });
+    expect(ticketNotices[0].run_id).toBeTruthy();
+    // The flow's own message stays its own notice, and says who sent it.
+    const msg = mine.find((n) => n.kind === "automation_message");
+    expect(msg).toMatchObject({ actor_label: "automation", actor_detail: "Auto assign", title: `Please start on ${key}-${t.number}` });
+    // The inbox gets the flow's name too.
+    const inbox = await dev.api.get("/notifications?limit=20");
+    const row = (inbox.body.notifications ?? inbox.body.items ?? []).find((n: any) => n.entity_id === t.id && n.kind === "assigned");
+    expect(row).toMatchObject({ actor_label: "automation", actor_detail: "Auto assign", changes: ["status"] });
+    await off(f);
+  });
+
   it("runs on a new ticket as Workloop: history names the flow", async () => {
     const { flow: f } = await flow("Triage new tickets", {
       nodes: [

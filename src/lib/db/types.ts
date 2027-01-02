@@ -1395,14 +1395,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"changes": (string)[],"created_at": string,"emailed_at": string | null,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"title": string,"user_id": string
+                    "actor_detail": string | null,"actor_id": string | null,"actor_label": string | null,"changes": (string)[],"created_at": string,"emailed_at": string | null,"entity_id": string,"entity_type": string,"id": string,"kind": string,"pushed_at": string | null,"read_at": string | null,"run_id": string | null,"title": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"changes"?: (string)[],"created_at"?: string,"emailed_at"?: string | null,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"title": string,"user_id": string
+                    "actor_detail"?: string | null,"actor_id"?: string | null,"actor_label"?: string | null,"changes"?: (string)[],"created_at"?: string,"emailed_at"?: string | null,"entity_id": string,"entity_type": string,"id"?: string,"kind": string,"pushed_at"?: string | null,"read_at"?: string | null,"run_id"?: string | null,"title": string,"user_id": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"changes"?: (string)[],"created_at"?: string,"emailed_at"?: string | null,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                    "actor_detail"?: string | null,"actor_id"?: string | null,"actor_label"?: string | null,"changes"?: (string)[],"created_at"?: string,"emailed_at"?: string | null,"entity_id"?: string,"entity_type"?: string,"id"?: string,"kind"?: string,"pushed_at"?: string | null,"read_at"?: string | null,"run_id"?: string | null,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

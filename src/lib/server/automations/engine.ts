@@ -382,7 +382,7 @@ export async function executeRun(svc: Db, run: RunRow, opts: { dry?: boolean } =
             const question = renderSmart(a.question, { ticket, project, ctx, baseUrl, timeZone: tz }).slice(0, 500);
             const ins = await svc.from("automation_approvals").insert({ run_id: run.id, rule_id: rule.id, project_id: project.id, item_id: ticket?.id ?? null, node_id: node.id, question, assignee_id: who, expires_at: expires.toISOString() }).select("id").single();
             if (ins.error) throw ins.error;
-            await svc.from("notifications").insert({ user_id: who, kind: "approval", entity_type: ticket ? "work_item" : "automation_rule", entity_id: ticket?.id ?? rule.id, title: question, actor_id: null });
+            await svc.from("notifications").insert({ user_id: who, kind: "approval", entity_type: ticket ? "work_item" : "automation_rule", entity_id: ticket?.id ?? rule.id, title: question, actor_id: null, actor_label: "automation", actor_detail: rule.name.slice(0, 120) });
             log("waiting", `Asked for approval: ${question}`);
             await wait(svc, run, node.id, "approval", expires, steps, ctx);
             return { status: "waiting", steps };
@@ -504,7 +504,7 @@ async function noticeAdmins(svc: Db, rule: Rule, kind: string, title: string) {
   const r = await svc.rpc("automation_admins", { p_project: rule.project_id });
   const ids = new Set(((r.data ?? []) as string[]).concat(rule.created_by ? [rule.created_by] : []));
   if (!ids.size) return;
-  await svc.from("notifications").insert([...ids].map((u) => ({ user_id: u, kind, entity_type: "automation_rule", entity_id: rule.id, title, actor_id: null })));
+  await svc.from("notifications").insert([...ids].map((u) => ({ user_id: u, kind, entity_type: "automation_rule", entity_id: rule.id, title, actor_id: null, actor_label: "automation", actor_detail: rule.name.slice(0, 120) })));
 }
 
 async function reportLoop(svc: Db, rule: Rule, chain: string[], itemId: string | null) {

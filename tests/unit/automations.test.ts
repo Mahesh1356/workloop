@@ -8,6 +8,8 @@ import { HISTORY_LIMIT, historyKey, newHistory, recordChange, redoStep, undoStep
 import { plainWords } from "@/components/automations/describe";
 import { addDays, dayIn, renderSmart } from "@/lib/server/automations/context";
 import { scheduleSlot } from "@/lib/server/automations/tick";
+import { notificationHeadline, notificationVerb } from "@/lib/shared/notification-prefs";
+import { flowActor, fromFlow, noticeActor } from "@/components/items/notifications";
 
 const trig = { id: "trigger_1", type: "trigger" as const, position: { x: 0, y: 0 }, trigger: { kind: "item.created" as const } };
 const act = (id: string) => ({ id, type: "action" as const, position: { x: 0, y: 0 }, action: { kind: "comment" as const, text: "hi" } });
@@ -136,5 +138,24 @@ describe("smart values and schedules", () => {
 describe("plain words", () => {
   it("turns smart values into words for the canvas", () => {
     expect(plainWords("Ask {{ticket.assignee}} about {{ticket.key}}")).not.toMatch(/\{\{/);
+  });
+});
+
+
+describe("notices a flow sends", () => {
+  it("say what happened, in one line for one run", () => {
+    expect(notificationVerb("assigned", [])).toBe("assigned you");
+    expect(notificationVerb("assigned", ["status"])).toBe("assigned you and changed the status of");
+    expect(notificationVerb("assigned", ["title", "status"])).toBe("assigned you and changed the title and status of");
+    expect(notificationVerb("automation_message")).toBe("sent you a message about");
+  });
+  it("are signed with the flow's name and get the flow's picture", () => {
+    const n = { kind: "assigned", actor_id: null, actor_name: null, actor_label: "automation", actor_detail: "Auto assign" };
+    expect(noticeActor(n)).toBe("Workloop · Auto assign");
+    expect(fromFlow(n)).toBe(true);
+    expect(fromFlow({ kind: "assigned", actor_id: "u1", actor_label: null })).toBe(false);
+    expect(flowActor(null)).toBe("Workloop");
+    expect(notificationHeadline("automation_message", "Workloop · Auto assign")).toBe("Workloop · Auto assign sent you a message");
+    expect(notificationHeadline("assigned", "Workloop · Auto assign", ["status"])).toBe("Workloop · Auto assign assigned you and changed the status of");
   });
 });

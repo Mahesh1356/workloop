@@ -23,7 +23,8 @@ describe("what watchers are told (WL-8)", () => {
   });
 
   it("leaves other kinds alone", () => {
-    expect(notificationVerb("assigned", ["title"])).toBe("assigned you");
+    expect(notificationVerb("assigned")).toBe("assigned you");
+    expect(notificationVerb("mentioned", ["title"])).toBe("mentioned you in");
     expect(notificationVerb("commented")).toBe("commented on");
   });
 

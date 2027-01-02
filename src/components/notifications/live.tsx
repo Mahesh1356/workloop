@@ -1,5 +1,7 @@
 "use client";
 
+import { flowActor } from "@/components/items/notifications";
+
 /**
  * Live notifications for the signed-in person.
  *
@@ -30,6 +32,8 @@ export type LiveNotification = {
   entity_id: string;
   created_at: string;
   actor_name?: string | null;
+  actor_label?: string | null;
+  actor_detail?: string | null;
   project_key?: string | null;
   item_number?: number | null;
   doc_space_id?: string | null;
@@ -86,7 +90,8 @@ export function NotificationsLive({ children }: { children: ReactNode }) {
     const prefs = qc.getQueryData<NotificationPrefs>(notifKeys.prefs) ?? prefsRef.current;
     if (!wantsKind(prefs, n.kind)) return;
     if (document.visibilityState !== "visible") return; // browser push covers hidden tabs
-    toast(notificationHeadline(n.kind, n.actor_name, n.changes), {
+    const actor = n.actor_label === "automation" ? flowActor(n.actor_detail) : n.actor_name;
+    toast(notificationHeadline(n.kind, actor, n.changes), {
       id: `notif-${n.id}`,
       description: n.title,
       action: { label: "Open", onClick: () => handlers.current.open(n) },

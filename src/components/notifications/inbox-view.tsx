@@ -6,14 +6,14 @@ import { BellRing, CheckCheck, Inbox as InboxIcon, Mail, MailOpen } from "lucide
 import { toast } from "sonner";
 import { PendingButton } from "@/components/common/pending-button";
 import { PageIcon, PageHeader } from "@/components/common/page";
-import { ActorAvatar } from "@/components/common/user-avatar";
+import { ActorAvatar, FlowAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
 import { InboxRowsSkeleton } from "@/components/app/skeletons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { useMarkRead, useNotifications } from "@/components/items/hooks";
 import { useItemSheet } from "@/components/items/item-sheet";
-import { dayLabel, notificationIcon, noticeActor, notificationText } from "@/components/items/notifications";
+import { dayLabel, notificationIcon, noticeActor, fromFlow, notificationText } from "@/components/items/notifications";
 import type { Notification } from "@/components/items/types";
 import { formatMoment, relativeTime } from "@/lib/shared/dates";
 import { cn } from "@/lib/utils";
@@ -143,7 +143,7 @@ export function InboxView({ inPanel = false, onNavigate }: { inPanel?: boolean; 
                         )}
                       >
                         <span className="relative mt-0.5">
-                          <ActorAvatar actor={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="md" />
+                          {fromFlow(n) ? <FlowAvatar size="md" /> : <ActorAvatar actor={n.actor_id ? { user_id: n.actor_id, display_name: n.actor_name, avatar_path: n.actor_avatar_path } : null} size="md" />}
                           <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border-2 border-card bg-muted text-muted-foreground">
                             {notificationIcon(n.kind)}
                           </span>
@@ -154,6 +154,7 @@ export function InboxView({ inPanel = false, onNavigate }: { inPanel?: boolean; 
                             {n.project_key && n.item_number ? <span className="font-medium tabular-nums">{`${n.project_key}-${n.item_number}`}</span> : null}
                           </p>
                           <p className="truncate text-sm text-muted-foreground">{n.item_title ?? n.title}</p>
+                          {n.kind === "automation_message" && n.item_title ? <p className="line-clamp-2 text-xs text-muted-foreground" data-testid="flow-message">“{n.title}”</p> : null}
                           <time className="text-xs text-muted-foreground" dateTime={n.created_at} title={formatMoment(n.created_at)}>
                             {relativeTime(n.created_at)}
                           </time>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor } from "lucide-react";
+import { Monitor, Zap } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { avatarUrl } from "@/lib/client/hooks";
 import { cn } from "@/lib/utils";
@@ -70,6 +70,15 @@ export function SystemAvatar({ className, size = "sm" }: { className?: string; s
   return (
     <span className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground", SYSTEM_SIZE[size], className)} title="Workloop" aria-label="Workloop">
       <Monitor aria-hidden />
+    </span>
+  );
+}
+
+/** A flow's picture: a lightning mark on a soft violet tile, the colour flows use. */
+export function FlowAvatar({ className, size = "sm" }: { className?: string; size?: "xs" | "sm" | "md" | "lg" }) {
+  return (
+    <span className={cn("wl-tile inline-flex shrink-0 items-center justify-center rounded-full [--tint:var(--tone-violet)]", SYSTEM_SIZE[size], className)} title="Workloop flow" aria-label="Workloop flow" data-testid="flow-avatar">
+      <Zap aria-hidden />
     </span>
   );
 }

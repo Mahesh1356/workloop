@@ -194,6 +194,9 @@ export type Notification = {
   actor_id: string | null;
   actor_name: string | null;
   actor_avatar_path: string | null;
+  /** "automation" when a flow sent it; actor_detail is then the flow's name. */
+  actor_label?: string | null;
+  actor_detail?: string | null;
   read_at: string | null;
   created_at: string;
   project_key: string | null;

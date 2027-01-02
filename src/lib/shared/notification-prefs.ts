@@ -101,8 +101,11 @@ export function watchedVerb(changes?: readonly string[] | null): string {
 /** Verb phrase for a notification ("assigned you", "changed the title of"). */
 export function notificationVerb(kind: string, changes?: readonly string[] | null): string {
   switch (kind) {
-    case "assigned":
-      return "assigned you";
+    case "assigned": {
+      // A flow run that assigned you and changed other things says so in one notice.
+      const rest = (changes ?? []).filter((c) => c !== "assigned");
+      return rest.length ? `assigned you and ${watchedVerb(rest)}` : "assigned you";
+    }
     case "mentioned":
       return "mentioned you in";
     case "commented":
@@ -116,6 +119,7 @@ export function notificationVerb(kind: string, changes?: readonly string[] | nul
     case "approval":
       return "asks for your approval:";
     case "automation_message":
+      return "sent you a message about";
     case "automation_loop":
     case "automation_busy":
     case "automation_failed":
@@ -150,7 +154,7 @@ export function notificationHeadline(kind: string, actorName?: string | null, ch
   if (kind === "automation_loop") return "A flow stopped a loop";
   if (kind === "automation_busy") return "A flow is very busy";
   if (kind === "automation_failed") return "A flow failed";
-  if (kind === "automation_message") return "Message from a flow";
+  if (kind === "automation_message") return actorName ? `${actorName} sent you a message` : "Message from a flow";
   const verb = notificationVerb(kind, changes);
   if (actorName) return `${actorName} ${verb}`;
   switch (kind) {

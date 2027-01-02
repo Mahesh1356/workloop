@@ -131,10 +131,8 @@ export async function runAction(a: ActionSpec, env: ActEnv): Promise<string> {
       if (t.assignee_id === who) return who ? `Already assigned to ${await personName(svc, who)}` : "Already unassigned";
       const name = who ? await personName(svc, who) : "nobody";
       if (dry) return who ? `Would assign ${t.key} to ${name}` : `Would unassign ${t.key}`;
+      // The ticket's own trigger tells the new assignee ("assigned you"), named after this flow.
       await updateTicket(env, t, { assignee_id: who });
-      if (who) {
-        await svc.from("notifications").insert({ user_id: who, kind: "assigned", entity_type: "work_item", entity_id: t.id, title: `${t.key} ${t.title}`, actor_id: null });
-      }
       t.assignee_id = who;
       t.assignee_name = who ? name : null;
       return who ? `Assigned ${t.key} to ${name}` : `Unassigned ${t.key}`;
@@ -305,6 +303,9 @@ export async function runAction(a: ActionSpec, env: ActEnv): Promise<string> {
               entity_id: env.ticket?.id ?? env.ruleId,
               title: message,
               actor_id: null,
+              // Signed "Workloop · flow name", like the flow's other notices.
+              actor_label: "automation",
+              actor_detail: env.ruleName.slice(0, 120),
               ...(a.email ? {} : { emailed_at: now }),
             })) as never,
           )
