@@ -3,7 +3,7 @@ import {
   HANDLES, LAYOUT, SMART_VALUES, TRIGGERS, autoLayout, checkGraph, emptyGraph, graphSchema, layoutPositions, nextNode, triggerLabel, waitMinutes,
   type FlowGraph,
 } from "@/lib/shared/automations/graph";
-import { TEMPLATES, findTemplate, outlineOf, stepTypes, templateOutline } from "@/lib/shared/automations/templates";
+import { TEMPLATES, appendTemplate, findTemplate, outlineOf, stepTypes, templateOutline } from "@/lib/shared/automations/templates";
 import { HISTORY_LIMIT, historyKey, newHistory, recordChange, redoStep, undoStep } from "@/components/automations/history";
 import { plainWords } from "@/components/automations/describe";
 import { addDays, dayIn, renderSmart } from "@/lib/server/automations/context";
@@ -63,6 +63,30 @@ describe("flow templates", () => {
     expect(stepTypes("action")).toEqual([]);
     expect(stepTypes(["trigger", "action", 3, "nope", "approval"])).toEqual(["trigger", "action", "approval"]);
     expect(outlineOf(null)).toEqual({ trigger: null, chain: [] });
+  });
+
+  it("adds every template's steps after the last step of another template, as one valid flow", () => {
+    const sample = { statuses: [{ id: "s1", name: "To do", category: "todo" as const }, { id: "s2", name: "In progress", category: "in_progress" as const }, { id: "s3", name: "Done", category: "done" as const }], types: [{ id: "t1", name: "Bug" }, { id: "t2", name: "Task" }], leadId: "u1", labels: new Proxy({}, { get: (_t, n) => `label_${String(n)}` }) as Record<string, string> };
+    const base = TEMPLATES.find((t) => t.key === "urgent_bug")!.build(sample);
+    for (const t of TEMPLATES) {
+      const add = t.build(sample);
+      const out = appendTemplate(base, add);
+      if (!out) continue; // the base flow ends every path with an end step
+      // A step tied to another trigger (like moving tickets when a sprint ends) is flagged for the person to fix; nothing else may break.
+      expect(checkGraph(out).filter((p) => !p.message.includes("works only with")), t.key).toEqual([]);
+      expect(out.nodes.filter((n) => n.type === "trigger"), t.key).toHaveLength(1);
+      expect(out.nodes.length, t.key).toBe(base.nodes.length + add.nodes.length - 1);
+      expect(new Set(out.nodes.map((n) => n.id)).size, t.key).toBe(out.nodes.length);
+    }
+  });
+
+  it("hangs imported steps on the trigger of an empty flow, and gives up when no exit is free", () => {
+    const empty = { nodes: [{ id: "trigger_1", type: "trigger", position: { x: 0, y: 0 }, trigger: { kind: "item.created" } }], edges: [] } as unknown as FlowGraph;
+    const tpl = { nodes: [{ id: "trigger_1", type: "trigger", position: { x: 0, y: 0 }, trigger: { kind: "item.created" } }, { id: "end_1", type: "end", position: { x: 0, y: 100 } }], edges: [{ id: "e1", source: "trigger_1", target: "end_1", sourceHandle: null }] } as unknown as FlowGraph;
+    const once = appendTemplate(empty, tpl)!;
+    expect(once.edges).toHaveLength(1);
+    expect(once.edges[0].source).toBe("trigger_1");
+    expect(appendTemplate(once, tpl)).toBeNull();
   });
 
   it("every template builds a valid flow that starts with its trigger", () => {

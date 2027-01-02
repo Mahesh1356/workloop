@@ -136,13 +136,13 @@ export function StepCard({ data, selected }: NodeProps<StepNode>) {
   // Named exits that lead nowhere get their own "+" slot on a line (see GhostSlot); only the plain exit has one here.
   const free = actions.readOnly ? [] : data.free.filter((h) => h === null);
   return (
-    <div className="flex w-[220px] flex-col items-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-200">
+    <div className="flex w-[264px] flex-col items-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-200">
       {n.type !== "trigger" ? <Handle type="target" position={Position.Top} className="wl-handle" /> : null}
       {n.type === "trigger" ? (
         <div
           className={cn(
-            "flex h-9 max-w-full items-center gap-2 rounded-full px-4 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md",
-            selected && "ring-4 ring-[color:var(--tone-green)]/25",
+            "flex h-9 max-w-full items-center gap-2 rounded-full border-2 border-transparent px-4 text-sm font-semibold text-white",
+            selected && "border-foreground/30",
             bad && "ring-2 ring-destructive",
           )}
           style={{ background: "var(--tone-green)" }}
@@ -153,26 +153,33 @@ export function StepCard({ data, selected }: NodeProps<StepNode>) {
       ) : (
         <Card
           className={cn(
-            "w-full flex-row items-center gap-2 rounded-lg py-0 pr-1 pl-2 shadow-sm transition-[box-shadow,background-color,border-color] hover:shadow-md",
-            selected && "border-primary/40 bg-accent ring-3 ring-primary/10",
-            bad && "border-destructive",
+            "w-full flex-row items-start gap-2.5 rounded-xl border bg-card py-2.5 pr-1.5 pl-2.5 shadow-none transition-colors hover:border-foreground/25",
+            selected && "border-primary hover:border-primary",
+            bad && "border-destructive hover:border-destructive",
           )}
         >
           <TypeIcon type={n.type} />
-          <span className="min-w-0 flex-1 truncate py-2 text-[13px] font-semibold">{title}</span>
+          <div className="min-w-0 flex-1 pt-px">
+            <p className="truncate text-[13px] leading-5 font-semibold" title={title}>{title}</p>
+            {caption ? (
+              <p className="line-clamp-2 text-xs leading-4 text-muted-foreground" title={caption}>
+                {caption}
+              </p>
+            ) : null}
+          </div>
           {bad ? (
-            <span title={data.problems.join("\n")}>
+            <span title={data.problems.join("\n")} className="pt-1">
               <AlertTriangle className="size-4 text-destructive" aria-label="Needs a fix" />
             </span>
           ) : status ? (
-            <Badge variant={status.variant} className="size-5 rounded-full p-0" title={status.label}>
+            <Badge variant={status.variant} className="mt-0.5 size-5 rounded-full p-0" title={status.label}>
               <status.icon />
             </Badge>
           ) : null}
           {!actions.readOnly ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-xs" className="nodrag size-7 text-muted-foreground" aria-label={`More for ${title}`}>
+                <Button variant="ghost" size="icon-xs" className="nodrag -mt-0.5 size-7 text-muted-foreground" aria-label={`More for ${title}`}>
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
@@ -188,8 +195,7 @@ export function StepCard({ data, selected }: NodeProps<StepNode>) {
           ) : null}
         </Card>
       )}
-      {caption ? <p className="mt-1.5 line-clamp-1 max-w-full px-2 text-center text-xs text-muted-foreground">{caption}</p> : null}
-      {/* Every exit leaves from one point under the caption; the lines split from there. */}
+      {/* Every exit leaves from one point under the card; the lines split from there. */}
       {outs.map((h) => (
         <Handle key={h ?? "next"} id={h ?? undefined} type="source" position={Position.Bottom} className="wl-handle" />
       ))}
@@ -218,7 +224,7 @@ export function StepCard({ data, selected }: NodeProps<StepNode>) {
 export function GhostSlot({ data }: NodeProps<GhostNode>) {
   const actions = useContext(CanvasContext);
   return (
-    <div className="flex w-[220px] justify-center">
+    <div className="flex w-[264px] justify-center">
       <Handle type="target" position={Position.Top} className="wl-handle" />
       <AddMenu label={`Add a step for "${HANDLE_LABEL[data.handle]}"`} onPick={(t) => actions.addAfter(data.parent, data.handle, t)}>
         <Button variant="outline" size="icon-xs" className="nodrag size-7 rounded-md border-dashed bg-card text-muted-foreground shadow-xs hover:border-solid" aria-label={`Add a step for ${HANDLE_LABEL[data.handle]}`}>

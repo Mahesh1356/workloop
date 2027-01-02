@@ -401,6 +401,18 @@ describe("automations", () => {
     expect((await dev.api.get("/automations/templates")).status).toBe(200);
     expect((await dev.api.post(`/projects/${key}/automations/from-template`, { template: "due_reminder" })).status).toBe(403);
   });
+
+  it("builds a template for an open flow without saving a new flow", async () => {
+    const before = (await owner.api.get(`/projects/${key}/automations`)).body.flows.length;
+    const r = await owner.api.post(`/projects/${key}/automations/template-graph`, { template: "urgent_bug" });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.name).toBeTruthy();
+    expect(r.body.graph.nodes[0].type).toBe("trigger");
+    expect(r.body.graph.nodes.length).toBeGreaterThan(1);
+    expect((await owner.api.get(`/projects/${key}/automations`)).body.flows.length).toBe(before);
+    expect((await owner.api.post(`/projects/${key}/automations/template-graph`, { template: "no_such_template" })).status).toBe(404);
+    expect((await dev.api.post(`/projects/${key}/automations/template-graph`, { template: "urgent_bug" })).status).toBe(403);
+  });
 });
 
 

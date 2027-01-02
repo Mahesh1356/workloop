@@ -1,4 +1,4 @@
-import type { ActionSpec, FlowEdge, FlowGraph, FlowNode, TriggerSpec } from "./graph";
+import { HANDLES, autoLayout, newNodeId, type ActionSpec, type FlowEdge, type FlowGraph, type FlowNode, type TriggerSpec } from "./graph";
 
 /**
  * Built-in flow templates (the gallery). A team picks one; it's copied into their
@@ -207,4 +207,56 @@ export function templateOutline(t: TemplateDef): { trigger: string | null; chain
 export function stepTypes(chain: unknown): FlowNode["type"][] {
   const known = new Set<string>(["trigger", "condition", "branch", "action", "approval", "wait", "end"]);
   return Array.isArray(chain) ? chain.filter((c): c is FlowNode["type"] => typeof c === "string" && known.has(c)) : [];
+}
+
+/**
+ * Add a template's steps to the end of an existing flow: its trigger is dropped, and the step after
+ * that trigger hangs off the last free exit of the flow (the trigger itself when the flow is empty).
+ * Step ids are renamed so nothing clashes. Returns null when the flow has no free exit to hang them on.
+ */
+export function appendTemplate(g: FlowGraph, t: FlowGraph): FlowGraph | null {
+  const trigger = g.nodes.find((n) => n.type === "trigger");
+  const tTrigger = t.nodes.find((n) => n.type === "trigger");
+  if (!trigger || !tTrigger) return null;
+  const firstEdge = t.edges.find((e) => e.source === tTrigger.id);
+  if (!firstEdge) return g;
+
+  // Walk the flow from the trigger; the last step reached that still has a free exit takes the template.
+  const order: string[] = [];
+  const seen = new Set([trigger.id]);
+  const queue = [trigger.id];
+  while (queue.length) {
+    const id = queue.shift()!;
+    order.push(id);
+    for (const e of g.edges) if (e.source === id && !seen.has(e.target)) { seen.add(e.target); queue.push(e.target); }
+  }
+  const byId = new Map(g.nodes.map((n) => [n.id, n]));
+  let hook: { id: string; handle: string | null } | null = null;
+  for (const id of [...order].reverse()) {
+    const n = byId.get(id);
+    if (!n || n.type === "end") continue;
+    const free = HANDLES[n.type].find((h) => !g.edges.some((e) => e.source === id && (e.sourceHandle ?? null) === h));
+    if (free !== undefined) { hook = { id, handle: free }; break; }
+  }
+  if (!hook) return null;
+
+  const rename = new Map<string, string>();
+  const nodes: FlowNode[] = [...g.nodes];
+  for (const n of t.nodes) {
+    if (n.id === tTrigger.id) continue;
+    const id = newNodeId({ nodes }, n.type);
+    rename.set(n.id, id);
+    nodes.push({ ...n, id } as FlowNode);
+  }
+  const edges = [...g.edges];
+  const addEdge = (source: string, handle: string | null, target: string) => {
+    edges.push({ id: `e_${source}_${handle ?? "n"}_${target}`.slice(0, 40), source, target, sourceHandle: handle } as FlowEdge);
+  };
+  addEdge(hook.id, hook.handle, rename.get(firstEdge.target)!);
+  for (const e of t.edges) {
+    if (e.source === tTrigger.id) continue;
+    const s = rename.get(e.source), d = rename.get(e.target);
+    if (s && d) addEdge(s, e.sourceHandle ?? null, d);
+  }
+  return autoLayout({ nodes, edges });
 }

@@ -11,12 +11,15 @@ import { keyParams, resolveProject } from "../../_lib/project";
  * their runs; project admins and people with "Manage automations" can change them.
  */
 export const GET = route({ params: keyParams }, async ({ db, params }) => {
-  const p = await resolveProject(db, params.key);
-  const [flows, perms, proj, ws, counts] = await Promise.all([
+  // The workspace switches don't depend on the project, so they load alongside it (one less wait on a far-away database).
+  const [p, ws] = await Promise.all([
+    resolveProject(db, params.key),
+    db.from("workspace_settings").select("automations_enabled,automations_ai_can_enable").eq("id", 1).maybeSingle(),
+  ]);
+  const [flows, perms, proj, counts] = await Promise.all([
     db.from("automation_rules").select(RULE_SELECT).eq("project_id", p.id).order("created_at"),
     projectPerms(db, p.id),
     db.from("projects").select("automations_paused,lead_id").eq("id", p.id).single(),
-    db.from("workspace_settings").select("automations_enabled,automations_ai_can_enable").eq("id", 1).maybeSingle(),
     db.rpc("automation_run_counts", { p_project: p.id }),
   ]);
   if (flows.error) throw fromDbError(flows.error);

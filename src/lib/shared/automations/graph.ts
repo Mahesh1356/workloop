@@ -434,7 +434,7 @@ export function newNodeId(g: Pick<FlowGraph, "nodes">, type: NodeType): string {
  * leads to, branches side by side in the order of their exits (Yes before No). Steps that
  * nothing reaches go in a row underneath.
  */
-export const LAYOUT = { width: 220, gapX: 56, rowHeight: 150 } as const;
+export const LAYOUT = { width: 264, gapX: 48, rowHeight: 150 } as const;
 /** The id the canvas gives the "+" slot of a named exit (like Timed out) that leads nowhere yet. */
 export const ghostId = (nodeId: string, handle: string) => `ghost:${nodeId}:${handle}`;
 const GHOST_SPAN = 0.6;

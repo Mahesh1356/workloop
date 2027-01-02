@@ -2571,6 +2571,9 @@ isOneToOne: false
               "avatar_path": string,"created_at": string,"deactivated_at": string,"display_name": string,"email": string,"last_sign_in_at": string,"mfa_enabled": boolean,"team_count": number,"user_id": string,"version": number,"workspace_role": Database["public"]['Enums']["workspace_role"]
             }[]
                            },
+"my_mfa_enabled":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "analytics_flow":
 { Args: { "p_from"?: string,"p_group"?: string,"p_kind": string,"p_limit"?: number,"p_to"?: string,"p_where"?: Json }; Returns: Json
                            },

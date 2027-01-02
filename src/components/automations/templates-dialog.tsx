@@ -44,7 +44,20 @@ type Card = { id: string; name: string; description: string; category: string; t
  * The templates gallery: ready-made flows. Picking one copies it into the project as a
  * new flow that starts switched off, and opens it on the canvas to adjust.
  */
-export function TemplatesDialog({ open, onOpenChange, projectKey, onCreated }: { open: boolean; onOpenChange: (v: boolean) => void; projectKey: string; onCreated: (id: string) => void }) {
+export function TemplatesDialog({
+  open,
+  onOpenChange,
+  projectKey,
+  onCreated,
+  onPick,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  projectKey: string;
+  onCreated?: (id: string) => void;
+  /** Import mode: hand the picked template to the open flow instead of making a new flow. */
+  onPick?: (template: string) => Promise<void>;
+}) {
   const { data, isLoading } = useTemplates(open);
   const use = useUseTemplate(projectKey);
   const [picking, setPicking] = useState<string | null>(null);
@@ -54,9 +67,14 @@ export function TemplatesDialog({ open, onOpenChange, projectKey, onCreated }: {
   const pick = async (template: string) => {
     setPicking(template);
     try {
+      if (onPick) {
+        await onPick(template);
+        onOpenChange(false);
+        return;
+      }
       const r = await use.mutateAsync({ template });
       onOpenChange(false);
-      onCreated(r.flow.id);
+      onCreated?.(r.flow.id);
     } catch {
       // The mutation's toast already says what went wrong.
     } finally {
@@ -84,8 +102,12 @@ export function TemplatesDialog({ open, onOpenChange, projectKey, onCreated }: {
           <div className="flex items-center gap-3">
             <span className="wl-tile flex size-9 shrink-0 items-center justify-center rounded-lg [--tint:var(--tone-green)]"><LayoutTemplate className="size-4.5" /></span>
             <div className="min-w-0">
-              <DialogTitle className="text-base">Start from a template</DialogTitle>
-              <DialogDescription>Pick one to copy it into this project. It starts switched off, so you can adjust it and try a dry run first.</DialogDescription>
+              <DialogTitle className="text-base">{onPick ? "Import a template" : "Start from a template"}</DialogTitle>
+              <DialogDescription>
+                {onPick
+                  ? "Pick one to load its steps into this flow. Nothing is saved until you press Save, and Undo takes it back."
+                  : "Pick one to copy it into this project. It starts switched off, so you can adjust it and try a dry run first."}
+              </DialogDescription>
             </div>
           </div>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">

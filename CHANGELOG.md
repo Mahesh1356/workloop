@@ -31,6 +31,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - Boards open straight away with loading shimmers, and so do Search and the Automations pages.
 - Board columns share the board's width equally, between 360 and 480 px each; when they don't fit at 360 px the board scrolls sideways. The combined board does the same.
 - The flow templates gallery no longer crashes when a template arrives without its list of steps (from an older server or an old saved template).
+- New flows, copies of a flow and flows made from a template open in the builder straight away, and the New flow button keeps spinning until they do.
+- **Import a template** into a flow that's already open (its **…** menu, or **Start from a template** on an empty canvas). When the flow has steps, choose to replace them or add the template's steps after the last one; nothing is saved until you press Save, and Undo takes it back.
+- Step cards in the flow builder show what each step does inside the card, under its name, in a wider card with a plain border and no shadow.
+- The server no longer reads the signed-in person's two-step setting from the session cookie (which Supabase warned about on every request); it asks the database, alongside the profile, so it adds no wait.
 - A new look for the flow templates gallery: search, groups to pick from, and a card for each template with its own coloured icon, what starts it and its steps. The run log shows each run with a coloured status and its steps as a timeline with each step's icon.
 - Personal due date reminders are off until a person turns them on in Settings › Notifications. Before, they went to everyone who had never touched the switch.
 - A WQL filter by priority, status, type, label, sprint or milestone on a project's ticket list (and inside flows) no longer fails in a workspace with many projects.

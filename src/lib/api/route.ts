@@ -372,19 +372,14 @@ export async function loadUser(db: Db): Promise<SessionUser | null> {
   const { data: claimsData, error } = await db.auth.getClaims();
   if (error || !claimsData?.claims?.sub) return null;
   const claims = claimsData.claims as { sub: string; email?: string; aal?: string; amr?: { method?: string }[] };
-  const { data: profile } = await db
-    .from("profiles")
-    .select("user_id,email,display_name,workspace_role,deactivated_at")
-    .eq("user_id", claims.sub)
-    .maybeSingle();
+  // The profile and the two-step check go out together, and both are read through the database
+  // (never from the session cookie's user object, which isn't verified on the server).
+  const [{ data: profile }, mfa] = await Promise.all([
+    db.from("profiles").select("user_id,email,display_name,workspace_role,deactivated_at").eq("user_id", claims.sub).maybeSingle(),
+    db.rpc("my_mfa_enabled"),
+  ]);
   if (!profile || profile.deactivated_at) return null;
-  let hasMfa = false;
-  try {
-    const { data } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-    hasMfa = data?.nextLevel === "aal2";
-  } catch {
-    hasMfa = false;
-  }
+  const hasMfa = mfa.data === true;
   return {
     id: profile.user_id,
     email: profile.email,

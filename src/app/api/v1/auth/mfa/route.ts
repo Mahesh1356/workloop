@@ -2,14 +2,15 @@ import { route } from "@/lib/api/route";
 import { ApiError } from "@/lib/api/errors";
 
 /** List my two-step factors. */
-export const GET = route({ allowAal1: true }, async ({ db }) => {
+export const GET = route({ allowAal1: true }, async ({ db, user }) => {
   const { data, error } = await db.auth.mfa.listFactors();
   if (error) throw new ApiError("internal", error.message);
-  const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  // Levels come from the verified token and the verified factor list, not the session cookie's user object.
+  const verified = (data?.all ?? []).some((f) => f.status === "verified");
   return {
     factors: (data?.all ?? []).filter((f) => f.factor_type === "totp").map((f) => ({ id: f.id, status: f.status, friendlyName: f.friendly_name, createdAt: f.created_at })),
-    currentLevel: aal?.currentLevel ?? "aal1",
-    nextLevel: aal?.nextLevel ?? "aal1",
+    currentLevel: user.aal,
+    nextLevel: verified ? "aal2" : "aal1",
   };
 });
 

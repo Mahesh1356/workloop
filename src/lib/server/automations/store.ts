@@ -283,19 +283,23 @@ export async function templateProject(svc: Db, projectId: string, labels: string
 }
 
 /** Copy a built-in or saved template into a project as a new flow (switched off). */
-export async function useTemplate(db: Db, projectId: string, userId: string, key: string, viaAi: boolean, name?: string) {
+/** A template's flow built for this project (built-in key or a saved template's id), without saving anything. */
+export async function templateGraph(db: Db, projectId: string, key: string): Promise<{ name: string; description: string | null; graph: FlowGraph; templateKey: string }> {
   await needManage(db, projectId);
-  const svc = createServiceClient();
   const builtIn = findTemplate(key);
   if (builtIn) {
-    const p = await templateProject(svc, projectId, builtIn.labels ?? []);
-    return createFlow(db, projectId, userId, { name: name ?? builtIn.name, description: builtIn.description, graph: autoLayout(builtIn.build(p)), templateKey: builtIn.key, viaAi });
+    const p = await templateProject(createServiceClient(), projectId, builtIn.labels ?? []);
+    return { name: builtIn.name, description: builtIn.description, graph: autoLayout(builtIn.build(p)), templateKey: builtIn.key };
   }
   if (!/^[0-9a-f-]{36}$/.test(key)) throw notFound("Template not found");
   const saved = await db.from("automation_templates").select("id,name,description,graph,source_project_id").eq("id", key).maybeSingle();
   if (saved.error) throw fromDbError(saved.error);
   if (!saved.data) throw notFound("Template not found");
-  const g = saved.data.graph as unknown as FlowGraph;
   // Ids from another project won't fit: they're dropped by validation with a clear message.
-  return createFlow(db, projectId, userId, { name: name ?? saved.data.name, description: saved.data.description, graph: g, templateKey: saved.data.id, viaAi });
+  return { name: saved.data.name, description: saved.data.description, graph: saved.data.graph as unknown as FlowGraph, templateKey: saved.data.id };
+}
+
+export async function useTemplate(db: Db, projectId: string, userId: string, key: string, viaAi: boolean, name?: string) {
+  const t = await templateGraph(db, projectId, key);
+  return createFlow(db, projectId, userId, { name: name ?? t.name, description: t.description ?? undefined, graph: t.graph, templateKey: t.templateKey, viaAi });
 }

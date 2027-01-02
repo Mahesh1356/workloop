@@ -112,6 +112,14 @@ export function useCreateFlow(key: string) {
   });
 }
 
+/** A template built for this project, to load into a flow that's already open. Saves nothing. */
+export function useTemplateGraph(key: string) {
+  return useMutation({
+    mutationFn: (b: { template: string }) => post<{ name: string; description: string | null; graph: FlowGraph }>(`/projects/${encodeURIComponent(key)}/automations/template-graph`, b),
+    meta: { toast: { error: "Couldn't load the template" } },
+  });
+}
+
 export function useUseTemplate(key: string) {
   const qc = useQueryClient();
   return useMutation({

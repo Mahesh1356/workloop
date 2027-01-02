@@ -28,6 +28,7 @@ import {
   Copy,
   FlaskConical,
   Info,
+  LayoutTemplate,
   Loader2,
   Map as MapIcon,
   Maximize,
@@ -68,7 +69,10 @@ import { useChannels } from "@/components/integrations/channel-hooks";
 import { useProjectForms } from "@/components/forms/hooks";
 import { HANDLES, autoLayout, checkGraph, ghostId, layoutPositions, newNodeId, nodeTitle, triggerOf, type FlowGraph, type FlowNode, type GraphProblem, type NodeType } from "@/lib/shared/automations/graph";
 import { nodeSummary, type Lookup } from "./describe";
-import { useDeleteFlow, useDraftAction, useDryRun, useFlow, useNewHookAddress, useSaveAsTemplate, useSaveFlow, type RunStep } from "./hooks";
+import { useDeleteFlow, useDraftAction, useDryRun, useFlow, useNewHookAddress, useSaveAsTemplate, useSaveFlow, useTemplateGraph, type RunStep } from "./hooks";
+import { TemplatesDialog } from "./templates-dialog";
+import { appendTemplate } from "@/lib/shared/automations/templates";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ActionKindPicker, NodeSettings, defaultAction, type Options } from "./node-settings";
 import { ADDABLE, AddEdge, CanvasContext, GhostSlot, PALETTE_NAME, StepCard, TYPE_META, TypeIcon, type CanvasNode, type GhostNode, type AddEdgeType, type CanvasActions } from "./canvas-parts";
 import { RunsPanel, StepList } from "./runs";
@@ -106,6 +110,10 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
   const dry = useDryRun(flowId);
   const hook = useNewHookAddress(flowId);
   const asTemplate = useSaveAsTemplate(flowId);
+  const tplGraph = useTemplateGraph(projectKey);
+  const [importOpen, setImportOpen] = useState(false);
+  // A template waiting for "replace or add?" when the flow already has steps.
+  const [incoming, setIncoming] = useState<{ name: string; graph: FlowGraph } | null>(null);
 
   const [graph, setGraph] = useState<FlowGraph | null>(null);
   const [name, setName] = useState("");
@@ -425,6 +433,29 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
   };
   const { resolvedTheme } = useTheme();
 
+  /** Put a template's steps into this flow, in place of what's there or after it. Undo takes it back. */
+  const applyTemplate = (t: { name: string; graph: FlowGraph }, how: "replace" | "add") => {
+    if (how === "replace") {
+      edit(() => autoLayout(t.graph));
+      if (flow && (name.trim() === "" || name === "New flow")) setName(t.name);
+      toast.success(`Loaded "${t.name}". Save to keep it, or undo.`);
+    } else {
+      const next = graph ? appendTemplate(graph, t.graph) : null;
+      if (!next) {
+        toast.error("Every step in this flow already leads somewhere, so there's nowhere to add the template. Replace instead, or remove an end step first.");
+        return;
+      }
+      edit(() => next);
+      toast.success(`Added the steps of "${t.name}". Save to keep them, or undo.`);
+    }
+    setSelected(null);
+  };
+  const pickTemplate = async (template: string) => {
+    const t = await tplGraph.mutateAsync({ template });
+    if (!graph || graph.nodes.length <= 1) applyTemplate(t, "replace");
+    else setIncoming(t);
+  };
+
   const doSave = async (extra: { enabled?: boolean } = {}) => {
     if (!flow || !graph || baseVersion === null) return;
     try {
@@ -548,6 +579,9 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setImportOpen(true)}>
+                  <LayoutTemplate /> Import a template
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => asTemplate.mutate({})}>
                   <Copy /> Save as a template
                 </DropdownMenuItem>
@@ -698,9 +732,12 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
                 </ReactFlow>
               </CanvasContext.Provider>
               {shown.nodes.length === 1 && !readOnly ? (
-                <Card className="pointer-events-none absolute top-4 left-1/2 z-10 w-80 -translate-x-1/2 gap-1 px-4 py-3 text-center shadow-md">
+                <Card className="absolute top-4 left-1/2 z-10 w-80 -translate-x-1/2 gap-1 px-4 py-3 text-center shadow-md">
                   <CardTitle className="text-sm">Now add what happens next</CardTitle>
                   <CardDescription className="text-xs">Press + under the trigger, or pick a step from the icons on the left.</CardDescription>
+                  <Button size="xs" variant="outline" className="mx-auto mt-1.5" onClick={() => setImportOpen(true)}>
+                    <LayoutTemplate /> Start from a template
+                  </Button>
                 </Card>
               ) : null}
               {allProblems.length ? (
@@ -802,6 +839,24 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
           </div>
         </>
       )}
+      <TemplatesDialog open={importOpen} onOpenChange={setImportOpen} projectKey={projectKey} onPick={pickTemplate} />
+      <AlertDialog open={!!incoming} onOpenChange={(v) => !v && setIncoming(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>This flow already has steps</AlertDialogTitle>
+            <AlertDialogDescription>
+              Replace them with &ldquo;{incoming?.name}&rdquo;, trigger included, or add its steps after the last step of this flow? Nothing is saved until you press Save, and Undo takes it back.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button variant="outline" onClick={() => { if (incoming) applyTemplate(incoming, "add"); setIncoming(null); }}>
+              Add its steps
+            </Button>
+            <AlertDialogAction onClick={() => { if (incoming) applyTemplate(incoming, "replace"); setIncoming(null); }}>Replace</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

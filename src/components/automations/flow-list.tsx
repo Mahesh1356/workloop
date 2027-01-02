@@ -48,12 +48,16 @@ export function FlowList({ projectKey }: { projectKey: string }) {
       (!q.trim() || `${f.name} ${f.description} ${triggerLabel(f.trigger_kind)}`.toLowerCase().includes(q.trim().toLowerCase())),
   );
 
+  // Stays true from the click until the new flow's page replaces this one, so the button keeps spinning.
+  const [opening, setOpening] = useState(false);
   const newFlow = async () => {
+    setOpening(true);
     try {
       const r = await create.mutateAsync({ name: "New flow", graph: emptyGraph("item.created") });
       router.push(`/p/${projectKey}/automations/${r.flow.id}`);
     } catch {
       // The mutation's toast already says what went wrong.
+      setOpening(false);
     }
   };
 
@@ -69,7 +73,7 @@ export function FlowList({ projectKey }: { projectKey: string }) {
               <Button variant="outline" size="sm" onClick={() => setGallery(true)}>
                 <LayoutTemplate /> Templates
               </Button>
-              <Button size="sm" onClick={newFlow} disabled={create.isPending || (data?.flows.length ?? 0) >= (data?.max_flows ?? 50)}>
+              <Button size="sm" onClick={newFlow} aria-busy={opening || undefined} disabled={(data?.flows.length ?? 0) >= (data?.max_flows ?? 50)}>
                 <Plus /> New flow
               </Button>
               {data?.flows.length ? (
@@ -131,7 +135,7 @@ export function FlowList({ projectKey }: { projectKey: string }) {
                 <Button variant="outline" onClick={() => setGallery(true)}>
                   <LayoutTemplate /> Browse templates
                 </Button>
-                <Button onClick={newFlow}>
+                <Button onClick={newFlow} aria-busy={opening || undefined}>
                   <Plus /> New flow
                 </Button>
               </EmptyContent>
@@ -234,6 +238,7 @@ function stepChain(g: FlowGraph): NodeType[] {
 
 function FlowRow({ flow, projectKey, canManage, counts, onOpen }: { flow: Flow; projectKey: string; canManage: boolean; counts?: { runs: number; failed: number; waiting: number }; onOpen: () => void }) {
   const save = useSaveFlow(flow.id, projectKey);
+  const router = useRouter();
   const create = useCreateFlow(projectKey);
   const remove = useDeleteFlow(projectKey);
   const asTemplate = useSaveAsTemplate(flow.id);
@@ -320,7 +325,7 @@ function FlowRow({ flow, projectKey, canManage, counts, onOpen }: { flow: Flow; 
             </DropdownMenuItem>
             {canManage ? (
               <>
-                <DropdownMenuItem onClick={() => create.mutate({ name: `${flow.name} (copy)`.slice(0, 120), description: flow.description, graph: flow.graph }, { onSuccess: () => toast.success("Copied. The copy starts switched off.") })}>
+                <DropdownMenuItem onClick={() => create.mutate({ name: `${flow.name} (copy)`.slice(0, 120), description: flow.description, graph: flow.graph }, { onSuccess: (r) => { toast.success("Copied. The copy starts switched off."); router.push(`/p/${projectKey}/automations/${r.flow.id}`); } })}>
                   <Copy /> Duplicate
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => asTemplate.mutate({}, { onSuccess: () => toast.success("Saved as a template") })}>
