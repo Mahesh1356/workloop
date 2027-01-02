@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { get, patch } from "@/lib/client/api";
+import { api, get } from "@/lib/client/api";
 import type { DashboardWidget } from "@/lib/shared/dashboard-widgets";
 
 /** My own arrangement, the same on every project (tab order, overview widgets). */
@@ -27,7 +27,7 @@ export function useSaveUiLayout() {
   const qc = useQueryClient();
   return useMutation({
     scope: { id: "ui-layout" },
-    mutationFn: (body: Partial<UiLayout>) => patch<UiLayout>("/me/layout", body),
+    mutationFn: (body: Partial<UiLayout>) => api<UiLayout>("/me/layout", { method: "PATCH", body, quiet: true }),
     onMutate: (body) => {
       const prev = qc.getQueryData<UiLayout>(layoutKey);
       qc.setQueryData<UiLayout>(layoutKey, { project_tabs: null, project_overview: null, my_work: null, ...prev, ...body });

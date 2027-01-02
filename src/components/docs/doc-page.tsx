@@ -364,7 +364,10 @@ function DocScreen({ detail }: { detail: DocDetail }) {
             {canEdit ? (
               <DropdownMenuItem
                 onSelect={() =>
-                  createDoc.mutate({ parent_id: docId }, { onSuccess: ({ doc }) => router.push(`/docs/${spaceId}/${doc.id}?new=1`) })
+                  {
+                    const t = startActionToast("Creating a sub-page…");
+                    createDoc.mutate({ parent_id: docId }, { onSettled: () => t.dismiss(), onSuccess: ({ doc }) => router.push(`/docs/${spaceId}/${doc.id}?new=1`) });
+                  }
                 }
               >
                 <FilePlus2 /> Add sub-page

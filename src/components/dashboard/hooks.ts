@@ -123,7 +123,7 @@ export function useDeleteDashboard() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => del(`/dashboards/${id}`),
-    meta: { toast: { success: "Dashboard deleted", error: "Couldn't delete the dashboard" } },
+    meta: { toast: { loading: "Deleting the dashboard…", success: "Dashboard deleted", error: "Couldn't delete the dashboard" } },
     onSettled: () => qc.invalidateQueries({ queryKey: dk.list }),
   });
 }

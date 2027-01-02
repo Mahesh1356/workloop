@@ -26,6 +26,8 @@ import { DynamicIcon, ProjectIcon } from "@/components/common/item-meta";
 import { hueIconColor } from "@/lib/shared/item-color";
 import { useMe, useProjects, useSpaces } from "@/lib/client/hooks";
 import { post } from "@/lib/client/api";
+import { startActionToast } from "@/lib/client/action-toast";
+import { ButtonSpinner } from "@/components/common/pending-button";
 import { clearCache } from "@/lib/client/query";
 import { useCommandMenu } from "./command-menu";
 import { useNavPath } from "./nav-pending";
@@ -292,8 +294,8 @@ function FormsGroup({ active, close }: { active: (href: string) => boolean; clos
         <Link href="/forms" onClick={close}>Forms</Link>
       </SidebarGroupLabel>
       {can(me, "forms.create") ? (
-        <SidebarGroupAction title="New form" onClick={() => create.mutate(undefined, { onSuccess: (f) => { close(); router.push(`/forms/${f.id}`); } })}>
-          <Plus /><span className="sr-only">New form</span>
+        <SidebarGroupAction title="New form" disabled={create.isPending} aria-busy={create.isPending || undefined} onClick={() => create.mutate(undefined, { onSuccess: (f) => { close(); router.push(`/forms/${f.id}`); } })}>
+          {create.isPending ? <ButtonSpinner /> : <Plus />}<span className="sr-only">New form</span>
         </SidebarGroupAction>
       ) : null}
       <SidebarGroupContent>
@@ -374,6 +376,7 @@ function UserMenu() {
   const { theme, setTheme } = useTheme();
   const { isMobile } = useSidebar();
   const signOut = async () => {
+    startActionToast("Signing out…", { delay: 0 });
     try {
       await post("/auth/sign-out");
     } finally {

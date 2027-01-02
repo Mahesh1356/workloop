@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { del, get, patch, post } from "@/lib/client/api";
+import { api, del, get, post } from "@/lib/client/api";
 import type { Form, FormResponse, FormSource_, FormSummary, FormSummaryRow } from "./types";
 import { invalidateKeys } from "@/lib/client/hooks";
 
@@ -47,7 +47,7 @@ export function useSaveForm(id: string) {
     scope: { id: `form-save-${id}` },
     mutationFn: ({ version, ...changes }: Partial<Form> & { version: number }) => {
       const latest = Math.max(version, qc.getQueryData<Form>(formKeys.one(id))?.version ?? 0);
-      return patch<{ form: Form }>(`/forms/${id}`, { version: latest, ...changes }).then((r) => r.form);
+      return api<{ form: Form }>(`/forms/${id}`, { method: "PATCH", body: { version: latest, ...changes }, quiet: true }).then((r) => r.form);
     },
     onSuccess: (form) => {
       qc.setQueryData(formKeys.one(id), form);

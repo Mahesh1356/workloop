@@ -211,7 +211,7 @@ export function TimeOffDialog({
                   {fmtRange(t)}
                   {t.note ? <span className="text-muted-foreground"> · {t.note}</span> : null}
                 </span>
-                <Button variant="ghost" size="icon-sm" aria-label={`Remove time off ${fmtRange(t)}`} onClick={() => mut.removeTimeOff.mutate(t.id)}><Trash2 /></Button>
+                <PendingButton variant="ghost" size="icon-sm" aria-label={`Remove time off ${fmtRange(t)}`} pending={mut.removeTimeOff.isPending && mut.removeTimeOff.variables === t.id} onClick={() => mut.removeTimeOff.mutate(t.id)}><Trash2 /></PendingButton>
               </li>
             ))}
           </ul>

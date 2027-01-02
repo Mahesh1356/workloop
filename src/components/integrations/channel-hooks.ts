@@ -107,6 +107,7 @@ export function useTestChannel(scope: Scope) {
 export function useRotateChannelSecret() {
   return useMutation({
     mutationFn: (id: string) => post<{ signing_secret: string }>(`/channels/${id}/secret`),
+    meta: { busy: "Making a new signing secret…" },
     onSuccess: () => toast.success("New signing secret made"),
     onError: (e: Error) => toast.error(errorText(e, "Couldn't make a new secret")),
   });

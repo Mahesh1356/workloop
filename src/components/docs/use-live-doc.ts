@@ -7,7 +7,7 @@ import * as Y from "yjs";
 import { Awareness } from "y-protocols/awareness";
 import { IndexeddbPersistence } from "y-indexeddb";
 import { yXmlFragmentToProsemirrorJSON } from "@tiptap/y-tiptap";
-import { ApiClientError, post } from "@/lib/client/api";
+import { api, ApiClientError } from "@/lib/client/api";
 import { REMOTE_ORIGIN, type DocTransport, type LiveStatusInfo } from "@/lib/client/live/transport";
 import { SupabaseTransport } from "@/lib/client/live/supabase-transport";
 import { YDOC_FIELD } from "./doc-schema";
@@ -140,7 +140,7 @@ export function useLiveDoc({ docId, serverState, canEdit, user, onSaved, onRemot
             if (!r.ok) throw new ApiClientError(r.status, "save_failed", "Couldn't save");
             res = (await r.json()) as SaveResponse;
           } else {
-            res = await post<SaveResponse>(`/docs/${docId}/save`, b);
+            res = await api<SaveResponse>(`/docs/${docId}/save`, { method: "POST", body: b, quiet: true });
           }
           serverSV.current = dec(res.state_vector);
           if (res.missing) Y.applyUpdate(ydoc, dec(res.missing), SERVER_ORIGIN);

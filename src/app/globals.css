@@ -500,6 +500,9 @@
 @layer components {
   body:has([data-wl-panel-open]) [data-testid="ask-ai"] { display: none !important; }
   /* Step icon tiles: a soft wash of the step colour with the icon in the full colour. */
+  .wl-activity-run { animation: wl-activity 1.1s ease-in-out infinite; }
+  @keyframes wl-activity { 0% { left: -35%; } 100% { left: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .wl-activity-run { animation: none; left: 0; width: 100%; opacity: 0.6; } }
   .wl-tile { background-color: color-mix(in oklab, var(--tint) 13%, transparent); color: var(--tint); }
   .dark .wl-tile { background-color: color-mix(in oklab, var(--tint) 22%, transparent); color: color-mix(in oklab, var(--tint) 85%, white); }
   .wl-flow { --wl-edge: color-mix(in oklab, var(--foreground) 28%, transparent); }

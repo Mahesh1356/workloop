@@ -18,7 +18,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { errorText } from "@/lib/client/action-toast";
+import { errorText, startActionToast } from "@/lib/client/action-toast";
 import { formKeys, formLink, useDiscardFormDraft, useForm, usePublishForm, useSaveForm, useTrashForm } from "./hooks";
 import { FormBuilder } from "./form-builder";
 import { FormSharing } from "./form-sharing";
@@ -88,14 +88,17 @@ export function FormEditor({ id }: { id: string }) {
       onSuccess: () => toast.success(published ? "Your changes are live" : "Form published", { description: published ? undefined : "Its link works now. Share it from the Sharing tab." }),
       onError: (e) => toast.error(errorText(e, "Couldn't publish the form")),
     });
-  const doDiscard = () =>
+  const doDiscard = () => {
+    const t = startActionToast("Discarding your changes…");
     discard.mutate(form.version, {
       onSuccess: () => {
         setBuilderKey((k) => k + 1);
+        t.dismiss();
         toast.success("Changes discarded", { description: "The questions are back to the published form." });
       },
-      onError: (e) => toast.error(errorText(e, "Couldn't discard the changes")),
+      onError: (e) => t.error(e, "Couldn't discard the changes"),
     });
+  };
   const previewing = !published || changes;
 
   return (
@@ -146,15 +149,17 @@ export function FormEditor({ id }: { id: string }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
-                  onSelect={() =>
+                  onSelect={() => {
+                    const t = startActionToast("Moving the form to Trash…");
                     trash.mutate(form.id, {
                       onSuccess: () => {
+                        t.dismiss();
                         toast.success(`${form.title} moved to Trash`, { description: "Its link stops working. Restore it from Forms within 30 days." });
                         router.push("/forms");
                       },
-                      onError: (e) => toast.error(errorText(e, "Couldn't move the form to Trash")),
-                    })
-                  }
+                      onError: (e) => t.error(e, "Couldn't move the form to Trash"),
+                    });
+                  }}
                 >
                   <Trash2 /> Move to Trash
                 </DropdownMenuItem>

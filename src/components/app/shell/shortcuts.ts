@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { get, post, put } from "@/lib/client/api";
+import { api, get, put } from "@/lib/client/api";
 
 export type ShortcutKind = "project" | "space" | "form" | "board";
 type Mark = { kind: ShortcutKind; id: string; at: string };
@@ -67,7 +67,7 @@ export function useTrackRecent(target: { kind: ShortcutKind; id: string } | null
       s ? { ...s, recent: [{ ...target, at: new Date().toISOString() }, ...s.recent.filter((m) => !(m.kind === target.kind && m.id === target.id))] } : s,
     );
     // Refetch afterwards: a first load that started earlier would otherwise hide this visit.
-    post("/me/recent", target).then(() => qc.invalidateQueries({ queryKey: shortcutsKey }), () => {});
+    api("/me/recent", { method: "POST", body: target, quiet: true }).then(() => qc.invalidateQueries({ queryKey: shortcutsKey }), () => {});
     // target is described by k
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [k, qc]);

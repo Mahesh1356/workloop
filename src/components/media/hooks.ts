@@ -93,6 +93,7 @@ export function useUnlinkMedia() {
   const invalidate = useInvalidateMedia();
   return useMutation({
     mutationFn: ({ id, linkId }: { id: string; linkId: string }) => api(`/media/${id}/links/${linkId}`, { method: "DELETE" }),
+    meta: { busy: "Unlinking the file…" },
     onSettled: invalidate,
     onError: (e: Error) => toast.error(errorText(e, "Couldn't unlink the file")),
   });

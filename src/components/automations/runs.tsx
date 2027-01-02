@@ -1,12 +1,13 @@
 "use client";
 
+import { PendingButton } from "@/components/common/pending-button";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 import { Check, CircleDashed, Clock, Loader2, RotateCcw, Square, X } from "lucide-react";
 import Link from "@/components/app/link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -140,14 +141,14 @@ function RunDetail({ runId, flowId, projectKey, canManage }: { runId: string; fl
             <span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()}</span>
           </div>
           {canManage && r.status === "failed" ? (
-            <Button size="xs" variant="outline" onClick={() => act.mutate({ runId, action: "retry" })}>
+            <PendingButton size="xs" variant="outline" pending={act.isPending && act.variables?.action === "retry"} disabled={act.isPending} onClick={() => act.mutate({ runId, action: "retry" })}>
               <RotateCcw /> Retry
-            </Button>
+            </PendingButton>
           ) : null}
           {canManage && (r.status === "waiting" || r.status === "queued") ? (
-            <Button size="xs" variant="outline" onClick={() => act.mutate({ runId, action: "cancel" })}>
+            <PendingButton size="xs" variant="outline" pending={act.isPending && act.variables?.action === "cancel"} disabled={act.isPending} onClick={() => act.mutate({ runId, action: "cancel" })}>
               <Square /> Cancel
-            </Button>
+            </PendingButton>
           ) : null}
         </div>
         {r.error ? (

@@ -2,7 +2,7 @@ import "server-only";
 import type { Db } from "@/lib/server/supabase";
 import { badRequest, fromDbError } from "@/lib/api/errors";
 import { checkWql, type CheckedClause, type CheckedQuery } from "@/lib/shared/wql/check";
-import { WqlError, type Node, type Value } from "@/lib/shared/wql/parse";
+import { WqlError, type Clause, type Node, type Value } from "@/lib/shared/wql/parse";
 import { resolveTime } from "@/lib/shared/wql/time";
 
 /**
@@ -105,6 +105,24 @@ const TICKET_ORDER: Record<string, string[]> = {
 const OTHER_COL: Record<string, string> = { created: "created_at", updated: "updated_at", creator: "created_by", editor: "updated_by", title: "title" };
 
 /** Parse, check and compile. Mistakes become a 400 with the place of the wrong word. */
+/**
+ * The projects the query is limited to, when its top level says "project = X" (or IN), so
+ * status, type, label and other names are only looked up in those projects. In a workspace
+ * with hundreds of projects, looking them up everywhere sends thousands of ids.
+ */
+async function projectScope(db: Db, where: Node | null, given?: string[]): Promise<string[] | undefined> {
+  const top = !where ? [] : where.type === "and" ? where.items : [where];
+  const wanted = top
+    .filter((n): n is Clause => n.type === "clause" && n.field.toLowerCase() === "project" && (n.op === "=" || n.op === "in"))
+    .map((c) => c.values.filter((v) => v.kind === "text").map((v) => String(v.value).toLowerCase()));
+  if (!wanted.length) return given;
+  const { data } = await db.from("projects").select("id, key, name");
+  let ids = (data ?? []).filter((p) => wanted.every((w) => w.includes(String(p.key).toLowerCase()) || w.includes(String(p.name).toLowerCase()))).map((p) => p.id as string);
+  if (given?.length) ids = ids.filter((id) => given.includes(id));
+  // No match: keep the names lookup as it was, so the query still says what it can't find.
+  return ids.length ? ids : given;
+}
+
 export async function compileWql(db: Db, src: string, ctx: WqlContext): Promise<Compiled> {
   let checked: CheckedQuery;
   try {
@@ -113,7 +131,7 @@ export async function compileWql(db: Db, src: string, ctx: WqlContext): Promise<
     if (e instanceof WqlError) throw badRequest(e.message, { field: "wql", start: e.pos.start, end: e.pos.end });
     throw e;
   }
-  const names = new Names(db, ctx.projectIds);
+  const names = new Names(db, await projectScope(db, checked.where, ctx.projectIds));
   try {
     const filter = checked.where ? await node(checked.where) : null;
     const order = checked.order.flatMap((o) =>

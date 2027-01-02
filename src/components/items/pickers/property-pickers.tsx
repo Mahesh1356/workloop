@@ -1,5 +1,7 @@
 "use client";
 
+import { ButtonSpinner } from "@/components/common/pending-button";
+
 import { ChevronDown, CircleDashed, Hash, Plus, Tag, Timer, UserRound } from "lucide-react";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { PRIORITY_META, PriorityIcon, StatusIcon, TypeIcon, usePriorityName } from "@/components/common/item-meta";
@@ -175,14 +177,17 @@ export function LabelsPicker({ meta, value, onChange, projectKey, ...c }: Common
             <CommandItem
               forceMount
               value={`__create__${search}`}
+              disabled={createLabel.isPending}
               onSelect={async () => {
-                const r = await createLabel.mutateAsync(search.trim());
+                if (createLabel.isPending) return;
+                const r = await createLabel.mutateAsync(search.trim()).catch(() => null);
+                if (!r) return;
                 onChange([...value, r.label.id]);
                 close();
               }}
             >
-              <Plus />
-              Create label “{search.trim()}”
+              {createLabel.isPending ? <ButtonSpinner /> : <Plus />}
+              {createLabel.isPending ? "Creating label…" : <>Create label “{search.trim()}”</>}
             </CommandItem>
           </CommandGroup>
         ) : null

@@ -1,5 +1,7 @@
 "use client";
 
+import { ButtonSpinner } from "@/components/common/pending-button";
+
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -590,8 +592,8 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
           <Button size="xs" variant="outline" onClick={() => setShowDraft((v) => !v)}>{showDraft ? "Show current" : "Preview"}</Button>
           {canManage ? (
             <>
-              <Button size="xs" onClick={() => draft.mutate({ action: "use", version: flow.version }, { onSuccess: () => { setShowDraft(false); setBaseVersion(null); } })}>Use this version</Button>
-              <Button size="xs" variant="ghost" onClick={() => draft.mutate({ action: "discard", version: flow.version }, { onSuccess: () => setShowDraft(false) })}>Discard</Button>
+              <Button size="xs" disabled={draft.isPending} aria-busy={draft.isPending && draft.variables?.action === "use" || undefined} onClick={() => draft.mutate({ action: "use", version: flow.version }, { onSuccess: () => { setShowDraft(false); setBaseVersion(null); } })}>{draft.isPending && draft.variables?.action === "use" ? <ButtonSpinner /> : null}Use this version</Button>
+              <Button size="xs" variant="ghost" disabled={draft.isPending} onClick={() => draft.mutate({ action: "discard", version: flow.version }, { onSuccess: () => setShowDraft(false) })}>{draft.isPending && draft.variables?.action === "discard" ? <ButtonSpinner /> : null}Discard</Button>
             </>
           ) : null}
         </Banner>

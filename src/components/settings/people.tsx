@@ -98,6 +98,7 @@ function PeopleList() {
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: sk.people }), qc.invalidateQueries({ queryKey: qk.people }), qc.invalidateQueries({ queryKey: qk.me })]);
   const update = useMutation({
     mutationFn: ({ p, body }: { p: AdminPerson; body: { role_id?: string; deactivated?: boolean } }) => patch(`/admin/people/${p.user_id}`, { version: p.version, ...body }),
+    meta: { busy: (v: { p: AdminPerson; body: { role_id?: string; deactivated?: boolean } }) => (v.body.deactivated === false ? `Letting ${v.p.display_name} sign in again…` : v.body.deactivated ? `Deactivating ${v.p.display_name}…` : undefined) },
     onSuccess: (_d, { p, body }) => {
       toast.success(body.role_id ? `${p.display_name} is now ${roleName(body.role_id) ?? "on a new role"}` : body.deactivated ? `${p.display_name} was deactivated` : `${p.display_name} can sign in again`);
       void qc.invalidateQueries({ queryKey: rolesKey });

@@ -108,7 +108,7 @@ export function useCreateFlow(key: string) {
   return useMutation({
     mutationFn: (b: { name: string; description?: string; graph: FlowGraph }) => post<{ flow: Flow; webhook_token: string | null }>(`/projects/${encodeURIComponent(key)}/automations`, b),
     onSuccess: () => invalidateKeys(qc, automationKeys.list(key)),
-    meta: { toast: { error: "Couldn't create the flow" } },
+    meta: { toast: { loading: "Creating the flow…", error: "Couldn't create the flow" } },
   });
 }
 
@@ -139,7 +139,7 @@ export function useDraftAction(id: string) {
   return useMutation({
     mutationFn: (b: { action: "use" | "discard"; version: number }) => post<{ flow: Flow }>(`/automations/${id}/draft`, b),
     onSuccess: () => invalidateKeys(qc, automationKeys.one(id)),
-    meta: { toast: { success: (_d: unknown, v: { action: string }) => (v.action === "use" ? "Using the new version" : "Draft discarded"), error: "Couldn't change the draft" } },
+    meta: { toast: { loading: (v: { action: string }) => (v.action === "use" ? "Switching to the new version…" : "Discarding the draft…"), success: (_d: unknown, v: { action: string }) => (v.action === "use" ? "Using the new version" : "Draft discarded"), error: "Couldn't change the draft" } },
   });
 }
 
@@ -148,7 +148,7 @@ export function useDeleteFlow(key: string) {
   return useMutation({
     mutationFn: (id: string) => del(`/automations/${id}`),
     onSuccess: () => invalidateKeys(qc, automationKeys.list(key)),
-    meta: { toast: { success: "Flow deleted", error: "Couldn't delete the flow" } },
+    meta: { toast: { loading: "Deleting the flow…", success: "Flow deleted", error: "Couldn't delete the flow" } },
   });
 }
 
@@ -163,7 +163,7 @@ export function useRunAction(flowId: string) {
   return useMutation({
     mutationFn: (b: { runId: string; action: "retry" | "cancel" }) => post(`/automations/runs/${b.runId}`, { action: b.action }),
     onSuccess: (_d, v) => invalidateKeys(qc, automationKeys.runs(flowId), automationKeys.run(v.runId), automationKeys.one(flowId)),
-    meta: { toast: { success: (_d: unknown, v: { action: string }) => (v.action === "retry" ? "Retrying" : "Run cancelled"), error: "Couldn't change the run" } },
+    meta: { toast: { loading: (v: { action: string }) => (v.action === "retry" ? "Retrying the run…" : "Cancelling the run…"), success: (_d: unknown, v: { action: string }) => (v.action === "retry" ? "Retrying" : "Run cancelled"), error: "Couldn't change the run" } },
   });
 }
 
@@ -172,12 +172,12 @@ export function usePauseProject(key: string) {
   return useMutation({
     mutationFn: (paused: boolean) => patch<{ paused: boolean }>(`/projects/${encodeURIComponent(key)}/automations/settings`, { paused }),
     onSuccess: () => invalidateKeys(qc, automationKeys.list(key)),
-    meta: { toast: { success: (d: { paused: boolean }) => (d.paused ? "All flows paused" : "Flows running again"), error: "Couldn't change it" } },
+    meta: { toast: { loading: (v: boolean) => (v ? "Pausing every flow…" : "Starting flows again…"), success: (d: { paused: boolean }) => (d.paused ? "All flows paused" : "Flows running again"), error: "Couldn't change it" } },
   });
 }
 
 export function useNewHookAddress(id: string) {
-  return useMutation({ mutationFn: () => post<{ token: string; url: string }>(`/automations/${id}/webhook`, {}), meta: { toast: { error: "Couldn't make a new address" } } });
+  return useMutation({ mutationFn: () => post<{ token: string; url: string }>(`/automations/${id}/webhook`, {}), meta: { toast: { loading: "Making a new webhook address…", error: "Couldn't make a new address" } } });
 }
 
 export function useSaveAsTemplate(id: string) {
@@ -185,7 +185,7 @@ export function useSaveAsTemplate(id: string) {
   return useMutation({
     mutationFn: (b: { name?: string; description?: string }) => post(`/automations/${id}/template`, b),
     onSuccess: () => invalidateKeys(qc, automationKeys.templates),
-    meta: { toast: { success: "Saved as a template", error: "Couldn't save the template" } },
+    meta: { toast: { loading: "Saving as a template…", success: "Saved as a template", error: "Couldn't save the template" } },
   });
 }
 

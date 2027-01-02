@@ -144,7 +144,15 @@ export type MutationToast = {
 
 declare module "@tanstack/react-query" {
   interface Register {
-    mutationMeta: { toast?: MutationToast } & Record<string, unknown>;
+    mutationMeta: {
+      toast?: MutationToast;
+      /**
+       * For a mutation that shows its own success and error: a "working on it" toast shown
+       * only while it's slow, then closed. Use it where the control that started it
+       * disappears (a menu item), so the person still sees that something is happening.
+       */
+      busy?: string | ((vars: never) => string | undefined);
+    } & Record<string, unknown>;
   }
 }
 
@@ -155,14 +163,29 @@ function metaToast(m: Mutation<unknown, unknown, unknown, unknown>): MutationToa
   return (m.options.meta as { toast?: MutationToast } | undefined)?.toast;
 }
 
+function metaBusy(m: Mutation<unknown, unknown, unknown, unknown>, vars: unknown): string | undefined {
+  const b = (m.options.meta as { busy?: string | AnyFn } | undefined)?.busy;
+  return (typeof b === "function" ? (b as AnyFn)(vars) : b) || undefined;
+}
+const busyHandles = new Map<number, ActionToastHandle>();
+
 /** MutationCache that shows the toast described in a mutation's `meta.toast`. */
 export function mutationToastCache() {
   return new MutationCache({
     onMutate: (vars, m) => {
-      const t = metaToast(m as Mutation<unknown, unknown, unknown, unknown>);
-      if (!t) return;
+      const mm = m as Mutation<unknown, unknown, unknown, unknown>;
+      const t = metaToast(mm);
+      if (!t) {
+        const busy = metaBusy(mm, vars);
+        if (busy) busyHandles.set(m.mutationId, startActionToast(busy));
+        return;
+      }
       const loading = typeof t.loading === "function" ? (t.loading as AnyFn)(vars) : t.loading;
       handles.set(m.mutationId, startActionToast(loading || undefined));
+    },
+    onSettled: (_d, _e, _v, _c, m) => {
+      busyHandles.get(m.mutationId)?.dismiss();
+      busyHandles.delete(m.mutationId);
     },
     onSuccess: (data, vars, _ctx, m) => {
       const t = metaToast(m as Mutation<unknown, unknown, unknown, unknown>);

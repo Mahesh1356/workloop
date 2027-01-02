@@ -14,8 +14,38 @@ export class ApiClientError extends Error {
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
+/*
+ * Writes in flight (anything but GET), so the app can show that it's working on an
+ * action even where a button doesn't have its own spinner (see ActivityBar).
+ */
+let writes = 0;
+const writeListeners = new Set<() => void>();
+function bumpWrites(by: number) {
+  writes = Math.max(0, writes + by);
+  for (const l of writeListeners) l();
+}
+export function writesInFlight() {
+  return writes;
+}
+export function subscribeWrites(l: () => void) {
+  writeListeners.add(l);
+  return () => {
+    writeListeners.delete(l);
+  };
+}
+
 /** Browser -> our API only. Cookies carry the session; JS never sees a Supabase key. */
-export async function api<T = unknown>(path: string, opts: { method?: Method; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+export async function api<T = unknown>(path: string, opts: { method?: Method; body?: unknown; signal?: AbortSignal; /** Don't count it as an action the user is waiting on (autosave, read receipts). */ quiet?: boolean } = {}): Promise<T> {
+  const counted = (opts.method ?? "GET") !== "GET" && !opts.quiet;
+  if (counted) bumpWrites(1);
+  try {
+    return await request<T>(path, opts);
+  } finally {
+    if (counted) bumpWrites(-1);
+  }
+}
+
+async function request<T>(path: string, opts: { method?: Method; body?: unknown; signal?: AbortSignal }): Promise<T> {
   const url = path.startsWith("/api/") ? path : `/api/v1${path.startsWith("/") ? "" : "/"}${path}`;
   let res: Response;
   try {

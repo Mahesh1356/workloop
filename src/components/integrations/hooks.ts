@@ -62,6 +62,7 @@ export function useDeleteConnection(projectKey: string) {
 export function useRotateSecret() {
   return useMutation({
     mutationFn: (id: string) => post<{ secret: string }>(`/integrations/github/connections/${id}/secret`),
+    meta: { busy: "Making a new secret…" },
     onSuccess: () => toast.success("New secret generated"),
     onError: (e: Error) => toast.error(errorText(e, "Couldn't generate a new secret")),
   });

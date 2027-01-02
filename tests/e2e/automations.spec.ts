@@ -18,6 +18,7 @@ test("automations: template gallery, then undo and redo in the builder", async (
   await page.getByRole("button", { name: "Templates" }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Start from a template" })).toBeVisible();
+  await expect(dialog.getByTestId("template-card").first()).toBeVisible();
   expect(await dialog.getByTestId("template-card").count()).toBeGreaterThan(5);
 
   // Search and group filters narrow the gallery.

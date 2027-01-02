@@ -1,5 +1,7 @@
 "use client";
 
+import { ButtonSpinner } from "@/components/common/pending-button";
+
 import { useState, type ReactNode } from "react";
 import { ChevronRight, ExternalLink, GitBranch, GitCommitHorizontal, GitMerge, GitPullRequest, GitPullRequestClosed, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
@@ -156,7 +158,7 @@ function DevelopmentSheet({ itemId, itemKey, title, prUrl, canEdit, onSavePrUrl,
                   const list = prs.filter((p) => (p.state ?? "open") === s);
                   return list.length ? (
                     <Group key={s} title={STATE[s].label} count={list.length}>
-                      <ByRepo refs={list} render={(r) => <PrRow key={r.id} r={r} canEdit={canEdit} onUnlink={() => onUnlink(r)} />} />
+                      <ByRepo refs={list} render={(r) => <PrRow key={r.id} r={r} canEdit={canEdit} pending={unlink.isPending && unlink.variables === r.id} onUnlink={() => onUnlink(r)} />} />
                     </Group>
                   ) : null;
                 })}
@@ -179,7 +181,7 @@ function DevelopmentSheet({ itemId, itemKey, title, prUrl, canEdit, onSavePrUrl,
                   <ByRepo
                     refs={branches}
                     render={(r) => (
-                      <RefRow key={r.id} r={r} icon={<GitBranch className="size-4 text-muted-foreground" />} canEdit={canEdit} onUnlink={() => onUnlink(r)}>
+                      <RefRow key={r.id} r={r} icon={<GitBranch className="size-4 text-muted-foreground" />} canEdit={canEdit} pending={unlink.isPending && unlink.variables === r.id} onUnlink={() => onUnlink(r)}>
                         <span className="font-mono text-xs">{r.title}</span>
                         {r.state === "closed" ? <span className="ml-1.5 text-xs text-muted-foreground">deleted</span> : null}
                       </RefRow>
@@ -197,7 +199,7 @@ function DevelopmentSheet({ itemId, itemKey, title, prUrl, canEdit, onSavePrUrl,
                       <ByRepo
                         refs={list}
                         render={(r) => (
-                          <RefRow key={r.id} r={r} icon={<GitCommitHorizontal className="size-4 text-muted-foreground" />} canEdit={canEdit} onUnlink={() => onUnlink(r)}>
+                          <RefRow key={r.id} r={r} icon={<GitCommitHorizontal className="size-4 text-muted-foreground" />} canEdit={canEdit} pending={unlink.isPending && unlink.variables === r.id} onUnlink={() => onUnlink(r)}>
                             <code className="mr-1.5 text-2xs text-muted-foreground">{r.sha?.slice(0, 7)}</code>
                             {r.title}
                           </RefRow>
@@ -293,10 +295,10 @@ function PrLinkField({ value, disabled, onSave }: { value: string | null; disabl
   );
 }
 
-function PrRow({ r, canEdit, onUnlink }: { r: GitRef; canEdit: boolean; onUnlink: () => void }) {
+function PrRow({ r, canEdit, onUnlink, pending }: { r: GitRef; canEdit: boolean; onUnlink: () => void; pending?: boolean }) {
   const st = STATE[r.state ?? "open"];
   return (
-    <RefRow r={r} canEdit={canEdit} onUnlink={onUnlink} icon={<st.icon className={cn("size-4", st.text)} />}
+    <RefRow r={r} canEdit={canEdit} pending={pending} onUnlink={onUnlink} icon={<st.icon className={cn("size-4", st.text)} />}
       badge={<span className={cn("inline-flex h-5 shrink-0 items-center rounded-full border px-1.5 text-2xs font-medium", st.pill)}>{st.label}</span>}>
       <span className="mr-1 text-muted-foreground">#{r.number}</span>
       {r.title}
@@ -304,7 +306,7 @@ function PrRow({ r, canEdit, onUnlink }: { r: GitRef; canEdit: boolean; onUnlink
   );
 }
 
-function RefRow({ r, icon, badge, children, canEdit, onUnlink }: { r: GitRef; icon: ReactNode; badge?: ReactNode; children: ReactNode; canEdit: boolean; onUnlink: () => void }) {
+function RefRow({ r, icon, badge, children, canEdit, onUnlink, pending }: { r: GitRef; icon: ReactNode; badge?: ReactNode; children: ReactNode; canEdit: boolean; onUnlink: () => void; pending?: boolean }) {
   const body = <span className="line-clamp-2 min-w-0 break-words">{children}</span>;
   return (
     <li className="group flex items-start gap-2.5 px-3 py-2.5 text-ui">
@@ -324,8 +326,8 @@ function RefRow({ r, icon, badge, children, canEdit, onUnlink }: { r: GitRef; ic
       {canEdit ? (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button size="icon" variant="ghost" className="size-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-60" aria-label="Unlink" onClick={onUnlink}>
-              <X className="size-3.5" />
+            <Button size="icon" variant="ghost" className={cn("size-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-60", pending && "opacity-100")} aria-label="Unlink" disabled={pending} aria-busy={pending || undefined} onClick={onUnlink}>
+              {pending ? <ButtonSpinner className="size-3.5" /> : <X className="size-3.5" />}
             </Button>
           </TooltipTrigger>
           <TooltipContent>Unlink from this ticket</TooltipContent>
