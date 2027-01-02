@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOrigin } from "@/lib/client/site-url";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -99,7 +100,7 @@ export function ShareMenu({ detail }: { detail: DocDetail }) {
     onError: (e) => toast.error(errorText(e, "Couldn't turn off the public link")),
   });
 
-  const internal = typeof window !== "undefined" ? `${window.location.origin}/docs/${detail.doc.space_id}/${docId}` : "";
+  const internal = `${siteOrigin()}/docs/${detail.doc.space_id}/${docId}`;
   const busy = enable.isPending || disable.isPending;
 
   return (

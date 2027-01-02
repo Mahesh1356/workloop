@@ -90,7 +90,9 @@ export const GET = route({ allowAal1: true }, async ({ db, user }) => {
     },
     /** Workspace permissions from the person's role (see src/lib/shared/permissions.ts). */
     permissions: permissions ?? [],
-    /** Admins only: where links point, so the app can offer to update it after a move to a new address. */
+    /** Where Workloop's links point (the custom domain when there is one), for links people copy or share. */
+    site_url: (await siteInfo()).url ?? null,
+    /** Admins only: where links point and what set it, so the app can offer to update it after a move to a new address. */
     ...(user.role === "owner" || user.role === "admin" ? { site: await siteInfo() } : {}),
   };
 });

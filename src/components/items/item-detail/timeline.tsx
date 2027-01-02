@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOrigin } from "@/lib/client/site-url";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export function Timeline({ detail, meta, canModerate, canComment, onOpen }: { de
   const { item } = detail;
   const { data: people } = usePeople();
   const m = useCommentMutations(item.project_key, item.number, item.id);
-  const ticketUrl = typeof window !== "undefined" ? `${window.location.origin}/p/${item.project_key}/items/${item.number}` : "";
+  const ticketUrl = `${siteOrigin()}/p/${item.project_key}/items/${item.number}`;
   // Images in comments are stored as the ticket's attachments, like images in the description.
   const uploadImage = async (file: File) => {
     const up = await uploadFile(file, { workItemId: item.id });

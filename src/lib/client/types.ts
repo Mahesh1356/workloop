@@ -25,6 +25,8 @@ export type Me = {
   unreadNotifications: number;
   /** Workspace permissions from the person's role. */
   permissions: string[];
+  /** Where Workloop's links point: the custom domain when there is one; null means "the address you're on". */
+  site_url?: string | null;
   /** Admins only: where Workloop's links point, and what set it. */
   site?: { url?: string; source: "env" | "vercel" | "saved" | "none" };
 };

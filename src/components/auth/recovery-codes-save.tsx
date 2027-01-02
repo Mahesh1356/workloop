@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOrigin } from "@/lib/client/site-url";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Copy, Download, Loader2, Printer } from "lucide-react";
@@ -43,7 +44,7 @@ export function RecoveryCodesSave({
   const [saved, setSaved] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const checkId = useId();
-  const text = recoveryCodesText(codes, typeof window === "undefined" ? "" : window.location.origin);
+  const text = recoveryCodesText(codes, siteOrigin());
 
   const copy = () =>
     navigator.clipboard.writeText(text).then(

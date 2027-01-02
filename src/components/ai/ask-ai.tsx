@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOrigin } from "@/lib/client/site-url";
 import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
@@ -83,7 +84,7 @@ export function AskAiButton() {
   const hidden = useStored(HIDE_KEY, "") === "1";
   const ctx = pageContext(pathname);
   if (hidden || me?.user.workspace_role === "guest") return null;
-  const site = typeof window === "undefined" ? "" : window.location.origin;
+  const site = siteOrigin();
   const prompt = buildPrompt(text, ctx, site);
   const ready = text.trim().length > 2;
 

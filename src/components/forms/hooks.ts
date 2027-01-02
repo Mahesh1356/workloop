@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOrigin } from "@/lib/client/site-url";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, del, get, post } from "@/lib/client/api";
 import type { Form, FormResponse, FormSource_, FormSummary, FormSummaryRow } from "./types";
@@ -142,5 +143,5 @@ export function useProjectForms(key: string | undefined) {
 }
 
 export function formLink(slug: string) {
-  return typeof window !== "undefined" ? `${window.location.origin}/f/${slug}` : `/f/${slug}`;
+  return `${siteOrigin()}/f/${slug}`;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOrigin } from "@/lib/client/site-url";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Check, Copy } from "lucide-react";
@@ -16,7 +17,7 @@ export type Token = { id: string; name: string; prefix: string; scopes: ("read" 
 export const TOKEN_PLACEHOLDER = "YOUR_WORKLOOP_TOKEN";
 
 export function serverUrl() {
-  return typeof window === "undefined" ? "/api/mcp" : `${window.location.origin}/api/mcp`;
+  return `${siteOrigin()}/api/mcp`;
 }
 
 export function useCopy() {

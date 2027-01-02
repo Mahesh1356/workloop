@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOrigin } from "@/lib/client/site-url";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/app/link";
 import { useRouter } from "next/navigation";
@@ -325,7 +326,7 @@ function TreeRow({
                 <DropdownMenuItem onSelect={onAddChild}><FilePlus2 /> Add sub-page</DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() => {
-                    void navigator.clipboard.writeText(`${window.location.origin}${href}`);
+                    void navigator.clipboard.writeText(`${siteOrigin()}${href}`);
                     toast.success("Link copied");
                   }}
                 >

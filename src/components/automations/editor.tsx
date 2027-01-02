@@ -1,6 +1,7 @@
 "use client";
 
 
+import { siteOrigin } from "@/lib/client/site-url";
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -498,7 +499,7 @@ function EditorInner({ flowId, projectKey }: { flowId: string; projectKey: strin
 
   const selNode = shown.nodes.find((n) => n.id === selected) ?? null;
   const trig = triggerOf(shown);
-  const hookUrl = newHook ? `${typeof window !== "undefined" ? window.location.origin : ""}/api/v1/automations/hooks/${newHook}` : null;
+  const hookUrl = newHook ? `${siteOrigin()}/api/v1/automations/hooks/${newHook}` : null;
   const allProblems = [...problems, ...serverProblems.filter((p) => !problems.some((q) => q.message === p.message))];
 
   return (

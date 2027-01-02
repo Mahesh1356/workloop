@@ -22,6 +22,19 @@ describe("site address", () => {
     expect((await member.api.get("/me")).body.site).toBeUndefined();
   });
 
+  it("tells everyone the address to put in links they copy or share", async () => {
+    const mine = (await owner.api.get("/me")).body;
+    expect((await member.api.get("/me")).body.site_url).toBe(mine.site.url ?? null);
+    // Where the address comes from a saved setting (not APP_URL or Vercel), a new one reaches everyone.
+    if (mine.site.source === "saved" || mine.site.source === "none") {
+      const s = (await owner.api.get("/settings")).body.settings;
+      const ok = await owner.api.patch("/settings", { version: s.version, site_url: "https://work.example.org" });
+      expect(ok.status).toBe(200);
+      expect((await member.api.get("/me")).body.site_url).toBe("https://work.example.org");
+      await owner.api.patch("/settings", { version: ok.body.settings.version, site_url: before });
+    }
+  });
+
   it("saves only the origin, and refuses what isn't an address", async () => {
     const s = (await owner.api.get("/settings")).body.settings;
     const ok = await owner.api.patch("/settings", { version: s.version, site_url: "https://pm.example.org/projects?x=1" });

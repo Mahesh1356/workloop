@@ -124,6 +124,23 @@ export function SiteAddressSection({ s }: { s: WorkspaceSettings }) {
             </div>
           )}
         </FieldRow>
+        {site.url ? (
+          <details className="group -mt-1 mb-3 rounded-lg border bg-muted/40 px-3 py-2 text-ui text-muted-foreground">
+            <summary className="cursor-pointer font-medium text-foreground">Changed the address, or added a custom domain?</summary>
+            <p className="mt-1.5">
+              Links Workloop makes from now on use <span className="font-mono">{site.url}</span>: invites, emails, notifications, ticket and doc links, form links, flow webhook
+              addresses and the AI connection address. Apps you set up earlier keep the address you gave them. The old address keeps working as long as your host still serves it
+              (on Vercel, the <span className="font-mono">vercel.app</span> address does unless you set it to redirect), but it&apos;s best to update these to the new one:
+            </p>
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+              <li>GitHub and Bitbucket webhooks (Integrations shows the new address to paste)</li>
+              <li>Slack, Teams and Intercom apps (Settings › Chat apps shows the new request address; download the Teams package again)</li>
+              <li>AI apps connected to Workloop: connect them again with the address on Settings › AI connection</li>
+              <li>Other tools that call a flow&apos;s incoming webhook</li>
+            </ul>
+            <p className="mt-1.5">A webhook that gets a redirect usually doesn&apos;t follow it, so update those before turning on a redirect.</p>
+          </details>
+        ) : null}
       </div>
       {!fixed ? (
         <div className="flex justify-end gap-2 border-t px-4 py-3 md:px-5">

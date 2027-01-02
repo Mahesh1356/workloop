@@ -3,6 +3,7 @@
 import { useQuery, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { get } from "./api";
 import type { Me, PersonLite, ProjectSummary, SpaceSummary } from "./types";
+import { setSiteUrl, siteOrigin } from "./site-url";
 
 export const qk = {
   me: ["me"] as const,
@@ -13,7 +14,26 @@ export const qk = {
 };
 
 export function useMe() {
-  return useQuery({ queryKey: qk.me, queryFn: ({ signal }) => get<Me>("/me", signal), staleTime: 60_000 });
+  return useQuery({
+    queryKey: qk.me,
+    queryFn: ({ signal }) =>
+      get<Me>("/me", signal).then((me) => {
+        setSiteUrl(me.site_url);
+        return me;
+      }),
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * The address to put in links people copy or share (ticket and doc links, form links, webhook and
+ * AI connection addresses): the workspace's site address, such as a custom domain, or else the
+ * address this page is open on.
+ */
+export function useSiteUrl(): string {
+  const { data } = useMe();
+  if (data?.site_url) return data.site_url.replace(/\/+$/, "");
+  return siteOrigin();
 }
 
 export function useProjects() {

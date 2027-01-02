@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOrigin } from "@/lib/client/site-url";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "@/components/app/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -345,7 +346,7 @@ function DocScreen({ detail }: { detail: DocDetail }) {
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuItem
               onSelect={() => {
-                void navigator.clipboard.writeText(`${window.location.origin}/docs/${spaceId}/${docId}`);
+                void navigator.clipboard.writeText(`${siteOrigin()}/docs/${spaceId}/${docId}`);
                 toast.success("Link copied");
               }}
             >

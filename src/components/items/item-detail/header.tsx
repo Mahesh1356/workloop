@@ -1,5 +1,6 @@
 "use client";
 
+import { siteOrigin } from "@/lib/client/site-url";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/app/link";
 import { ChevronRight, Copy, Eye, EyeOff, Link as LinkIcon, Maximize2, MoreHorizontal, Trash2, Undo2, X } from "lucide-react";
@@ -22,7 +23,7 @@ export function DetailHeader({ detail, meta, mode, onClose, onOpen }: { detail: 
   const { item, parent, project } = detail;
   const watch = useWatch(item.project_key, item.number, item.id);
   const trash = useTrashItem();
-  const url = typeof window !== "undefined" ? `${window.location.origin}/p/${item.project_key}/items/${item.number}` : "";
+  const url = `${siteOrigin()}/p/${item.project_key}/items/${item.number}`;
   const copy = (text: string, what: string) => {
     navigator.clipboard?.writeText(text).then(
       () => toast.success(`${what} copied`),

@@ -1,4 +1,5 @@
 import { NextResponse, after, connection, type NextRequest } from "next/server";
+import { appUrl } from "@/lib/server/app-url";
 import { resolveBearer, McpAuthError, type McpAuth } from "@/lib/server/mcp-auth";
 import { mcpChallenge, resourceFor, OAUTH_CORS } from "@/lib/server/oauth";
 import { callTool, listTools, ToolError } from "@/lib/server/mcp-tools";
@@ -46,7 +47,7 @@ function rpcError(id: Msg["id"], code: number, message: string) {
   return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
 }
 
-async function handle(msg: Msg, auth: McpAuth, origin: string) {
+async function handle(msg: Msg, auth: McpAuth, origin: string, site: string) {
   const id = msg.id;
   switch (msg.method) {
     case "initialize": {
@@ -58,7 +59,7 @@ async function handle(msg: Msg, auth: McpAuth, origin: string) {
         result: {
           protocolVersion: version,
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "workloop", title: "Workloop", version: pkg.version, ...(version === "2025-11-25" ? brandInfo(origin) : {}) },
+          serverInfo: { name: "workloop", title: "Workloop", version: pkg.version, ...(version === "2025-11-25" ? brandInfo(site) : {}) },
           instructions: INSTRUCTIONS,
         },
       };
@@ -113,6 +114,8 @@ export async function POST(req: NextRequest) {
   if (!msgs.length || msgs.length > 20) return NextResponse.json(rpcError(null, -32600, "Send 1 to 20 messages"), { status: 400 });
 
   const origin = req.nextUrl.origin;
+  // The site address (a custom domain, when there is one) for the links AI apps show; tools call back on this request's own address.
+  const site = (await appUrl()) ?? origin;
   const answers = [];
   for (const m of msgs) {
     if (!m || typeof m !== "object" || m.jsonrpc !== "2.0" || typeof m.method !== "string") {
@@ -120,7 +123,7 @@ export async function POST(req: NextRequest) {
       continue;
     }
     if (m.id === undefined || m.id === null) continue; // notifications (e.g. notifications/initialized) get no answer
-    answers.push(await handle(m, auth, origin));
+    answers.push(await handle(m, auth, origin, site));
   }
   // Usage statistics (WL-55): which AI app, which tools. Counts only, after the work is done.
   const tools = msgs.filter((m) => m?.method === "tools/call").map((m) => String(m.params?.name ?? ""));
