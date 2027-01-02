@@ -86,7 +86,7 @@ test("journey 4: drag a card across columns and reorder within a column; both su
   const todo = meta.statuses.find((s) => s.name === "To do")!.id;
   for (const title of ["Alpha card", "Bravo card", "Charlie card"]) await createItemViaApi(page, project.key, { title, status_id: todo });
 
-  // Wide enough that every 360 px column fits, so the board doesn't scroll sideways mid-drag.
+  // Wide enough that every 300 px column fits, so the board doesn't scroll sideways mid-drag.
   await page.setViewportSize({ width: 2200, height: 1000 });
   await page.goto(`/p/${project.key}/board`);
   const todoCol = column(page, "To do");

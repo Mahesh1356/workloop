@@ -29,7 +29,7 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - A new look for Integrations: apps grouped by kind, each with a soft coloured tile behind its logo, a clear Connected pill and the setup button in the card's footer. The same cards show on Settings › AI connection, Chat apps and Email. Every settings page now has its own coloured icon next to its title, and the links on Settings › About have coloured icons.
 - Every switch shows a small spinner in its knob while its change saves, and every button that's saving shows a spinner and can't be pressed twice. The line along the top stays too.
 - Boards open straight away with loading shimmers, and so do Search and the Automations pages.
-- Board columns share the board's width equally, between 360 and 480 px each; when they don't fit at 360 px the board scrolls sideways. The combined board does the same.
+- Board columns share the board's width equally, between 300 and 480 px each; when they don't fit at 300 px the board scrolls sideways. The combined board does the same.
 - The flow templates gallery no longer crashes when a template arrives without its list of steps (from an older server or an old saved template).
 - New flows, copies of a flow and flows made from a template open in the builder straight away, and the New flow button keeps spinning until they do.
 - **Import a template** into a flow that's already open (its **…** menu, or **Start from a template** on an empty canvas). When the flow has steps, choose to replace them or add the template's steps after the last one; nothing is saved until you press Save, and Undo takes it back.

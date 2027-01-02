@@ -324,8 +324,8 @@ export function CombinedBoard({ id }: { id: string }) {
             ) : null}
             <div
               className="grid w-full gap-3"
-              // Columns share the width equally, between 360 and 480 px; past that the board scrolls sideways.
-              style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(360px, 480px))`, minWidth: `calc(${columns.length} * 360px + ${Math.max(0, columns.length - 1)} * 0.75rem)` } as CSSProperties}
+              // Columns share the width equally, between 300 and 480 px; past that the board scrolls sideways.
+              style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(300px, 480px))`, minWidth: `calc(${columns.length} * 300px + ${Math.max(0, columns.length - 1)} * 0.75rem)` } as CSSProperties}
             >
               {columns.map((c) => {
                 const n = lanes.reduce((t, l) => t + (cells.get(cellId(l.id, c.id))?.length ?? 0), 0);
