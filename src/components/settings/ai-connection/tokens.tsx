@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { KeyRound, Plus, Trash2 } from "lucide-react";
+import { Bot, KeyRound, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,6 +45,8 @@ export function AiTokensSection() {
 
   return (
     <Section
+      icon={<Bot />}
+      tone="violet"
       title="AI connection"
       badge={access ? <StatusPill tone={!access.allowed ? "red" : access.read_only ? "blue" : "green"}>{!access.allowed ? "Off for you" : access.read_only ? "Read-only" : "On"}</StatusPill> : null}
       id="ai-connection"

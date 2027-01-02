@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BarChart3, Eye, ShieldCheck, ShieldOff } from "lucide-react";
+import { BarChart3, Eye, Send, ShieldCheck, ShieldOff } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,7 +44,7 @@ export function PrivacySettings() {
 
   return (
     <SettingsPage title="Privacy" description="What your workspace shares with the Workloop team.">
-      <Section title="Anonymous usage statistics" description="Helps the Workloop team see which features are used, so we know what to improve.">
+      <Section icon={<BarChart3 />} tone="orange" title="Anonymous usage statistics" description="Helps the Workloop team see which features are used, so we know what to improve.">
         {isLoading || !data ? (
           <div className="space-y-3 py-4">
             <Skeleton className="h-20 w-full" />
@@ -55,8 +55,8 @@ export function PrivacySettings() {
             <div className="rounded-xl border bg-background p-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 gap-3">
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                    <BarChart3 className="size-4" />
+                  <span className="wl-tile mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg [--tint:var(--tone-blue)]">
+                    <Send className="size-4" />
                   </span>
                   <div className="min-w-0">
                     <label htmlFor="privacy-usage" className="text-sm font-medium">
@@ -99,7 +99,7 @@ export function PrivacySettings() {
 
             <div className="rounded-xl border bg-background p-4">
               <p className="flex items-center gap-2 text-sm font-medium">
-                <ShieldOff className="size-4 text-muted-foreground" /> Never sent
+                <span className="wl-tile flex size-7 shrink-0 items-center justify-center rounded-lg [--tint:var(--tone-red)]"><ShieldOff className="size-3.5" /></span> Never sent
               </p>
               <ul className="mt-2 grid gap-1.5 text-xs text-muted-foreground">
                 {NEVER_SENT.map((t) => (

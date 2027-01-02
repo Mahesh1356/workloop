@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bug, ExternalLink, Heart, Mail, Scale, ShieldCheck, Star } from "lucide-react";
+import { BookOpen, Bug, ExternalLink, Heart, LifeBuoy, Lightbulb, Mail, Scale, ShieldCheck, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WorkloopMark } from "@/components/app/shell/app-sidebar";
 import { FeedbackForm } from "@/components/support/feedback-form";
@@ -53,11 +53,11 @@ export function AboutSettings() {
         </ul>
       </section>
 
-      <Section title="Suggest a feature" description="Tell us what would make Workloop better for your team.">
+      <Section icon={<Lightbulb />} tone="yellow" title="Suggest a feature" description="Tell us what would make Workloop better for your team.">
         <div className="py-4"><FeedbackForm /></div>
       </Section>
 
-      <Section title="Support" description="Questions about running Workloop? We read every email.">
+      <Section icon={<LifeBuoy />} tone="pink" title="Support" description="Questions about running Workloop? We read every email.">
         <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">Write to <span className="font-medium text-foreground">{SUPPORT_EMAIL}</span>. For security problems, please follow the security policy instead of opening a public issue.</p>
           <Button variant="outline" size="sm" asChild className="shrink-0">

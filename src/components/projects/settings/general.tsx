@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorText, startActionToast } from "@/lib/client/action-toast";
 import { ApiClientError } from "@/lib/client/api";
-import { Archive, CopyPlus, KeyRound, RotateCcw, Trash2 } from "lucide-react";
+import { AlignLeft, Archive, CopyPlus, Crown, Eye, Hash, KeyRound, Palette, RotateCcw, Timer, Trash2, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -87,25 +87,25 @@ function GeneralForm({ detail }: { detail: ProjectDetail }) {
         className="rounded-xl border bg-card"
       >
         <div className="divide-y px-4 md:px-6">
-          <FieldRow label="Name and look" hint="Shown in the sidebar, breadcrumbs and project lists." htmlFor="ps-name">
+          <FieldRow icon={<Palette />} tone="pink" label="Name and look" hint="Shown in the sidebar, breadcrumbs and project lists." htmlFor="ps-name">
             <div className="flex items-center gap-3">
               <IconColorPicker icon={look.icon} color={look.color} label={p.key} onChange={setLook} disabled={!admin} />
               <Input id="ps-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={!admin} aria-invalid={!name.trim()} />
             </div>
           </FieldRow>
-          <FieldRow label="Description" htmlFor="ps-desc">
+          <FieldRow icon={<AlignLeft />} tone="blue" label="Description" htmlFor="ps-desc">
             <Textarea id="ps-desc" rows={3} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} disabled={!admin} placeholder="What is this project about?" />
           </FieldRow>
-          <FieldRow label="Project lead" hint="The go-to person for this project.">
+          <FieldRow icon={<Crown />} tone="yellow" label="Project lead" hint="The go-to person for this project.">
             <PersonPicker people={people.filter((x) => x.workspace_role !== "guest")} value={leadId} onChange={setLeadId} disabled={!admin} allowNone placeholder="No lead" className="sm:max-w-sm" />
           </FieldRow>
-          <FieldRow label="Visibility">
+          <FieldRow icon={<Eye />} tone="violet" label="Visibility">
             <ChoiceCards value={visibility} onChange={setVisibility} options={VISIBILITY_OPTIONS} disabled={!admin} name="Visibility" />
           </FieldRow>
-          <FieldRow label="Method" hint="Switching to Kanban hides sprints; existing sprints are kept.">
+          <FieldRow icon={<Workflow />} tone="green" label="Method" hint="Switching to Kanban hides sprints; existing sprints are kept.">
             <ChoiceCards value={method} onChange={setMethod} options={METHOD_OPTIONS} disabled={!admin} name="Method" />
           </FieldRow>
-          <FieldRow label="Estimates" hint="Story points power velocity, burndown and capacity.">
+          <FieldRow icon={<Hash />} tone="cyan" label="Estimates" hint="Story points power velocity, burndown and capacity.">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">Estimate with</Label>
@@ -127,7 +127,7 @@ function GeneralForm({ detail }: { detail: ProjectDetail }) {
             </div>
           </FieldRow>
           {method === "scrum" ? (
-            <FieldRow label="Sprint length" hint="Default length for new sprints." htmlFor="ps-days">
+            <FieldRow icon={<Timer />} tone="orange" label="Sprint length" hint="Default length for new sprints." htmlFor="ps-days">
               <div className="flex items-center gap-2">
                 <Input id="ps-days" inputMode="numeric" className="w-24" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} disabled={!admin} aria-invalid={!daysOk} />
                 <span className="text-sm text-muted-foreground">days</span>

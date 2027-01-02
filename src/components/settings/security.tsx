@@ -3,7 +3,7 @@
 import Link from "@/components/app/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, KeyRound, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Hourglass, KeyRound, Lock, Server, ShieldAlert, ShieldCheck, Smartphone, Timer } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { PendingDot } from "@/components/common/pending";
@@ -41,7 +41,7 @@ export function SecuritySettings() {
 
   return (
     <SettingsPage title="Security" description="How people sign in to your workspace.">
-      <Section title="Two-step sign-in" description="A 6-digit code from an authenticator app, on top of the password.">
+      <Section icon={<Smartphone />} tone="green" title="Two-step sign-in" description="A 6-digit code from an authenticator app, on top of the password.">
         {!s || !me ? (
           <div className="space-y-3 py-4"><Skeleton className="h-24 w-full" /><Skeleton className="h-16 w-full" /></div>
         ) : (
@@ -80,7 +80,7 @@ export function SecuritySettings() {
             <div className="rounded-xl border bg-background p-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 gap-3">
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Lock className="size-4" /></span>
+                  <span className="wl-tile mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg [--tint:var(--tone-violet)]"><Lock className="size-4" /></span>
                   <div className="min-w-0">
                     <label htmlFor="sec-mfa" className="text-sm font-medium">Require two-step sign-in for everyone</label>
                     <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
@@ -105,16 +105,16 @@ export function SecuritySettings() {
         )}
       </Section>
 
-      <Section title="Passwords and sessions" description="Built-in protections that are always on.">
+      <Section icon={<KeyRound />} tone="blue" title="Passwords and sessions" description="Built-in protections that are always on.">
         <ul className="divide-y text-sm">
-          {[
-            ["Sign-in attempts are limited", "5 tries per 15 minutes per address and per email."],
-            ["Invites expire", "Invite links work once and stop working after 7 days."],
-            ["Sessions stay on the server", "Sign-in cookies are httpOnly; the browser never sees a database key."],
-            ["Every change is checked twice", "Permissions are enforced by the API and again by the database."],
-          ].map(([t, d]) => (
+          {([
+            ["Sign-in attempts are limited", "5 tries per 15 minutes per address and per email.", Timer, "orange"],
+            ["Invites expire", "Invite links work once and stop working after 7 days.", Hourglass, "yellow"],
+            ["Sessions stay on the server", "Sign-in cookies are httpOnly; the browser never sees a database key.", Server, "cyan"],
+            ["Every change is checked twice", "Permissions are enforced by the API and again by the database.", ShieldCheck, "green"],
+          ] as const).map(([t, d, Icon, tone]) => (
             <li key={t} className="flex items-start gap-3 py-3">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
+              <span className="wl-tile flex size-7 shrink-0 items-center justify-center rounded-lg" style={{ ["--tint" as string]: `var(--tone-${tone})` }}><Icon className="size-3.5" /></span>
               <div><p className="font-medium">{t}</p><p className="text-xs text-muted-foreground">{d}</p></div>
             </li>
           ))}

@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ButtonSpinner } from "@/components/common/pending-button";
 import { PendingDot } from "@/components/common/pending";
-import { AlarmClock, ArrowRight, AtSign, BellOff, BellRing, CheckCircle2, Eye, Hand, Laptop, Mail, MailX, MessageSquare, Monitor, Send, Smartphone, Sparkles, Trash2, UserRoundCheck, Volume2, Workflow } from "lucide-react";
+import { AlarmClock, ArrowRight, AtSign, Bell, BellOff, BellRing, CalendarClock, CheckCircle2, Eye, Hand, Laptop, Mail, MailX, MessageSquare, Monitor, MonitorSmartphone, Send, Smartphone, Sparkles, Trash2, UserRoundCheck, Volume2, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -129,6 +129,8 @@ function BrowserSection() {
   const configured = info.data?.configured;
   return (
     <Section
+      icon={<MonitorSmartphone />}
+      tone="blue"
       title="Browser notifications"
       description="Get a system notification when someone assigns or mentions you, even when Workloop is in a background tab."
       badge={thisOne ? <Badge variant="success" className="gap-1 font-normal"><CheckCircle2 className="size-3" /> On for this browser</Badge> : null}
@@ -255,7 +257,7 @@ function SoundSection() {
   };
 
   return (
-    <Section title="Sounds and motion" description="Short, soft sounds and small animations make Workloop feel live. Both stay subtle.">
+    <Section icon={<Volume2 />} tone="violet" title="Sounds and motion" description="Short, soft sounds and small animations make Workloop feel live. Both stay subtle.">
       <div className="divide-y">
         <Row icon={<Volume2 className="size-4" />} title="Play sounds" hint="A soft chime for new notifications and a light tick when you mark a ticket done. Only plays while Workloop is on screen.">
           {prefs.isLoading ? (
@@ -328,7 +330,7 @@ function KindsSection() {
   const prefs = useNotificationPrefs();
   const save = useSaveNotificationPrefs();
   return (
-    <Section title="Notify me about" description="Your inbox always keeps everything. These choices control pop-ups, sounds and browser notifications.">
+    <Section icon={<Bell />} tone="yellow" title="Notify me about" description="Your inbox always keeps everything. These choices control pop-ups, sounds and browser notifications.">
       <div className="divide-y">
         {NOTIFICATION_KINDS.map((k) => (
           <label key={k} className="flex cursor-pointer items-center gap-3 py-3">
@@ -360,7 +362,7 @@ function DueReminderSection() {
   const save = useSaveNotificationPrefs();
   const dr = prefs.data?.dueReminder ?? { on: false, days: 1 };
   return (
-    <Section title="Due date reminders" description="A notice for tickets assigned to you that are due soon. Checked every few minutes, sent once per ticket.">
+    <Section icon={<CalendarClock />} tone="orange" title="Due date reminders" description="A notice for tickets assigned to you that are due soon. Checked every few minutes, sent once per ticket.">
       <label className="flex cursor-pointer items-center gap-3 py-1">
         <KindIcon kind="due_soon" />
         <div className="min-w-0 flex-1">
@@ -406,6 +408,8 @@ function EmailSection() {
   const getsWeekly = can(me, "dashboard.view") && ["analytics.people_all", "analytics.people_teams", "analytics.people_projects"].some((p) => can(me, p));
   return (
     <Section
+      icon={<Mail />}
+      tone="cyan"
       title="Email"
       description="Notices you haven't seen in the app, grouped into one email every few minutes. If you read them in the app first, no email is sent."
     >

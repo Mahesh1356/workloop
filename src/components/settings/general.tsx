@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { WorkspaceLogo, workspaceLogoUrl } from "@/components/brand/workloop-mark";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { History, ImagePlus, Trash2 } from "lucide-react";
+import { Building2, Calendar, CalendarDays, Hash, History, ImageIcon, ImagePlus, Timer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -89,13 +89,13 @@ function GeneralForm({ s }: { s: WorkspaceSettings }) {
       }}
     >
       <div className="divide-y px-4 md:px-5">
-        <FieldRow label="Workspace name" hint="Shown in the sidebar, invites and emails." htmlFor="ws-name">
+        <FieldRow icon={<Building2 />} tone="blue" label="Workspace name" hint="Shown in the sidebar, invites and emails." htmlFor="ws-name">
           <Input id="ws-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} aria-invalid={!name.trim()} className="sm:max-w-sm" />
         </FieldRow>
-        <FieldRow label="Logo" hint="Shown in the sidebar and on the sign-in page. Until you upload one, the Workloop logo is used. A square PNG, JPG or WebP works best.">
+        <FieldRow icon={<ImageIcon />} tone="pink" label="Logo" hint="Shown in the sidebar and on the sign-in page. Until you upload one, the Workloop logo is used. A square PNG, JPG or WebP works best.">
           <LogoPicker s={s} />
         </FieldRow>
-        <FieldRow label="Week starts on" hint="Used by calendars, date pickers and sprint planning.">
+        <FieldRow icon={<CalendarDays />} tone="cyan" label="Week starts on" hint="Used by calendars, date pickers and sprint planning.">
           <Select value={weekStart} onValueChange={setWeekStart}>
             <SelectTrigger className="w-full sm:w-56"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -103,7 +103,7 @@ function GeneralForm({ s }: { s: WorkspaceSettings }) {
             </SelectContent>
           </Select>
         </FieldRow>
-        <FieldRow label="Date format" hint="The default for everyone. People can pick their own in Profile.">
+        <FieldRow icon={<Calendar />} tone="violet" label="Date format" hint="The default for everyone. People can pick their own in Profile.">
           <Select value={dateFormat} onValueChange={setDateFormat}>
             <SelectTrigger className="w-full sm:w-72"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -115,14 +115,14 @@ function GeneralForm({ s }: { s: WorkspaceSettings }) {
             </SelectContent>
           </Select>
         </FieldRow>
-        <FieldRow label="Default sprint length" hint="New Scrum projects start with this." htmlFor="ws-days">
+        <FieldRow icon={<Timer />} tone="orange" label="Default sprint length" hint="New Scrum projects start with this." htmlFor="ws-days">
           <div className="flex items-center gap-2">
             <Input id="ws-days" inputMode="numeric" className="w-24" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} aria-invalid={!daysOk} />
             <span className="text-sm text-muted-foreground">days</span>
           </div>
           {!daysOk ? <p className="mt-1 text-xs text-destructive">Between 1 and 60 days</p> : null}
         </FieldRow>
-        <FieldRow label="Default point scale" hint="Story point choices for new projects." htmlFor="ws-scale">
+        <FieldRow icon={<Hash />} tone="yellow" label="Default point scale" hint="Story point choices for new projects." htmlFor="ws-scale">
           <Input id="ws-scale" value={scaleText} onChange={(e) => setScaleText(e.target.value)} aria-invalid={!scale} className="sm:max-w-sm" />
           {!scale ? <p className="mt-1 text-xs text-destructive">Whole numbers separated by commas, no repeats</p> : null}
         </FieldRow>
@@ -188,6 +188,8 @@ function HistorySection({ s }: { s: WorkspaceSettings }) {
     );
   return (
     <Section
+      icon={<History />}
+      tone="orange"
       title="History"
       description="The change history behind every ticket and doc, and the workspace activity log."
       badge={<StorageHint kind="activity-history" label="Uses storage" text="Uses database space: about 0.5–1 KB per recorded change. On Supabase Free (500 MB) a busy team can fill a noticeable share over months." />}

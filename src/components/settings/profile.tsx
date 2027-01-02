@@ -4,7 +4,7 @@ import { announceAccount } from "@/lib/client/account-sync";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ImagePlus, KeyRound, LogOut, MonitorSmartphone, ShieldCheck, ShieldOff, Smartphone, Trash2 } from "lucide-react";
+import { Calendar, Globe, ImageIcon, ImagePlus, KeyRound, LogOut, Mail, MonitorSmartphone, ShieldCheck, ShieldOff, Smartphone, Trash2, User } from "lucide-react";
 import { PickerCheck, PickerTrigger } from "@/components/ui/picker-trigger";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,22 +78,22 @@ function ProfileForm({ p }: { p: Profile }) {
   return (
     <form className="rounded-xl border bg-card" onSubmit={(e) => { e.preventDefault(); if (dirty && name.trim()) save.mutate(); }}>
       <div className="divide-y px-4 md:px-5">
-        <FieldRow label="Picture" hint="A square PNG, JPG or WebP looks best. We shrink it to 256 px.">
+        <FieldRow icon={<ImageIcon />} tone="pink" label="Picture" hint="A square PNG, JPG or WebP looks best. We shrink it to 256 px.">
           <AvatarPicker p={p} />
         </FieldRow>
-        <FieldRow label="Name" hint="How teammates see you in tickets, mentions and comments." htmlFor="pf-name">
+        <FieldRow icon={<User />} tone="blue" label="Name" hint="How teammates see you in tickets, mentions and comments." htmlFor="pf-name">
           <Input id="pf-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} aria-invalid={!name.trim()} className="sm:max-w-sm" />
         </FieldRow>
-        <FieldRow label="Email" hint="Ask an admin if this needs to change.">
+        <FieldRow icon={<Mail />} tone="cyan" label="Email" hint="Ask an admin if this needs to change.">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="truncate">{p.email}</span>
             <Badge variant="outline" className="font-normal">{ROLE_LABEL[p.workspace_role]}</Badge>
           </div>
         </FieldRow>
-        <FieldRow label="Time zone" hint="Times across Workloop are shown in this zone.">
+        <FieldRow icon={<Globe />} tone="green" label="Time zone" hint="Times across Workloop are shown in this zone.">
           <TimeZonePicker value={tz} onChange={setTz} />
         </FieldRow>
-        <FieldRow label="Date format">
+        <FieldRow icon={<Calendar />} tone="violet" label="Date format">
           <Select value={fmt} onValueChange={setFmt}>
             <SelectTrigger className="w-full sm:w-64" aria-label="Date format"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -215,6 +215,8 @@ function PasswordSection() {
   const ok = current.length > 0 && next.length >= 10 && next === confirm;
   return (
     <Section
+      icon={<KeyRound />}
+      tone="yellow"
       title="Password"
       description="Use at least 10 characters. A password manager makes this easy."
       footer={<Button size="sm" form="pw-form" type="submit" disabled={!ok || change.isPending}>{change.isPending ? <ButtonSpinner /> : <KeyRound />} Change password</Button>}
@@ -260,7 +262,7 @@ function TwoStepSection() {
   });
   return (
     <section id="two-step" className="scroll-mt-16">
-      <Section title="Two-step sign-in" description="After your password, enter a 6-digit code from an authenticator app such as 1Password, Google Authenticator or Authy.">
+      <Section icon={<Smartphone />} tone="green" title="Two-step sign-in" description="After your password, enter a 6-digit code from an authenticator app such as 1Password, Google Authenticator or Authy.">
         <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
           {factors.isLoading ? <Skeleton className="h-9 w-full" /> : verified.length ? (
             <>
@@ -361,7 +363,7 @@ function PhonesSection() {
   // The phone app isn't out yet: show this only to people who have signed in on a phone.
   if (q.isPending || phones.length === 0) return null;
   return (
-    <Section title="Signed-in phones" description="Phones where you're signed in to the Workloop app. Remove one you no longer use, or one that was lost.">
+    <Section icon={<Smartphone />} tone="cyan" title="Signed-in phones" description="Phones where you're signed in to the Workloop app. Remove one you no longer use, or one that was lost.">
       {q.isPending ? (
         <Skeleton className="my-4 h-14 rounded-lg" />
       ) : (
@@ -416,7 +418,7 @@ function SessionsSection() {
     },
   });
   return (
-    <Section title="Sessions" description="Signed in on a shared or lost device? Sign out everywhere at once.">
+    <Section icon={<LogOut />} tone="orange" title="Sessions" description="Signed in on a shared or lost device? Sign out everywhere at once.">
       <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><MonitorSmartphone className="size-4" /></span>
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">This signs you out on every browser and phone, including this one.</p>

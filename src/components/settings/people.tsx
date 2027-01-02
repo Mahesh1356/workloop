@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Crown, FolderKanban, Link2, MoreHorizontal, Search, ShieldCheck, ShieldOff, UserMinus, UserPlus, UserCheck, UsersRound, X } from "lucide-react";
+import { Crown, FolderKanban, Link2, MoreHorizontal, Search, ShieldCheck, ShieldOff, UserCheck, UserMinus, UserPlus, UsersRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -300,7 +300,7 @@ function InvitesList({ onInvite }: { onInvite: () => void }) {
   const past = (invites ?? []).filter((i) => i.status !== "pending").slice(0, 10);
 
   return (
-    <Section title="Invite links" description="Invite links work once and expire after 7 days. Share a link privately or send invitations through the workspace email connection.">
+    <Section icon={<Link2 />} tone="blue" title="Invite links" description="Invite links work once and expire after 7 days. Share a link privately or send invitations through the workspace email connection.">
       {isLoading ? (
         <div className="space-y-2 py-4"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
       ) : pending.length === 0 && past.length === 0 ? (

@@ -112,7 +112,7 @@ export function SiteAddressSection({ s }: { s: WorkspaceSettings }) {
       }}
     >
       <div className="px-4 md:px-5">
-        <FieldRow label="Site address" hint={SOURCE_HINT[site.source]} htmlFor="ws-site">
+        <FieldRow icon={<Globe />} tone="green" label="Site address" hint={SOURCE_HINT[site.source]} htmlFor="ws-site">
           {fixed ? (
             <p id="ws-site" className="py-1.5 font-mono text-sm">{site.url}</p>
           ) : (

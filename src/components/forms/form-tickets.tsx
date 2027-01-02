@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Plus, Ticket } from "lucide-react";
+import { ArrowRight, CircleDot, FolderKanban, ListChecks, Plus, Ticket, UserCheck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -105,7 +105,7 @@ export function FormTickets({ form }: { form: Form }) {
       <div className={enabled ? "" : "pointer-events-none opacity-50"} aria-disabled={!enabled}>
         <div className="rounded-xl border bg-card">
           <div className="divide-y px-4 md:px-6">
-            <FieldRow label="Project" hint="Where the tickets go. You need permission to create tickets there.">
+            <FieldRow icon={<FolderKanban />} tone="blue" label="Project" hint="Where the tickets go. You need permission to create tickets there.">
               <Select value={projectId ?? undefined} onValueChange={chooseProject} disabled={!enabled}>
                 <SelectTrigger className="w-full sm:w-80" aria-label="Ticket project"><SelectValue placeholder="Pick a project" /></SelectTrigger>
                 <SelectContent>
@@ -117,7 +117,7 @@ export function FormTickets({ form }: { form: Form }) {
                 </SelectContent>
               </Select>
             </FieldRow>
-            <FieldRow label="Status and type" hint="New tickets start here. Empty means the project's first To do status and its usual type.">
+            <FieldRow icon={<CircleDot />} tone="violet" label="Status and type" hint="New tickets start here. Empty means the project's first To do status and its usual type.">
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Select value={statusId ?? NONE} onValueChange={(v) => setStatusId(v === NONE ? null : v)} disabled={!enabled || !project}>
                   <SelectTrigger className="w-full sm:w-48" aria-label="Ticket status"><SelectValue placeholder="Status" /></SelectTrigger>
@@ -135,7 +135,7 @@ export function FormTickets({ form }: { form: Form }) {
                 </Select>
               </div>
             </FieldRow>
-            <FieldRow label="Answers to ticket fields" hint="Pick which question fills each ticket field.">
+            <FieldRow icon={<ListChecks />} tone="orange" label="Answers to ticket fields" hint="Pick which question fills each ticket field.">
               <div className="space-y-2">
                 <MapRow label="Title" value={map.title_field} onChange={(v) => setMap({ ...map, title_field: v })} fields={pick(["short_text", "long_text", "dropdown", "date"])} empty="Form title and number" disabled={!enabled} />
                 <MapRow label="Description" value={map.description_field} onChange={(v) => setMap({ ...map, description_field: v })} fields={pick(["short_text", "long_text"])} empty="Nothing extra" disabled={!enabled} />
@@ -159,7 +159,7 @@ export function FormTickets({ form }: { form: Form }) {
                 </label>
               </div>
             </FieldRow>
-            <FieldRow label="Assignee" hint="Optional. Who picks up new tickets.">
+            <FieldRow icon={<UserCheck />} tone="green" label="Assignee" hint="Optional. Who picks up new tickets.">
               <PersonPicker people={people} value={map.assignee_id} onChange={(assignee_id) => setMap({ ...map, assignee_id })} allowNone placeholder="No assignee" disabled={!enabled} className="w-full sm:w-80" />
             </FieldRow>
           </div>

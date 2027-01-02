@@ -159,13 +159,16 @@ export function SettingRow({ icon, tone, title, description, control, htmlFor, c
   );
 }
 
-export function Section({ id, title, description, children, footer, badge, className }: { id?: string; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; badge?: ReactNode; className?: string }) {
+export function Section({ id, title, description, children, footer, badge, className, icon, tone }: { id?: string; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; badge?: ReactNode; className?: string; /** A coloured icon tile before the title. */ icon?: ReactNode; tone?: Tone }) {
   return (
     <section id={id} className={cn("scroll-mt-20 rounded-xl border bg-card", className)}>
       <header className="flex items-start justify-between gap-3 border-b px-4 py-3 md:px-5">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-3">
+          {icon ? <span className="wl-tile mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4" style={toneStyle(tone ?? "blue")}>{icon}</span> : null}
+          <div className="min-w-0">
           <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">{title}{badge}</h2>
           {description ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p> : null}
+          </div>
         </div>
       </header>
       <div className="px-4 md:px-5">{children}</div>

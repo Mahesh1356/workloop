@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bot, Database, Workflow } from "lucide-react";
+import { Bot, Database, ScrollText, Workflow } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,7 +59,7 @@ export function AutomationSettings() {
 
   return (
     <SettingsPage title="Automations" description="Flows that act on tickets by themselves. Each project makes its own flows in its Automations tab.">
-      <Section title="Workspace">
+      <Section icon={<Workflow />} tone="green" title="Workspace">
         {isLoading || !data ? (
           <div className="space-y-3 py-4">
             <Skeleton className="h-14 w-full" />
@@ -87,7 +87,7 @@ export function AutomationSettings() {
           </div>
         )}
       </Section>
-      <Section title="Run log" description="Every run keeps a step-by-step log, so people can see what a flow did and why.">
+      <Section icon={<ScrollText />} tone="cyan" title="Run log" description="Every run keeps a step-by-step log, so people can see what a flow did and why.">
         {isLoading || !data ? (
           <Skeleton className="my-4 h-14 w-full" />
         ) : (

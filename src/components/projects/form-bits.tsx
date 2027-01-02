@@ -130,14 +130,22 @@ export function TeamAvatar({ className }: { className?: string }) {
 }
 
 /** Labelled form row: label + hint on the left (desktop), control on the right. */
-export function FieldRow({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
+/** Colours an icon tile before a row's label can take, the same soft tints as the rest of the app. */
+export type RowTone = "green" | "yellow" | "red" | "blue" | "violet" | "cyan" | "pink" | "orange";
+
+export function FieldRow({ label, hint, children, htmlFor, icon, tone = "blue" }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string; /** A coloured icon tile before the label. */ icon?: ReactNode; tone?: RowTone }) {
   return (
     <div className="@container">
       {/* Two columns only when this row itself is wide enough, not the window (tablets with the menus open). */}
       <div className="grid gap-2 py-4 @2xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] @2xl:gap-8">
-        <div>
-          <label htmlFor={htmlFor} className="text-sm font-medium">{label}</label>
-          {hint ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+        <div className={icon ? "flex items-start gap-3" : undefined}>
+          {icon ? (
+            <span className="wl-tile mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4" style={{ ["--tint" as string]: `var(--tone-${tone})` }}>{icon}</span>
+          ) : null}
+          <div className="min-w-0">
+            <label htmlFor={htmlFor} className="text-sm font-medium">{label}</label>
+            {hint ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+          </div>
         </div>
         <div className="min-w-0">{children}</div>
       </div>

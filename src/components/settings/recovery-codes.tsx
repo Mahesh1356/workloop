@@ -44,6 +44,8 @@ export function RecoveryCodesSection() {
   return (
     <section id="recovery-codes" className="scroll-mt-16">
       <Section
+        icon={<LifeBuoy />}
+        tone="green"
         title="Recovery codes"
         description="If you forget your password, a recovery code lets you set a new one without email or an admin. Each code works once."
         badge={s ? <Badge variant={none ? "outline" : "secondary"}>{none ? "Not set up" : `${s.remaining} of ${s.total} left`}</Badge> : null}

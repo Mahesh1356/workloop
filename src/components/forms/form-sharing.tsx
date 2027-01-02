@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, FolderKanban, Globe, ShieldCheck, Users, X } from "lucide-react";
+import { Copy, FolderKanban, Globe, Heart, Inbox, Link2, MessagesSquare, ShieldCheck, Users, X } from "lucide-react";
 import { PickerCheck, PickerTrigger } from "@/components/ui/picker-trigger";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,7 +61,7 @@ export function FormSharing({ form }: { form: Form }) {
     <div className="space-y-6" data-testid="form-sharing">
       <div className="rounded-xl border bg-card">
         <div className="divide-y px-4 md:px-6">
-          <FieldRow label="Who can fill it" hint="You and workspace admins always see the responses, whoever fills the form.">
+          <FieldRow icon={<Users />} tone="cyan" label="Who can fill it" hint="You and workspace admins always see the responses, whoever fills the form.">
             <div className="space-y-3">
               <ChoiceCards value={access} onChange={(v) => saveAccess(v, v === "project" ? projectIds : [])} options={ACCESS_OPTIONS} name="Who can fill it" className="sm:grid-cols-1 lg:grid-cols-1" />
               {access === "project" ? (
@@ -79,7 +79,7 @@ export function FormSharing({ form }: { form: Form }) {
               ) : null}
             </div>
           </FieldRow>
-          <FieldRow label="Form link" hint="Send it in chat, email or put it on your site. The link stays the same when you edit the form.">
+          <FieldRow icon={<Link2 />} tone="blue" label="Form link" hint="Send it in chat, email or put it on your site. The link stays the same when you edit the form.">
             <div className="flex gap-2">
               <Input readOnly value={link} className="font-mono text-xs" aria-label="Form link" onFocus={(e) => e.target.select()} />
               <Button variant="outline" onClick={() => copyText(link, "Form link")}><Copy /> Copy</Button>
@@ -94,7 +94,7 @@ export function FormSharing({ form }: { form: Form }) {
               </p>
             ) : null}
           </FieldRow>
-          <FieldRow label="Send to chat" hint="Post the form in a Slack or Teams channel. People fill it there, and Workloop replies with the ticket it made.">
+          <FieldRow icon={<MessagesSquare />} tone="violet" label="Send to chat" hint="Post the form in a Slack or Teams channel. People fill it there, and Workloop replies with the ticket it made.">
             <SendToChat form={form} />
             {!form.published_at ? (
               <p className="mt-2 text-xs text-muted-foreground">Publish the form to send it.</p>
@@ -102,7 +102,7 @@ export function FormSharing({ form }: { form: Form }) {
               <p className="mt-2 text-xs text-muted-foreground">Turn on Taking responses to send the form.</p>
             ) : null}
           </FieldRow>
-          <FieldRow label="Taking responses" hint="Turn off to close the form. The link then says it isn't taking responses.">
+          <FieldRow icon={<Inbox />} tone="green" label="Taking responses" hint="Turn off to close the form. The link then says it isn't taking responses.">
             <label className="flex h-9 cursor-pointer items-center gap-3 text-sm">
               <Switch
                 checked={form.accepting}
@@ -114,7 +114,7 @@ export function FormSharing({ form }: { form: Form }) {
               {form.accepting ? "Open" : "Closed"}
             </label>
           </FieldRow>
-          <FieldRow label="Thank-you message" hint="Shown after someone sends the form." htmlFor="form-thanks">
+          <FieldRow icon={<Heart />} tone="pink" label="Thank-you message" hint="Shown after someone sends the form." htmlFor="form-thanks">
             <Textarea id="form-thanks" value={thanks} onChange={(e) => setThanks(e.target.value)} maxLength={1000} rows={3} placeholder="Thanks! Your response was sent." />
             <div className="mt-2 flex justify-end">
               <PendingButton

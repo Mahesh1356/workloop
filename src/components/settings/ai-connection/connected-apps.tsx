@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { Link2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,6 +40,8 @@ export function ConnectedAppsSection() {
   return (
     <Section
       id="connected-apps"
+      icon={<Link2 />}
+      tone="blue"
       title="Connected apps"
       description="AI apps such as Claude and ChatGPT that you allowed with “Sign in with Workloop”. Remove one and it stops at once."
     >

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, Plug, Plus, UsersRound, X } from "lucide-react";
+import { Eye, LayoutGrid, Plug, Plus, Users, UsersRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { AppCardGridSkeleton, SectionCardSkeleton } from "@/components/app/skeletons";
@@ -57,6 +57,8 @@ export function AiConnectionAdmin() {
       ) : (
         <>
           <Section
+            icon={<Plug />}
+            tone="violet"
             title="Access"
             description="Whether AI apps can reach this workspace at all, and what they may do."
             badge={<StatusPill tone={s.mcp_enabled ? (s.mcp_read_only ? "blue" : "green") : undefined}>{s.mcp_enabled ? (s.mcp_read_only ? "On, read-only" : "On") : "Off"}</StatusPill>}
@@ -89,11 +91,11 @@ export function AiConnectionAdmin() {
 
           <RulesSection data={q.data!} />
 
-          <Section title="Apps" description="Each person connects their own app and signs in with Workloop. Open an app for its steps to share with your team.">
+          <Section icon={<LayoutGrid />} tone="blue" title="Apps" description="Each person connects their own app and signs in with Workloop. Open an app for its steps to share with your team.">
             <AiAppCards off={!s.mcp_enabled} />
           </Section>
 
-          <Section title="People with AI apps" description="Who has working tokens or connected apps. People remove their own in their profile; turning someone off above stops theirs at once.">
+          <Section icon={<Users />} tone="cyan" title="People with AI apps" description="Who has working tokens or connected apps. People remove their own in their profile; turning someone off above stops theirs at once.">
             <ul className="divide-y">
               {q.data!.tokens.map((t) => (
                 <li key={t.user_id} className="flex items-center gap-3 py-3 text-ui">
@@ -136,7 +138,7 @@ export function RulesSection({ data }: { data: AdminData }) {
   const options = kind === "team" ? (teams.data ?? []).map((t) => ({ id: t.id, name: t.name })) : (people.data ?? []).filter((p) => !p.deactivated_at).map((p) => ({ id: p.user_id, name: p.display_name }));
 
   return (
-    <Section title="Teams and people" description="Turn the connection off for a team, or on or off for one person. A person's own setting wins over their team's.">
+    <Section icon={<UsersRound />} tone="orange" title="Teams and people" description="Turn the connection off for a team, or on or off for one person. A person's own setting wins over their team's.">
       <div className="my-4 rounded-xl border bg-muted/30 p-3">
         <p className="mb-2 text-xs font-medium text-muted-foreground">Add an exception</p>
         <div className="flex flex-col gap-2 sm:flex-row">
