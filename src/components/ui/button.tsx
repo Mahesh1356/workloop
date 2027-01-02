@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Loader2Icon } from "lucide-react"
 import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
@@ -51,15 +52,30 @@ function Button({
     asChild?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
+  // A button whose action is running (aria-busy) shows a spinner in place of its icon
+  // and can't be pressed again. The label stays, so it reads the same.
+  const busyAttr = props["aria-busy"]
+  const busy = !asChild && (busyAttr === true || busyAttr === "true")
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-pending={busy ? "" : undefined}
       {...props}
-    />
+      disabled={busy || props.disabled}
+      className={cn(buttonVariants({ variant, size, className }), busy && "cursor-progress [&>svg:not([data-slot=spinner])]:hidden")}
+    >
+      {busy ? (
+        <>
+          <Loader2Icon aria-hidden="true" data-slot="spinner" className="animate-spin" />
+          {props.children}
+        </>
+      ) : (
+        props.children
+      )}
+    </Comp>
   )
 }
 

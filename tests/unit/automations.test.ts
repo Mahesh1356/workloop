@@ -3,7 +3,7 @@ import {
   HANDLES, LAYOUT, SMART_VALUES, TRIGGERS, autoLayout, checkGraph, emptyGraph, graphSchema, layoutPositions, nextNode, triggerLabel, waitMinutes,
   type FlowGraph,
 } from "@/lib/shared/automations/graph";
-import { TEMPLATES, findTemplate, outlineOf, templateOutline } from "@/lib/shared/automations/templates";
+import { TEMPLATES, findTemplate, outlineOf, stepTypes, templateOutline } from "@/lib/shared/automations/templates";
 import { HISTORY_LIMIT, historyKey, newHistory, recordChange, redoStep, undoStep } from "@/components/automations/history";
 import { plainWords } from "@/components/automations/describe";
 import { addDays, dayIn, renderSmart } from "@/lib/server/automations/context";
@@ -57,6 +57,14 @@ describe("flow graphs", () => {
 });
 
 describe("flow templates", () => {
+  it("reads a template's steps safely when the gallery leaves them out or sends odd values", () => {
+    expect(stepTypes(undefined)).toEqual([]);
+    expect(stepTypes(null)).toEqual([]);
+    expect(stepTypes("action")).toEqual([]);
+    expect(stepTypes(["trigger", "action", 3, "nope", "approval"])).toEqual(["trigger", "action", "approval"]);
+    expect(outlineOf(null)).toEqual({ trigger: null, chain: [] });
+  });
+
   it("every template builds a valid flow that starts with its trigger", () => {
     for (const t of TEMPLATES) {
       const o = templateOutline(t);

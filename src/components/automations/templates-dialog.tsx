@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { triggerLabel, type NodeType } from "@/lib/shared/automations/graph";
+import { stepTypes } from "@/lib/shared/automations/templates";
 import { TypeIcon } from "./canvas-parts";
 import { useTemplates, useUseTemplate } from "./hooks";
 
@@ -65,8 +66,8 @@ export function TemplatesDialog({ open, onOpenChange, projectKey, onCreated }: {
 
   const cards: Card[] = useMemo(
     () => [
-      ...(data?.built_in ?? []).map((t) => ({ id: t.key, name: t.name, description: t.description, category: t.category, trigger: t.trigger, chain: t.chain })),
-      ...(data?.saved ?? []).map((t) => ({ id: t.id, name: t.name, description: t.description || `${t.steps} steps`, category: "Saved", trigger: t.trigger, chain: t.chain, saved: true })),
+      ...(data?.built_in ?? []).map((t) => ({ id: t.key, name: t.name, description: t.description, category: t.category, trigger: t.trigger ?? null, chain: stepTypes(t.chain) })),
+      ...(data?.saved ?? []).map((t) => ({ id: t.id, name: t.name, description: t.description || `${t.steps} steps`, category: "Saved", trigger: t.trigger ?? null, chain: stepTypes(t.chain), saved: true })),
     ],
     [data],
   );

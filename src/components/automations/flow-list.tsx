@@ -274,7 +274,7 @@ function FlowRow({ flow, projectKey, canManage, counts, onOpen }: { flow: Flow; 
       </TableCell>
       <TableCell onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2">
-          <Switch checked={flow.enabled} disabled={!canManage || save.isPending} onCheckedChange={toggle} aria-label={flow.enabled ? `Turn ${flow.name} off` : `Turn ${flow.name} on`} />
+          <Switch checked={flow.enabled} pending={save.isPending} disabled={!canManage || save.isPending} onCheckedChange={toggle} aria-label={flow.enabled ? `Turn ${flow.name} off` : `Turn ${flow.name} on`} />
           <span className="flex items-center gap-1.5 text-xs">
             <span className={cn("size-1.5 rounded-full", flow.enabled ? "bg-[color:var(--tone-green)]" : "bg-muted-foreground/50")} />
             {flow.enabled ? "On" : "Off"}

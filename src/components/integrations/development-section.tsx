@@ -1,6 +1,5 @@
 "use client";
 
-import { ButtonSpinner } from "@/components/common/pending-button";
 
 import { useState, type ReactNode } from "react";
 import { ChevronRight, ExternalLink, GitBranch, GitCommitHorizontal, GitMerge, GitPullRequest, GitPullRequestClosed, Pencil, X } from "lucide-react";
@@ -327,7 +326,7 @@ function RefRow({ r, icon, badge, children, canEdit, onUnlink, pending }: { r: G
         <Tooltip>
           <TooltipTrigger asChild>
             <Button size="icon" variant="ghost" className={cn("size-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-60", pending && "opacity-100")} aria-label="Unlink" disabled={pending} aria-busy={pending || undefined} onClick={onUnlink}>
-              {pending ? <ButtonSpinner className="size-3.5" /> : <X className="size-3.5" />}
+              <X className="size-3.5" />
             </Button>
           </TooltipTrigger>
           <TooltipContent>Unlink from this ticket</TooltipContent>

@@ -106,6 +106,7 @@ export function FormSharing({ form }: { form: Form }) {
             <label className="flex h-9 cursor-pointer items-center gap-3 text-sm">
               <Switch
                 checked={form.accepting}
+                pending={save.isPending && save.variables?.accepting !== undefined}
                 onCheckedChange={(accepting) =>
                   save.mutate({ version: form.version, accepting }, { onError: (e) => toast.error(errorText(e, "Couldn't change the form")) })
                 }

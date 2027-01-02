@@ -146,6 +146,7 @@ function ChannelRow({ c, scope, events, onView }: { c: Channel; scope: Scope; ev
           aria-label={c.enabled ? "Pause notifications" : "Turn notifications on"}
           checked={c.enabled}
           disabled={update.isPending}
+          pending={update.isPending && update.variables?.c.id === c.id}
           onCheckedChange={(v) => update.mutate({ c, patch: { enabled: v } })}
         />
         <DropdownMenu>

@@ -390,7 +390,7 @@ export function BoardView({ projectKey }: { projectKey: string }) {
             ))}
           </div>
           <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" }}>
-            {activeCard ? <div className="w-[min(85vw,300px)] sm:w-72"><BoardCard card={activeCard} lookups={lookups} overlay /></div> : null}
+            {activeCard ? <div className="w-[min(85vw,360px)] sm:w-[360px]"><BoardCard card={activeCard} lookups={lookups} overlay /></div> : null}
           </DragOverlay>
         </DndContext>
       )}
@@ -442,7 +442,8 @@ function BoardColumn({
       ref={setNodeRef}
       aria-label={status.name}
       className={cn(
-        "flex max-h-full w-[85vw] min-w-0 max-w-[300px] shrink-0 snap-start flex-col rounded-2xl border border-border/70 bg-column transition-colors sm:w-72 lg:w-auto lg:flex-[1_0_16rem]",
+        // Columns share the width equally, between 360 and 480 px; past that the board scrolls sideways.
+        "flex max-h-full w-[85vw] min-w-0 max-w-[360px] shrink-0 snap-start flex-col rounded-2xl border border-border/70 bg-column transition-colors sm:w-[360px] lg:w-auto lg:min-w-[360px] lg:max-w-[480px] lg:flex-[1_1_0]",
         (target || (isOver && !!activeId)) && "border-foreground/20 bg-foreground/[0.06]",
         over && "border-destructive/25",
       )}

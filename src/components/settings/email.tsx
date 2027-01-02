@@ -84,7 +84,7 @@ function EmailCard({ view }: { view: EmailView }) {
     ? [`From ${view.from_name} <${view.from_address}>`, view.last_checked_at ? `checked ${relativeTime(view.last_checked_at)}` : null].filter(Boolean)
     : [];
   const sw = view.connected ? (
-    <Switch aria-label="Email on or off" checked={view.enabled} disabled={toggle.isPending} onCheckedChange={(v) => toggle.mutate(v)} />
+    <Switch aria-label="Email on or off" checked={view.enabled} pending={toggle.isPending} disabled={toggle.isPending} onCheckedChange={(v) => toggle.mutate(v)} />
   ) : null;
   return (
     <>

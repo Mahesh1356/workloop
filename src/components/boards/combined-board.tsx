@@ -322,7 +322,11 @@ export function CombinedBoard({ id }: { id: string }) {
                 {hidden} {hidden === 1 ? "ticket is" : "tickets are"} in statuses no column takes.{board.mine ? " Add them to a column in Board settings." : ""}
               </p>
             ) : null}
-            <div className="grid min-w-max gap-3" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(17rem, 300px))` } as CSSProperties}>
+            <div
+              className="grid w-full gap-3"
+              // Columns share the width equally, between 360 and 480 px; past that the board scrolls sideways.
+              style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(360px, 480px))`, minWidth: `calc(${columns.length} * 360px + ${Math.max(0, columns.length - 1)} * 0.75rem)` } as CSSProperties}
+            >
               {columns.map((c) => {
                 const n = lanes.reduce((t, l) => t + (cells.get(cellId(l.id, c.id))?.length ?? 0), 0);
                 return (

@@ -80,6 +80,7 @@ export function ShareForm({ dash, canShareWide, admin, myId, onDone }: { dash: D
             <Switch
               id="share-default"
               checked={dash.is_default}
+              pending={setDefault.isPending}
               disabled={!dash.shares?.everyone || setDefault.isPending}
               onCheckedChange={(v) => setDefault.mutate(v ? dash.id : null)}
             />

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardSkeleton, InboxSkeleton, LoadingRegion, MyWorkSkeleton, PageHeaderSkeleton } from "./app";
-import { BacklogSkeleton, BoardSkeleton, ListSkeleton, OverviewGridSkeleton, ProjectHeaderSkeleton, SprintsSkeleton, TimelineSkeleton, WorkloadSkeleton } from "./project";
+import { BacklogSkeleton, BoardSkeleton, ListSkeleton, OverviewGridSkeleton, ProjectHeaderSkeleton, SprintsSkeleton, TicketRowsSkeleton, TimelineSkeleton, WorkloadSkeleton } from "./project";
 import { DocSkeleton, IntegrationsSkeleton, ItemDetailSkeleton, MilestonesSkeleton, ProjectOverviewSkeleton, ProjectSettingsSkeleton, SpaceFrameSkeleton, SpaceHomeSkeleton } from "./pages";
 
 export function FormEditorSkeleton() {
@@ -111,6 +111,7 @@ export type RouteFrame =
   | { kind: "settings" }
   | { kind: "space"; spaceId: string; docId?: string }
   | { kind: "form" }
+  | { kind: "board" }
   | { kind: "page"; page: string };
 
 export function routeFrame(pathname: string): RouteFrame | null {
@@ -119,12 +120,13 @@ export function routeFrame(pathname: string): RouteFrame | null {
   if (!a) return null;
   if (a === "p" && b) {
     if (c === "items" && d) return { kind: "item", key: b.toUpperCase() };
-    return { kind: "project", key: b.toUpperCase(), view: c ?? "" };
+    return { kind: "project", key: b.toUpperCase(), view: c === "automations" && d ? "flow" : c ?? "" };
   }
   if (a === "settings") return { kind: "settings" };
   if (a === "docs" && b) return { kind: "space", spaceId: b, docId: c };
   if (a === "forms" && b) return { kind: "form" };
-  if (["my-work", "dashboard", "inbox", "projects", "docs", "forms"].includes(a) && !b) return { kind: "page", page: a };
+  if (a === "boards" && b) return { kind: "board" };
+  if (["my-work", "dashboard", "inbox", "projects", "docs", "forms", "boards", "search"].includes(a) && !b) return { kind: "page", page: a };
   return null;
 }
 
@@ -149,6 +151,10 @@ export function projectViewSkeleton(view: string): ReactNode {
       return <IntegrationsSkeleton />;
     case "settings":
       return <ProjectSettingsSkeleton />;
+    case "automations":
+      return <AutomationsSkeleton />;
+    case "flow":
+      return <FlowBuilderSkeleton />;
     case "items":
       return <ItemDetailSkeleton />;
     default:
@@ -181,6 +187,8 @@ export function routeSkeleton(pathname: string): ReactNode {
       return <SpaceFrameSkeleton>{f.docId ? <DocSkeleton /> : <SpaceHomeSkeleton />}</SpaceFrameSkeleton>;
     case "form":
       return <FormEditorSkeleton />;
+    case "board":
+      return <CombinedBoardSkeleton />;
     case "page":
       switch (f.page) {
         case "my-work":
@@ -192,8 +200,75 @@ export function routeSkeleton(pathname: string): ReactNode {
         case "docs":
         case "forms":
           return <OverviewGridSkeleton search={false} count={3} />;
+        case "search":
+          return <SearchSkeleton />;
         default:
           return <OverviewGridSkeleton />;
       }
   }
+}
+
+/** A combined board: its title and filters, then columns of cards. */
+export function CombinedBoardSkeleton() {
+  return (
+    <LoadingRegion label="Loading board" className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-3 border-b px-4 py-3 md:px-6">
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="ml-auto h-8 w-24" />
+      </div>
+      <BoardSkeleton />
+    </LoadingRegion>
+  );
+}
+
+/** Advanced search: the query box, then rows of tickets. */
+export function SearchSkeleton() {
+  return (
+    <LoadingRegion label="Loading search" className="flex min-h-0 flex-1 flex-col">
+      <PageHeaderSkeleton action={false} />
+      <div className="space-y-3 px-4 md:px-6">
+        <Skeleton className="h-10 w-full rounded-lg" />
+        <TicketRowsSkeleton />
+      </div>
+    </LoadingRegion>
+  );
+}
+
+/** A project's Automations list: filters, then a row for each flow. */
+export function AutomationsSkeleton() {
+  return (
+    <LoadingRegion label="Loading automations" className="space-y-4 p-4 md:p-6">
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="ml-auto h-8 w-28" />
+      </div>
+      <div className="divide-y rounded-xl border">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center gap-3 p-3">
+            <Skeleton className="size-9 rounded-lg" />
+            <div className="flex-1 space-y-1.5"><Skeleton className="h-4 w-48" /><Skeleton className="h-3 w-32" /></div>
+            <Skeleton className="h-5 w-9 rounded-full" />
+          </div>
+        ))}
+      </div>
+    </LoadingRegion>
+  );
+}
+
+/** The flow builder: its top bar, then the dotted canvas with a few step cards. */
+export function FlowBuilderSkeleton() {
+  return (
+    <LoadingRegion label="Loading flow" className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-3 border-b px-4 py-2.5">
+        <Skeleton className="h-6 w-52" />
+        <Skeleton className="ml-auto h-8 w-24" />
+      </div>
+      <div className="flex flex-1 flex-col items-center gap-6 bg-muted/40 pt-14">
+        <Skeleton className="h-9 w-40 rounded-full" />
+        <Skeleton className="h-16 w-56 rounded-xl" />
+        <Skeleton className="h-16 w-56 rounded-xl" />
+      </div>
+    </LoadingRegion>
+  );
 }

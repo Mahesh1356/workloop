@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PendingDot } from "@/components/common/pending";
+
 import { ApiClientError, get, patch } from "@/lib/client/api";
 import { Section, SettingsPage } from "./settings-nav";
 
@@ -68,8 +68,7 @@ export function AutomationSettings() {
         ) : (
           <div className="divide-y">
             <Row icon={<Workflow />} title="Run automations" hint="Turn this off to pause every flow in every project. Nothing is lost, and flows pick up new events again when you turn it back on.">
-              <PendingDot show={save.isPending && save.variables?.automations_enabled !== undefined} />
-              <Switch checked={data.automations_enabled} onCheckedChange={(v) => save.mutate({ automations_enabled: v })} aria-label="Run automations" />
+              <Switch pending={save.isPending && save.variables?.automations_enabled !== undefined} checked={data.automations_enabled} onCheckedChange={(v) => save.mutate({ automations_enabled: v })} aria-label="Run automations" />
             </Row>
             <Row
               icon={<Bot />}
@@ -81,8 +80,7 @@ export function AutomationSettings() {
                 </>
               }
             >
-              <PendingDot show={save.isPending && save.variables?.automations_ai_can_enable !== undefined} />
-              <Switch checked={data.automations_ai_can_enable} onCheckedChange={(v) => save.mutate({ automations_ai_can_enable: v })} aria-label="Let AI turn flows on" />
+              <Switch pending={save.isPending && save.variables?.automations_ai_can_enable !== undefined} checked={data.automations_ai_can_enable} onCheckedChange={(v) => save.mutate({ automations_ai_can_enable: v })} aria-label="Let AI turn flows on" />
             </Row>
           </div>
         )}

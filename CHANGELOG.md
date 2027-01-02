@@ -27,6 +27,10 @@ Release notes on GitHub are what the in-app update banner shows; a release whose
 - A WQL search that names a project (project = X) no longer fails in a workspace with many projects.
 - Settings blocks and setting rows have coloured icons too: Security, Privacy, General, Profile, Notifications, AI connection, People, Automations, About, a project's Settings and a form's sharing and ticket settings.
 - A new look for Integrations: apps grouped by kind, each with a soft coloured tile behind its logo, a clear Connected pill and the setup button in the card's footer. The same cards show on Settings › AI connection, Chat apps and Email. Every settings page now has its own coloured icon next to its title, and the links on Settings › About have coloured icons.
+- Every switch shows a small spinner in its knob while its change saves, and every button that's saving shows a spinner and can't be pressed twice. The line along the top stays too.
+- Boards open straight away with loading shimmers, and so do Search and the Automations pages.
+- Board columns share the board's width equally, between 360 and 480 px each; when they don't fit at 360 px the board scrolls sideways. The combined board does the same.
+- The flow templates gallery no longer crashes when a template arrives without its list of steps (from an older server or an old saved template).
 - A new look for the flow templates gallery: search, groups to pick from, and a card for each template with its own coloured icon, what starts it and its steps. The run log shows each run with a coloured status and its steps as a timeline with each step's icon.
 - Personal due date reminders are off until a person turns them on in Settings › Notifications. Before, they went to everyone who had never touched the switch.
 - A WQL filter by priority, status, type, label, sprint or milestone on a project's ticket list (and inside flows) no longer fails in a workspace with many projects.

@@ -7,7 +7,7 @@ import { BarChart3, Eye, Send, ShieldCheck, ShieldOff } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PendingDot } from "@/components/common/pending";
+
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { get, patch } from "@/lib/client/api";
 import { invalidateKeys, qk } from "@/lib/client/hooks";
@@ -72,12 +72,9 @@ export function PrivacySettings() {
                   </div>
                 </div>
                 <span className="flex shrink-0 items-center gap-2">
-                  <PendingDot show={save.isPending} />
-                  <Switch
+                  <Switch pending={save.isPending}
                     id="privacy-usage"
                     checked={data.enabled}
-                    disabled={save.isPending}
-                    aria-busy={save.isPending || undefined}
                     onCheckedChange={(v) => save.mutate(v)}
                   />
                 </span>

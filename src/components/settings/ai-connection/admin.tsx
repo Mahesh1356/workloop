@@ -71,8 +71,7 @@ export function AiConnectionAdmin() {
                 title="Allow the AI connection"
                 description={<>People can connect AI apps: Claude and ChatGPT sign in with Workloop, editors use a token from the person&apos;s profile. Turning this off stops every app and token at once.</>}
                 control={<>
-                  {busy === "mcp_enabled" ? <ButtonSpinner className="size-3.5" /> : null}
-                  <Switch id="ai-allow" checked={s.mcp_enabled} disabled={!!busy} onCheckedChange={(v) => save.mutate({ mcp_enabled: v })} aria-label="Allow the AI connection" />
+                  <Switch id="ai-allow" checked={s.mcp_enabled} pending={busy === "mcp_enabled"} disabled={!!busy} onCheckedChange={(v) => save.mutate({ mcp_enabled: v })} aria-label="Allow the AI connection" />
                 </>}
               />
               <SettingRow
@@ -82,8 +81,7 @@ export function AiConnectionAdmin() {
                 title="Read-only"
                 description="AI apps can look things up but can't create, change or comment."
                 control={<>
-                  {busy === "mcp_read_only" ? <ButtonSpinner className="size-3.5" /> : null}
-                  <Switch id="ai-readonly" checked={s.mcp_read_only} disabled={!!busy || !s.mcp_enabled} onCheckedChange={(v) => save.mutate({ mcp_read_only: v })} aria-label="Read-only" />
+                  <Switch id="ai-readonly" checked={s.mcp_read_only} pending={busy === "mcp_read_only"} disabled={!!busy || !s.mcp_enabled} onCheckedChange={(v) => save.mutate({ mcp_read_only: v })} aria-label="Read-only" />
                 </>}
               />
             </div>

@@ -17,7 +17,7 @@ import {
 import { FieldRow } from "@/components/projects/form-bits";
 import { parsePointScale } from "@/components/projects/constants";
 import { errorText } from "@/lib/client/action-toast";
-import { PendingDot } from "@/components/common/pending";
+
 import { del, patch } from "@/lib/client/api";
 import { qk } from "@/lib/client/hooks";
 import { DATE_FORMATS, WEEKDAYS, sk, useWorkspaceSettings, type WorkspaceSettings } from "./hooks";
@@ -205,8 +205,7 @@ function HistorySection({ s }: { s: WorkspaceSettings }) {
           </div>
         </div>
         <span className="flex shrink-0 items-center gap-2">
-          <PendingDot show={save.isPending} />
-          <Switch id="ws-history" checked={s.record_history} disabled={save.isPending} aria-busy={save.isPending || undefined} onCheckedChange={(v) => (v ? set(true) : setConfirmOff(true))} />
+          <Switch pending={save.isPending} id="ws-history" checked={s.record_history} disabled={save.isPending} onCheckedChange={(v) => (v ? set(true) : setConfirmOff(true))} />
         </span>
       </div>
       <AlertDialog open={confirmOff} onOpenChange={setConfirmOff}>

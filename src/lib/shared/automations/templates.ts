@@ -202,3 +202,9 @@ export function outlineOf(graph: FlowGraph | null | undefined): { trigger: strin
 export function templateOutline(t: TemplateDef): { trigger: string | null; chain: FlowNode["type"][] } {
   return outlineOf(t.build(SAMPLE_PROJECT));
 }
+
+/** A template's step types from the gallery API; a missing or odd value (an older server, an old saved template) gives none. */
+export function stepTypes(chain: unknown): FlowNode["type"][] {
+  const known = new Set<string>(["trigger", "condition", "branch", "action", "approval", "wait", "end"]);
+  return Array.isArray(chain) ? chain.filter((c): c is FlowNode["type"] => typeof c === "string" && known.has(c)) : [];
+}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Bookmark, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { startActionToast } from "@/lib/client/action-toast";
-import { ButtonSpinner, PendingButton } from "@/components/common/pending-button";
+import { PendingButton } from "@/components/common/pending-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -45,7 +45,7 @@ export function SavedViewsMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="h-8 max-w-48" aria-busy={m.update.isPending || m.remove.isPending || undefined}>
-            {m.update.isPending || m.remove.isPending ? <ButtonSpinner /> : <Bookmark className={cn(current && "fill-primary/20 text-primary")} />}
+            <Bookmark className={cn(current && "fill-primary/20 text-primary")} />
             <span className="truncate">{current?.name ?? "Views"}</span>
             <ChevronDown className="size-3.5 opacity-60" />
           </Button>

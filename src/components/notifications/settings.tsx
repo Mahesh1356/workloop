@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ButtonSpinner } from "@/components/common/pending-button";
-import { PendingDot } from "@/components/common/pending";
+
 import { AlarmClock, ArrowRight, AtSign, Bell, BellOff, BellRing, CalendarClock, CheckCircle2, Eye, Hand, Laptop, Mail, MailX, MessageSquare, Monitor, MonitorSmartphone, Send, Smartphone, Sparkles, Trash2, UserRoundCheck, Volume2, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -264,8 +264,7 @@ function SoundSection() {
             <Skeleton className="h-5 w-8 rounded-full" />
           ) : (
             <span className="flex items-center gap-2">
-              <PendingDot show={save.isPending} />
-              <Switch checked={on} onCheckedChange={toggle} aria-label="Play sounds" aria-busy={save.isPending || undefined} />
+              <Switch pending={save.isPending} checked={on} onCheckedChange={toggle} aria-label="Play sounds" />
             </span>
           )}
         </Row>
@@ -343,8 +342,7 @@ function KindsSection() {
               <Skeleton className="h-5 w-8 rounded-full" />
             ) : (
               <span className="flex items-center gap-2">
-                <PendingDot show={save.isPending && !!save.variables?.kinds && k in save.variables.kinds} />
-                <Switch checked={prefs.data?.kinds[k] ?? true} onCheckedChange={(v) => save.mutate({ kinds: { [k]: v } })} aria-label={KIND_LABELS[k].label} />
+                <Switch pending={save.isPending && !!save.variables?.kinds && k in save.variables.kinds} checked={prefs.data?.kinds[k] ?? true} onCheckedChange={(v) => save.mutate({ kinds: { [k]: v } })} aria-label={KIND_LABELS[k].label} />
               </span>
             )}
           </label>
@@ -373,8 +371,7 @@ function DueReminderSection() {
           <Skeleton className="h-5 w-8 rounded-full" />
         ) : (
           <span className="flex items-center gap-2">
-            <PendingDot show={save.isPending && !!save.variables?.due_reminder} />
-            <Switch checked={dr.on} onCheckedChange={(v) => save.mutate({ due_reminder: { on: v, days: dr.days } })} aria-label="Remind me before my tickets are due" />
+            <Switch pending={save.isPending && !!save.variables?.due_reminder} checked={dr.on} onCheckedChange={(v) => save.mutate({ due_reminder: { on: v, days: dr.days } })} aria-label="Remind me before my tickets are due" />
           </span>
         )}
       </label>
@@ -446,8 +443,7 @@ function EmailSection() {
               </p>
             </div>
             <span className="flex items-center gap-2">
-              <PendingDot show={save.isPending && save.variables?.email !== undefined} />
-              <Switch checked={on} onCheckedChange={(v) => save.mutate({ email: v })} aria-label="Email me" />
+              <Switch pending={save.isPending && save.variables?.email !== undefined} checked={on} onCheckedChange={(v) => save.mutate({ email: v })} aria-label="Email me" />
             </span>
           </label>
           {on
@@ -458,8 +454,7 @@ function EmailSection() {
                     <p className="mt-0.5 text-xs text-muted-foreground">{KIND_LABELS[k].hint}</p>
                   </div>
                   <span className="flex items-center gap-2">
-                    <PendingDot show={save.isPending && !!save.variables?.email_kinds && k in save.variables.email_kinds} />
-                    <Switch
+                    <Switch pending={save.isPending && !!save.variables?.email_kinds && k in save.variables.email_kinds}
                       checked={prefs.data?.emailKinds?.[k] ?? true}
                       onCheckedChange={(v) => save.mutate({ email_kinds: { [k]: v } })}
                       aria-label={`Email: ${KIND_LABELS[k].label}`}
@@ -475,8 +470,7 @@ function EmailSection() {
                 <p className="mt-0.5 text-xs text-muted-foreground">On Mondays: last week’s numbers from your dashboard, projects that are slipping and the oldest overdue tickets</p>
               </div>
               <span className="flex items-center gap-2">
-                <PendingDot show={save.isPending && save.variables?.weekly !== undefined} />
-                <Switch checked={prefs.data?.weekly ?? true} onCheckedChange={(v) => save.mutate({ weekly: v })} aria-label="Email: Weekly summary" />
+                <Switch pending={save.isPending && save.variables?.weekly !== undefined} checked={prefs.data?.weekly ?? true} onCheckedChange={(v) => save.mutate({ weekly: v })} aria-label="Email: Weekly summary" />
               </span>
             </label>
           ) : null}

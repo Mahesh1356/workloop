@@ -97,6 +97,7 @@ function Card({ brand, title, blurb, app, children }: { brand: Brand; title: str
     <Switch
       aria-label={`${title} on or off`}
       checked={app.enabled}
+      pending={save.isPending}
       disabled={save.isPending || (!ready && !app.enabled)}
       onCheckedChange={(v) => save.mutate({ version: app.version, enabled: v })}
     />

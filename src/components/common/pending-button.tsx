@@ -16,23 +16,16 @@ type Props = React.ComponentProps<typeof Button> & {
  * The label stays the same, so tests and screen readers still find it by name.
  */
 export function PendingButton({ pending = false, disabled, className, children, asChild, ...props }: Props) {
+  // Button itself shows the spinner and blocks clicks while aria-busy is set.
   return (
     <Button
       {...props}
       asChild={asChild}
       disabled={disabled || pending}
       aria-busy={pending || undefined}
-      data-pending={pending ? "" : undefined}
-      className={cn(pending && "[&>svg:not([data-slot=spinner])]:hidden", className)}
+      className={cn(asChild && pending && "pointer-events-none opacity-60", className)}
     >
-      {asChild ? (
-        children
-      ) : (
-        <>
-          {pending && <ButtonSpinner />}
-          {children}
-        </>
-      )}
+      {children}
     </Button>
   );
 }

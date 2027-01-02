@@ -46,7 +46,7 @@ export function BoardSkeleton() {
       </div>
       <div className="flex gap-3 overflow-hidden px-4 py-4 md:px-6">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="w-[85vw] max-w-[300px] shrink-0 space-y-2 rounded-xl bg-column p-3 sm:w-72 lg:w-auto lg:flex-[1_0_16rem]">
+          <div key={i} className="w-[85vw] max-w-[360px] shrink-0 space-y-2 rounded-xl bg-column p-3 sm:w-[360px] lg:w-auto lg:min-w-[360px] lg:max-w-[480px] lg:flex-[1_1_0]">
             <Skeleton className="h-5 w-24" />
             {Array.from({ length: 3 - (i % 2) }, (__, j) => (
               <div key={j} className="space-y-2.5 rounded-xl border bg-card p-3">

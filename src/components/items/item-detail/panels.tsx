@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/react";
 import { ExternalLink, CalendarClock } from "lucide-react";
-import { PendingDot } from "@/components/common/pending";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -261,9 +260,8 @@ export function PropertiesPanel({
       </Row>
       <Row label="Blocked">
         <label className={cn("flex h-8 items-center gap-2 px-2 text-sm", !d && "cursor-pointer")}>
-          <Switch checked={item.is_blocked} onCheckedChange={(is_blocked) => set({ is_blocked })} disabled={d} aria-label="Blocked" />
+          <Switch checked={item.is_blocked} onCheckedChange={(is_blocked) => set({ is_blocked })} disabled={d} pending={pf.has("is_blocked")} aria-label="Blocked" />
           <span className={item.is_blocked ? "font-medium text-destructive" : "text-muted-foreground"}>{item.is_blocked ? "Blocked" : "Not blocked"}</span>
-          <PendingDot show={pf.has("is_blocked")} />
         </label>
       </Row>
       <DevelopmentBlock
