@@ -59,7 +59,31 @@ const FALLBACK: Partial<Record<Brand, typeof Bot>> = {
   mcp: Bot,
 };
 
-export function BrandLogo({ brand, className }: { brand: Brand; className?: string }) {
+/** Each app's soft colour, close to its own brand, for the tinted tile behind its logo. */
+export const BRAND_TINT: Record<Brand, string> = {
+  claude: "var(--tone-orange)",
+  claude_code: "var(--tone-orange)",
+  chatgpt: "var(--tone-green)",
+  codex: "var(--tone-green)",
+  cursor: "var(--tone-cyan)",
+  vscode: "var(--tone-blue)",
+  antigravity: "var(--tone-violet)",
+  github: "var(--muted-foreground)",
+  bitbucket: "var(--tone-blue)",
+  slack: "var(--tone-pink)",
+  teams: "var(--tone-violet)",
+  discord: "var(--tone-violet)",
+  google_chat: "var(--tone-green)",
+  intercom: "var(--tone-blue)",
+  webhook: "var(--tone-orange)",
+  email: "var(--tone-cyan)",
+  resend: "var(--muted-foreground)",
+  mailgun: "var(--tone-red)",
+  postmark: "var(--tone-yellow)",
+  mcp: "var(--muted-foreground)",
+};
+
+export function BrandLogo({ brand, className, tinted }: { brand: Brand; className?: string; tinted?: boolean }) {
   const f = BRAND_FILES[brand];
   if (f) {
     return (
@@ -68,11 +92,18 @@ export function BrandLogo({ brand, className }: { brand: Brand; className?: stri
     );
   }
   const Icon = FALLBACK[brand] ?? Bot;
-  return <Icon aria-hidden="true" className={cn("size-5 shrink-0 text-muted-foreground", className)} />;
+  return <Icon aria-hidden="true" className={cn("size-5 shrink-0", !tinted && "text-muted-foreground", className)} />;
 }
 
 /** The logo in a small square tile, as the integration cards and setup steps show it. */
-export function BrandTile({ brand, className }: { brand: Brand; className?: string }) {
+export function BrandTile({ brand, className, tinted }: { brand: Brand; className?: string; tinted?: boolean }) {
+  if (tinted) {
+    return (
+      <span className={cn("wl-tile flex size-10 shrink-0 items-center justify-center rounded-xl", className)} style={{ ["--tint" as string]: BRAND_TINT[brand] }}>
+        <BrandLogo brand={brand} tinted />
+      </span>
+    );
+  }
   return (
     <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background", className)}>
       <BrandLogo brand={brand} />

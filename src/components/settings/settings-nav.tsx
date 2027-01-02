@@ -10,25 +10,25 @@ import { cn } from "@/lib/utils";
 import { useActiveTabInView } from "@/lib/client/use-active-tab-in-view";
 
 /** `perm`: the workspace permission that shows the item (see src/lib/shared/permissions.ts). */
-type NavItem = { href: string; label: string; icon: typeof Settings2; perm?: string; group: "workspace" | "account" };
+type NavItem = { href: string; label: string; icon: typeof Settings2; perm?: string; group: "workspace" | "account"; tint: string };
 
 export const SETTINGS_NAV: NavItem[] = [
-  { href: "/settings", label: "General", icon: Settings2, perm: "settings.manage", group: "workspace" },
-  { href: "/settings/people", label: "People", icon: Users, perm: "people.manage", group: "workspace" },
-  { href: "/settings/roles", label: "Roles", icon: KeyRound, perm: "people.manage", group: "workspace" },
-  { href: "/settings/teams", label: "Teams", icon: UsersRound, perm: "teams.manage", group: "workspace" },
-  { href: "/settings/security", label: "Security", icon: ShieldCheck, perm: "settings.manage", group: "workspace" },
-  { href: "/settings/activity", label: "Activity", icon: Activity, perm: "activity.view", group: "workspace" },
-  { href: "/settings/media", label: "Media library", icon: Images, perm: "media.manage", group: "workspace" },
-  { href: "/settings/ai", label: "AI connection", icon: Bot, perm: "ai.manage", group: "workspace" },
-  { href: "/settings/automations", label: "Automations", icon: Workflow, perm: "settings.manage", group: "workspace" },
-  { href: "/settings/chat-apps", label: "Chat apps", icon: MessagesSquare, perm: "settings.manage", group: "workspace" },
-  { href: "/settings/email", label: "Email", icon: Mail, perm: "settings.manage", group: "workspace" },
-  { href: "/settings/updates", label: "Updates", icon: Download, perm: "settings.manage", group: "workspace" },
-  { href: "/settings/privacy", label: "Privacy", icon: BarChart3, perm: "settings.manage", group: "workspace" },
-  { href: "/settings/profile", label: "Profile", icon: CircleUser, group: "account" },
-  { href: "/settings/notifications", label: "Notifications", icon: Bell, group: "account" },
-  { href: "/settings/about", label: "About", icon: Info, group: "account" },
+  { href: "/settings", label: "General", icon: Settings2, perm: "settings.manage", group: "workspace", tint: "var(--tone-blue)" },
+  { href: "/settings/people", label: "People", icon: Users, perm: "people.manage", group: "workspace", tint: "var(--tone-violet)" },
+  { href: "/settings/roles", label: "Roles", icon: KeyRound, perm: "people.manage", group: "workspace", tint: "var(--tone-yellow)" },
+  { href: "/settings/teams", label: "Teams", icon: UsersRound, perm: "teams.manage", group: "workspace", tint: "var(--tone-cyan)" },
+  { href: "/settings/security", label: "Security", icon: ShieldCheck, perm: "settings.manage", group: "workspace", tint: "var(--tone-green)" },
+  { href: "/settings/activity", label: "Activity", icon: Activity, perm: "activity.view", group: "workspace", tint: "var(--tone-orange)" },
+  { href: "/settings/media", label: "Media library", icon: Images, perm: "media.manage", group: "workspace", tint: "var(--tone-pink)" },
+  { href: "/settings/ai", label: "AI connection", icon: Bot, perm: "ai.manage", group: "workspace", tint: "var(--tone-violet)" },
+  { href: "/settings/automations", label: "Automations", icon: Workflow, perm: "settings.manage", group: "workspace", tint: "var(--tone-green)" },
+  { href: "/settings/chat-apps", label: "Chat apps", icon: MessagesSquare, perm: "settings.manage", group: "workspace", tint: "var(--tone-blue)" },
+  { href: "/settings/email", label: "Email", icon: Mail, perm: "settings.manage", group: "workspace", tint: "var(--tone-cyan)" },
+  { href: "/settings/updates", label: "Updates", icon: Download, perm: "settings.manage", group: "workspace", tint: "var(--tone-green)" },
+  { href: "/settings/privacy", label: "Privacy", icon: BarChart3, perm: "settings.manage", group: "workspace", tint: "var(--tone-orange)" },
+  { href: "/settings/profile", label: "Profile", icon: CircleUser, group: "account", tint: "var(--tone-blue)" },
+  { href: "/settings/notifications", label: "Notifications", icon: Bell, group: "account", tint: "var(--tone-yellow)" },
+  { href: "/settings/about", label: "About", icon: Info, group: "account", tint: "var(--tone-cyan)" },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -105,12 +105,23 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
 
 /** Page wrapper inside settings: title, description, optional actions. */
 export function SettingsPage({ title, description, actions, children }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  const pathname = useNavPath();
+  // The page's own icon and colour, the same as its item in the settings menu.
+  const item = SETTINGS_NAV.filter((i) => isActive(pathname, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
+  const Icon = item?.icon;
   return (
     <div className={"w-full px-4 py-6 md:px-6 md:py-8"}>
       <div className="mb-6 flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-base font-semibold tracking-tight md:text-lg">{title}</h1>
-          {description ? <p className="mt-0.5 text-ui text-muted-foreground">{description}</p> : null}
+        <div className="flex min-w-0 items-start gap-3">
+          {Icon ? (
+            <span className="wl-tile flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ ["--tint" as string]: item.tint }} data-testid="settings-page-icon">
+              <Icon className="size-5" aria-hidden />
+            </span>
+          ) : null}
+          <div className="min-w-0">
+            <h1 className="text-base font-semibold tracking-tight md:text-lg">{title}</h1>
+            {description ? <p className="mt-0.5 text-ui text-muted-foreground">{description}</p> : null}
+          </div>
         </div>
         {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
       </div>

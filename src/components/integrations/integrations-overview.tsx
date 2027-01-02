@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "@/components/app/link";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Check, Search } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bot, Check, GitBranch, MessagesSquare, Plug, Search, Webhook, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -39,6 +39,14 @@ export const INTEGRATIONS: App[] = [
   { id: "webhook", brand: "webhook", name: "Webhooks", group: "dev", channel: "webhook", text: "Send signed JSON events to your own server.", ways: [{ key: "channel", label: "Signed JSON" }] },
 ];
 
+/** Each kind's heading on the All tab: a soft colour, an icon and one line on what it's for. */
+const GROUP_LOOK: Record<Group, { tint: string; icon: LucideIcon; text: string }> = {
+  ai: { tint: "var(--tone-violet)", icon: Bot, text: "Let AI apps read and change tickets and docs as you." },
+  code: { tint: "var(--tone-pink)", icon: GitBranch, text: "Link commits, branches and pull requests to tickets." },
+  chat: { tint: "var(--tone-blue)", icon: MessagesSquare, text: "Send updates to your team and create tickets from chat." },
+  dev: { tint: "var(--tone-orange)", icon: Webhook, text: "Send events to your own server." },
+};
+
 const GROUPS: { id: Group | "all"; label: string }[] = [
   { id: "all", label: "All" },
   { id: "ai", label: "AI apps" },
@@ -46,6 +54,8 @@ const GROUPS: { id: Group | "all"; label: string }[] = [
   { id: "chat", label: "Chat, email and support" },
   { id: "dev", label: "Developers" },
 ];
+
+const GROUP_ORDER: Group[] = ["ai", "code", "chat", "dev"];
 
 type State = {
   label: string;
@@ -216,9 +226,12 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
   return (
     <section aria-labelledby="int-title" className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 id="int-title" className="text-base font-semibold tracking-tight md:text-lg">Integrations</h1>
-          <p className="mt-0.5 text-ui text-muted-foreground">Connect AI apps, code, chat and support tools to Workloop. Open a card to set it up or see its details.</p>
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="wl-tile flex size-10 shrink-0 items-center justify-center rounded-xl [--tint:var(--tone-blue)]"><Plug className="size-5" aria-hidden /></span>
+          <div className="min-w-0">
+            <h1 id="int-title" className="text-base font-semibold tracking-tight md:text-lg">Integrations</h1>
+            <p className="mt-0.5 text-ui text-muted-foreground">Connect AI apps, code, chat and support tools to Workloop. Open a card to set it up or see its details.</p>
+          </div>
         </div>
         <div className="w-full shrink-0 rounded-xl border bg-card px-3.5 py-2.5 sm:w-56" data-testid="integrations-count">
           <p className="flex items-baseline gap-1.5 text-ui">
@@ -254,8 +267,21 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
           {q ? `No app matches “${query.trim()}”.` : status === "connected" ? "Nothing connected here yet. Open a card to set one up." : "Everything here is connected."}
         </p>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3">
-          {shown.map((a) => {
+        <div className="space-y-6 rounded-2xl bg-muted/30 p-4 sm:p-5">
+          {GROUP_ORDER.filter((g) => shown.some((a) => a.group === g)).map((g) => {
+            const look = GROUP_LOOK[g];
+            const list = shown.filter((a) => a.group === g);
+            const Icon = look.icon;
+            return (
+              <section key={g} aria-label={GROUPS.find((x) => x.id === g)!.label} style={{ ["--tint" as string]: look.tint }}>
+                <div className="mb-3 flex items-center gap-2.5">
+                  <span className="wl-tile flex size-7 shrink-0 items-center justify-center rounded-lg"><Icon className="size-3.5" aria-hidden /></span>
+                  <h2 className="text-sm font-semibold">{GROUPS.find((x) => x.id === g)!.label}</h2>
+                  <span className="text-xs text-muted-foreground tabular-nums">{list.length}</span>
+                  <span className="hidden min-w-0 truncate text-xs text-muted-foreground sm:inline">· {look.text}</span>
+                </div>
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-3">
+                  {list.map((a) => {
             const s = state.get(a.id)!;
             return (
               <AppCard
@@ -285,7 +311,11 @@ export function IntegrationsOverview({ projectKey, canManage }: { projectKey: st
               />
             );
           })}
-        </ul>
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
 
       <div className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">

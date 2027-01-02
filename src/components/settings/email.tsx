@@ -90,7 +90,7 @@ function EmailCard({ view }: { view: EmailView }) {
     <>
       <ul className="grid gap-3 lg:grid-cols-2">
         <AppCard
-          {...(view.connected ? { brand: presetBrand(view.preset) } : { icon: <Mail className="size-5" /> })}
+          {...(view.connected ? { brand: presetBrand(view.preset) } : { brand: "email" as const })}
           name="Email (SMTP)"
           status={status}
           text={

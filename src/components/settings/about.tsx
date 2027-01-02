@@ -9,10 +9,10 @@ import { DOCS_URL, REPO_URL, SPONSORS_URL, SUPPORT_EMAIL, supportMailto } from "
 import { Section, SettingsPage } from "./settings-nav";
 
 const LINKS = [
-  { href: DOCS_URL, label: "Documentation", hint: "Deploy, update and configure", icon: BookOpen },
-  { href: `${REPO_URL}/issues`, label: "Report a bug", hint: "Open an issue on GitHub", icon: Bug },
-  { href: `${REPO_URL}/blob/main/SECURITY.md`, label: "Security policy", hint: "Report problems privately", icon: ShieldCheck },
-  { href: `${REPO_URL}/blob/main/LICENSE`, label: "MIT License", hint: "Free to use, change and share", icon: Scale },
+  { href: DOCS_URL, label: "Documentation", hint: "Deploy, update and configure", icon: BookOpen, tint: "var(--tone-blue)" },
+  { href: `${REPO_URL}/issues`, label: "Report a bug", hint: "Open an issue on GitHub", icon: Bug, tint: "var(--tone-red)" },
+  { href: `${REPO_URL}/blob/main/SECURITY.md`, label: "Security policy", hint: "Report problems privately", icon: ShieldCheck, tint: "var(--tone-green)" },
+  { href: `${REPO_URL}/blob/main/LICENSE`, label: "MIT License", hint: "Free to use, change and share", icon: Scale, tint: "var(--tone-violet)" },
 ];
 
 export function AboutSettings() {
@@ -41,7 +41,7 @@ export function AboutSettings() {
           {LINKS.map((l, i) => (
             <li key={l.href} className={`${i % 2 === 0 ? "sm:border-r" : ""} ${i < 2 ? "border-b" : i < 3 ? "border-b sm:border-b-0" : ""}`}>
               <a href={l.href} target="_blank" rel="noreferrer" className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-accent/50">
-                <l.icon className="size-4 text-muted-foreground" />
+                <span className="wl-tile flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ ["--tint" as string]: l.tint }}><l.icon className="size-4" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{l.label}</span>
                   <span className="block text-xs text-muted-foreground">{l.hint}</span>

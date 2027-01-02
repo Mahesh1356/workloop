@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { BrandTile, type Brand } from "./brand-logo";
+import { BRAND_TINT, BrandTile, type Brand } from "./brand-logo";
 
 /**
  * The card and side panel used for apps on the Integrations tab, Settings › AI
@@ -14,7 +14,15 @@ import { BrandTile, type Brand } from "./brand-logo";
 
 export type CardStatus = { label: string; tone: "on" | "off" | "muted" };
 
-export function StatusDot({ s }: { s: CardStatus }) {
+export function StatusDot({ s, pill }: { s: CardStatus; pill?: boolean }) {
+  if (pill && s.tone === "on") {
+    return (
+      <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-success/12 px-2 text-2xs font-medium text-success">
+        <span aria-hidden className="size-1.5 rounded-full bg-current" />
+        {s.label}
+      </span>
+    );
+  }
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-xs", s.tone === "on" ? "font-medium text-success" : "text-muted-foreground")}>
       <span aria-hidden className={cn("size-1.5 rounded-full", s.tone === "on" ? "bg-(--tone-green)" : s.tone === "off" ? "border border-muted-foreground/60" : "bg-muted-foreground/40")} />
@@ -24,8 +32,8 @@ export function StatusDot({ s }: { s: CardStatus }) {
 }
 
 function Tile({ brand, icon, className }: { brand?: Brand; icon?: ReactNode; className?: string }) {
-  if (brand) return <BrandTile brand={brand} className={className} />;
-  return <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background", className)}>{icon}</span>;
+  if (brand) return <BrandTile brand={brand} tinted className={className} />;
+  return <span className={cn("wl-tile flex size-10 shrink-0 items-center justify-center rounded-xl [--tint:var(--muted-foreground)]", className)}>{icon}</span>;
 }
 
 export function AppCard({ brand, icon, name, status, text, summary, badges, action, onOpen, testId, loading }: {
@@ -55,25 +63,26 @@ export function AppCard({ brand, icon, name, status, text, summary, badges, acti
         if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); }
       }}
-      className="flex cursor-pointer flex-col rounded-xl border bg-card p-4 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
+      style={brand ? { ["--tint" as string]: BRAND_TINT[brand] } : undefined}
+      className="group flex cursor-pointer flex-col rounded-xl border bg-card p-4 text-left shadow-xs transition-all outline-none hover:-translate-y-px hover:border-[color:color-mix(in_oklab,var(--tint,var(--foreground))_40%,var(--border))] hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       data-testid={testId}
     >
       <div className="flex items-start gap-3">
         <Tile brand={brand} icon={icon} />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold">{name}</h3>
-          {loading ? <Skeleton className="mt-1 h-3 w-20" /> : <StatusDot s={status} />}
+          <div className="mt-0.5">{loading ? <Skeleton className="mt-1 h-3 w-20" /> : <StatusDot s={status} pill />}</div>
         </div>
       </div>
-      <p className="mt-3 flex-1 text-ui leading-relaxed text-muted-foreground">{text}</p>
+      <p className="mt-3 line-clamp-3 flex-1 text-xs leading-relaxed text-muted-foreground">{text}</p>
       {summary && !loading ? (
         <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-testid={testId ? `${testId}-summary` : undefined}>{summary}</p>
       ) : null}
       {badges || action ? (
-        <div className="mt-3 flex flex-col gap-2">
-          {badges ? <div className="flex min-w-0 flex-wrap gap-1">{badges}</div> : null}
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
+          {badges ? <div className="flex min-w-0 flex-1 flex-wrap gap-1">{badges}</div> : <div className="flex-1" />}
           {action ? (
-            <div className="flex justify-end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{action}</div>
+            <div className="ml-auto shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{action}</div>
           ) : null}
         </div>
       ) : null}
@@ -114,11 +123,14 @@ export function AppPanel({ open, onClose, brand, icon, name, status, text, note,
           }
         }}
       >
-        <div className="flex items-start gap-3 border-b p-5 pr-12">
+        <div
+          className="flex items-start gap-3 border-b bg-[color-mix(in_oklab,var(--tint,var(--muted))_7%,transparent)] p-5 pr-12"
+          style={brand ? { ["--tint" as string]: BRAND_TINT[brand] } : undefined}
+        >
           <Tile brand={brand} icon={icon} className="size-10" />
           <div className="min-w-0 flex-1">
             <SheetTitle className="text-base">{name}</SheetTitle>
-            <StatusDot s={status} />
+            <div className="mt-1"><StatusDot s={status} pill /></div>
             <SheetDescription className="mt-1.5 text-ui">{text}</SheetDescription>
             {note}
           </div>
